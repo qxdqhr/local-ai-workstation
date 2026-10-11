@@ -10,7 +10,8 @@
     "clip_name": "qwen_3_06b_base.safetensors",
     "clip_type": "pixeldit",
     "clip_device": "default",
-    "vae": "qwen_image_vae.safetensors"
+    "vae": "qwen_image_vae.safetensors",
+    "lora": []
   },
   "sampling": {
     "steps": 30,
@@ -61,5 +62,10 @@
     "concert_venue_day": "outdoor concert venue, daytime, crowd of fans, banner and stage scaffolding in the background, bright sunlight",
     "concert_foyer": "concert hall foyer interior, blue flower baskets, glass doors, queue of fans, warm indoor lighting",
     "concert_hall_seats": "concert hall auditorium, rows of seats, stage with bright spotlights, penlight glow sticks in the crowd, dark ambient with strong stage light"
+  },
+  "generation": {
+    "_note": "生成方式。「t2i」= 纯文生图（既有行为，默认）；「img2img」= 以上一版/指定的格为参考图重画，靠 denoise 决定「改多少」。逐格可用 panel.mode / panel.denoise 覆盖。",
+    "mode": "t2i",
+    "denoise": 0.55
   }
 }

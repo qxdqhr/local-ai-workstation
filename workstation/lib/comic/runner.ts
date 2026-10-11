@@ -13,8 +13,14 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { compilePrompt } from "./compile.ts";
-import { comfyAlive, comfyDownload, comfySubmit, comfyWait } from "./comfy.ts";
+import { compilePrompt, resolveGeneration } from "./compile.ts";
+import {
+  comfyAlive,
+  comfyDownload,
+  comfySubmit,
+  comfyUploadImage,
+  comfyWait,
+} from "./comfy.ts";
 import { panelsDir, panelFile, promptDumpFile } from "./paths.ts";
 import { archiveCurrent, sameBytes } from "./archive.ts";
 import { loadFixes, loadPromptLib, loadSpec, saveFixes, stamp } from "./spec.ts";
@@ -232,10 +238,44 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
     emit({ phase: "start", seed, message: `${stamp()} [${panel.id}] ${panel.title ?? ""}` });
 
     try {
-      const promptId = await comfySubmit(lib, compiled.positive, compiled.negative, Number(seed), {
-        baseUrl: options.baseUrl,
-        signal: options.signal,
-      });
+      /*
+       * 生成方式：t2i 直接提交；img2img 先把参考图送进 ComfyUI 的 input/。
+       *
+       * 参考图默认取「这一格自己的当前图」—— 也就是「把这张重画一遍」。
+       * 指定了 reference_panel 就用那一格的图（例如 p02 锚 p01 保连贯）。
+       * 两者都不存在就报错，而不是悄悄退化成文生图：那会让人以为
+       * 「图生图没效果」，实际是根本没走图生图。
+       */
+      const gen = resolveGeneration(lib, effective, panel);
+      const graphOpts: { mode: "t2i" | "img2img"; inputImage?: string; denoise?: number } = {
+        mode: gen.mode,
+        denoise: gen.denoise,
+      };
+      if (gen.mode === "img2img") {
+        const refPath = gen.referencePanel
+          ? panelFile(specPath, gen.referencePanel)
+          : dest;
+        if (!fs.existsSync(refPath)) {
+          throw new Error(
+            gen.referencePanel
+              ? `参考格 ${gen.referencePanel} 还没有图，先出那一格`
+              : `${panel.id} 还没有图，img2img 需要一张参考图（可指定 reference_panel）`,
+          );
+        }
+        graphOpts.inputImage = await comfyUploadImage(refPath, {
+          baseUrl: options.baseUrl,
+          signal: options.signal,
+        });
+      }
+
+      const promptId = await comfySubmit(
+        lib,
+        compiled.positive,
+        compiled.negative,
+        Number(seed),
+        { baseUrl: options.baseUrl, signal: options.signal },
+        graphOpts,
+      );
       emit({ phase: "submitted", seed, message: promptId });
       const { files, seconds } = await comfyWait(promptId, {
         baseUrl: options.baseUrl,

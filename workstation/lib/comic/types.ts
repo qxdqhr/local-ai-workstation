@@ -10,12 +10,40 @@
 
 // ---------------------------------------------------------------- 提示词库
 
+/**
+ * 一条 LoRA。
+ *
+ * ⚠️ 必须是与 Anima 同架构（pixeldit / qwen 文本编码器）训出来的 LoRA。
+ * SDXL / Illustrious / Pony 的 LoRA 与 Anima 不通用 —— 权重形状对不上，
+ * 加载会在 ComfyUI 侧直接失败，而不是「效果差一点」。
+ */
+export interface LoraSpec {
+  /** 文件名，须位于 ComfyUI 枚举到的 loras 目录（本机是 models/comfyui/loras/） */
+  name: string;
+  /** 0 = 不生效。角色 LoRA 常用 0.6~0.9 */
+  strength_model: number;
+  /** 与 strength_model 同值通常最稳 */
+  strength_clip: number;
+}
+
+/** 生成方式。t2i = 纯文生图；img2img = 带参考图重画 */
+export type GenerationMode = "t2i" | "img2img";
+
+export interface GenerationConfig {
+  mode?: GenerationMode;
+  /** img2img 的改动幅度。低 = 保守（继承原图瑕疵），高 = 趋近文生图 */
+  denoise?: number;
+  _note?: string;
+}
+
 export interface ModelConfig {
   checkpoint: string;
   clip_name: string;
   clip_type: string;
   clip_device?: string;
   vae: string;
+  /** 叠加的 LoRA，按顺序应用。空数组 = 不挂 LoRA */
+  lora?: LoraSpec[];
 }
 
 export interface SamplingConfig {
@@ -46,6 +74,8 @@ export interface PromptLibrary {
    * 被写进了逐格段、每格重新描述一遍。给它一层全篇/整页不变量，背景才稳。
    */
   scene?: Record<string, string>;
+  /** 生成方式的库级默认（t2i / img2img 与 denoise） */
+  generation?: GenerationConfig;
   style: Record<string, string>;
   negative: Record<string, string>;
   /**
@@ -99,6 +129,18 @@ export interface Panel {
    * 同一页的格子填同一个键，背景才会是同一个地方。
    */
   scene_tag?: string;
+  /**
+   * 只覆盖这一格的生成方式。
+   * 「以上一版为参考重画」这类操作是**逐格**的，所以覆盖层必须在 Panel 上。
+   */
+  mode?: GenerationMode;
+  /**
+   * 参考图取自哪一格（img2img 用）。**只能指向本项目已出图的格**，
+   * 例如 "p01"。留空则用这一格自己的当前图（= 润色/重绘同一张）。
+   */
+  reference_panel?: string;
+  /** 只覆盖这一格的 denoise */
+  denoise?: number;
   seed?: number | string;
   /** 只覆盖这一格的人设段；留空则用全篇/词库的人设 */
   persona?: string;
@@ -136,6 +178,8 @@ export interface ComicSpec {
   persona?: string;
   /** 负向：留空回退到词库 `_persona.negative`，再回退到 negative_tag */
   negative?: string;
+  /** 全篇生成方式默认；逐格 panel.mode / panel.denoise 可覆盖 */
+  generation?: GenerationConfig;
   panels: Panel[];
   pages: ComicPage[];
 }

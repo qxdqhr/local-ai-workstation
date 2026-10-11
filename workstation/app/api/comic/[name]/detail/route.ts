@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   comfyAlive,
   compileAll,
+  resolveGeneration,
   countSpecDir,
   loadFixes,
   loadLayout,
@@ -60,6 +61,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
     const panels = spec.panels.map((panel) => {
       const file = panelFile(specPath, panel.id);
       const stat = statOf(file);
+      const gen = resolveGeneration(lib, spec, panel);
       return {
         id: panel.id,
         title: panel.title ?? "",
@@ -75,6 +77,16 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
         dialogue: panel.dialogue ?? [],
         persona: panel.persona ?? "",
         negative: panel.negative ?? "",
+        /*
+         * 生成方式：只回「这一格自己的覆盖」，继承来的值放在 resolved* 里。
+         * 与上面的 seed 同一个理由 —— 回了继承值，界面会当成本格已有设置，
+         * 保存时写死进 spec，「留空 = 继承」的语义就丢了。
+         */
+        mode: panel.mode ?? null,
+        reference_panel: panel.reference_panel ?? "",
+        denoise: panel.denoise ?? null,
+        resolvedMode: gen.mode,
+        resolvedDenoise: gen.denoise,
         generated: Boolean(stat),
         bytes: stat?.size ?? 0,
         mtime: stat ? stat.mtime.toISOString() : null,

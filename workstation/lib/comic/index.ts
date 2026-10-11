@@ -27,9 +27,10 @@ export {
   resolvePersona,
   segmentsOf,
   resolveSeed,
+  resolveGeneration,
   SEGMENT_ORDER,
 } from "./compile.ts";
-export type { DuplicateGroup, SegmentName } from "./compile.ts";
+export type { DuplicateGroup, SegmentName, ResolvedGeneration } from "./compile.ts";
 export { validate, formatReport, splitIssue } from "./validate.ts";
 export { drift, formatDrift, hairHue, circularStats, rgbToHsv, DRIFT_THRESHOLD_DEG } from "./drift.ts";
 export { runComic, readRunLog, missingPanels } from "./runner.ts";

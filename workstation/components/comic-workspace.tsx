@@ -1296,6 +1296,80 @@ export default function ComicWorkspace({ project }: { project: string }) {
               <p className="muted style-string">
                 当前风格串：<code>{compiledById.get(draft.panels[0]?.id ?? "")?.style ?? "（读不到）"}</code>
               </p>
+
+              {/*
+                生成方式。默认 t2i —— 与接图生图之前的行为完全一致。
+                图生图不是「另一种出图质量」，而是**换 latent 来源**：
+                以某张已出的图为起点重画，靠 denoise 决定改多少。
+                所以它天然是逐格的（「拿 p01 当参考」），这里只给全篇默认，
+                单格覆盖在每一格的详情里。
+              */}
+              <div className="two">
+                <label>
+                  生成方式
+                  <select
+                    value={draft.generation?.mode ?? "t2i"}
+                    onChange={(e) => {
+                      const mode = e.target.value as "t2i" | "img2img";
+                      setDraft((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              generation: {
+                                ...prev.generation,
+                                mode,
+                                // 从 t2i 切到 img2img 时落一个起点值，免得留空
+                                denoise: prev.generation?.denoise ?? 0.55,
+                              },
+                            }
+                          : prev,
+                      );
+                      setDirty(true);
+                    }}
+                  >
+                    <option value="t2i">文生图（默认）</option>
+                    <option value="img2img">图生图（参考已有图重画）</option>
+                  </select>
+                </label>
+
+                {(draft.generation?.mode ?? "t2i") === "img2img" ? (
+                  <label>
+                    改动幅度 denoise
+                    <span className="row denoise-row">
+                      <input
+                        type="range"
+                        min={0.1}
+                        max={0.9}
+                        step={0.05}
+                        value={draft.generation?.denoise ?? 0.55}
+                        onChange={(e) => {
+                          const denoise = Number(e.target.value);
+                          setDraft((prev) =>
+                            prev ? { ...prev, generation: { ...prev.generation, denoise } } : prev,
+                          );
+                          setDirty(true);
+                        }}
+                      />
+                      <code>{(draft.generation?.denoise ?? 0.55).toFixed(2)}</code>
+                    </span>
+                  </label>
+                ) : (
+                  <p className="muted">
+                    逐格出图，靠种子与提示词控制。要「以某张图为基础重画」再切到图生图。
+                  </p>
+                )}
+              </div>
+
+              {(draft.generation?.mode ?? "t2i") === "img2img" ? (
+                <p className="muted">
+                  <strong>低</strong>（约 0.3）＝ 基本保留原图，会连瑕疵一起继承；
+                  <strong>高</strong>（约 0.8）＝ 趋近文生图，参考的作用接近消失。
+                  参考图默认取<strong>这一格自己已有的图</strong>（等于「把这张重画一遍」）；
+                  想让某格锚定另一格（例如 p02 参考 p01 保持连贯），在该格详情里指定。
+                  还没有图的格必须先出一次图，否则图生图无处可依。
+                </p>
+              ) : null}
+
               {draft.style_tag === "comic_page" ? (
                 <p className="warn-line">
                   注意：<code>comic_page</code> 是「让模型画一整页四格」的风格，与本流程
@@ -1587,11 +1661,20 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     /* 历史版本是只读的服务端数据，draft 里没有，必须显式带上 */
                     takes: panelState.takes,
                     seed: draftPanel.seed ?? null,
+                    /* 生成方式：本格覆盖来自 draft，解析后的生效值来自服务端 */
+                    mode: draftPanel.mode ?? null,
+                    reference_panel: draftPanel.reference_panel ?? "",
+                    denoise: draftPanel.denoise ?? null,
+                    resolvedMode: panelState.resolvedMode,
+                    resolvedDenoise: panelState.resolvedDenoise,
                   }}
                   compiled={compiledById.get(panelState.id)}
                   index={draft.panels.findIndex((p) => p.id === openPanel)}
                   total={draft.panels.length}
                   persona={persona}
+                  refOptions={detail.panels
+                    .filter((p) => p.generated)
+                    .map((p) => ({ id: p.id, title: p.title ?? "" }))}
                   onEdit={(patch) => editPanel(panelState.id, patch)}
                   onSeed={(value) => editPanel(panelState.id, { seed: value })}
                   onSeedRandom={() => {

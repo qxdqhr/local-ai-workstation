@@ -8,7 +8,7 @@
     "start": "next start -H 127.0.0.1 -p 3000",
     "lint": "eslint",
     "comic": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON lib/comic/cli.ts",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts"
   },
   "dependencies": {
     "react": "19.1.0",

@@ -33,6 +33,18 @@ export interface PanelState {
   image: string | null;
   thumb: string | null;
   fixed: { seed?: number | string; scene?: string } | null;
+  /*
+   * 生成方式。本格覆盖值为 null/"" 表示「继承」—— 与 seed 同理，
+   * 只回本格自己的值，不把继承来的写死。
+   */
+  mode?: "t2i" | "img2img" | null;
+  /** 参考图取自哪一格；"" = 用这一格自己的当前图 */
+  reference_panel?: string;
+  /** 本格 denoise 覆盖；null = 继承 */
+  denoise?: number | null;
+  /** 解析后的生效值（格 > 篇 > 库），界面只用于显示 */
+  resolvedMode?: "t2i" | "img2img";
+  resolvedDenoise?: number;
   /** 历史版本（重跑前的旧图），新的在前 */
   takes?: {
     id: string;
@@ -360,6 +372,7 @@ export function PanelDetail({
   index,
   total,
   persona,
+  refOptions,
   onEdit,
   onSeed,
   onSeedRandom,
@@ -378,6 +391,8 @@ export function PanelDetail({
   /** 词库的人设默认原文，作为「留空即继承」的提示显示 */
   persona?: { positive: string; negative: string };
   onEdit: (patch: Partial<PanelState>) => void;
+  /** 可作为参考图的其他格（只有已出图的才有意义） */
+  refOptions?: { id: string; title: string }[];
   onSeed: (value: string) => void;
   onSeedRandom: () => void;
   /** 解除这一格在 fixes.json 里的种子锁定 */
@@ -687,6 +702,69 @@ export function PanelDetail({
             }
           />
         </label>
+
+        {/*
+          这一格的生成方式。默认继承全篇，只有动过才写进 spec ——
+          与种子同样的理由：把继承值写死会让「留空 = 继承」失效。
+          下拉里的「跟随全篇（…）」那项就是「没有本格覆盖」。
+        */}
+        <label>
+          这一格的生成方式
+          <select
+            value={panel.mode ?? ""}
+            onChange={(e) => {
+              const v = e.target.value;
+              onEdit({
+                mode: (v || null) as PanelState["mode"],
+                // 本格没填过 denoise 就落一个和全篇相同的起点，免得显示成继承值却算不出来
+                denoise: v === "img2img" ? (panel.denoise ?? panel.resolvedDenoise ?? 0.55) : panel.denoise,
+              });
+            }}
+          >
+            <option value="">跟随全篇（{panel.resolvedMode === "img2img" ? "图生图" : "文生图"}）</option>
+            <option value="t2i">本格：文生图</option>
+            <option value="img2img">本格：图生图</option>
+          </select>
+        </label>
+
+        {panel.resolvedMode === "img2img" ? (
+          <>
+            <label>
+              参考图取自（留空 = 这一格自己的图）
+              <select
+                value={panel.reference_panel ?? ""}
+                onChange={(e) => onEdit({ reference_panel: e.target.value })}
+              >
+                <option value="">这一格自己的当前图（＝把这张重画一遍）</option>
+                {(refOptions ?? [])
+                  .filter((o) => o.id !== panel.id)
+                  .map((o) => (
+                    <option key={o.id} value={o.id}>
+                      参考 {o.id}{o.title ? `（${o.title}）` : ""}
+                    </option>
+                  ))}
+              </select>
+            </label>
+
+            <label>
+              改动幅度 denoise（{panel.resolvedDenoise?.toFixed(2)}）
+              <input
+                type="range"
+                min={0.1}
+                max={0.9}
+                step={0.05}
+                value={panel.denoise ?? panel.resolvedDenoise ?? 0.55}
+                onChange={(e) => onEdit({ denoise: Number(e.target.value) })}
+              />
+            </label>
+
+            {!panel.generated && !(panel.reference_panel ?? "") ? (
+              <p className="warn-line">
+                这一格还没有图，也没有指定参考格 —— 图生图无处可依，先去出图或指定一个参考格。
+              </p>
+            ) : null}
+          </>
+        ) : null}
 
         <label>
           本格负向提示词（留空 = 用全篇人设）

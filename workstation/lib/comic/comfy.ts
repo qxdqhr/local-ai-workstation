@@ -45,10 +45,33 @@ export async function comfyAlive(opts?: ComfyOptions): Promise<boolean> {
  * 节点编号刻意与 tools/ComfyUI/user/default/workflows/基本图片生成.json 对齐
  * （53=底模 45=文本编码器 15=VAE 28=空 latent 11/12=正负向 19=采样 8=解码 9=存图），
  * 这样在 ComfyUI 网页里排障时两边能对上号。
+ *
+ * 两种生成方式共用同一条主干，只在两处分叉：
+ *   - **latent 来源**：t2i 用 EmptyLatentImage(28)；img2img 用 LoadImage -> VAEEncode
+ *   - **denoise**：t2i 必须是 1（否则空 latent 上留噪声，等于出噪声图）；img2img 用配置值
+ * 结果一律走 SaveImage(9)，所以 runner 与下游（归档/判重/落盘/对白/拼页）无需感知模式。
  */
-export function apiGraph(lib: PromptLibrary, positive: string, negative: string, seed: number) {
+/** 图的输入：图生图要有参考图，以及「改多少」 */
+export interface GraphOptions {
+  mode?: "t2i" | "img2img";
+  /** 已上传到 ComfyUI 的参考图文件名（LoadImage 的 image 参数） */
+  inputImage?: string;
+  /** img2img 的改动幅度；t2i 下忽略 */
+  denoise?: number;
+}
+
+export function apiGraph(
+  lib: PromptLibrary,
+  positive: string,
+  negative: string,
+  seed: number,
+  opts?: GraphOptions,
+) {
   const { model, sampling, canvas } = lib;
-  return {
+  const loras = model.lora ?? [];
+  const img2img = opts?.mode === "img2img";
+
+  const graph: Record<string, { class_type: string; inputs: Record<string, unknown> }> = {
     "53": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: model.checkpoint } },
     "45": {
       class_type: "CLIPLoader",
@@ -59,30 +82,106 @@ export function apiGraph(lib: PromptLibrary, positive: string, negative: string,
       },
     },
     "15": { class_type: "VAELoader", inputs: { vae_name: model.vae } },
-    "28": {
-      class_type: "EmptyLatentImage",
-      inputs: { width: canvas.width, height: canvas.height, batch_size: 1 },
-    },
     "11": { class_type: "CLIPTextEncode", inputs: { text: positive, clip: ["45", 0] } },
     "12": { class_type: "CLIPTextEncode", inputs: { text: negative, clip: ["45", 0] } },
-    "19": {
-      class_type: "KSampler",
-      inputs: {
-        model: ["53", 0],
-        positive: ["11", 0],
-        negative: ["12", 0],
-        latent_image: ["28", 0],
-        seed,
-        steps: sampling.steps,
-        cfg: sampling.cfg,
-        sampler_name: sampling.sampler_name,
-        scheduler: sampling.scheduler,
-        denoise: sampling.denoise,
-      },
-    },
-    "8": { class_type: "VAEDecode", inputs: { samples: ["19", 0], vae: ["15", 0] } },
+    "8": { class_type: "VAEDecode", inputs: {} },
     "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: "comic/_tmp" } },
   };
+
+  /*
+   * LoRA 链。节点号从 60 起，避开 53/45/15/11/12/19/28/8/9。
+   *
+   * 用 LoraLoader（同时接 model 与 clip）而不是 LoraLoaderModelOnly：
+   * 角色 LoRA 学到的触发词往往也编码在文本侧，只挂 UNet 会漏一半。
+   * strength_clip 填 0 想要「只影响模型」时，走 ModelOnly 更省一次 clip 前向，
+   * 但两种情况都要支持，所以按 strength_clip 是否为 0 选节点。
+   */
+  let modelRef: [string, number] = ["53", 0];
+  let clipRef: [string, number] = ["45", 0];
+  loras.forEach((lora, i) => {
+    const id = String(60 + i);
+    if (lora.strength_clip === 0) {
+      graph[id] = {
+        class_type: "LoraLoaderModelOnly",
+        inputs: {
+          model: modelRef,
+          lora_name: lora.name,
+          strength_model: lora.strength_model,
+        },
+      };
+      modelRef = [id, 0];
+      // 不接 clip，clipRef 保持不变
+    } else {
+      graph[id] = {
+        class_type: "LoraLoader",
+        inputs: {
+          model: modelRef,
+          clip: clipRef,
+          lora_name: lora.name,
+          strength_model: lora.strength_model,
+          strength_clip: lora.strength_clip,
+        },
+      };
+      modelRef = [id, 0];
+      clipRef = [id, 1];
+    }
+  });
+
+  // 文本编码接在 LoRA 链的末端（挂在 clip 上的 LoRA 才会生效）
+  graph["11"].inputs.clip = clipRef;
+  graph["12"].inputs.clip = clipRef;
+
+  if (img2img) {
+    if (!opts?.inputImage) throw new ComfyError("img2img 需要参考图，但没给 inputImage");
+    graph["70"] = { class_type: "LoadImage", inputs: { image: opts.inputImage, upload: "image" } };
+    graph["71"] = { class_type: "VAEEncode", inputs: { pixels: ["70", 0], vae: ["15", 0] } };
+  } else {
+    graph["28"] = {
+      class_type: "EmptyLatentImage",
+      inputs: { width: canvas.width, height: canvas.height, batch_size: 1 },
+    };
+  }
+
+  graph["19"] = {
+    class_type: "KSampler",
+    inputs: {
+      model: modelRef,
+      positive: ["11", 0],
+      negative: ["12", 0],
+      latent_image: img2img ? ["71", 0] : ["28", 0],
+      seed,
+      steps: sampling.steps,
+      cfg: sampling.cfg,
+      sampler_name: sampling.sampler_name,
+      scheduler: sampling.scheduler,
+      // t2i 必须 1：EmptyLatentImage 是纯噪声，降 denoise 只会出噪声图
+      denoise: img2img ? (opts?.denoise ?? 0.55) : sampling.denoise,
+    },
+  };
+
+  graph["8"].inputs.samples = ["19", 0];
+  graph["8"].inputs.vae = ["15", 0];
+  return graph;
+}
+
+/**
+ * 把项目里的图送进 ComfyUI 的 input/ 目录，返回可供 LoadImage 用的文件名。
+ *
+ * 为什么需要：LoadImage 只能引用 ComfyUI 自己 input/ 下的文件（它的枚举就是那个目录），
+ * 不能直接读项目的 panels/ 路径。overwrite=true 让同名的重复上传覆盖而不是堆积。
+ */
+export async function comfyUploadImage(
+  filePath: string,
+  opts?: ComfyOptions,
+): Promise<string> {
+  const bytes = fs.readFileSync(filePath);
+  const body = new FormData();
+  body.append("image", new Blob([new Uint8Array(bytes)]), path.basename(filePath));
+  body.append("overwrite", "true");
+  const res = await fetch(url(opts, "/upload/image"), { method: "POST", body, signal: opts?.signal });
+  const data = (await res.json()) as { name?: string };
+  if (!res.ok || !data.name) throw new ComfyError("上传参考图到 ComfyUI 失败");
+  return data.name;
 }
 
 interface HistoryItem {
@@ -119,12 +218,13 @@ export async function comfySubmit(
   negative: string,
   seed: number,
   opts?: ComfyOptions,
+  graph?: GraphOptions,
 ): Promise<string> {
   const res = await fetch(url(opts, "/prompt"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      prompt: apiGraph(lib, positive, negative, seed),
+      prompt: apiGraph(lib, positive, negative, seed, graph),
       client_id: "local-ai-comic",
     }),
     signal: opts?.signal,

@@ -347,6 +347,11 @@ main:has(.comic-shell) {
 /* 队列状态行：常驻挂载，读屏稳定播报；没有内容时不占高度 */
 .queue-live { margin: 0; font-size: 12.5px; color: var(--accent); }
 .queue-live:empty { display: none; }
+/* denoise 行：滑块 + 数值。数值用 code 固定宽度，拖动时不会左右跳 */
+.denoise-row { align-items: center; gap: 8px; }
+.denoise-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
+.denoise-row code { min-width: 3.2em; text-align: right; }
+
 .queue-actions { align-items: center; gap: 8px; }
 .queue-actions > button.primary { flex: 0 1 auto; }
 .queue-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
@@ -971,7 +976,13 @@ button.vp-toggle:hover { color: var(--text); }
    同一格重跑前的旧图。核心用途是 A/B 对比与反悔。 */
 .takes { display: grid; gap: 6px; margin-top: 4px; }
 .takes-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
-.takes-head .muted { font-size: 11.5px; }
+/*
+ * 11.5px 落在可读下限之下（detector 的 tiny-text）。
+ * 这一条是既有代码，但一直没被发现 —— 因为 .takes 只在**有历史版本时**才渲染，
+ * 而没有 takes 时整块不出现。第一次重跑产生历史后它就露出来了。
+ * 提到 12.5px，与 .takes-head 自身一致。
+ */
+.takes-head .muted { font-size: 12.5px; }
 .takes-strip {
   display: flex;
   gap: 8px;

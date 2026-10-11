@@ -83,6 +83,35 @@ export function resolvePersona(
 }
 
 /**
+ * 生成方式的解析：**格 > 篇 > 库**，只此一处，界面与 runner 共用同一个答案。
+ *
+ * 放在 compile 旁边是因为它和人设/场景一样属于「这格怎么拼」，而不是「怎么提交」。
+ */
+export interface ResolvedGeneration {
+  mode: "t2i" | "img2img";
+  denoise: number;
+  /** 参考图取自哪一格；undefined = t2i，或 img2img 用这一格自己的当前图 */
+  referencePanel?: string;
+}
+
+export function resolveGeneration(
+  lib: PromptLibrary,
+  spec: ComicSpec,
+  panel: Panel,
+): ResolvedGeneration {
+  const mode =
+    panel.mode ?? spec.generation?.mode ?? lib.generation?.mode ?? "t2i";
+  const denoise =
+    panel.denoise ?? spec.generation?.denoise ?? lib.generation?.denoise ?? 0.55;
+  return {
+    mode,
+    denoise: Math.min(1, Math.max(0, denoise)),
+    // 显式指定才带出来；留空让 runner 回落到「这一格自己的当前图」
+    referencePanel: panel.reference_panel?.trim() || undefined,
+  };
+}
+
+/**
  * 拼一格。
  *
  * 正向 = 人设段 + 剧情段 + 风格段，三段都拼：
