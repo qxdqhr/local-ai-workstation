@@ -1,0 +1,33 @@
+{
+ "spec": "D:\\Local_AI\\projects\\comic\\ktn_test\\comic.json",
+ "project": "D:\\Local_AI\\projects\\comic\\ktn_test\\comic.json",
+ "results": [
+  {
+   "panel": "p01",
+   "seed": 2899317901688,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p01.png",
+   "skipped": true
+  },
+  {
+   "panel": "p02",
+   "seed": 245451738723392,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p02.png",
+   "skipped": true
+  },
+  {
+   "panel": "p03",
+   "seed": 7001699004397,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p03.png",
+   "skipped": true
+  },
+  {
+   "panel": "p04",
+   "seed": 271815979298815,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p04.png",
+   "skipped": true
+  }
+ ],
+ "generated": 0,
+ "failed": 0,
+ "seconds": 0
+}

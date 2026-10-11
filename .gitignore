@@ -1,16 +1,30 @@
 # ─────────────────────────────────────────────────────────────
-# 本仓库只收「代码 + 脚本 + 文档」。
+# 仓库只收「代码 + 脚本 + 文档 + 项目定义」。
 # 模型权重、ComfyUI 本体、生成出的图片产物一律不入库。
 # ─────────────────────────────────────────────────────────────
 
-# 整个 LOCAL_AI 下只有这三个目录进版本库；其余（models/tools/agent/cache/work/projects）
-# 是权重、第三方程序、缓存与生成产物，本就不该进 git。
+# LOCAL_AI 下只有这四个目录整体入库；其余（models/tools/agent/cache/work）
+# 是权重、第三方程序、缓存，本就不该进 git。
 /*/
 !/workstation/
 !/scripts/
 !/docs/
+!/projects/
 
-# 生成的图片与打包产物（漫画分格/成品页/联络表/导出 zip）
+# projects：**项目定义要入库，图片产物不入库**。
+#
+# comic.json / fixes.json / layout.json 是「这部漫画是什么」的源码 ——
+# 改了哪一格的剧情、锁了哪个种子、换过什么风格，都该有一次记录。
+# 而 panels/ pages/ contact_sheet.png exports/ 是跑出来的。
+#
+# 做法：先排掉 projects 下的一切，再按扩展名把定义文件放回来。
+# 注意不能只写 `projects/**` + `!projects/**/*.json` —— 父目录被排除时
+# git 根本不会往里看，放回规则不会生效，所以要把目录也放回。
+projects/**
+!projects/**/
+!projects/**/*.json
+
+# 生成的图片与打包产物（分格图 / 成品页 / 联络表 / 导出 zip）
 *.png
 *.jpg
 *.jpeg
@@ -20,6 +34,9 @@
 *.psd
 *.safetensors
 *.ckpt
+
+# 改配置前留的原文备份，本地回退用
+*.bak
 
 # 运行期状态：记录的是这台机器上的 PID / 端口 / 日志，换个环境就没意义
 workstation/data/launcher-runs.json

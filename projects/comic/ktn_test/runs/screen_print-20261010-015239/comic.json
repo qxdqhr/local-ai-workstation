@@ -1,0 +1,123 @@
+{
+ "title": "ktn_test · screen_print",
+ "character_tag": "fujita_kotone",
+ "style_tag": "screen_print",
+ "negative_tag": "panel",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "seed": 210789518661816,
+   "scene": "Miku and Rin,two characters walking outside the concert venue, venue at upper left, a crowded path under bright sunlight, characters holding tote bags and glow sticks, passersby around the path",
+   "unfilled": false,
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.15,
+      0.58
+     ],
+     "size": [
+      0.58,
+      0.18
+     ],
+     "text": "来看演唱会了哦"
+    }
+   ]
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "seed": 257151776780487,
+   "scene": "Miku and Rin,，Two characters taking photos in front of flower baskets decorated with blue flowers, banner reading \"Wish your performance success\"",
+   "unfilled": false,
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.22,
+      0.64
+     ],
+     "size": [
+      0.58,
+      0.18
+     ],
+     "text": "果然要来会场和花篮打卡的呢"
+    }
+   ]
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "seed": 232358050137428,
+   "scene": "Miku and Rin,Two characters at the ticket gate still holding glow sticks, one character patting his pocket with a panicked expression, the female character looking panic too",
+   "unfilled": false,
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.42,
+      0.45
+     ],
+     "size": [
+      0.58,
+      0.18
+     ],
+     "text": "等下我身份证呢"
+    },
+    {
+     "kind": "thought",
+     "at": [
+      0,
+      0.72
+     ],
+     "size": [
+      0.58,
+      0.18
+     ],
+     "text": "Miku 可没有身份证哦"
+    }
+   ]
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "seed": 156182717755778,
+   "scene": "Miku and Rin,，Two characters sitting in the concert hall raising glow sticks, cheering enthusiastically, camera facing the audience, many fans cheering in the stands",
+   "unfilled": false,
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.19,
+      0.74
+     ],
+     "size": [
+      0.58,
+      0.18
+     ],
+     "text": "好在是赶上演唱会了"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ]
+  }
+ ],
+ "persona": "hatsune miku(vocaloid),\n1girl,\n1boy(black hair),\nmasterpiece,\nbest quality,\nscore_9,\nlooking at viewer,\nstanding,\ndynamic pose,\nheart expression,\nsmile,\nglossy body,\nfashion"
+}

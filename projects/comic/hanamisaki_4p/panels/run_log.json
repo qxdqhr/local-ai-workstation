@@ -1,0 +1,57 @@
+{
+ "spec": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\comic.json",
+ "project": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\comic.json",
+ "results": [
+  {
+   "panel": "p01",
+   "seed": 16606030941525,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p01.png",
+   "seconds": 53.1
+  },
+  {
+   "panel": "p02",
+   "seed": 16880148384041,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p02.png",
+   "seconds": 46.5
+  },
+  {
+   "panel": "p03",
+   "seed": 130745396712374,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p03.png",
+   "seconds": 45.7
+  },
+  {
+   "panel": "p04",
+   "seed": 98390054641526,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p04.png",
+   "seconds": 47
+  },
+  {
+   "panel": "p05",
+   "seed": 1141863430390,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p05.png",
+   "seconds": 46.5
+  },
+  {
+   "panel": "p06",
+   "seed": 771006,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p06.png",
+   "seconds": 46.6
+  },
+  {
+   "panel": "p07",
+   "seed": 33760235489771,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p07.png",
+   "seconds": 47
+  },
+  {
+   "panel": "p08",
+   "seed": 248215540177426,
+   "file": "D:\\Local_AI\\projects\\comic\\hanamisaki_4p\\panels\\p08.png",
+   "seconds": 46.6
+  }
+ ],
+ "generated": 8,
+ "failed": 0,
+ "seconds": 379.2
+}

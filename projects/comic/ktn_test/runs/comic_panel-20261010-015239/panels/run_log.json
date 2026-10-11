@@ -1,0 +1,33 @@
+{
+ "spec": "D:\\Local_AI\\projects\\comic\\ktn_test\\runs\\comic_panel-20261010-015239\\comic.json",
+ "project": "D:\\Local_AI\\projects\\comic\\ktn_test\\runs\\comic_panel-20261010-015239\\comic.json",
+ "results": [
+  {
+   "panel": "p01",
+   "seed": 56596366479896,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\runs\\comic_panel-20261010-015239\\panels\\p01.png",
+   "seconds": 48.7
+  },
+  {
+   "panel": "p02",
+   "seed": 248965562397876,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\runs\\comic_panel-20261010-015239\\panels\\p02.png",
+   "seconds": 46.8
+  },
+  {
+   "panel": "p03",
+   "seed": 249084286286618,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\runs\\comic_panel-20261010-015239\\panels\\p03.png",
+   "seconds": 46.7
+  },
+  {
+   "panel": "p04",
+   "seed": 192421302356561,
+   "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\runs\\comic_panel-20261010-015239\\panels\\p04.png",
+   "seconds": 46.7
+  }
+ ],
+ "generated": 4,
+ "failed": 0,
+ "seconds": 189
+}

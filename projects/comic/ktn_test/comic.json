@@ -1,0 +1,126 @@
+{
+  "title": "ktn_test",
+  "character_tag": "hatsune_miku",
+  "style_tag": "comic_color",
+  "negative_tag": "panel",
+  "panels": [
+    {
+      "id": "p01",
+      "title": "第1格",
+      "seed": 2899317901688,
+      "scene": "hatsune miku walking outside the concert venue, holding a tote bag, glow sticks in the other hand, looking at viewer, full body, crowded path under bright sunlight",
+      "unfilled": false,
+      "dialogue": [
+        {
+          "kind": "speech",
+          "at": [
+            0.15,
+            0.58
+          ],
+          "size": [
+            0.58,
+            0.18
+          ],
+          "text": "来看演唱会了哦"
+        }
+      ],
+      "scene_tag": "concert_venue_day"
+    },
+    {
+      "id": "p02",
+      "title": "第2格",
+      "seed": 245451738723392,
+      "scene": "hatsune miku posing for a photo in front of blue flower baskets, holding a smartphone, cheerful smile, upper body, banner overhead",
+      "unfilled": false,
+      "dialogue": [
+        {
+          "kind": "speech",
+          "at": [
+            0.22,
+            0.64
+          ],
+          "size": [
+            0.58,
+            0.18
+          ],
+          "text": "果然要来会场和花篮打卡的呢"
+        }
+      ],
+      "scene_tag": "concert_venue_day"
+    },
+    {
+      "id": "p03",
+      "title": "第3格",
+      "seed": 7001699004397,
+      "scene": "hatsune miku standing at the ticket gate holding glow sticks, looking to the side, three-quarter view, fans queueing behind",
+      "unfilled": false,
+      "dialogue": [
+        {
+          "kind": "thought",
+          "at": [
+            0.42,
+            0.45
+          ],
+          "size": [
+            0.58,
+            0.18
+          ],
+          "text": "等下我身份证呢"
+        },
+        {
+          "kind": "thought",
+          "at": [
+            0,
+            0.72
+          ],
+          "size": [
+            0.58,
+            0.18
+          ],
+          "text": "Miku 可没有身份证哦"
+        }
+      ],
+      "scene_tag": "concert_foyer"
+    },
+    {
+      "id": "p04",
+      "title": "第4格",
+      "seed": 271815979298815,
+      "scene": "hatsune miku sitting in the concert hall raising a glow stick, cheering enthusiastically, upper body, stage light from behind",
+      "unfilled": false,
+      "dialogue": [
+        {
+          "kind": "speech",
+          "at": [
+            0.19,
+            0.74
+          ],
+          "size": [
+            0.58,
+            0.18
+          ],
+          "text": "好在是赶上演唱会了"
+        }
+      ],
+      "scene_tag": "concert_hall_seats"
+    }
+  ],
+  "pages": [
+    {
+      "page": 1,
+      "caption": "第1页",
+      "panels": [
+        "p01",
+        "p02"
+      ]
+    },
+    {
+      "page": 2,
+      "caption": "第2页",
+      "panels": [
+        "p03",
+        "p04"
+      ]
+    }
+  ]
+}
