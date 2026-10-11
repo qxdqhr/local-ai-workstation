@@ -6,28 +6,32 @@
    "panel": "p01",
    "seed": 2899317901688,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p01.png",
-   "skipped": true
+   "archived": true,
+   "seconds": 50.6
   },
   {
    "panel": "p02",
    "seed": 245451738723392,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p02.png",
-   "skipped": true
+   "archived": true,
+   "seconds": 48.5
   },
   {
    "panel": "p03",
    "seed": 7001699004397,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p03.png",
-   "skipped": true
+   "archived": true,
+   "seconds": 48.6
   },
   {
    "panel": "p04",
    "seed": 271815979298815,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p04.png",
-   "skipped": true
+   "archived": true,
+   "seconds": 48.5
   }
  ],
- "generated": 0,
+ "generated": 4,
  "failed": 0,
- "seconds": 0
+ "seconds": 196.4
 }

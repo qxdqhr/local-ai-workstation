@@ -3,7 +3,7 @@
 # 模型权重、ComfyUI 本体、生成出的图片产物一律不入库。
 # ─────────────────────────────────────────────────────────────
 
-# LOCAL_AI 下只有这四个目录整体入库；其余（models/tools/agent/cache/work）
+# LOCAL_AI 下只有这几个目录整体入库；其余（models/tools/agent/cache/work）
 # 是权重、第三方程序、缓存，本就不该进 git。
 /*/
 !/workstation/
@@ -11,20 +11,30 @@
 !/docs/
 !/projects/
 
-# projects：**项目定义要入库，图片产物不入库**。
+# ── projects：定义入库，产物排除 ──────────────────────────────
 #
 # comic.json / fixes.json / layout.json 是「这部漫画是什么」的源码 ——
 # 改了哪一格的剧情、锁了哪个种子、换过什么风格，都该有一次记录。
-# 而 panels/ pages/ contact_sheet.png exports/ 是跑出来的。
+# panels/*.png、pages/*.png、contact_sheet.png、exports/*.zip 是跑出来的。
 #
-# 做法：先排掉 projects 下的一切，再按扩展名把定义文件放回来。
-# 注意不能只写 `projects/**` + `!projects/**/*.json` —— 父目录被排除时
-# git 根本不会往里看，放回规则不会生效，所以要把目录也放回。
-projects/**
-!projects/**/
-!projects/**/*.json
+# 这里**显式白名单**而不是 `projects/**` + 按扩展名放回。
+# 原因是我先前那么写时踩了坑：`projects/**` 会连 `.takes` 目录一起放行，
+# 于是历史版本归档（也是图片）会进仓库 —— 那正是最不该进来的东西。
+# 白名单写法没有这个歧义：只有下面三类 json 能进。
+projects/**/.takes/
+projects/**/panels/*.png
+projects/**/pages/*.png
+projects/**/contact_sheet.png
+projects/**/exports/
+projects/**/*.prompt.txt
+projects/**/*.zip
+projects/**/*.bak
 
-# 生成的图片与打包产物（分格图 / 成品页 / 联络表 / 导出 zip）
+!/projects/**/
+!/projects/**/*.json
+
+# ── 全局产物规则（放在最后，避免误放行已排除的目录）──────────
+# 生成的图片与打包产物（分格图 / 成品页 / 联络表 / 导出 zip / 权重）
 *.png
 *.jpg
 *.jpeg
