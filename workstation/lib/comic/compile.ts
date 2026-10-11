@@ -1,0 +1,187 @@
+/**
+ * 提示词拼装 —— 全流程唯一的构造函数。
+ *
+ * 提交给 ComfyUI 的正向提示词永远是三段：
+ *
+ *     <人设段> , <这一格的剧情/画面段> , <风格段>
+ *
+ * 一致性就来自这里：人设段和风格段**逐字相同**（不是语义相近），
+ * 只有剧情段是这一格的变量。所以「换角色/换人设」只改 tag 或人设框，
+ * 「换一格画面」只改 scene，两边不可能互相污染。
+ *
+ * ⚠️ 历史坑：曾经让人设段**整段取代**剧情段和风格段，结果是全片提交
+ *    完全相同的提示词，再配上同一个种子就出了 N 张一模一样的图。
+ *    所以现在**只有一种拼法，没有分支**：三段永远都拼。
+ *    另外有 findDuplicates() 做守卫，正向+种子双双相同就报出来。
+ *
+ * 任何地方想拼正向提示词都必须调 compilePrompt，
+ * 不许别处再拼一次字符串 —— 否则一致性契约就失效了。
+ */
+
+import type {
+  ComicSpec,
+  CompiledPrompt,
+  Fixes,
+  Panel,
+  PanelFix,
+  PromptLibrary,
+} from "./types.ts";
+
+export const SEGMENT_ORDER = ["persona", "scene", "style"] as const;
+export type SegmentName = (typeof SEGMENT_ORDER)[number];
+
+export class SpecError extends Error {}
+
+/** 读取 tag 指向的串，缺失就报出所有可选项，避免静默出图。 */
+function pick(table: Record<string, string>, tag: string, what: string): string {
+  const value = table[tag];
+  if (typeof value !== "string" || !value) {
+    throw new SpecError(
+      `${what}="${tag}" 不在提示词库里（可选：${Object.keys(table).join(", ")}）`,
+    );
+  }
+  return value;
+}
+
+export function resolveSeed(
+  spec: ComicSpec,
+  panel: Panel,
+  fix?: PanelFix,
+  fallback?: () => number,
+): number | string {
+  const raw = fix?.seed ?? panel.seed ?? spec.seed;
+  if (raw === undefined || raw === null || raw === "" || raw === "random") {
+    return fallback ? fallback() : "random";
+  }
+  return raw;
+}
+
+/**
+ * 人设段的取值与来源。
+ *
+ * 四层回退，是因为「人设」既可能来自界面上的全篇框，也可能来自单格覆盖，
+ * 最后还有词库的角色串兜底 —— 任何一层都没有时才回退到 character[tag]。
+ */
+export function resolvePersona(
+  lib: PromptLibrary,
+  spec: ComicSpec,
+  panel: Panel,
+): { persona: string; personaSource: CompiledPrompt["personaSource"] } {
+  const panelPersona = panel.persona?.trim();
+  if (panelPersona) return { persona: panelPersona, personaSource: "panel" };
+
+  const specPersona = spec.persona?.trim();
+  if (specPersona) return { persona: specPersona, personaSource: "spec" };
+
+  const libPersona = lib._persona?.positive?.trim();
+  if (libPersona) return { persona: libPersona, personaSource: "lib" };
+
+  return {
+    persona: pick(lib.character, spec.character_tag, "character_tag"),
+    personaSource: "character",
+  };
+}
+
+/**
+ * 拼一格。
+ *
+ * 正向 = 人设段 + 剧情段 + 风格段，三段都拼：
+ *   人设段：panel.persona > spec.persona > 词库 _persona.positive > 词库 character[tag]
+ *   剧情段：fix.scene > panel.scene
+ *   风格段：词库 style[tag]
+ *
+ * 负向：panel.negative > spec.negative > 词库 _persona.negative > 词库 negative_tag
+ */
+export function compilePrompt(
+  lib: PromptLibrary,
+  spec: ComicSpec,
+  panel: Panel,
+  fix?: PanelFix,
+  fallbackSeed?: () => number,
+): CompiledPrompt {
+  const style = pick(lib.style, spec.style_tag, "style_tag");
+  const scene = (fix?.scene ?? panel.scene)?.trim();
+  if (!scene) throw new SpecError(`${panel.id} 缺 scene`);
+
+  const { persona, personaSource } = resolvePersona(lib, spec, panel);
+
+  const panelNegative = panel.negative?.trim();
+  const specNegative = spec.negative?.trim();
+  const negative =
+    panelNegative ||
+    specNegative ||
+    lib._persona?.negative?.trim() ||
+    pick(lib.negative, spec.negative_tag, "negative_tag");
+
+  return {
+    persona,
+    personaSource,
+    scene,
+    style,
+    positive: `${persona}, ${scene}, ${style}`,
+    negative,
+    seed: resolveSeed(spec, panel, fix, fallbackSeed),
+  };
+}
+
+/**
+ * 反向：把拼好的串拆回三段。
+ * validator 用它检查「拼装是否可逆」——段尾若含歧义的 ", " 就拆不回来。
+ */
+export function segmentsOf(
+  positive: string,
+  lib: PromptLibrary,
+  spec: ComicSpec,
+  persona: string,
+): Record<SegmentName, string> | null {
+  const style = pick(lib.style, spec.style_tag, "style_tag");
+  const prefix = `${persona}, `;
+  const suffix = `, ${style}`;
+  if (!positive.startsWith(prefix) || !positive.endsWith(suffix)) return null;
+  const scene = positive.slice(prefix.length, positive.length - suffix.length);
+  if (!scene || scene.includes(`${suffix}, `)) return null;
+  return { persona, scene, style };
+}
+
+/** 一部漫画的所有格，已套用 fixes.json。runner / validate / drift 共用。 */
+export function compileAll(
+  lib: PromptLibrary,
+  spec: ComicSpec,
+  fixes: Fixes = {},
+  fallbackSeed?: () => number,
+) {
+  return spec.panels.map((panel) => ({
+    panel,
+    fix: fixes[panel.id],
+    compiled: compilePrompt(lib, spec, panel, fixes[panel.id], fallbackSeed),
+  }));
+}
+
+export interface DuplicateGroup {
+  seed: string;
+  panels: string[];
+  /** 重复的正向串（截断展示用） */
+  positive: string;
+}
+
+/**
+ * 找出「正向与种子都一样」的格。
+ *
+ * 这是「全部重跑却出几张一模一样的图」那个 bug 的守卫：
+ * 提示词与种子同时相同，出图必然重复。
+ * 正常状态下每格的剧情段不同，所以不会命中；命中就说明哪一步把它抹平了。
+ */
+export function findDuplicates(
+  compiled: { panel: { id: string }; compiled: CompiledPrompt }[],
+): DuplicateGroup[] {
+  const groups = new Map<string, { seed: string; positive: string; panels: string[] }>();
+  for (const { panel, compiled: c } of compiled) {
+    const key = `${c.positive}\u0000${c.seed}`;
+    const found = groups.get(key);
+    if (found) found.panels.push(panel.id);
+    else groups.set(key, { seed: String(c.seed), positive: c.positive, panels: [panel.id] });
+  }
+  return [...groups.values()]
+    .filter((g) => g.panels.length > 1)
+    .map((g) => ({ ...g, positive: g.positive.slice(0, 120) }));
+}

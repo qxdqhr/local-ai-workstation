@@ -1,0 +1,227 @@
+/**
+ * 漫画模块的类型定义。规格见 docs/角色漫画生成流程.md。
+ *
+ * 这些类型是「提示词即声明式代码」的契约：
+ *   PromptLibrary  是类型定义（角色/画风/负向/模型参数）
+ *   ComicSpec      是实例数据（这一部漫画的分格与对白）
+ *   compilePrompt  是唯一的构造函数
+ * 所以校验、度量、出图、拼页全都围着这几个类型转，不会各写一套。
+ */
+
+// ---------------------------------------------------------------- 提示词库
+
+export interface ModelConfig {
+  checkpoint: string;
+  clip_name: string;
+  clip_type: string;
+  clip_device?: string;
+  vae: string;
+}
+
+export interface SamplingConfig {
+  steps: number;
+  cfg: number;
+  sampler_name: string;
+  scheduler: string;
+  denoise: number;
+}
+
+export interface CanvasConfig {
+  width: number;
+  height: number;
+  note?: string;
+}
+
+/** promptlib.json 的形状。character/style/negative 都是 tag -> 提示词串。 */
+export interface PromptLibrary {
+  model: ModelConfig;
+  sampling: SamplingConfig;
+  canvas: CanvasConfig;
+  character: Record<string, string>;
+  style: Record<string, string>;
+  negative: Record<string, string>;
+  /**
+   * 人设提示词的默认值（可选）。
+   *
+   * 界面在 spec.positive / spec.negative 留空时，把这里的原文显示在输入框里
+   * 供直接编辑 —— 用户的心智是「这里应该就是当前在用的提示词」，而不是一个空框。
+   * 一改就变成 override 写进 spec；清空即回到这里。
+   */
+  _persona?: { positive?: string; negative?: string; _note?: string; _source?: string };
+}
+
+// ---------------------------------------------------------------- 漫画定义
+
+export type BubbleKind = "speech" | "thought" | "narration";
+
+/**
+ * 一个对话框。
+ * at/size 是**格子内 0~1 归一化坐标**，所以改 layout 的格子尺寸不用动对白。
+ */
+export interface Dialogue {
+  kind?: BubbleKind;
+  /** 气泡区域左上角 [x, y]，0~1 */
+  at?: [number, number];
+  /** 气泡区域宽高 [w, h]，0~1 */
+  size?: [number, number];
+  /** 尾巴尖位置 [x, y]，0~1；speech 会自动吸附到最近的一条边 */
+  tail?: [number, number];
+  text: string;
+}
+
+/** 一格画面。文件名就是 panels/<id>.png。 */
+export interface Panel {
+  id: string;
+  title?: string;
+  /**
+   * 这一格的剧情/画面提示词。**这是唯一逐格不同的段**，
+   * 出图的差异全靠它。写英文短句，一格里只放一个镜头。
+   */
+  scene: string;
+  /**
+   * 新建项目时还没填画面描述，scene 里是占位文字。
+   * 界面据此把空格标出来，validate 会把它当错误挡下 ——
+   * 否则会拿占位中文去出图，白烧 GPU。
+   */
+  unfilled?: boolean;
+  seed?: number | string;
+  /** 只覆盖这一格的人设段；留空则用全篇/词库的人设 */
+  persona?: string;
+  /** 只覆盖这一格的负向；留空统一走全篇/词库 */
+  negative?: string;
+  dialogue?: Dialogue[];
+}
+
+export interface ComicPage {
+  page: number;
+  /** 顶部标题带里的文字 */
+  caption?: string;
+  panels: string[];
+  dialogue?: Record<string, Dialogue[]>;
+}
+
+export interface ComicSpec {
+  title?: string;
+  character_tag: string;
+  style_tag: string;
+  negative_tag: string;
+  /** 缺省种子；一部漫画固定同一个，利于角色稳定 */
+  seed?: number | string;
+  /**
+   * 人设提示词。**每一格都会把它拼在最前面**，然后才接这一格的剧情段和风格段。
+   *
+   * 它不是「取代整个提示词」——早先按取代实现，导致全片提交完全相同、
+   * 配上同一个种子就出了 N 张一模一样的图。见 compile.ts 的说明。
+   *
+   * 留空时回退到词库 `_persona.positive`；界面上会把那个默认原文显示在框里，
+   * 所以这一层通常不需要出现在 comic.json 里。
+   *
+   * spec 级 = 全篇；Panel 上同名同义 = 只覆盖那一格。
+   */
+  persona?: string;
+  /** 负向：留空回退到词库 `_persona.negative`，再回退到 negative_tag */
+  negative?: string;
+  panels: Panel[];
+  pages: ComicPage[];
+}
+
+/** fixes.json：只重跑某几格时的覆盖。原 comic.json 保持不动，方便回退。 */
+export interface PanelFix {
+  seed?: number | string;
+  scene?: string;
+}
+export type Fixes = Record<string, PanelFix>;
+
+// ---------------------------------------------------------------- 落版参数
+
+export interface Layout {
+  panel_size: [number, number];
+  gap?: number;
+  margin?: number;
+  background?: [number, number, number];
+  line_gap?: number;
+  caption_size?: number;
+  /** 顶部标题带高度，caption 画在带内，不会压到画面 */
+  caption_band?: number;
+  font_sizes?: Partial<Record<BubbleKind, number>>;
+}
+
+// ---------------------------------------------------------------- 拼装结果
+
+/** 界面/日志用：把拼装结果拆开，让人一眼看出哪段变了。 */
+export interface CompiledPrompt {
+  /** 人设段：每一格都会带上的角色设定 */
+  persona: string;
+  /** 人设段是从哪一层取的 */
+  personaSource: "panel" | "spec" | "lib" | "character";
+  /** 这一格的剧情/画面段 —— 唯一逐格不同的段 */
+  scene: string;
+  style: string;
+  positive: string;
+  negative: string;
+  seed: number | string;
+}
+
+/** 生成一格的进度。带 panelId/index/total，前端可直接画进度条。 */
+export interface PanelProgress {
+  kind: "panel";
+  panelId: string;
+  index: number;
+  total: number;
+  phase: "start" | "submitted" | "done" | "skipped" | "failed";
+  message?: string;
+  seconds?: number;
+  dest?: string;
+  seed?: number | string;
+  error?: string;
+  /**
+   * 这一格完成时旧版是否归档进了历史。
+   * false = 新图与旧图逐字节相同（同种子确定性重跑），没有信息可留。
+   */
+  archived?: boolean;
+}
+
+/** 进度回调。runner 只管报，由调用方决定写日志还是推 SSE。 */
+export type ProgressFn = (event: PanelProgress) => void;
+
+// ---------------------------------------------------------------- 校验
+
+export interface ValidationReport {
+  spec: string;
+  panelCount: number;
+  pageCount: number;
+  /** 每段有几个不同取值。一致性要求 persona/style 必须为 1；scene 应当等于格数 */
+  distinctSegments: { persona: number; style: number; scene: number; seed: number };
+  /** 正向与种子双双相同的格组 —— 重跑会出一样的图，属于错误 */
+  duplicateGroups: { seed: string; panels: string[]; positive: string }[];
+  errors: string[];
+  warnings: string[];
+  ok: boolean;
+}
+
+// ---------------------------------------------------------------- 一致性度量
+
+export interface PanelDrift {
+  panel: string;
+  seed: string;
+  /** 「红棕发」像素占全图比例（%）。口径见 drift.ts 注释 */
+  hairPct: number;
+  /** 这些像素的色相圆均值（度）；无像素时为 null */
+  hue: number | null;
+  /** 单格内的色相集中度，越接近 1 颜色越纯 */
+  concentration: number;
+}
+
+export interface DriftReport {
+  spec: string;
+  panels: PanelDrift[];
+  /** 真正参与跨格比较的格（发像素占比够高才有资格） */
+  compared: string[];
+  hairHueCircularMean: number | null;
+  hairHueCircularSd: number | null;
+  concentration: number | null;
+  distinctSeeds: number;
+  /** 判据：圆标准差 <= 12° 视为一致 */
+  verdict: "一致" | "有漂移" | "样本不足";
+  thresholdDeg: number;
+}

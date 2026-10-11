@@ -1,0 +1,77 @@
+/**
+ * 缩略图（按需生成 + 落盘缓存）
+ *
+ * 为什么不在浏览器端缩：一格是 896×1152 约 600KB，概览网格和成品图 tab
+ * 一次要显示十几张，原图直出既慢又吃内存。服务端缩一次、缓存起来最省。
+ *
+ * 缓存键是「源文件 mtime + 目标宽度」：重跑一格后 mtime 变，键变，
+ * 自然拿到新缩略图，不会出现「图换了但缩略图还是旧的」。
+ * 缓存放 <项目目录>/.thumbs/，和 panels/、pages/ 并列，删掉也无副作用。
+ *
+ * 用 PIL 而不用 Node 图像库：绘图层已经依赖 Pillow（scripts/comic/comic.py），
+ * 这里复用它，不引入新的原生依赖。
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { resolvePython } from "./python.ts";
+
+const THUMB_DIR = ".thumbs";
+
+export interface ThumbResult {
+  file: string;
+  width: number;
+  height: number;
+}
+
+/**
+ * 返回缩略图路径；已缓存则直接返回，否则用 Python/Pillow 生成。
+ * 失败会抛错，由调用方决定是否退化成「返回原图」。
+ */
+export function ensureThumbnail(source: string, width: number): ThumbResult {
+  const stat = fs.statSync(source);
+  const dir = path.join(path.dirname(source), "..", THUMB_DIR);
+  fs.mkdirSync(dir, { recursive: true });
+
+  const base = path.basename(source, path.extname(source));
+  const key = `${base}-w${width}-${Math.round(stat.mtimeMs)}`;
+  const dest = path.join(dir, `${key}.png`);
+
+  if (fs.existsSync(dest)) {
+    return { file: dest, width, height: 0 };
+  }
+
+  const python = resolvePython();
+  // 用 -c 而不是脚本文件：这段逻辑很短，不值得单独维护一个 .py
+  const code = [
+    "import sys",
+    "from PIL import Image",
+    "src, dst, w = sys.argv[1], sys.argv[2], int(sys.argv[3])",
+    "im = Image.open(src).convert('RGB')",
+    "h = max(1, round(im.height * w / im.width))",
+    "im.resize((w, h), Image.LANCZOS).save(dst, optimize=True)",
+    "print(im.width, im.height)",
+  ].join("\n");
+
+  const res = spawnSync(python, ["-c", code, source, dest, String(width)], {
+    encoding: "utf8",
+    timeout: 60_000,
+    windowsHide: true,
+    env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" },
+  });
+
+  if (res.status !== 0 || !fs.existsSync(dest)) {
+    throw new Error(`生成缩略图失败: ${res.stderr?.trim() || res.error?.message || "未知错误"}`);
+  }
+  return { file: dest, width, height: 0 };
+}
+
+/** 清掉项目的缩略图缓存（源图被删或项目重跑很多次后可以调）。 */
+export function clearThumbs(projectDir: string): number {
+  const dir = path.join(projectDir, THUMB_DIR);
+  if (!fs.existsSync(dir)) return 0;
+  const files = fs.readdirSync(dir);
+  for (const name of files) fs.rmSync(path.join(dir, name), { force: true });
+  return files.length;
+}

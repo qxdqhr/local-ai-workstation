@@ -1,0 +1,37 @@
+# ─────────────────────────────────────────────────────────────
+# 本仓库只收「代码 + 脚本 + 文档」。
+# 模型权重、ComfyUI 本体、生成出的图片产物一律不入库。
+# ─────────────────────────────────────────────────────────────
+
+# 整个 LOCAL_AI 下只有这三个目录进版本库；其余（models/tools/agent/cache/work/projects）
+# 是权重、第三方程序、缓存与生成产物，本就不该进 git。
+/*/
+!/workstation/
+!/scripts/
+!/docs/
+
+# 生成的图片与打包产物（漫画分格/成品页/联络表/导出 zip）
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.zip
+*.psd
+*.safetensors
+*.ckpt
+
+# 运行期状态：记录的是这台机器上的 PID / 端口 / 日志，换个环境就没意义
+workstation/data/launcher-runs.json
+workstation/data/launcher-ports.json
+workstation/data/logs/
+workstation/data/jobs/
+
+# 依赖与构建缓存
+node_modules/
+.next/
+out/
+build/
+__pycache__/
+*.pyc
+*.tsbuildinfo

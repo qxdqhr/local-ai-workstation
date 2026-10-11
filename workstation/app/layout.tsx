@@ -1,0 +1,17 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "Local_AI 工作站",
+  description: "本地模型工具的导航与作业台",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="zh-CN">
+      <body>
+        <main>{children}</main>
+      </body>
+    </html>
+  );
+}

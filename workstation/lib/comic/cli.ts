@@ -1,0 +1,344 @@
+#!/usr/bin/env node
+/**
+ * 漫画流水线 · 命令行入口
+ *
+ *   node lib/comic/cli.ts gen     <项目> [--only p03,p06] [--force] [--dry-run]
+ *   node lib/comic/cli.ts compose <项目> [--out DIR]
+ *   node lib/comic/cli.ts contact <项目>
+ *   node lib/comic/cli.ts validate <项目>
+ *   node lib/comic/cli.ts explain  <项目>
+ *   node lib/comic/cli.ts drift    <项目> [--json]
+ *   node lib/comic/cli.ts all      <项目>
+ *   node lib/comic/cli.ts kit      <项目>          # validate + explain + drift
+ *   node lib/comic/cli.ts doctor                   # 环境自检
+ *
+ * <项目> 可以给项目名（projects/comic/<名字>），也可以直接给 comic.json 路径。
+ *
+ * 不需要任何构建步骤：Node 24 原生执行 TypeScript。
+ * 退出码：0 正常，1 有错误（validate 失败 / 生成有格失败 / 参数错）。
+ */
+
+import process from "node:process";
+import { compileAll } from "./compile.ts";
+import { comfyAlive } from "./comfy.ts";
+import { drift, formatDrift } from "./drift.ts";
+import { COMIC_PATHS, resolveSpecPath, specDir } from "./paths.ts";
+import { pythonStatus, resolvePython } from "./python.ts";
+import { composePages, contactSheet } from "./render.ts";
+import { runComic } from "./runner.ts";
+import { loadFixes, loadPromptLib, loadSpec } from "./spec.ts";
+import { formatReport, validate } from "./validate.ts";
+import type { PanelProgress } from "./types.ts";
+
+// ---------------------------------------------------------------- 参数解析
+
+interface Args {
+  positionals: string[];
+  flags: Map<string, string | true>;
+}
+
+function parseArgs(argv: string[]): Args {
+  const positionals: string[] = [];
+  const flags = new Map<string, string | true>();
+  for (let i = 0; i < argv.length; i++) {
+    const token = argv[i];
+    if (!token.startsWith("--")) {
+      positionals.push(token);
+      continue;
+    }
+    const eq = token.indexOf("=");
+    if (eq > 0) {
+      flags.set(token.slice(2, eq), token.slice(eq + 1));
+    } else {
+      const next = argv[i + 1];
+      if (next && !next.startsWith("--")) {
+        flags.set(token.slice(2), next);
+        i++;
+      } else {
+        flags.set(token.slice(2), true);
+      }
+    }
+  }
+  return { positionals, flags };
+}
+
+function flagBool(args: Args, name: string): boolean {
+  return args.flags.get(name) === true || args.flags.get(name) === "true";
+}
+
+function flagStr(args: Args, name: string): string | undefined {
+  const value = args.flags.get(name);
+  return typeof value === "string" ? value : undefined;
+}
+
+/** 把项目名/路径归一成项目名，用于日志与目录显示。 */
+function projectLabel(input: string): string {
+  if (!input.endsWith(".json")) return input;
+  const dir = specDir(resolveSpecPath(input));
+  return dir.split(/[\\/]/).pop() ?? input;
+}
+
+function progressPrinter(): (event: PanelProgress) => void {
+  return (event) => {
+    const head = `[${event.index}/${event.total}] ${event.panelId}`;
+    switch (event.phase) {
+      case "start":
+        console.log(`${head} 开始  seed=${event.seed}`);
+        break;
+      case "submitted":
+        console.log(`${head}   已提交 ${event.message}`);
+        break;
+      case "done":
+        console.log(`${head}   完成 ${event.seconds}s -> ${event.dest}`);
+        break;
+      case "skipped":
+        console.log(`${head}   已存在，跳过`);
+        break;
+      case "failed":
+        console.error(`${head}   !! 失败: ${event.error}`);
+        break;
+    }
+  };
+}
+
+// ---------------------------------------------------------------- 各子命令
+
+async function cmdGen(args: Args): Promise<number> {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts gen <项目> [--only p03] [--force] [--dry-run]");
+  const only = flagStr(args, "only")
+    ?.split(/[,，]/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const dryRun = flagBool(args, "dry-run");
+
+  const { spec, specPath } = loadSpec(project);
+  const lib = loadPromptLib();
+  console.log(`漫画: ${spec.title ?? projectLabel(project)}`);
+  console.log(
+    `角色 ${spec.character_tag} | 风格 ${spec.style_tag} | 画布 ${lib.canvas.width}x${lib.canvas.height}`,
+  );
+  console.log(`输出: ${COMIC_PATHS.projects}\\${projectLabel(project)}\\panels`);
+  console.log(`共 ${spec.panels.length} 格`);
+  console.log("-".repeat(74));
+
+  if (!dryRun) {
+    const alive = await comfyAlive();
+    if (!alive) {
+      console.error("!! 连不上 ComfyUI (http://127.0.0.1:8188)。先跑 scripts\\start_comfyui_anima.ps1");
+      return 2;
+    }
+  }
+
+  const result = await runComic({
+    project: specPath,
+    only,
+    force: flagBool(args, "force"),
+    reshuffleSeed: flagBool(args, "reshuffle"),
+    dryRun,
+    lib,
+    onProgress: progressPrinter(),
+  });
+
+  if (dryRun) {
+    for (const item of result.results) {
+      console.log(`[${item.panel}] seed=${item.seed}`);
+      console.log(`     POS: ${item.positive?.slice(0, 300)}`);
+    }
+  }
+  console.log("-".repeat(74));
+  console.log(`完成 ${result.results.length} 格，新生成 ${result.generated} 格，失败 ${result.failed} 格（${result.seconds}s）`);
+  return result.failed ? 1 : 0;
+}
+
+function composeTo(project: string, out?: string): number {
+  console.log(`拼页: ${projectLabel(project)}`);
+  const result = composePages({ project, out });
+  for (const line of result.lines) console.log(line);
+  console.log(`共 ${result.pages.length} 页`);
+  return 0;
+}
+
+function cmdCompose(args: Args): number {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts compose <项目> [--out DIR]");
+  return composeTo(project, flagStr(args, "out"));
+}
+
+function cmdContact(args: Args): number {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts contact <项目>");
+  const result = contactSheet({ project });
+  for (const line of result.lines) console.log(line);
+  return 0;
+}
+
+function cmdValidate(args: Args): number {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts validate <项目>");
+  const report = validate({ specPath: resolveSpecPath(project), libPath: flagStr(args, "lib") });
+  console.log(formatReport(report));
+  // 生成/落版都还没跑过的新项目，缺图警告不算错；只有真错误才给非 0
+  return report.ok ? 0 : 1;
+}
+
+function cmdExplain(args: Args): number {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts explain <项目>");
+  const { spec, specPath } = loadSpec(project);
+  const lib = loadPromptLib();
+  const fixes = loadFixes(specPath);
+
+  console.log(`=== explain ${projectLabel(project)} ===`);
+  console.log("拼装契约：  人设段 + 剧情段 + 风格段（三段都拼，没有分支）");
+  console.log(`词库来源：  ${COMIC_PATHS.promptLib}`);
+  console.log("");
+  for (const { panel, fix, compiled } of compileAll(lib, spec, fixes)) {
+    const mark = fix ? "  [fixes.json 覆盖]" : "";
+    console.log(`── ${panel.id}  ${panel.title ?? ""}${mark}`);
+    console.log(`   seed        : ${compiled.seed}`);
+    console.log(`   人设段(${compiled.personaSource === "panel" ? "本格" : compiled.personaSource === "spec" ? "全篇" : "词库默认"}) : ${compiled.persona}`);
+    console.log(`   剧情段(逐格唯一): ${compiled.scene}`);
+    console.log(`   风格段(不变): ${compiled.style}`);
+    console.log(`   → 提交串长度 ${compiled.positive.length} 字符`);
+  }
+  console.log("");
+  console.log("正向 = 人设段 + 剧情段 + 风格段，三段都拼。");
+  console.log("人设段由词库/全篇框统一下发，所以不可能出现「这格忘了写 red hair」这种漂移；");
+  console.log("出图的差异全部来自每格自己的「剧情段」。");
+  return 0;
+}
+
+function cmdDrift(args: Args): number {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts drift <项目> [--json]");
+  const minPct = Number(flagStr(args, "min-pct") ?? 5);
+  const report = drift(resolveSpecPath(project), { minPct });
+  if (flagBool(args, "json")) {
+    console.log(JSON.stringify(report, null, 1));
+    return 0;
+  }
+  console.log(formatDrift(report));
+  return 0;
+}
+
+async function cmdAll(args: Args): Promise<number> {
+  const genCode = await cmdGen(args);
+  if (genCode === 2) return genCode;
+  console.log("");
+  // 落版只认输出目录，生成相关的开关（--only/--force/--dry-run）不该传下去
+  const composeCode = composeTo(args.positionals[0], flagStr(args, "out"));
+  return genCode || composeCode;
+}
+
+async function cmdKit(args: Args): Promise<number> {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts kit <项目>");
+  const validateCode = cmdValidate(args);
+  console.log("");
+  cmdExplain(args);
+  console.log("");
+  cmdDrift(args);
+  return validateCode;
+}
+
+async function cmdDoctor(): Promise<number> {
+  console.log("=== doctor ===");
+  console.log(`Node            : ${process.version}`);
+  console.log(`模块根          : ${COMIC_PATHS.scripts}`);
+  console.log(`提示词库        : ${COMIC_PATHS.promptLib}`);
+  console.log(`渲染器          : ${COMIC_PATHS.renderer}`);
+  console.log(`漫画项目目录    : ${COMIC_PATHS.projects}`);
+  console.log("");
+
+  let bad = 0;
+  console.log("Python（拼页/联络表用，需 Pillow）：");
+  for (const item of pythonStatus()) {
+    console.log(`  ${item.ok ? "OK  " : "--  "} ${item.exe}`);
+    if (item.ok) {
+      try {
+        resolvePython();
+      } catch {
+        /* 已经在上面报过 */
+      }
+    }
+  }
+  try {
+    console.log(`  -> 选用: ${resolvePython()}`);
+  } catch (err) {
+    bad++;
+    console.log(`  -> ${err instanceof Error ? err.message : err}`);
+  }
+
+  console.log("");
+  const alive = await comfyAlive();
+  console.log(`ComfyUI (:8188) : ${alive ? "在听" : "没在听 —— 生成前需要启动 scripts\\start_comfyui_anima.ps1"}`);
+  if (!alive) bad++;
+
+  console.log("");
+  console.log(bad ? `自检发现 ${bad} 项待处理。` : "自检通过。");
+  return bad ? 1 : 0;
+}
+
+// ---------------------------------------------------------------- 入口
+
+const USAGE = `漫画流水线（Node）
+
+  node lib/comic/cli.ts gen      <项目> [--only p03,p06] [--force] [--reshuffle] [--dry-run]
+  node lib/comic/cli.ts compose  <项目> [--out DIR]
+  node lib/comic/cli.ts contact  <项目>
+  node lib/comic/cli.ts validate <项目>
+  node lib/comic/cli.ts explain  <项目>
+  node lib/comic/cli.ts drift    <项目> [--json]
+  node lib/comic/cli.ts all      <项目>
+  node lib/comic/cli.ts kit      <项目>
+  node lib/comic/cli.ts doctor
+
+<项目> 可以是项目名（projects/comic/<名字>），也可以是 comic.json 路径。
+
+gen 的开关：
+  --only p03,p06   只处理这几格
+  --force          已出图的格也重跑
+  --reshuffle      给参跑的每一格换新随机种子并写回 comic.json
+                   （同种子+同提示词必然重现同一张图，想换构图就得换种子）
+  --dry-run        只打印会提交的提示词，不占 GPU`;
+
+async function main(): Promise<number> {
+  const [command, ...rest] = process.argv.slice(2);
+  if (!command || command === "help" || command === "--help" || command === "-h") {
+    console.log(USAGE);
+    return 0;
+  }
+  const args = parseArgs(rest);
+  switch (command) {
+    case "gen":
+      return cmdGen(args);
+    case "compose":
+      return cmdCompose(args);
+    case "contact":
+      return cmdContact(args);
+    case "validate":
+      return cmdValidate(args);
+    case "explain":
+      return cmdExplain(args);
+    case "drift":
+      return cmdDrift(args);
+    case "all":
+      return cmdAll(args);
+    case "kit":
+      return cmdKit(args);
+    case "doctor":
+      return cmdDoctor();
+    default:
+      console.error(`未知子命令: ${command}\n`);
+      console.log(USAGE);
+      return 1;
+  }
+}
+
+main()
+  .then((code) => process.exit(code))
+  .catch((err: unknown) => {
+    console.error(`\n错误: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  });
