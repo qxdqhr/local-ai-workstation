@@ -82,6 +82,15 @@ export function validate(options: ValidateOptions): ValidationReport {
     if (!panel.scene) errors.push(at(panel.id, "缺 scene"));
     // scene_tag 是场景表的键；拼错要在这里挡住，否则 buildPrompt 才抛，
     // 那是出图时才失败 —— 白等一轮
+    // LoRA 强度缩放：0 有意义（临时关掉），负数会让权重反向 —— 那几乎一定是写错了
+    if (panel.lora_scale != null) {
+      const sc = panel.lora_scale;
+      if (typeof sc !== "number" || Number.isNaN(sc) || sc < 0 || sc > 2) {
+        errors.push(
+          at(panel.id, `lora_scale=${sc} 越界，应在 0 ~ 2 之间（1 = 按库级强度原样用）`),
+        );
+      }
+    }
     const placeTag = panel.scene_tag?.trim();
     if (placeTag && !(lib.scene ?? {})[placeTag]) {
       const opts = Object.keys(lib.scene ?? {}).filter((k) => !k.startsWith("_"));

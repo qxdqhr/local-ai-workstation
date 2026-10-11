@@ -31,6 +31,8 @@ export {
   SEGMENT_ORDER,
 } from "./compile.ts";
 export type { DuplicateGroup, SegmentName, ResolvedGeneration } from "./compile.ts";
+export { resolveLoras } from "./compile.ts";
+export type { ResolvedLora } from "./types.ts";
 export { validate, formatReport, splitIssue } from "./validate.ts";
 export { drift, formatDrift, hairHue, circularStats, rgbToHsv, DRIFT_THRESHOLD_DEG } from "./drift.ts";
 export { runComic, readRunLog, missingPanels } from "./runner.ts";

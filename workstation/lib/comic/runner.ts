@@ -17,11 +17,12 @@ import { compilePrompt, resolveGeneration } from "./compile.ts";
 import {
   comfyAlive,
   comfyDownload,
+  comfyLoraNames,
   comfySubmit,
   comfyUploadImage,
   comfyWait,
 } from "./comfy.ts";
-import { panelsDir, panelFile, promptDumpFile } from "./paths.ts";
+import { panelsDir, panelFile, promptDumpFile, specDir } from "./paths.ts";
 import { archiveCurrent, sameBytes } from "./archive.ts";
 import { loadFixes, loadPromptLib, loadSpec, saveFixes, stamp } from "./spec.ts";
 import type { ComicSpec, PanelProgress, ProgressFn, PromptLibrary } from "./types.ts";
@@ -204,6 +205,12 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
     effective = { ...spec, seed: undefined, panels: spec.panels.map((p) => ({ ...p, seed: seeds.get(p.id) ?? p.seed })) };
   }
 
+  /*
+   * ComfyUI 可加载的 LoRA 清单，整个作业只查一次（null = 还没查）。
+   * 查一次就够：作业期间不会有人往 loras 目录里丢文件。
+   */
+  let loraNames: string[] | null = null;
+
   for (const panel of effective.panels) {
     if (only && !only.has(panel.id)) continue;
     index += 1;
@@ -247,19 +254,76 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
        * 「图生图没效果」，实际是根本没走图生图。
        */
       const gen = resolveGeneration(lib, effective, panel);
-      const graphOpts: { mode: "t2i" | "img2img"; inputImage?: string; denoise?: number } = {
+
+      /*
+       * LoRA 存在性检查：只查一次（缓存），但要在提交之前。
+       *
+       * 为什么必须查：ComfyUI 的 LoraLoader 是按文件名枚举的，
+       * 文件没放对目录时它看不到 —— 提交不会报错，只是**LoRA 静默不生效**。
+       * 那种失败最费时间：烧完一轮 GPU，图没变，还得从「是不是强度太低」查起。
+       */
+      if (compiled.loras?.length && !loraNames) {
+        try {
+          loraNames = await comfyLoraNames({ baseUrl: options.baseUrl, signal: options.signal });
+        } catch {
+          loraNames = [];
+        }
+      }
+      if (compiled.loras?.length && loraNames) {
+        // 取成局部常量：闭包里 TS 收不住 loraNames 的 null 判定
+        const loadable: string[] = loraNames;
+        const missing = compiled.loras
+          .map((l) => l.name)
+          .filter((n) => !loadable.includes(n));
+        if (missing.length) {
+          throw new Error(
+            `这些 LoRA 不在 ComfyUI 的可加载清单里：${missing.join("、")}。` +
+              `文件要放在 models/comfyui/loras/（由 extra_model_paths.yaml 决定），` +
+              `且文件名要逐字一致。当前可加载：${
+                loadable.length ? loadable.join("、") : "（一条都没有）"
+              }`,
+          );
+        }
+      }
+      const graphOpts: {
+        mode: "t2i" | "img2img";
+        inputImage?: string;
+        denoise?: number;
+        loras?: typeof compiled.loras;
+      } = {
         mode: gen.mode,
         denoise: gen.denoise,
+        // 解析好的 LoRA（含逐格强度缩放与触发词）—— 不传就会退回库级配置，
+        // 于是逐格缩放静默失效
+        loras: compiled.loras,
       };
       if (gen.mode === "img2img") {
-        const refPath = gen.referencePanel
-          ? panelFile(specPath, gen.referencePanel)
-          : dest;
+        /*
+         * 参考值可能是格 id（"p01"）或角色设定图（"ref:saki"）。
+         * 后者是外部图片拷进项目后登记的，所以第一格也能图生图 ——
+         * 没有它的话，新项目第一格永远无图可参考。
+         */
+        const refVal = gen.referencePanel;
+        let refPath: string;
+        if (refVal?.startsWith("ref:")) {
+          const id = refVal.slice(4);
+          const reg = (effective.references ?? []).find((x) => x.id === id);
+          if (!reg) {
+            throw new Error(
+              `找不到设定图 "${id}"。已登记的：${
+                (effective.references ?? []).map((x) => x.id).join("、") || "（无）"
+              }`,
+            );
+          }
+          refPath = path.join(specDir(specPath), reg.file);
+        } else {
+          refPath = refVal ? panelFile(specPath, refVal) : dest;
+        }
         if (!fs.existsSync(refPath)) {
           throw new Error(
-            gen.referencePanel
-              ? `参考格 ${gen.referencePanel} 还没有图，先出那一格`
-              : `${panel.id} 还没有图，img2img 需要一张参考图（可指定 reference_panel）`,
+            refVal
+              ? `参考 ${refVal} 还没有图，先把它出了或换一张设定图`
+              : `${panel.id} 还没有图，img2img 需要一张参考图（可指定 reference_panel 或先上传设定图）`,
           );
         }
         graphOpts.inputImage = await comfyUploadImage(refPath, {

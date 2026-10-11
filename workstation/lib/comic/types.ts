@@ -26,6 +26,73 @@ export interface LoraSpec {
   strength_clip: number;
 }
 
+/**
+ * 可选清单里的一条 LoRA。与 LoraSpec（实际生效的那条）分开：
+ * 这一层是「有什么可选」，界面照它列；LoraSpec 才是「用了什么、多用力」。
+ */
+export interface LoraOption {
+  name: string;
+  label?: string;
+  /** 画风 / 角色 / 其他，界面用来分组或加提示 */
+  kind?: "style" | "character" | "other";
+  /**
+   * 触发词。caption 是 trigger 式训练的 LoRA，提示词里不写触发词基本不生效，
+   * 所以由 resolveLoras 自动注入人设段 —— 不指望人记得手写。
+   */
+  trigger?: string;
+  note?: string;
+}
+
+/** 库里的 LoRA 配置：可选清单 */
+/**
+ * 解析后的、真正提交给 ComfyUI 的 LoRA（强度已乘上逐格缩放）。
+ * 定义在 types 而不是 compile：CompiledPrompt 要引用它，放 compile 会绕成循环。
+ */
+export interface ResolvedLora {
+  name: string;
+  strength_model: number;
+  strength_clip: number;
+  label?: string;
+  trigger?: string;
+}
+
+export interface LoraLibrary {
+  _note?: string;
+  available?: LoraOption[];
+}
+
+/**
+ * 「角色设定图」：外部图片拷进项目后登记成可复用参考。
+ *
+ * 存在的理由：img2img 默认只能参考**项目里已出图的格**，
+ * 于是新项目第一格无处可参考、全篇也没法锚同一张设定图。
+ * 有了它，第一格也能图生图，且整部漫画可以锚同一张脸。
+ */
+export interface ReferenceImage {
+  /** 引用名，写成 "ref:<id>"；只用字母数字下划线短横 */
+  id: string;
+  /** 项目内相对路径，固定落在 references/ 下 */
+  file: string;
+  label?: string;
+  note?: string;
+}
+
+/**
+ * 「角色设定图」：外部图片拷进项目后登记成可复用参考。
+ *
+ * 存在的理由：img2img 默认只能参考**项目里已出图的格**，
+ * 于是新项目第一格无处可参考、全篇也没法锚同一张设定图。
+ * 有了它，第一格也能图生图，且整部漫画可以锚同一张脸。
+ */
+export interface ReferenceImage {
+  /** 引用名，写成 "ref:<id>"；只用字母数字下划线短横 */
+  id: string;
+  /** 项目内相对路径，固定落在 references/ 下 */
+  file: string;
+  label?: string;
+  note?: string;
+}
+
 /** 生成方式。t2i = 纯文生图；img2img = 带参考图重画 */
 export type GenerationMode = "t2i" | "img2img";
 
@@ -76,6 +143,8 @@ export interface PromptLibrary {
   scene?: Record<string, string>;
   /** 生成方式的库级默认（t2i / img2img 与 denoise） */
   generation?: GenerationConfig;
+  /** LoRA 可选清单（实际生效的是 model.lora） */
+  lora?: LoraLibrary;
   style: Record<string, string>;
   negative: Record<string, string>;
   /**
@@ -141,6 +210,12 @@ export interface Panel {
   reference_panel?: string;
   /** 只覆盖这一格的 denoise */
   denoise?: number;
+  /**
+   * 只缩放这一格挂的 LoRA 强度（乘在 model.lora 的 strength 上）。
+   * **不提供逐格更换 LoRA** —— 换哪条 LoRA 是全局决策，逐格换会让
+   * 「这一格为什么长得不一样」无从追查。这一层只解决「这格淡一点」。
+   */
+  lora_scale?: number;
   seed?: number | string;
   /** 只覆盖这一格的人设段；留空则用全篇/词库的人设 */
   persona?: string;
@@ -155,6 +230,12 @@ export interface ComicPage {
   caption?: string;
   panels: string[];
   dialogue?: Record<string, Dialogue[]>;
+  /**
+   * 本页统一参考（格 id 或 "ref:<设定图 id>"）。
+   * 一页四格本该是同一个场景，逐格填四次既啰嗦又容易漏一格。
+   * 逐格有 panel.reference_panel 时以逐格为准。
+   */
+  reference?: string;
 }
 
 export interface ComicSpec {
@@ -180,6 +261,14 @@ export interface ComicSpec {
   negative?: string;
   /** 全篇生成方式默认；逐格 panel.mode / panel.denoise 可覆盖 */
   generation?: GenerationConfig;
+  /**
+   * 本项目实际挂的 LoRA（含强度）。**放在 spec 而不是库级 model.lora** ——
+   * 界面的保存只写 comic.json，没有任何接口能保存 promptlib.json，
+   * 放在库级会导致「界面勾完存不下来」。库级 model.lora 退为兜底。
+   */
+  loras?: LoraSpec[];
+  /** 角色设定图。外部图片登记在这里，供 img2img 当参考（"ref:<id>"） */
+  references?: ReferenceImage[];
   panels: Panel[];
   pages: ComicPage[];
 }
@@ -219,6 +308,8 @@ export interface CompiledPrompt {
   positive: string;
   negative: string;
   seed: number | string;
+  /** 这一格实际挂的 LoRA（含缩放后的强度、触发词） */
+  loras?: ResolvedLora[];
 }
 
 /** 生成一格的进度。带 panelId/index/total，前端可直接画进度条。 */

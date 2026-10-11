@@ -27,6 +27,10 @@ interface PackageOption {
   canvas: { width: number; height: number };
   sampling: { steps: number; cfg: number; sampler_name: string; scheduler: string };
   persona: { positive: string; negative: string; source: string };
+  lora: {
+    available: { name: string; label?: string; kind?: string; trigger?: string; note?: string }[];
+    active: { name: string; strength_model: number; strength_clip: number }[];
+  };
 }
 
 interface JobEvent {
@@ -1370,6 +1374,86 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 </p>
               ) : null}
 
+              {/*
+                LoRA。默认一条都不挂 —— 与接 LoRA 之前的行为一致。
+                可选清单来自词库的 lora.available，生效的是 model.lora。
+                触发词由 compile 自动注入人设段，这里只显示出来让人知道它会被写进去。
+              */}
+              <fieldset className="lora-box">
+                <legend>LoRA（可选）</legend>
+                {detail.options.lora.available.length === 0 ? (
+                  <p className="muted">
+                    词库里还没有声明可选的 LoRA。把 <code>.safetensors</code> 放进{" "}
+                    <code>models/comfyui/loras/</code> 后，在{" "}
+                    <code>scripts/comic/promptlib.json</code> 的{" "}
+                    <code>lora.available</code> 里登记文件名即可出现在这里。
+                  </p>
+                ) : (
+                  detail.options.lora.available.map((opt) => {
+                    const on = (draft.loras ?? []).find((l) => l.name === opt.name);
+                    return (
+                      <div key={opt.name} className="lora-row">
+                        <label className="lora-on">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(on)}
+                            onChange={(e) => {
+                              const cur = draft.loras ?? [];
+                              const next = e.target.checked
+                                ? [...cur, { name: opt.name, strength_model: 0.8, strength_clip: 0.8 }]
+                                : cur.filter((l) => l.name !== opt.name);
+                              setDraft((prev) => (prev ? { ...prev, loras: next } : prev));
+                              setDirty(true);
+                            }}
+                          />
+                          <span>{opt.label || opt.name}</span>
+                        </label>
+                        {on ? (
+                          <span className="row lora-strength">
+                            <input
+                              type="range"
+                              min={0}
+                              max={1.2}
+                              step={0.05}
+                              aria-label={`${opt.label || opt.name} 强度`}
+                              value={on.strength_model}
+                              onChange={(e) => {
+                                const v = Number(e.target.value);
+                                const cur = draft.loras ?? [];
+                                setDraft((prev) =>
+                                  prev
+                                    ? {
+                                        ...prev,
+                                        loras: cur.map((l) =>
+                                          l.name === opt.name
+                                            ? { ...l, strength_model: v, strength_clip: v }
+                                            : l,
+                                        ),
+                                      }
+                                    : prev,
+                                );
+                                setDirty(true);
+                              }}
+                            />
+                            <code>{on.strength_model.toFixed(2)}</code>
+                          </span>
+                        ) : null}
+                        {opt.trigger ? (
+                          <span className="muted lora-trigger">
+                            触发词 <code>{opt.trigger}</code>（自动加进人设段最前面）
+                          </span>
+                        ) : null}
+                        {opt.note ? <span className="muted lora-note">{opt.note}</span> : null}
+                      </div>
+                    );
+                  })
+                )}
+                <p className="muted">
+                  逐格只有<strong>强度缩放</strong>，不能逐格换 LoRA —— 换哪条是全局决策，
+                  否则「这一格为什么长得不一样」就无从追查。单格缩放在该格详情里。
+                </p>
+              </fieldset>
+
               {draft.style_tag === "comic_page" ? (
                 <p className="warn-line">
                   注意：<code>comic_page</code> 是「让模型画一整页四格」的风格，与本流程
@@ -1667,6 +1751,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     denoise: draftPanel.denoise ?? null,
                     resolvedMode: panelState.resolvedMode,
                     resolvedDenoise: panelState.resolvedDenoise,
+                    lora_scale: draftPanel.lora_scale ?? null,
                   }}
                   compiled={compiledById.get(panelState.id)}
                   index={draft.panels.findIndex((p) => p.id === openPanel)}

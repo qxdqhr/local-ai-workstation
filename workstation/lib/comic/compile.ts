@@ -25,6 +25,7 @@ import type {
   Panel,
   PanelFix,
   PromptLibrary,
+  ResolvedLora,
 } from "./types.ts";
 
 export const SEGMENT_ORDER = ["persona", "scene", "style"] as const;
@@ -83,6 +84,45 @@ export function resolvePersona(
 }
 
 /**
+ * 这一格实际要挂的 LoRA。
+ *
+ * 两条规则：
+ *   1. **强度缩放**：panel.lora_scale 乘在库级 strength 上。逐格只能缩放不能换 ——
+ *      换哪条 LoRA 是全局决策。
+ *   2. **触发词**：清单里填了 trigger 的，自动加进人设段最前面。
+ *      理由：caption 是 trigger 式训练时（把角色特征绑到触发词上），
+ *      提示词里不写触发词 LoRA 基本不生效。这是最容易踩的静默坑 ——
+ *      人会以为「LoRA 挂了但没效果」，实际是没写触发词。
+ */
+export function resolveLoras(
+  lib: PromptLibrary,
+  spec: ComicSpec,
+  panel: Panel,
+): { loras: ResolvedLora[]; triggers: string[] } {
+  // 篇 > 库：项目自己选了就用项目的，没选才退回库级兜底
+  const configured = spec.loras ?? lib.model?.lora ?? [];
+  const scale = panel.lora_scale ?? 1;
+  const byName = new Map((lib.lora?.available ?? []).map((o) => [o.name, o]));
+
+  const loras: ResolvedLora[] = [];
+  const triggers: string[] = [];
+  for (const l of configured) {
+    const opt = byName.get(l.name);
+    loras.push({
+      name: l.name,
+      // 四舍五入到 3 位：滑块给的是 0.05 步进，浮点乘完会留 0.30000000000000004
+      strength_model: Math.round(l.strength_model * scale * 1000) / 1000,
+      strength_clip: Math.round(l.strength_clip * scale * 1000) / 1000,
+      label: opt?.label,
+      trigger: opt?.trigger,
+    });
+    const t = opt?.trigger?.trim();
+    if (t) triggers.push(t);
+  }
+  return { loras, triggers };
+}
+
+/**
  * 生成方式的解析：**格 > 篇 > 库**，只此一处，界面与 runner 共用同一个答案。
  *
  * 放在 compile 旁边是因为它和人设/场景一样属于「这格怎么拼」，而不是「怎么提交」。
@@ -103,11 +143,19 @@ export function resolveGeneration(
     panel.mode ?? spec.generation?.mode ?? lib.generation?.mode ?? "t2i";
   const denoise =
     panel.denoise ?? spec.generation?.denoise ?? lib.generation?.denoise ?? 0.55;
+
+  /*
+   * 参考值三级：格 > 页 > （空 = 这一格自己的当前图）。
+   * 页级是「本页统一参考」，存在的理由是逐格填四次既啰嗦又容易漏一格。
+   * 值可以是格 id（"p01"）或设定图（"ref:saki"），由 runner 决定怎么取。
+   */
+  const page = spec.pages?.find((p) => (p.panels ?? []).includes(panel.id));
+  const reference = panel.reference_panel?.trim() || page?.reference?.trim() || undefined;
+
   return {
     mode,
     denoise: Math.min(1, Math.max(0, denoise)),
-    // 显式指定才带出来；留空让 runner 回落到「这一格自己的当前图」
-    referencePanel: panel.reference_panel?.trim() || undefined,
+    referencePanel: reference,
   };
 }
 
@@ -142,7 +190,20 @@ export function compilePrompt(
   const sceneFinal = (fix?.scene ?? scene)?.trim();
   if (!sceneFinal) throw new SpecError(`${panel.id} 缺 scene`);
 
-  const { persona, personaSource } = resolvePersona(lib, spec, panel);
+  const { persona: personaRaw, personaSource } = resolvePersona(lib, spec, panel);
+
+  /*
+   * 触发词接在人设段最前面。
+   *
+   * 放最前面而不是段尾：Anima 这类模型对靠前的 token 权重更高，
+   * 而触发词必须是「最显眼的那一个」。同时候触发词去重，
+   * 免得人设里本来就有又加一遍。
+   */
+  const { loras, triggers } = resolveLoras(lib, spec, panel);
+  const missing = triggers.filter(
+    (t) => !personaRaw.toLowerCase().includes(t.toLowerCase()),
+  );
+  const persona = missing.length ? `${missing.join(", ")}, ${personaRaw}` : personaRaw;
 
   const panelNegative = panel.negative?.trim();
   const specNegative = spec.negative?.trim();
@@ -155,6 +216,7 @@ export function compilePrompt(
   return {
     persona,
     personaSource,
+    loras,
     scene: sceneFinal,
     style,
     positive: `${persona}, ${sceneFinal}, ${style}`,

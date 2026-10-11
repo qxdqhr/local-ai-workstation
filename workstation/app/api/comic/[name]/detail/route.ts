@@ -116,6 +116,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
       id: string;
       persona: string;
       personaSource: "panel" | "spec" | "lib" | "character";
+      loras: { name: string; strength_model: number; strength_clip: number; label?: string; trigger?: string }[];
       scene: string;
       style: string;
       positive: string;
@@ -127,6 +128,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
         id: panel.id,
         persona: c.persona,
         personaSource: c.personaSource,
+        loras: c.loras ?? [],
         scene: c.scene,
         style: c.style,
         positive: c.positive,
@@ -305,6 +307,15 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
           positive: lib._persona?.positive ?? "",
           negative: lib._persona?.negative ?? "",
           source: lib._persona?._source ?? "",
+        },
+        /**
+         * LoRA：available = 库里声明「有哪些可选」；active = 当前实际生效的那组。
+         * 界面照 available 列勾选项，并用 active 回显强度。
+         */
+        lora: {
+          available: lib.lora?.available ?? [],
+          // 本项目生效的那组（界面勾选后存进 comic.json）
+          active: spec.loras ?? lib.model.lora ?? [],
         },
       },
       panels,

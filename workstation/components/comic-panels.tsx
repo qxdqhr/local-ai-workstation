@@ -42,6 +42,8 @@ export interface PanelState {
   reference_panel?: string;
   /** 本格 denoise 覆盖；null = 继承 */
   denoise?: number | null;
+  /** 本格 LoRA 强度缩放；null/undefined = 不覆盖（按 1 算） */
+  lora_scale?: number | null;
   /** 解析后的生效值（格 > 篇 > 库），界面只用于显示 */
   resolvedMode?: "t2i" | "img2img";
   resolvedDenoise?: number;
@@ -65,6 +67,7 @@ export interface CompiledState {
   positive: string;
   negative: string;
   seed: number | string;
+  loras?: { name: string; strength_model: number; strength_clip: number; label?: string; trigger?: string }[];
 }
 
 export function PanelOverview({
@@ -764,6 +767,28 @@ export function PanelDetail({
               </p>
             ) : null}
           </>
+        ) : null}
+
+        {/*
+          LoRA 强度缩放。只有全局挂了 LoRA 时才显示 —— 没挂的时候这根滑块
+          没有任何作用，摆在那里只会让人以为它在生效。
+        */}
+        {(compiled?.loras?.length ?? 0) > 0 ? (
+          <label>
+            本格 LoRA 强度缩放（{panel.lora_scale ?? 1}×）
+            <input
+              type="range"
+              min={0}
+              max={1.5}
+              step={0.05}
+              value={panel.lora_scale ?? 1}
+              onChange={(e) => onEdit({ lora_scale: Number(e.target.value) })}
+            />
+            <span className="muted">
+              实得：{compiled?.loras?.map((l) => `${l.label || l.name} ${l.strength_model.toFixed(2)}`).join("、")}
+              {panel.lora_scale == null ? "（未覆盖，跟随全篇）" : ""}
+            </span>
+          </label>
         ) : null}
 
         <label>

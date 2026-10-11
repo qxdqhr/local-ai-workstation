@@ -13,7 +13,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import type { PromptLibrary } from "./types.ts";
+import type { LoraSpec, PromptLibrary } from "./types.ts";
 
 export interface ComfyOptions {
   /** 默认 http://127.0.0.1:8188 */
@@ -58,6 +58,12 @@ export interface GraphOptions {
   inputImage?: string;
   /** img2img 的改动幅度；t2i 下忽略 */
   denoise?: number;
+  /**
+   * 实际要挂的 LoRA（强度已由 resolveLoras 算好，含逐格缩放）。
+   * 给了就用它，没给才退回 lib.model.lora —— 这样「逐格强度缩放」
+   * 才有机会生效，而不是被库级配置盖掉。
+   */
+  loras?: LoraSpec[];
 }
 
 export function apiGraph(
@@ -68,7 +74,7 @@ export function apiGraph(
   opts?: GraphOptions,
 ) {
   const { model, sampling, canvas } = lib;
-  const loras = model.lora ?? [];
+  const loras = opts?.loras ?? model.lora ?? [];
   const img2img = opts?.mode === "img2img";
 
   const graph: Record<string, { class_type: string; inputs: Record<string, unknown> }> = {
@@ -162,6 +168,22 @@ export function apiGraph(
   graph["8"].inputs.samples = ["19", 0];
   graph["8"].inputs.vae = ["15", 0];
   return graph;
+}
+
+/**
+ * ComfyUI 现在能加载哪些 LoRA（就是 LoraLoader 的 lora_name 枚举）。
+ *
+ * 为什么值得单独查：`extra_model_paths.yaml` 决定真实目录，写错地方时
+ * 文件在磁盘上存在、ComfyUI 却看不到，提交后**静默不生效** ——
+ * 界面显示「已挂 LoRA」而图完全没变，是最坏的失败模式。
+ */
+export async function comfyLoraNames(opts?: ComfyOptions): Promise<string[]> {
+  const res = await fetch(url(opts, "/object_info/LoraLoader"), { signal: opts?.signal });
+  if (!res.ok) throw new ComfyError(`读不到 LoraLoader 节点（HTTP ${res.status}）`);
+  const data = (await res.json()) as {
+    LoraLoader?: { input?: { required?: { lora_name?: [string[]] } } };
+  };
+  return data.LoraLoader?.input?.required?.lora_name?.[0] ?? [];
 }
 
 /**

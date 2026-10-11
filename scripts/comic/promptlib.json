@@ -67,5 +67,17 @@
     "_note": "生成方式。「t2i」= 纯文生图（既有行为，默认）；「img2img」= 以上一版/指定的格为参考图重画，靠 denoise 决定「改多少」。逐格可用 panel.mode / panel.denoise 覆盖。",
     "mode": "t2i",
     "denoise": 0.55
+  },
+  "lora": {
+    "_note": "可选的 LoRA 清单。界面照 available 列出可勾选项；实际生效的是 model.lora（含强度）。name 必须与 models/comfyui/loras/ 下的文件名逐字一致 —— validate 会拿 ComfyUI 的 LoraLoader 枚举来核对，放错目录当场报错。",
+    "available": [
+      {
+        "name": "gakumas_game_style_anima.safetensors",
+        "label": "学マス 游戏风格（Civitai / Anima 版）",
+        "kind": "style",
+        "trigger": "",
+        "note": "画风 LoRA，不带角色触发词。同架构（Anima / PixDiT），用来把 LoRA 通路验证掉。文件名请在下载后按实际改名对齐。"
+      }
+    ]
   }
 }

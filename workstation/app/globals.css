@@ -347,6 +347,31 @@ main:has(.comic-shell) {
 /* 队列状态行：常驻挂载，读屏稳定播报；没有内容时不占高度 */
 .queue-live { margin: 0; font-size: 12.5px; color: var(--accent); }
 .queue-live:empty { display: none; }
+/* LoRA 栏：勾选 + 强度 + 触发词说明。用 fieldset 而不是嵌套 card ——
+   嵌套卡片是 detector 明确点过的反模式 */
+.lora-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px 8px;
+  margin: 12px 0 4px;
+}
+.lora-box legend { padding: 0 6px; font-size: 12.5px; color: var(--muted); }
+.lora-row {
+  display: grid;
+  grid-template-columns: auto minmax(140px, 200px) 1fr;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.lora-row:last-of-type { border-bottom: 0; }
+.lora-on { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+.lora-strength { align-items: center; gap: 7px; }
+.lora-strength input[type="range"] { width: 100%; min-width: 80px; }
+.lora-strength code { min-width: 3.2em; text-align: right; font-size: 12px; }
+.lora-trigger, .lora-note { font-size: 12px; grid-column: 2 / -1; }
+.lora-note { opacity: 0.85; }
+
 /* denoise 行：滑块 + 数值。数值用 code 固定宽度，拖动时不会左右跳 */
 .denoise-row { align-items: center; gap: 8px; }
 .denoise-row input[type="range"] { flex: 1 1 auto; min-width: 0; }
