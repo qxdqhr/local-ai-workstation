@@ -645,6 +645,88 @@ export default function ComicWorkspace({ project }: { project: string }) {
   /** 已经为哪个组合发过作业（防止 effect 重跑时重复提交） */
   const kickedRef = useRef<string | null>(null);
 
+  /*
+   * 角色设定图的登记表单。refPath 是本机路径 —— 不走 multipart 上传，
+   * 因为这是本地桌面工具（启动器本来就读本机路径），
+   * 少一层上传界面，也不会把大图塞进请求体。
+   */
+  const [refPath, setRefPath] = useState("");
+  const [refId, setRefId] = useState("");
+  const [refMsg, setRefMsg] = useState("");
+
+  /** 登记一张设定图：拷进项目 references/ 并写进 spec */
+  async function addReference() {
+    setRefMsg("");
+    try {
+      const res = await fetch(`/api/comic/${encodeURIComponent(project)}/reference`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: refPath.trim(), id: refId.trim() || undefined }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        reference?: { id: string; file: string };
+        staged?: boolean;
+        stageError?: string;
+      };
+      if (!res.ok) {
+        setRefMsg(data.error ?? `登记失败（HTTP ${res.status}）`);
+        return;
+      }
+      setRefPath("");
+      setRefId("");
+      setRefMsg(
+        data.staged
+          ? `已登记 ${data.reference?.id}，并已推送到 ComfyUI，现在就能当参考用`
+          : // 不谎报成功：项目内登记好了，但 ComfyUI 没收到，
+            // 出图时会走 runner 的上传兜底，这里如实说明
+            `已登记 ${data.reference?.id}。但推送到 ComfyUI 失败（${
+              data.stageError ?? "未知原因"
+            }），出图时会再试；若持续失败请检查 ComfyUI 是否在运行`,
+      );
+      await loadDetail();
+    } catch (e) {
+      setRefMsg(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /**
+   * 设置某一页的统一参考。
+   * 写进 draft.pages[].reference —— 与 spec 一起保存，所以不会丢。
+   */
+  function setPageRef(pageNo: number, value: string) {
+    setDraft((prev) =>
+      prev
+        ? {
+            ...prev,
+            pages: (prev.pages ?? []).map((x) =>
+              x.page === pageNo ? { ...x, reference: value || undefined } : x,
+            ),
+          }
+        : prev,
+    );
+    setDirty(true);
+  }
+
+  /** 移除设定图（项目内的那份图片也删掉） */
+  async function removeReference(id: string) {
+    try {
+      const res = await fetch(
+        `/api/comic/${encodeURIComponent(project)}/reference?id=${encodeURIComponent(id)}`,
+        { method: "DELETE" },
+      );
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setRefMsg(data.error ?? `移除失败（HTTP ${res.status}）`);
+        return;
+      }
+      setRefMsg(`已移除 ${id}`);
+      await loadDetail();
+    } catch (e) {
+      setRefMsg(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   // 恢复未跑完的队列
   useEffect(() => {
     if (queueInitRef.current) return;
@@ -1454,6 +1536,73 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 </p>
               </fieldset>
 
+              {/*
+                角色设定图。存在的理由：img2img 默认只能参考「项目里已出图的格」，
+                于是新项目第一格无处可参考、全篇也没法锚同一张脸。
+                登记后参考值写 "ref:<id>"，第一格也能图生图。
+              */}
+              <fieldset className="ref-box">
+                <legend>角色设定图（可复用参考）</legend>
+                <p className="muted">
+                  把外部图片（立绘、设定图、手绘草图）登记进项目，就能在
+                  <strong>图生图</strong>里当参考 —— 包括<strong>第一格</strong>，
+                  以及全篇锚定同一张脸。
+                </p>
+
+                {(draft.references ?? []).length ? (
+                  <ul className="ref-list">
+                    {(draft.references ?? []).map((r) => (
+                      <li key={r.id}>
+                        <code>ref:{r.id}</code>
+                        <span>{r.label || r.id}</span>
+                        <span className="muted">{r.file}</span>
+                        <button
+                          type="button"
+                          disabled={Boolean(busy)}
+                          onClick={() => void removeReference(r.id)}
+                          title={`从项目里移除设定图 ${r.id}（项目内的那份图片也删掉）`}
+                        >
+                          移除
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted">还没有登记设定图。</p>
+                )}
+
+                <div className="two">
+                  <label>
+                    本机图片路径
+                    <input
+                      value={refPath}
+                      onChange={(e) => setRefPath(e.target.value)}
+                      placeholder="D:\图片\saki_stand.png"
+                      spellCheck={false}
+                    />
+                  </label>
+                  <label>
+                    引用名（留空则用文件名）
+                    <input
+                      value={refId}
+                      onChange={(e) => setRefId(e.target.value)}
+                      placeholder="saki"
+                      spellCheck={false}
+                    />
+                  </label>
+                </div>
+                <div className="row">
+                  <button
+                    type="button"
+                    disabled={Boolean(busy) || !refPath.trim()}
+                    onClick={() => void addReference()}
+                  >
+                    登记这张设定图
+                  </button>
+                  {refMsg ? <span className="muted">{refMsg}</span> : null}
+                </div>
+              </fieldset>
+
               {draft.style_tag === "comic_page" ? (
                 <p className="warn-line">
                   注意：<code>comic_page</code> 是「让模型画一整页四格」的风格，与本流程
@@ -1760,6 +1909,26 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   refOptions={detail.panels
                     .filter((p) => p.generated)
                     .map((p) => ({ id: p.id, title: p.title ?? "" }))}
+                  refList={(draft.references ?? []).map((r) => ({
+                    id: r.id,
+                    label: r.label ?? r.id,
+                  }))}
+                  pageRef={(() => {
+                    /*
+                     * 「本页统一参考」：先找出这一格属于哪一页。
+                     * 找不到页就不渲染那一栏（而不是显示一个空壳下拉）。
+                     */
+                    const pg = (draft.pages ?? []).find((x) =>
+                      (x.panels ?? []).includes(panelState.id),
+                    );
+                    if (!pg) return undefined;
+                    return {
+                      page: `第 ${pg.page} 页`,
+                      panels: pg.panels ?? [],
+                      value: pg.reference ?? "",
+                      onChange: (v: string) => setPageRef(pg.page, v),
+                    };
+                  })()}
                   onEdit={(patch) => editPanel(panelState.id, patch)}
                   onSeed={(value) => editPanel(panelState.id, { seed: value })}
                   onSeedRandom={() => {

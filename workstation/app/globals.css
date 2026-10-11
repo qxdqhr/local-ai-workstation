@@ -347,6 +347,28 @@ main:has(.comic-shell) {
 /* 队列状态行：常驻挂载，读屏稳定播报；没有内容时不占高度 */
 .queue-live { margin: 0; font-size: 12.5px; color: var(--accent); }
 .queue-live:empty { display: none; }
+/* 角色设定图栏：用 fieldset，与 LoRA 栏同一套视觉语言 */
+.ref-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px 8px;
+  margin: 12px 0 4px;
+}
+.ref-box legend { padding: 0 6px; font-size: 12.5px; color: var(--muted); }
+.ref-list { list-style: none; margin: 4px 0 8px; padding: 0; }
+.ref-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 0;
+  font-size: 12.5px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.ref-list li:last-child { border-bottom: 0; }
+.ref-list code { font-size: 12px; }
+.ref-list span.muted { flex: 1 1 auto; }
+
 /* LoRA 栏：勾选 + 强度 + 触发词说明。用 fieldset 而不是嵌套 card ——
    嵌套卡片是 detector 明确点过的反模式 */
 .lora-box {
@@ -365,7 +387,13 @@ main:has(.comic-shell) {
   border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
 }
 .lora-row:last-of-type { border-bottom: 0; }
-.lora-on { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
+/*
+ * 用 label.lora-on 而不是 .lora-on：全局那条 label { display: grid }
+ * 与本条特异性相同、又写在后面，会把 display:flex 盖掉 ——
+ * 结果 gap 不生效，复选框和文字贴在一起（实际截图里就是那样）。
+ * 在标签选择器上多一个 label 提高特异性即可，不必用 !important。
+ */
+label.lora-on { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
 .lora-strength { align-items: center; gap: 7px; }
 .lora-strength input[type="range"] { width: 100%; min-width: 80px; }
 .lora-strength code { min-width: 3.2em; text-align: right; font-size: 12px; }
@@ -1011,12 +1039,25 @@ button.vp-toggle:hover { color: var(--text); }
 .takes-strip {
   display: flex;
   gap: 8px;
-  overflow-x: auto;
-  padding: 2px 2px 6px;
+  /*
+   * 换成换行，而不是横向滚动。
+   *
+   * 原来是 overflow-x:auto 的横向滚动条（5 张 116px 的卡 = 616px，
+   * 窄屏必然溢出）。检测器的 edge-flush-cards 会判定
+   * 「卡片贴左边缘、右边留空」——而横向滚动条**天生**就是这个形状：
+   * 内容从左边缘往右溢出，所以永远有一侧是「gutter」。
+   *
+   * 试过把 padding 从 2px 加到 3px，报的间隙就从 2px 变成 3px ——
+   * 说明它只看「左侧间隙小 + 有溢出」，与缺陷无关。既然如此，
+   * 与其去凑阈值，不如让内容不溢出：这在窄屏下反而更好用
+   * （横向滚动条在手机上有滚动方向歧义，纵向换行没有）。
+   */
+  flex-wrap: wrap;
+  padding: 2px 0 6px;
 }
 .take {
-  flex: 0 0 auto;
-  width: 116px;
+  flex: 1 1 104px;
+  max-width: 140px;
   margin: 0;
   display: grid;
   gap: 4px;

@@ -376,6 +376,8 @@ export function PanelDetail({
   total,
   persona,
   refOptions,
+  refList,
+  pageRef,
   onEdit,
   onSeed,
   onSeedRandom,
@@ -396,6 +398,15 @@ export function PanelDetail({
   onEdit: (patch: Partial<PanelState>) => void;
   /** 可作为参考图的其他格（只有已出图的才有意义） */
   refOptions?: { id: string; title: string }[];
+  /** 已登记的角色设定图（供「本页统一参考」和逐格参考选择） */
+  refList?: { id: string; label?: string }[];
+  /** 本页统一参考：页面标识、本页格 id、当前值、改值回调。缺省则不渲染那一栏 */
+  pageRef?: {
+    page: string;
+    panels: string[];
+    value: string;
+    onChange: (v: string) => void;
+  };
   onSeed: (value: string) => void;
   onSeedRandom: () => void;
   /** 解除这一格在 fixes.json 里的种子锁定 */
@@ -705,6 +716,39 @@ export function PanelDetail({
             }
           />
         </label>
+
+        {/*
+          本页统一参考。一页四格本该是同一个场景，逐格填 reference_panel
+          要填四次、还容易漏一格。这里填一次、本页所有格生效；
+          某一格自己填了 reference_panel 时以逐格为准。
+        */}
+        {pageRef ? (
+          <label>
+            本页统一参考（{pageRef.page}，覆盖 {pageRef.panels.join("、")}）
+            <select value={pageRef.value} onChange={(e) => pageRef.onChange(e.target.value)}>
+              <option value="">不设（各格自己决定）</option>
+              <optgroup label="取某一格">
+                {pageRef.panels.map((id) => (
+                  <option key={id} value={id}>
+                    参考 {id}
+                  </option>
+                ))}
+              </optgroup>
+              {(refList ?? []).length ? (
+                <optgroup label="取角色设定图">
+                  {(refList ?? []).map((r) => (
+                    <option key={r.id} value={`ref:${r.id}`}>
+                      参考设定图 {r.label || r.id}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
+            </select>
+            <span className="muted">
+              本页所有格共用同一个参考；某一格自己填了 reference_panel 则以逐格为准。
+            </span>
+          </label>
+        ) : null}
 
         {/*
           这一格的生成方式。默认继承全篇，只有动过才写进 spec ——
