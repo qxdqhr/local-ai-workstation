@@ -347,6 +347,28 @@ main:has(.comic-shell) {
 /* 队列状态行：常驻挂载，读屏稳定播报；没有内容时不占高度 */
 .queue-live { margin: 0; font-size: 12.5px; color: var(--accent); }
 .queue-live:empty { display: none; }
+/* 选中的设定图预览：登记前先让人确认选对了哪张 */
+.ref-picked {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 2px;
+  font-size: 12.5px;
+}
+.ref-picked img {
+  width: 72px;
+  height: auto;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #10130d;
+}
+/* 文件输入：默认控件在各浏览器外观差异大，统一一下尺寸与字号 */
+.ref-box input[type="file"] {
+  font-size: 12.5px;
+  width: 100%;
+  min-width: 0;
+}
+
 /* 角色设定图栏：用 fieldset，与 LoRA 栏同一套视觉语言 */
 .ref-box {
   border: 1px solid var(--line);

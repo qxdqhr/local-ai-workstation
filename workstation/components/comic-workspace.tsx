@@ -650,22 +650,70 @@ export default function ComicWorkspace({ project }: { project: string }) {
    * 因为这是本地桌面工具（启动器本来就读本机路径），
    * 少一层上传界面，也不会把大图塞进请求体。
    */
-  const [refPath, setRefPath] = useState("");
+  /*
+   * 设定图走浏览器文件选择。
+   *
+   * 不能用「本机路径输入框」：浏览器出于安全**不会**给出 file 输入的完整路径
+   * （value 是 fakepath），所以界面这边只能拿到文件本身，必须走 multipart。
+   * keep 一份 previewUrl 是本地 objectURL，只用于登记前的预览。
+   */
+  const [refFile, setRefFile] = useState<File | null>(null);
+  const [refPreview, setRefPreview] = useState("");
   const [refId, setRefId] = useState("");
   const [refMsg, setRefMsg] = useState("");
 
-  /** 登记一张设定图：拷进项目 references/ 并写进 spec */
+  /** 由文件名推导引用名（与服务端同一套规则，让界面能预告最终名字） */
+  function deriveRefId(filename: string): string {
+    const stem = filename.replace(/\.[^.]+$/, "");
+    const cleaned = stem
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]+/g, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 32);
+    return cleaned || "ref";
+  }
+
+  /** 选中文件：校验类型/大小，生成预览，并预告引用名 */
+  function pickRefFile(f: File | null) {
+    setRefMsg("");
+    if (refPreview) URL.revokeObjectURL(refPreview);
+    if (!f) {
+      setRefFile(null);
+      setRefPreview("");
+      return;
+    }
+    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) {
+      setRefFile(null);
+      setRefPreview("");
+      setRefMsg(`不支持的类型 ${f.type || "（未知）"}，只接受 PNG / JPEG / WebP`);
+      return;
+    }
+    if (f.size > 32 * 1024 * 1024) {
+      setRefFile(null);
+      setRefPreview("");
+      setRefMsg(`文件 ${(f.size / 1024 / 1024).toFixed(1)} MB 超过 32 MB 上限`);
+      return;
+    }
+    setRefFile(f);
+    setRefPreview(URL.createObjectURL(f));
+    setRefId((prev) => prev || deriveRefId(f.name));
+  }
+
+  /** 登记一张设定图：把文件传给服务端，它拷进项目 references/ 并写进 spec */
   async function addReference() {
+    if (!refFile) return;
     setRefMsg("");
     try {
+      const fd = new FormData();
+      fd.append("image", refFile);
+      if (refId.trim()) fd.append("id", refId.trim());
       const res = await fetch(`/api/comic/${encodeURIComponent(project)}/reference`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path: refPath.trim(), id: refId.trim() || undefined }),
+        body: fd, // 不要手写 Content-Type，浏览器要自己带 boundary
       });
       const data = (await res.json()) as {
         error?: string;
-        reference?: { id: string; file: string };
+        reference?: { id: string };
         staged?: boolean;
         stageError?: string;
       };
@@ -673,7 +721,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
         setRefMsg(data.error ?? `登记失败（HTTP ${res.status}）`);
         return;
       }
-      setRefPath("");
+      if (refPreview) URL.revokeObjectURL(refPreview);
+      setRefFile(null);
+      setRefPreview("");
       setRefId("");
       setRefMsg(
         data.staged
@@ -1573,28 +1623,41 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
                 <div className="two">
                   <label>
-                    本机图片路径
+                    选择图片
                     <input
-                      value={refPath}
-                      onChange={(e) => setRefPath(e.target.value)}
-                      placeholder="D:\图片\saki_stand.png"
-                      spellCheck={false}
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => pickRefFile(e.target.files?.[0] ?? null)}
                     />
                   </label>
                   <label>
-                    引用名（留空则用文件名）
+                    引用名
                     <input
                       value={refId}
                       onChange={(e) => setRefId(e.target.value)}
-                      placeholder="saki"
+                      placeholder="saki（选中图片后自动填）"
                       spellCheck={false}
                     />
                   </label>
                 </div>
+                {refFile ? (
+                  <div className="ref-picked">
+                    {/*
+                      本地 objectURL 预览。用 <img> 而不是 next/image：
+                      这个地址是 blob: 临时对象，next/image 的优化器拿不到它；
+                      图就在本机内存里，也没有 LCP/带宽问题。
+                    */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={refPreview} alt={`待登记的设定图 ${refFile.name}`} />
+                    <span className="muted">
+                      {refFile.name} · {(refFile.size / 1024).toFixed(0)} KB
+                    </span>
+                  </div>
+                ) : null}
                 <div className="row">
                   <button
                     type="button"
-                    disabled={Boolean(busy) || !refPath.trim()}
+                    disabled={Boolean(busy) || !refFile}
                     onClick={() => void addReference()}
                   >
                     登记这张设定图
