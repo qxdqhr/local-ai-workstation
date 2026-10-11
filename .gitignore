@@ -35,3 +35,6 @@ build/
 __pycache__/
 *.pyc
 *.tsbuildinfo
+
+# Windows 快捷方式：内容是本机绝对路径，换台机器就成了坏链接
+*.lnk
