@@ -77,3 +77,5 @@ __pycache__/
 
 # Windows 快捷方式：内容是本机绝对路径，换台机器就成了坏链接
 *.lnk
+# 提交信息临时文件（用 git commit -F 传中文时产生）
+.git-msg-*.txt
