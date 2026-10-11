@@ -2016,6 +2016,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     if (i >= 0 && i < draft.panels.length - 1) openPanelAt(draft.panels[i + 1].id);
                   }}
                   onBack={() => openPanelAt(null)}
+                  onRerunOne={() =>
+                    // 与概览页那个 ↻ 完全同一个调用：换新种子 + 强制重画，
+                    // 旧图由 runner 先归档进 .takes
+                    void run("generate", { only: [panelState.id], force: true, reshuffleSeed: true })
+                  }
+                  busy={Boolean(busy)}
                 />
               ) : (
                 <PanelOverview

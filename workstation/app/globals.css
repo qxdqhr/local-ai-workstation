@@ -1407,6 +1407,19 @@ button.cmp-chip {
   color: var(--muted);
   border-radius: 999px;
 }
+/*
+ * 详细信息页的「重跑这一格」。
+ * 它是个动作，但**不是这一页的主操作**（主操作仍是底部常驻条），
+ * 所以只做描边 + 强调色文字，不填色 —— 否则同一屏又出现两个「主按钮」。
+ */
+.cmp-chip.rerun {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+  color: var(--accent);
+}
+.cmp-chip.rerun:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
 button.cmp-chip:hover { color: var(--text); border-color: var(--accent); }
 button.cmp-chip.on { color: #1a1c14; background: var(--accent); border-color: var(--accent); font-weight: 600; }
 button.cmp-chip.adopt { color: var(--ok); border-color: #3f5a38; }

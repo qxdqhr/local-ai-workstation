@@ -388,6 +388,8 @@ export function PanelDetail({
   onPrev,
   onNext,
   onBack,
+  onRerunOne,
+  busy,
 }: {
   panel: PanelState;
   compiled?: CompiledState;
@@ -419,6 +421,10 @@ export function PanelDetail({
   onPrev: () => void;
   onNext: () => void;
   onBack: () => void;
+  /** 重跑这一格（换新种子）。详细信息页原先把这条漏了 */
+  onRerunOne: () => void;
+  /** 有作业在跑时禁用重跑，避免重复提交 */
+  busy?: boolean;
 }) {
   // 这一格自己的种子（null = 继承全篇）。注意不要显示继承来的值 ——
   // 显示了会被当成「本格独立种子」在保存时写死，继承关系就丢了。
@@ -514,6 +520,26 @@ export function PanelDetail({
             <span className="cmp-label">还没有旧版本（换种子重跑一次就会出现）</span>
           )}
           <span className="cmp-spacer" />
+          {/*
+            重跑这一格。原来只有在概览页的缩略图上才有这个按钮 ——
+            进了详细信息页想重跑，得先返回概览。这里补上同一个动作。
+            文案写明代价与后果（换新种子、约 1 分钟、当前版会进历史），
+            与概览页那个按钮口径一致，不只是写个动作名。
+          */}
+          <button
+            type="button"
+            className="cmp-chip rerun"
+            disabled={busy || panel.unfilled}
+            onClick={onRerunOne}
+            title={
+              panel.unfilled
+                ? "先填画面描述"
+                : `重跑 ${panel.id}：换新随机种子，约 1 分钟。当前这一版会先进历史，可以换回来。`
+            }
+            aria-label={`重跑 ${panel.id}，换新随机种子，当前版会先归档进历史`}
+          >
+            {busy ? "重跑中…" : "↻ 重跑这一格"}
+          </button>
           {takes.length ? (
             <>
               {/*
