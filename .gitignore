@@ -65,3 +65,20 @@ __pycache__/
 
 # Windows 快捷方式：内容是本机绝对路径，换台机器就成了坏链接
 *.lnk
+
+# ── 音频/旋律类产物（projects/melody 下跑出来的）─────────────────
+# notes.json 是定义（保留），其余都是产物：分离出的人声、f0 曲线、
+# MIDI/工程文件、以及生成过程用的暂存目录。单个 wav 就几十 MB，
+# 而且每次跑都会变 —— 与漫画图片同理，不该进版本库。
+*.wav
+*.mp3
+*.flac
+*.npy
+*.npz
+*.mid
+*.midi
+*.vpr
+*.vsqx
+*.ustx
+projects/melody/**/_*/
+projects/melody/**/lyric-map.txt
