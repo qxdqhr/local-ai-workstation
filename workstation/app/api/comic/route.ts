@@ -13,6 +13,9 @@ export async function GET() {
       options: {
         characters: Object.keys(lib.character),
         styles: Object.keys(lib.style),
+        // 与 detail 接口保持同一形状：风格串原文表（新建项目页暂未用到，
+        // 但两个接口给同一份 options，省得以后有人按这个形状写代码时踩坑）
+        styleStrings: lib.style,
         negatives: Object.keys(lib.negative),
         canvas: lib.canvas,
       },

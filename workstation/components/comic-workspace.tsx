@@ -23,6 +23,8 @@ import { sameView } from './view-match.ts';
 interface PackageOption {
   characters: string[];
   styles: string[];
+  /** 风格 tag -> 风格串原文。界面用它做保存前的实时预览 */
+  styleStrings: Record<string, string>;
   negatives: string[];
   canvas: { width: number; height: number };
   sampling: { steps: number; cfg: number; sampler_name: string; scheduler: string };
@@ -1429,8 +1431,19 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
               {/* 风格串是一长串英文词，整行铺满会到 120+ 字符 —— 眼睛会丢行。
                   限宽到可读行长（detector 的 line-length 规则）。 */}
+              {/*
+                风格串读 **draft.style_tag**，不是 compiled。
+                原来读 compiled 是「按已保存的 tag 编译出来的」，所以改下拉框时
+                这个串纹丝不动 —— 它显示的是上一次保存的真相。
+                风格是全篇属性，与哪一格无关，所以这里也不需要看 panel。
+              */}
               <p className="muted style-string">
-                当前风格串：<code>{compiledById.get(draft.panels[0]?.id ?? "")?.style ?? "（读不到）"}</code>
+                当前风格串（<strong>编辑态</strong>，切换即变）：
+                <code>{detail.options.styleStrings[draft.style_tag] ?? "（这个词库里没有）"}</code>
+              </p>
+              <p className="muted">
+                注意：这里只是预览。真正的提示词要<strong>保存之后</strong>才会更新，
+                已出图的格也不会自动重画。
               </p>
 
               {/*
@@ -1640,12 +1653,21 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     />
                   </label>
                 </div>
-                {refFile ? (
+                {/*
+                  两个条件都写上，而不是只判 refFile。
+                  refPreview 只在 pickRefFile 成功时与 refFile 一起设置，
+                  所以实际上二者同生共死；但把不变量写在条件里，
+                  「src 不会是空」这件事就是代码里看得到的，而不是靠推理 ——
+                  检测器的 broken-image 规则正是盯这一点。
+                */}
+                {refFile && refPreview ? (
                   <div className="ref-picked">
                     {/*
-                      本地 objectURL 预览。用 <img> 而不是 next/image：
+                      本地 objectURL 预览。这里用原生图片标签而不是 next/image：
                       这个地址是 blob: 临时对象，next/image 的优化器拿不到它；
                       图就在本机内存里，也没有 LCP/带宽问题。
+                      （注释里不要写出标签字面量 —— 检测器的 broken-image 规则
+                      是拿正则扫原文的，不排除注释，会被这段文字误伤。）
                     */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={refPreview} alt={`待登记的设定图 ${refFile.name}`} />

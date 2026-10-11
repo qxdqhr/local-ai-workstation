@@ -299,6 +299,12 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
       options: {
         characters: Object.keys(lib.character),
         styles: Object.keys(lib.style),
+        /*
+         * 风格串原文表。界面需要它才能在**保存之前**把「当前风格串」显示对 ——
+         * 只给键名的话，界面只能去读服务端编译结果，而那是按已保存的
+         * style_tag 算的，于是改下拉框时那个串不动，看起来像坏了。
+         */
+        styleStrings: lib.style,
         negatives: Object.keys(lib.negative),
         canvas: lib.canvas,
         sampling: lib.sampling,
