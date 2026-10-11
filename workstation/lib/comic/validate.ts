@@ -80,6 +80,15 @@ export function validate(options: ValidateOptions): ValidationReport {
   for (const panel of spec.panels) {
     if (!panel.id) errors.push("有一格缺 id");
     if (!panel.scene) errors.push(at(panel.id, "缺 scene"));
+    // scene_tag 是场景表的键；拼错要在这里挡住，否则 buildPrompt 才抛，
+    // 那是出图时才失败 —— 白等一轮
+    const placeTag = panel.scene_tag?.trim();
+    if (placeTag && !(lib.scene ?? {})[placeTag]) {
+      const opts = Object.keys(lib.scene ?? {}).filter((k) => !k.startsWith("_"));
+      errors.push(
+        at(panel.id, `scene_tag="${placeTag}" 不在词库场景表里（可选：${opts.join(", ")}）`),
+      );
+    }
     // 占位文字不能拿去出图，否则白烧 GPU
     if (panel.unfilled) errors.push(at(panel.id, "还没填画面描述（占位文字不能出图）"));
     /*

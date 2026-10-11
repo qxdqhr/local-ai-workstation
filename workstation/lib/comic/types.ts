@@ -38,6 +38,14 @@ export interface PromptLibrary {
   sampling: SamplingConfig;
   canvas: CanvasConfig;
   character: Record<string, string>;
+  /**
+   * 地点/场景预设（可选）。
+   *
+   * 为什么单独一层：剧情段 panel.scene 是**唯一逐格不同**的段，出图差异全靠它；
+   * 但「这一格在哪」在同一页里往往是共享的。背景各画各的，根因就是地点
+   * 被写进了逐格段、每格重新描述一遍。给它一层全篇/整页不变量，背景才稳。
+   */
+  scene?: Record<string, string>;
   style: Record<string, string>;
   negative: Record<string, string>;
   /**
@@ -84,6 +92,13 @@ export interface Panel {
    * 否则会拿占位中文去出图，白烧 GPU。
    */
   unfilled?: boolean;
+  /**
+   * 引用词库 `scene` 表里的地点串，拼在 panel.scene 前面。
+   *
+   * 填了它，本格的 scene 就只写「这一格在做什么」，地点交给词库统一 ——
+   * 同一页的格子填同一个键，背景才会是同一个地方。
+   */
+  scene_tag?: string;
   seed?: number | string;
   /** 只覆盖这一格的人设段；留空则用全篇/词库的人设 */
   persona?: string;

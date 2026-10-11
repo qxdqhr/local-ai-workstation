@@ -100,8 +100,18 @@ export function compilePrompt(
   fallbackSeed?: () => number,
 ): CompiledPrompt {
   const style = pick(lib.style, spec.style_tag, "style_tag");
-  const scene = (fix?.scene ?? panel.scene)?.trim();
-  if (!scene) throw new SpecError(`${panel.id} 缺 scene`);
+  /*
+   * 剧情段的来源，从高到低：
+   *   1. fix.scene            —— 界面上手动改过这一格，优先级最高
+   *   2. scene 表 + panel.scene —— 地点取自词库（同页共享），后面接本格动作
+   *   3. panel.scene          —— 没填 scene_tag，整段都写在格子里（旧行为）
+   */
+  const sceneTag = panel.scene_tag?.trim();
+  const place = sceneTag ? pick(lib.scene ?? {}, sceneTag, "scene_tag") : "";
+  const action = (panel.scene ?? "").trim();
+  const scene = [place, action].filter(Boolean).join(", ");
+  const sceneFinal = (fix?.scene ?? scene)?.trim();
+  if (!sceneFinal) throw new SpecError(`${panel.id} 缺 scene`);
 
   const { persona, personaSource } = resolvePersona(lib, spec, panel);
 
@@ -116,9 +126,9 @@ export function compilePrompt(
   return {
     persona,
     personaSource,
-    scene,
+    scene: sceneFinal,
     style,
-    positive: `${persona}, ${scene}, ${style}`,
+    positive: `${persona}, ${sceneFinal}, ${style}`,
     negative,
     seed: resolveSeed(spec, panel, fix, fallbackSeed),
   };
