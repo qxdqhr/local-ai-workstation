@@ -1,9 +1,9 @@
 "use client";
 
 
-import { api } from '@ws/ui';
 import { useMemo, useState } from "react";
-import type { Speaker, WeightChoice } from "@/lib/dub/types";
+import { api } from "../api";
+import type { Speaker, WeightChoice } from "@ws/core/dub/types";
 
 interface Props {
   speakers: Record<string, Speaker>;

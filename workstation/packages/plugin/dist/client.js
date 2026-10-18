@@ -4752,16 +4752,615 @@ function ScriptView({ name }) {
   ] });
 }
 
+// packages/ui/src/dub/dub-index.tsx
+var import_react16 = require("react");
+
+// packages/ui/src/dub/dub-library.tsx
+var import_react15 = require("react");
+var import_jsx_runtime19 = require("react/jsx-runtime");
+function DubLibrary({ speakers, weights, refMissing }) {
+  const [list, setList] = (0, import_react15.useState)(speakers);
+  const [id, setId] = (0, import_react15.useState)("");
+  const [name, setName] = (0, import_react15.useState)("");
+  const [gpt, setGpt] = (0, import_react15.useState)(weights.gpt[0]?.file ?? "");
+  const [sovits, setSovits] = (0, import_react15.useState)("");
+  const [error, setError] = (0, import_react15.useState)("");
+  const [busy, setBusy] = (0, import_react15.useState)(false);
+  const [pendingDelete, setPendingDelete] = (0, import_react15.useState)("");
+  const gptVersion = weights.gpt.find((item) => item.file === gpt)?.version ?? "";
+  const sovitsChoices = (0, import_react15.useMemo)(
+    () => weights.sovits.filter((item) => !gptVersion || item.version === gptVersion),
+    [weights.sovits, gptVersion]
+  );
+  async function addSpeaker(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(api("/dub"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, name, gpt, sovits })
+      });
+      const body = await response.json();
+      if (!response.ok || !body.speakers) throw new Error(body.error || "\u767B\u8BB0\u5931\u8D25");
+      setList(body.speakers);
+      setId("");
+      setName("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove(speakerId) {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch(api("/dub"), {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: speakerId })
+      });
+      const body = await response.json();
+      if (!response.ok || !body.speakers) throw new Error(body.error || "\u5220\u9664\u5931\u8D25");
+      setList(body.speakers);
+      setPendingDelete("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("section", { className: "card stack", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("header", { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("strong", { children: "\u89D2\u8272\u5E93" }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "muted", children: "\u5168\u5C40\u3002\u4E00\u4E2A\u4EBA\u662F\u4E00\u5BF9\u5DF2\u7ECF\u8BAD\u597D\u7684\u6743\u91CD\u3002" })
+    ] }),
+    refMissing.length ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("p", { className: "error", children: [
+      "\u8FD8\u4E0D\u80FD\u5F00\u58F0\uFF1A",
+      refMissing.join("\uFF1B"),
+      "\u3002\u628A\u56FA\u5B9A\u53C2\u8003\u97F3\u5199\u8FDB",
+      " ",
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("code", { children: "tools/GPT-SoVITS/GPT_SoVITS/configs/tts_infer.yaml" }),
+      " \u7684 custom \u6BB5\u3002"
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "muted", children: "\u63A8\u7406\u914D\u7F6E\u91CC\u7684\u56FA\u5B9A\u53C2\u8003\u97F3\u5DF2\u5C31\u7EEA\u3002\u754C\u9762\u4E0D\u7BA1\u7406 wav\u3002" }),
+    !weights.gpt.length || !weights.sovits.length ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "muted", children: "\u6743\u91CD\u76EE\u5F55\u662F\u7A7A\u7684\u3002\u5148\u5728 GPT-SoVITS \u539F\u6765\u7684 WebUI \u91CC\u8BAD\u7EC3\uFF0C\u8BAD\u5B8C\u518D\u56DE\u5230\u8FD9\u91CC\u767B\u8BB0\u3002" }) : null,
+    Object.keys(list).length ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("ul", { className: "stack dub-speakers", children: Object.entries(list).map(([speakerId, speaker]) => /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("li", { className: "row between", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("span", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("strong", { children: speaker.name }),
+        " ",
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("code", { children: speakerId })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+        "button",
+        {
+          type: "button",
+          disabled: busy,
+          "aria-label": pendingDelete === speakerId ? `\u786E\u8BA4\u5220\u9664${speaker.name}` : `\u5220\u9664${speaker.name}`,
+          onClick: () => {
+            if (pendingDelete !== speakerId) {
+              setPendingDelete(speakerId);
+              return;
+            }
+            void remove(speakerId);
+          },
+          children: pendingDelete === speakerId ? "\u786E\u8BA4\u5220\u9664" : "\u5220\u9664"
+        }
+      )
+    ] }, speakerId)) }) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "muted", children: "\u8FD8\u6CA1\u6709\u8BF4\u8BDD\u4EBA\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("details", { className: "dub-register", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("summary", { children: "\u767B\u8BB0\u65B0\u7684\u8BF4\u8BDD\u4EBA" }),
+      /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("form", { className: "stack", onSubmit: addSpeaker, children: [
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "row", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
+            "id",
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { value: id, onChange: (event) => setId(event.target.value), placeholder: "ume", required: true })
+          ] }),
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
+            "\u663E\u793A\u540D",
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("input", { value: name, onChange: (event) => setName(event.target.value), placeholder: "\u4F51\u82BD", required: true })
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
+          "GPT \u6743\u91CD",
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("select", { value: gpt, onChange: (event) => setGpt(event.target.value), required: true, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: "", children: "\u9009\u62E9" }),
+            weights.gpt.map((item) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: item.file, children: item.label }, item.file))
+          ] })
+        ] }),
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("label", { children: [
+          "SoVITS \u6743\u91CD",
+          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("select", { value: sovits, onChange: (event) => setSovits(event.target.value), required: true, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("option", { value: "", children: [
+              "\u9009\u62E9",
+              gptVersion ? `\uFF08${gptVersion}\uFF09` : ""
+            ] }),
+            sovitsChoices.map((item) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("option", { value: item.file, children: item.label }, item.file))
+          ] })
+        ] }),
+        error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "error", children: error }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { children: /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { className: "primary", type: "submit", disabled: busy || !weights.gpt.length || !weights.sovits.length, children: "\u767B\u8BB0\u8BF4\u8BDD\u4EBA" }) })
+      ] })
+    ] })
+  ] });
+}
+
+// packages/ui/src/dub/dub-index.tsx
+var import_jsx_runtime20 = require("react/jsx-runtime");
+function DubIndex() {
+  const [data, setData] = (0, import_react16.useState)(null);
+  const [error, setError] = (0, import_react16.useState)("");
+  (0, import_react16.useEffect)(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(api("/dub"), { cache: "no-store" });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+        if (!cancelled) setData(body);
+      } catch (problem) {
+        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  return /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "desk px-7 pt-5 pb-10", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "row between baseline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h1", { children: "\u6709\u58F0\u6F2B\u753B" }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("span", { className: "muted", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Link, { href: "/", children: "\u2190 \u670D\u52A1\u53F0" }) })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "lead", children: "\u9009\u4E00\u90E8\u5DF2\u7ECF\u51FA\u597D\u7684\u6F2B\u753B\uFF0C\u7ED9\u6BCF\u6761\u6C14\u6CE1\u6307\u5B9A\u8BF4\u8BDD\u4EBA\uFF0C\u518D\u5BFC\u51FA 1080\xD71920 \u7684\u7AD6\u5C4F\u89C6\u9891\u3002\u53F0\u8BCD\u4ECD\u5728\u6F2B\u753B\u9879\u76EE\u91CC\u6539\u3002" }),
+    error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "error", children: [
+      "\u8BFB\u4E0D\u5230\u6709\u58F0\u6F2B\u753B\uFF1A",
+      error
+    ] }) : null,
+    data == null && !error ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "muted", children: "\u8BFB\u53D6\u6709\u58F0\u6F2B\u753B\u2026" }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("h2", { children: "\u6F2B\u753B" }),
+    data?.projects.length ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "grid proj-grid", children: data.projects.map((project) => /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)(Link, { className: "card proj-card", href: `/dub/${encodeURIComponent(project.name)}`, children: [
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("header", { children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("strong", { children: project.title }),
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("span", { className: "pill off", children: [
+          project.generated,
+          "/",
+          project.panelCount,
+          " \u683C"
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("p", { className: "muted proj-meta", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("code", { children: project.name }),
+        " \xB7 ",
+        project.pageCount,
+        " \u9875"
+      ] })
+    ] }, project.name)) }) : data ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("p", { className: "muted", children: "\u8FD8\u6CA1\u6709\u6F2B\u753B\u9879\u76EE\u3002\u5148\u5728\u6F2B\u753B\u6784\u5EFA\u91CC\u51FA\u56FE\u3002" }) : null,
+    data ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(DubLibrary, { speakers: data.speakers, weights: data.weights, refMissing: data.summary.refMissing }) : null
+  ] });
+}
+
+// packages/ui/src/dub/dub-view.tsx
+var import_react18 = require("react");
+
+// packages/ui/src/dub/dub-project.tsx
+var import_react17 = require("react");
+var import_jsx_runtime21 = require("react/jsx-runtime");
+var KIND = { speech: "\u5BF9\u767D", thought: "\u5185\u5FC3", narration: "\u65C1\u767D" };
+var STATUS = {
+  ready: { label: "\u53EF\u5FF5", pill: "on" },
+  silent: { label: "\u65E0\u5BF9\u767D", pill: "off" },
+  unbound: { label: "\u672A\u6307\u5B9A", pill: "wait" },
+  stale: { label: "\u5F85\u786E\u8BA4", pill: "wait" },
+  "missing-speaker": { label: "\u7F3A\u89D2\u8272", pill: "bad" },
+  "missing-weights": { label: "\u7F3A\u6743\u91CD", pill: "bad" },
+  "missing-image": { label: "\u7F3A\u56FE", pill: "bad" }
+};
+function groupRows(rows) {
+  const pages = [];
+  for (const row of rows) {
+    let page = pages.find((item) => item.page === row.page);
+    if (!page) {
+      page = { page: row.page, caption: row.caption, shots: [] };
+      pages.push(page);
+    }
+    let shot = page.shots.find((item) => item.panel === row.panel);
+    if (!shot) {
+      shot = { panel: row.panel, imageRel: row.imageRel, lines: [] };
+      page.shots.push(shot);
+    }
+    shot.lines.push(row);
+  }
+  return pages;
+}
+function DubProject({ initial }) {
+  const [view, setView] = (0, import_react17.useState)(initial);
+  const [mode, setMode] = (0, import_react17.useState)("bubble");
+  const [failure, setFailure] = (0, import_react17.useState)(null);
+  const [notice, setNotice] = (0, import_react17.useState)("");
+  const [job, setJob] = (0, import_react17.useState)(null);
+  const [audio, setAudio] = (0, import_react17.useState)("");
+  const [audioKey, setAudioKey] = (0, import_react17.useState)("");
+  const pages = (0, import_react17.useMemo)(() => groupRows(view.rows), [view.rows]);
+  const busy = job?.status === "running";
+  const lastLog = job?.logs.length ? job.logs[job.logs.length - 1] : "";
+  const videoName = mode === "bubble" ? "video_bubble.mp4" : "video_subtitle.mp4";
+  const videoStamp = mode === "bubble" ? view.videos.bubble : view.videos.subtitle;
+  const otherStamp = mode === "bubble" ? view.videos.subtitle : view.videos.bubble;
+  async function bind(panel, index, speaker, tone = "") {
+    setFailure(null);
+    const response = await fetch(api(`/dub/${encodeURIComponent(view.name)}`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ panel, index, speaker, tone })
+    });
+    const body = await response.json();
+    if (!response.ok || body.error) throw new Error(body.error || "\u4FDD\u5B58\u5931\u8D25");
+    setView(body);
+  }
+  async function poll(id) {
+    for (; ; ) {
+      await new Promise((resolve) => setTimeout(resolve, 1e3));
+      const response = await fetch(api(`/dub/jobs/${encodeURIComponent(id)}`));
+      const body = await response.json();
+      if (!body.job) throw new Error(body.error || "\u4F5C\u4E1A\u4E22\u4E86");
+      setJob(body.job);
+      if (body.job.status !== "running") {
+        if (body.job.status !== "failed") {
+          if (body.job.audio) setAudio(body.job.audio);
+          if (body.job.video) {
+            const fresh = await fetch(api(`/dub/${encodeURIComponent(view.name)}`));
+            const next = await fresh.json();
+            if (fresh.ok) setView(next);
+          }
+        }
+        return body.job;
+      }
+    }
+  }
+  async function preview(panel, index) {
+    const key = `${panel}-${index}`;
+    setFailure(null);
+    setNotice("");
+    setAudio("");
+    setAudioKey(key);
+    try {
+      const response = await fetch(api(`/dub/${encodeURIComponent(view.name)}/preview`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ panel, index })
+      });
+      const body = await response.json();
+      if (!response.ok || !body.job) throw new Error(body.error || "\u8BD5\u542C\u6CA1\u5F00\u59CB");
+      setJob(body.job);
+      const done = await poll(body.job.id);
+      if (done.status === "failed") {
+        setFailure({ scope: "preview", key, message: done.error || "\u8BD5\u542C\u5931\u8D25", blocker: done.blocker });
+      }
+    } catch (err) {
+      setFailure({
+        scope: "preview",
+        key,
+        message: err instanceof Error ? err.message : String(err)
+      });
+    }
+  }
+  async function yieldGpu(blocker) {
+    const probe = await fetch(api("/services"));
+    const status = await probe.json();
+    const active = (status.jobs ?? []).filter((item) => item.status === "running" || item.status === "queued");
+    if (active.length) {
+      const names = [...new Set(active.map((item) => item.type ?? "\u4F5C\u4E1A"))].join("\u3001");
+      throw new Error(
+        `\u5DE5\u4F5C\u7AD9\u8FD8\u6709 ${active.length} \u4E2A\u4F5C\u4E1A\u5728\u8DD1\uFF08${names}\uFF09\uFF0C\u5F88\u53EF\u80FD\u6B63\u5360\u7740 ComfyUI\u3002\u7B49\u5B83\u8DD1\u5B8C\u518D\u8BA9\u51FA\u663E\u5361 \u2014\u2014 \u4E2D\u9014\u505C\u6389\u4F1A\u628A\u5B83\u6253\u65AD\u3002`
+      );
+    }
+    const response = await fetch(api("/services"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: blocker.id, action: "stop" })
+    });
+    const body = await response.json();
+    if (!response.ok || body.error) throw new Error(body.error || `\u505C ${blocker.label} \u5931\u8D25`);
+    setNotice(`\u5DF2\u505C\u6389 ${blocker.label}\uFF0C\u663E\u5361\u7A7A\u51FA\u6765\u4E86\u3002`);
+  }
+  async function retryPreview(panel, index, blocker) {
+    try {
+      await yieldGpu(blocker);
+    } catch (err) {
+      setFailure({
+        scope: "preview",
+        key: `${panel}-${index}`,
+        message: err instanceof Error ? err.message : String(err)
+      });
+      return;
+    }
+    await preview(panel, index);
+  }
+  async function exportVideo() {
+    setFailure(null);
+    setNotice("");
+    setAudio("");
+    setAudioKey("");
+    try {
+      const response = await fetch(api(`/dub/${encodeURIComponent(view.name)}/export`), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode })
+      });
+      const body = await response.json();
+      if (!response.ok || !body.job) throw new Error(body.error || "\u5BFC\u51FA\u6CA1\u5F00\u59CB");
+      setJob(body.job);
+      const done = await poll(body.job.id);
+      if (done.status === "failed") {
+        setFailure({ scope: "export", message: done.error || "\u5BFC\u51FA\u5931\u8D25", blocker: done.blocker });
+      }
+    } catch (err) {
+      setFailure({ scope: "export", message: err instanceof Error ? err.message : String(err) });
+    }
+  }
+  async function retryExport(blocker) {
+    try {
+      await yieldGpu(blocker);
+    } catch (err) {
+      setFailure({ scope: "export", message: err instanceof Error ? err.message : String(err) });
+      return;
+    }
+    await exportVideo();
+  }
+  const exportLabel = busy && job?.kind === "export" ? "\u6B63\u5728\u5BFC\u51FA\u2026" : mode === "bubble" ? "\u5BFC\u51FA\u6C14\u6CE1\u6210\u7247" : "\u5BFC\u51FA\u5B57\u5E55\u6210\u7247";
+  return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dub-work", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("section", { className: "card stack dub-stage", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "row between", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("strong", { children: "\u6210\u7247" }),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: "muted", children: "1080\xD71920\uFF0C\u53EA\u6709\u4EBA\u58F0" })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { children: [
+        "\u753B\u9762",
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("select", { value: mode, onChange: (event) => setMode(event.target.value), disabled: busy, children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: "bubble", children: "\u6C14\u6CE1\uFF08\u5F53\u524D\u53E5\u6E05\u6670\uFF0C\u5176\u4F59\u53D8\u6DE1\uFF09" }),
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: "subtitle", children: "\u5B57\u5E55\uFF08\u4E0B\u65B9\u886C\u5E95\u5199\u300C\u89D2\u8272\u540D\uFF1A\u53F0\u8BCD\u300D\uFF09" })
+        ] })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("button", { className: "primary", type: "button", disabled: busy || view.blockers.length > 0, onClick: exportVideo, children: exportLabel }),
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { "aria-live": "polite", children: [
+        view.blockers.length ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("ul", { className: "dub-blockers", children: view.blockers.map((item) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("li", { children: item }, item)) }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "muted", children: "\u53EF\u4EE5\u5BFC\u51FA\u3002" }),
+        view.warnings.map((item) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "muted", children: item }, item)),
+        otherStamp ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "muted", children: [
+          mode === "bubble" ? "\u5B57\u5E55\u6210\u7247\u4E5F\u5728\u3002" : "\u6C14\u6CE1\u6210\u7247\u4E5F\u5728\u3002",
+          "\u6362\u4E0A\u9762\u7684\u753B\u9762\u5C31\u80FD\u770B\u3002"
+        ] }) : null,
+        notice ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "muted", role: "status", "aria-live": "polite", children: notice }) : null,
+        failure?.scope === "export" ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dub-fail", role: "alert", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "error", children: failure.message }),
+          failure.blocker ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "muted", children: [
+              "\u6DF7\u97F3\u8981\u72EC\u5360\u663E\u5361\uFF088GB \u53EA\u8DD1\u5F97\u4E0B\u4E00\u4E2A\u670D\u52A1\uFF09\uFF0C\u73B0\u5728 ",
+              failure.blocker.label,
+              " \u5360\u7740\u3002"
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("button", { type: "button", onClick: () => void retryExport(failure.blocker), children: [
+              "\u505C\u6389 ",
+              failure.blocker.label,
+              "\uFF0C\u8BA9\u51FA\u663E\u5361\u518D\u5BFC\u51FA"
+            ] })
+          ] }) : null
+        ] }) : null,
+        busy ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "muted", children: job?.kind === "export" ? "\u6B63\u5728\u5BFC\u51FA\uFF0C\u8FD9\u4E00\u9875\u5148\u7559\u7740\u3002" : "\u6B63\u5728\u8BD5\u542C\u3002" }) : null
+      ] }),
+      videoStamp ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+        "video",
+        {
+          controls: true,
+          preload: "metadata",
+          src: api(`/dub/${encodeURIComponent(view.name)}/media?file=${videoName}&v=${videoStamp}`)
+        }
+      ) : /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "muted", children: "\u8FD8\u6CA1\u6709\u8FD9\u4E00\u7248\u6210\u7247\u3002" }),
+      job ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("pre", { className: "dub-log", children: job.logs.join("\n") || (busy ? "\u8FDB\u884C\u4E2D\u2026" : "") }) : null
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "stack dub-script", children: pages.map((page) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("article", { className: "card dub-page", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("header", { children: /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("h2", { children: [
+        "\u7B2C ",
+        page.page,
+        " \u9875",
+        page.caption ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "muted", children: [
+          " ",
+          page.caption
+        ] }) : null
+      ] }) }),
+      page.shots.map((shot) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dub-shot", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+          "img",
+          {
+            alt: shot.panel,
+            src: api(`/comic/${encodeURIComponent(view.name)}/assets?name=${encodeURIComponent(shot.imageRel)}&w=160`),
+            width: 76,
+            height: 98
+          }
+        ),
+        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("div", { className: "stack", children: shot.lines.map((row) => {
+          const key = `${row.panel}-${row.index}`;
+          const state = STATUS[row.status];
+          const previewing = busy && job?.kind === "preview" && audioKey === key;
+          return /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dub-line", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "row between", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("span", { className: "muted", children: [
+                shot.panel,
+                shot.lines.length > 1 ? ` \xB7 \u7B2C ${row.index + 1} \u53E5` : "",
+                row.kind !== "speech" && !row.silent ? ` \xB7 ${KIND[row.kind] ?? "\u5BF9\u767D"}` : ""
+              ] }),
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("span", { className: `pill ${state.pill}`, children: state.label })
+            ] }),
+            row.silent ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "muted", children: row.reason }) : /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "dub-say", children: row.text }),
+              row.zh ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "muted dub-zh", children: [
+                "\u5B57\u5E55 ",
+                row.zh
+              ] }) : null,
+              row.lead ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "muted", children: [
+                "\u5FF5\u4E4B\u524D\u505C ",
+                row.lead,
+                " \u79D2"
+              ] }) : null,
+              row.reason ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "error", children: row.reason }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dub-controls", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { children: [
+                  "\u8BF4\u8BDD\u4EBA",
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+                    "select",
+                    {
+                      value: row.status === "stale" ? "" : row.speaker,
+                      disabled: busy || !view.speakers.length,
+                      onChange: (event) => {
+                        const speaker = event.target.value;
+                        void bind(row.panel, row.index, speaker, "").catch(
+                          (err) => setFailure({
+                            scope: "bind",
+                            key,
+                            message: err instanceof Error ? err.message : String(err)
+                          })
+                        );
+                      },
+                      children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: "", children: "\u672A\u6307\u5B9A" }),
+                        view.speakers.map((speaker) => /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("option", { value: speaker.id, children: [
+                          speaker.name,
+                          speaker.ready ? "" : "\uFF08\u6743\u91CD\u4E0D\u89C1\u4E86\uFF09"
+                        ] }, speaker.id))
+                      ]
+                    }
+                  )
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("label", { children: [
+                  "\u8BED\u6C14",
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+                    "select",
+                    {
+                      value: row.tone,
+                      disabled: busy || !row.speaker,
+                      onChange: (event) => {
+                        void bind(row.panel, row.index, row.speaker, event.target.value).catch(
+                          (err) => setFailure({
+                            scope: "bind",
+                            key,
+                            message: err instanceof Error ? err.message : String(err)
+                          })
+                        );
+                      },
+                      children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: "", children: "\u9ED8\u8BA4" }),
+                        (view.speakers.find((speaker) => speaker.id === row.speaker)?.tones ?? []).map((tone) => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("option", { value: tone, children: tone }, tone))
+                      ]
+                    }
+                  )
+                ] }),
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+                  "button",
+                  {
+                    type: "button",
+                    disabled: busy || row.status !== "ready",
+                    title: row.status !== "ready" ? `\u8FD9\u6761\u8FD8\u4E0D\u80FD\u8BD5\u542C\uFF1A${row.reason || state.label}` : "\u5408\u6210\u8FD9\u4E00\u53E5\u5E76\u64AD\u653E\uFF08\u8981\u72EC\u5360\u663E\u5361\uFF09",
+                    onClick: () => preview(row.panel, row.index),
+                    children: previewing ? "\u6B63\u5728\u8BD5\u542C\u2026" : "\u8BD5\u542C\u8FD9\u53E5"
+                  }
+                )
+              ] }),
+              previewing ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "muted dub-live", role: "status", "aria-live": "polite", children: lastLog || "\u6B63\u5728\u51C6\u5907 GPT-SoVITS\uFF08\u9996\u6B21\u7EA6 1~2 \u5206\u949F\uFF09\u2026" }) : null,
+              (failure?.scope === "preview" || failure?.scope === "bind") && failure.key === key ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("div", { className: "dub-fail", role: "alert", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime21.jsx)("p", { className: "error", children: failure.message }),
+                failure.blocker ? /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(import_jsx_runtime21.Fragment, { children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)("p", { className: "muted", children: [
+                    "\u8BD5\u542C\u8981\u72EC\u5360\u663E\u5361\uFF088GB \u53EA\u8DD1\u5F97\u4E0B\u4E00\u4E2A\u670D\u52A1\uFF09\uFF0C\u73B0\u5728 ",
+                    failure.blocker.label,
+                    " \u5360\u7740\u3002"
+                  ] }),
+                  /* @__PURE__ */ (0, import_jsx_runtime21.jsxs)(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => void retryPreview(row.panel, row.index, failure.blocker),
+                      children: [
+                        "\u505C\u6389 ",
+                        failure.blocker.label,
+                        "\uFF0C\u8BA9\u51FA\u663E\u5361\u518D\u8BD5\u542C"
+                      ]
+                    }
+                  )
+                ] }) : null
+              ] }) : null,
+              audio && audioKey === key ? /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(
+                "audio",
+                {
+                  controls: true,
+                  autoPlay: true,
+                  src: api(`/dub/${encodeURIComponent(view.name)}/media?file=${encodeURIComponent(audio)}`)
+                }
+              ) : null
+            ] })
+          ] }, key);
+        }) })
+      ] }, shot.panel))
+    ] }, page.page)) })
+  ] });
+}
+
+// packages/ui/src/dub/dub-view.tsx
+var import_jsx_runtime22 = require("react/jsx-runtime");
+function DubView({ name }) {
+  const [view, setView] = (0, import_react18.useState)(null);
+  const [error, setError] = (0, import_react18.useState)("");
+  (0, import_react18.useEffect)(() => {
+    let cancelled = false;
+    setView(null);
+    setError("");
+    void (async () => {
+      try {
+        const response = await fetch(api(`/dub/${encodeURIComponent(name)}`), { cache: "no-store" });
+        const body = await response.json();
+        if (!response.ok || !body.rows) throw new Error(body.error || `HTTP ${response.status}`);
+        if (!cancelled) setView(body);
+      } catch (problem) {
+        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [name]);
+  if (error) {
+    return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "desk px-7 pt-5 pb-10", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "row between baseline", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h1", { children: name }),
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("span", { className: "muted", children: /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Link, { href: "/dub", children: "\u2190 \u6709\u58F0\u6F2B\u753B" }) })
+      ] }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "error", children: error })
+    ] });
+  }
+  if (!view) return /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "muted px-7 pt-5", children: "\u8BFB\u53D6\u914D\u97F3\u2026" });
+  return /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "desk h-full overflow-auto px-7 pt-5 pb-10", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("div", { className: "row between baseline", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("h1", { children: view.title || name }),
+      /* @__PURE__ */ (0, import_jsx_runtime22.jsxs)("span", { className: "muted", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Link, { href: "/dub", children: "\u2190 \u6709\u58F0\u6F2B\u753B" }),
+        " \xB7 ",
+        /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(Link, { href: `/comic/${encodeURIComponent(name)}`, children: "\u6539\u53F0\u8BCD" })
+      ] })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)("p", { className: "lead", children: "\u5BF9\u767D\u662F\u53EA\u8BFB\u7684\u3002\u6539\u5B57\u56DE\u5230\u6F2B\u753B\u9879\u76EE\uFF0C\u6539\u5B8C\u540E\u8FD9\u4E00\u53E5\u4F1A\u53D8\u6210\u5F85\u786E\u8BA4\uFF0C\u9700\u8981\u91CD\u65B0\u9009\u4E00\u6B21\u8BF4\u8BDD\u4EBA\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime22.jsx)(DubProject, { initial: view })
+  ] });
+}
+
 // packages/plugin/.build/styles.ts
 var STYLESHEET = '/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-border-style:solid;--tw-leading:initial;--tw-font-weight:initial;--tw-tracking:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-outline-style:solid;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial}}}@layer theme{.ws-app{--color-black:#000;--spacing:.25rem;--font-weight-semibold:600;--tracking-normal:0em;--leading-relaxed:1.625;--radius-lg:.5rem;--radius-xl:.75rem;--default-transition-duration:.15s;--default-transition-timing-function:cubic-bezier(.4, 0, .2, 1);--color-ws-bg:var(--dsw-alias-bg-base);--color-ws-surface:var(--dsw-alias-bg-layer-1);--color-ws-raised:var(--dsw-alias-bg-layer-2);--color-ws-border:var(--dsw-alias-border-l1);--color-ws-border-strong:var(--dsw-alias-border-l2);--color-ws-text:var(--dsw-alias-label-primary);--color-ws-dim:var(--dsw-alias-label-secondary);--color-ws-idle:var(--dsw-alias-state-idle-primary);--color-ws-ok:var(--dsw-alias-state-success-primary);--color-ws-bad:var(--dsw-alias-state-error-primary);--color-ws-warn:var(--dsw-alias-state-warn-primary);--color-ws-brand:var(--dsw-alias-brand-primary);--font-ws-sans:"Segoe UI", "Microsoft YaHei", sans-serif;--font-ws-mono:Consolas, "Cascadia Mono", monospace}}@layer base{.ws-app{color:var(--color-ws-text);background:var(--color-ws-bg);font-family:var(--font-ws-sans);--bg:var(--color-ws-bg);--panel:var(--color-ws-surface);--panel-2:var(--color-ws-raised);--line:var(--color-ws-border);--text:var(--color-ws-text);--muted:var(--color-ws-dim);--accent:var(--color-ws-brand);--ok:var(--color-ws-ok);--warn:var(--color-ws-warn);--bad:var(--color-ws-bad);--font:var(--font-ws-sans);--mono:var(--font-ws-mono);-webkit-font-smoothing:antialiased}.ws-app *,.ws-app :before,.ws-app :after{box-sizing:border-box}.ws-app :focus-visible{outline:2px solid var(--color-ws-brand);outline-offset:2px}}@layer components{.ws-card{border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);background-color:var(--color-ws-surface);padding-inline:calc(var(--spacing) * 3.5);padding-block:calc(var(--spacing) * 3);border-radius:10px}.ws-btn{appearance:none;justify-content:center;align-items:center;gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);padding-inline:calc(var(--spacing) * 3.5);color:var(--color-ws-text);background-color:#0000;padding-block:7px;font-size:12.5px;display:inline-flex}.ws-btn-primary{border-color:var(--color-ws-brand);color:var(--color-ws-brand)}.ws-btn-danger{border-color:var(--color-ws-bad);color:var(--color-ws-bad)}.ws-field{box-sizing:border-box;appearance:none;border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);background-color:var(--color-ws-bg);width:100%;padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-family:var(--font-ws-mono);color:var(--color-ws-text);font-size:12.5px}.ws-eyebrow{margin-bottom:calc(var(--spacing) * 2);--tw-font-weight:var(--font-weight-semibold);font-size:11px;font-weight:var(--font-weight-semibold);--tw-tracking:.08em;letter-spacing:.08em;color:var(--color-ws-dim);text-transform:uppercase;align-items:center;display:flex}.ws-pill{border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);padding-inline:calc(var(--spacing) * 2);color:var(--color-ws-dim);border-radius:3.40282e38px;align-items:center;padding-block:1px;font-size:11px;display:inline-flex}.ws-pill-on{border-color:var(--color-ws-ok);color:var(--color-ws-ok)}.ws-pill-off{border-color:var(--color-ws-idle);color:var(--color-ws-idle)}}@layer utilities{.collapse{visibility:collapse}.invisible{visibility:hidden}.visible{visibility:visible}.sr-only{clip-path:inset(50%);white-space:nowrap;border-width:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.fixed{position:fixed}.relative{position:relative}.static{position:static}.sticky{position:sticky}.inset-0{inset:0}.z-50{z-index:50}.m-0{margin:0}.mx-auto{margin-inline:auto}.mt-0\\.5{margin-top:calc(var(--spacing) * .5)}.mt-1{margin-top:var(--spacing)}.mt-1\\.5{margin-top:calc(var(--spacing) * 1.5)}.mt-2{margin-top:calc(var(--spacing) * 2)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-4{margin-top:calc(var(--spacing) * 4)}.mt-10{margin-top:calc(var(--spacing) * 10)}.mr-1\\.5{margin-right:calc(var(--spacing) * 1.5)}.-mb-px{margin-bottom:-1px}.mb-0{margin-bottom:0}.mb-3{margin-bottom:calc(var(--spacing) * 3)}.mb-4{margin-bottom:calc(var(--spacing) * 4)}.mb-6{margin-bottom:calc(var(--spacing) * 6)}.ml-1\\.5{margin-left:calc(var(--spacing) * 1.5)}.ml-auto{margin-left:auto}.box-border{box-sizing:border-box}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.inline{display:inline}.inline-block{display:inline-block}.table{display:table}.size-3\\.5{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}.size-\\[7px\\]{width:7px;height:7px}.h-full{height:100%}.max-h-48{max-height:calc(var(--spacing) * 48)}.min-h-0{min-height:0}.min-h-screen{min-height:100vh}.w-\\[54px\\]{width:54px}.w-\\[60px\\]{width:60px}.w-\\[140px\\]{width:140px}.w-full{width:100%}.max-w-\\[560px\\]{max-width:560px}.max-w-\\[1100px\\]{max-width:1100px}.min-w-0{min-width:0}.flex-1{flex:1}.flex-none{flex:none}.grow{flex-grow:1}.transform{transform:var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,)}.cursor-default{cursor:default}.cursor-pointer{cursor:pointer}.resize{resize:both}.list-none{list-style-type:none}.\\[grid-template-columns\\:repeat\\(auto-fit\\,minmax\\(260px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}.\\[grid-template-columns\\:repeat\\(auto-fit\\,minmax\\(320px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-baseline{align-items:baseline}.items-center{align-items:center}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}.gap-1{gap:var(--spacing)}.gap-1\\.5{gap:calc(var(--spacing) * 1.5)}.gap-2{gap:calc(var(--spacing) * 2)}.gap-3{gap:calc(var(--spacing) * 3)}.gap-3\\.5{gap:calc(var(--spacing) * 3.5)}.gap-4{gap:calc(var(--spacing) * 4)}.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.rounded-\\[10px\\]{border-radius:10px}.rounded-full{border-radius:3.40282e38px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-xl{border-radius:var(--radius-xl)}.border{border-style:var(--tw-border-style);border-width:1px}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}.border-b-2{border-bottom-style:var(--tw-border-style);border-bottom-width:2px}.border-transparent{border-color:#0000}.border-ws-bad{border-color:var(--color-ws-bad)}.border-ws-border{border-color:var(--color-ws-border)}.border-ws-brand{border-color:var(--color-ws-brand)}.border-ws-ok{border-color:var(--color-ws-ok)}.border-ws-warn{border-color:var(--color-ws-warn)}.bg-black\\/45{background-color:#00000073}@supports (color:color-mix(in lab, red, red)){.bg-black\\/45{background-color:color-mix(in oklab, var(--color-black) 45%, transparent)}}.bg-ws-bad{background-color:var(--color-ws-bad)}.bg-ws-bg{background-color:var(--color-ws-bg)}.bg-ws-ok{background-color:var(--color-ws-ok)}.bg-ws-surface{background-color:var(--color-ws-surface)}.p-0{padding:0}.p-5{padding:calc(var(--spacing) * 5)}.p-6{padding:calc(var(--spacing) * 6)}.px-2{padding-inline:calc(var(--spacing) * 2)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-4{padding-inline:calc(var(--spacing) * 4)}.px-7{padding-inline:calc(var(--spacing) * 7)}.px-8{padding-inline:calc(var(--spacing) * 8)}.py-1\\.5{padding-block:calc(var(--spacing) * 1.5)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-2\\.5{padding-block:calc(var(--spacing) * 2.5)}.pt-5{padding-top:calc(var(--spacing) * 5)}.pt-7{padding-top:calc(var(--spacing) * 7)}.pt-9{padding-top:calc(var(--spacing) * 9)}.pb-10{padding-bottom:calc(var(--spacing) * 10)}.pb-16{padding-bottom:calc(var(--spacing) * 16)}.font-ws-mono{font-family:var(--font-ws-mono)}.font-ws-sans{font-family:var(--font-ws-sans)}.text-\\[11\\.5px\\]{font-size:11.5px}.text-\\[11px\\]{font-size:11px}.text-\\[12\\.5px\\]{font-size:12.5px}.text-\\[12px\\]{font-size:12px}.text-\\[13\\.5px\\]{font-size:13.5px}.text-\\[15px\\]{font-size:15px}.text-\\[20px\\]{font-size:20px}.text-\\[26px\\]{font-size:26px}.leading-relaxed{--tw-leading:var(--leading-relaxed);line-height:var(--leading-relaxed)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.tracking-normal{--tw-tracking:var(--tracking-normal);letter-spacing:var(--tracking-normal)}.whitespace-pre-wrap{white-space:pre-wrap}.text-ws-bad{color:var(--color-ws-bad)}.text-ws-brand{color:var(--color-ws-brand)}.text-ws-dim{color:var(--color-ws-dim)}.text-ws-text{color:var(--color-ws-text)}.text-ws-warn{color:var(--color-ws-warn)}.normal-case{text-transform:none}.no-underline{text-decoration-line:none}.accent-\\[var\\(--color-ws-brand\\)\\]{accent-color:var(--color-ws-brand)}.ring{--tw-ring-shadow:var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.outline{outline-style:var(--tw-outline-style);outline-width:1px}.filter{filter:var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,)}.transition-colors{transition-property:color,background-color,border-color,outline-color,text-decoration-color,fill,stroke,--tw-gradient-from,--tw-gradient-via,--tw-gradient-to;transition-timing-function:var(--tw-ease,var(--default-transition-timing-function));transition-duration:var(--tw-duration,var(--default-transition-duration))}.outline-none{--tw-outline-style:none;outline-style:none}.last\\:border-b-0:last-child{border-bottom-style:var(--tw-border-style);border-bottom-width:0}@media (hover:hover){.hover\\:border-ws-border-strong:hover{border-color:var(--color-ws-border-strong)}}.\\[\\&_strong\\]\\:text-ws-text strong{color:var(--color-ws-text)}}@keyframes ps-spin{to{transform:rotate(360deg)}}.ws-app *{box-sizing:border-box}.ws-app html,.ws-app body{background:var(--bg);min-height:100%;color:var(--text);font-family:var(--font);margin:0}.ws-app a{color:var(--accent);text-underline-offset:.18em;text-decoration:none}.ws-app a:hover{text-decoration:underline}.ws-app input,.ws-app textarea{caret-color:var(--text)}.ws-app .row.between{justify-content:space-between}.ws-app .row.baseline{align-items:baseline}.ws-app .row.tight{gap:5px}.ws-app .row.snug{gap:4px}.ws-app .pill.spaced{margin-left:8px}.ws-app .pill-row{flex-wrap:wrap;gap:5px;display:flex}.ws-app main{max-width:1080px;margin-inline:auto;padding:22px 28px 48px}.ws-app h1{margin:0 0 8px;font-size:22px;font-weight:650}.ws-app h2{margin:22px 0 10px;font-size:16px}.ws-app .section-h{margin:12px 0 6px;font-size:14px}.ws-app p.lead{color:var(--muted);margin:0 0 18px}.ws-app .grid{gap:12px;display:grid}.ws-app .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}.ws-app .card header{justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;display:flex}.ws-app .muted{color:var(--muted);font-size:13px}.ws-app .row{flex-wrap:wrap;align-items:center;gap:8px;display:flex}.ws-app .stack{gap:8px;display:grid}.ws-app label{color:var(--muted);gap:4px;font-size:13px;display:grid}.ws-app ::placeholder{color:var(--muted);opacity:1}.ws-app input,.ws-app textarea,.ws-app select,.ws-app button{font:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}.ws-app textarea{resize:vertical;min-height:120px}.ws-app button{cursor:pointer;background:#3a3324}.ws-app button.primary{background:#8a5a22;border-color:#a56b2c}.ws-app button:hover:not(:disabled){border-color:var(--accent)}.ws-app button.primary:hover:not(:disabled){background:#9a6830}.ws-app button:disabled{opacity:.55;cursor:not-allowed}.ws-app input.port{width:96px}.ws-app :focus-visible{outline:2px solid var(--accent);outline-offset:2px}.ws-app input:focus-visible,.ws-app textarea:focus-visible,.ws-app select:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}.ws-app button:active:not(:disabled){transform:translateY(1px)}.ws-app button:focus:not(:focus-visible){outline:none}.ws-app ::selection{background:var(--accent)}@supports (color:color-mix(in lab, red, red)){.ws-app ::selection{background:color-mix(in srgb, var(--accent) 40%, transparent)}}.ws-app ::selection{color:var(--text)}.ws-app .sr-only{clip:rect(0, 0, 0, 0);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.ws-app *{scrollbar-color:var(--line) transparent;scrollbar-width:thin}.ws-app ::-webkit-scrollbar{width:10px;height:10px}.ws-app ::-webkit-scrollbar-track{background:0 0}.ws-app ::-webkit-scrollbar-thumb{background:var(--line);border:2px solid var(--bg);border-radius:999px}.ws-app ::-webkit-scrollbar-thumb:hover{background:#4b5343}.ws-app .pill{border:1px solid var(--line);white-space:nowrap;border-radius:999px;flex-shrink:0;padding:2px 8px;font-size:12px}.ws-app .pill.on{color:var(--ok);border-color:#3f5a38}.ws-app .pill.off{color:var(--muted)}.ws-app .pill.wait{color:var(--warn)}.ws-app .pill.bad{color:var(--bad)}.ws-app .log{font-family:var(--mono);white-space:pre-wrap;background:#10130d;border-radius:8px;max-height:280px;margin:0;padding:10px;font-size:12px;overflow:auto}.ws-app .clip{border-bottom:1px solid var(--line);grid-template-columns:24px 1fr;align-items:center;gap:8px;padding:8px 0;display:grid}.ws-app audio{width:100%;height:32px}.ws-app .error{color:var(--bad)}.ws-app .launch-error{white-space:pre-wrap;max-height:160px;color:var(--bad);margin:0;font-size:12px;line-height:1.45;overflow:auto}.ws-app table{border-collapse:collapse;width:100%;font-size:14px}.ws-app td,.ws-app th{text-align:left;border-bottom:1px solid var(--line);padding:8px 6px}.ws-app form.stack{max-width:720px}.ws-app .two{grid-template-columns:1fr 1fr;gap:8px;display:grid}.ws-app img.preview{border-radius:8px;max-width:100%}.ws-app .hub{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.ws-app a.hub-card{color:var(--text);border-color:var(--line);display:block}.ws-app a.hub-card:hover{border-color:var(--accent);background:var(--panel-2);text-decoration:none}.ws-app a.hub-card header strong{font-size:17px}.ws-app .hub-stat{color:var(--muted);margin:10px 0 0;font-size:13px}.ws-app .hub-stat strong{color:var(--text)}.ws-app .work-list,.ws-app .doc-list{margin:8px 0 0;padding:0;list-style:none}.ws-app .work-list li,.ws-app .doc-list li{border-bottom:1px solid var(--line);align-items:baseline;gap:8px 16px;padding:8px 0;display:grid}.ws-app .work-list li{grid-template-columns:minmax(0,1fr) auto auto}.ws-app .doc-list li{grid-template-columns:6.5em minmax(0,1fr)}.ws-app .doc-list code{overflow-wrap:anywhere}.ws-app code{font-family:var(--mono);background:var(--panel-2);border-radius:5px;padding:1px 5px;font-size:12px}.ws-app .proj-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.ws-app a.proj-card{color:var(--text);border-color:var(--line);gap:6px;display:grid}.ws-app a.proj-card:hover{border-color:var(--accent);background:var(--panel-2);text-decoration:none}.ws-app a.proj-card header{margin-bottom:0}.ws-app .proj-meta{margin:0}.ws-app .proj-bar{background:var(--panel-2);border-radius:999px;height:5px;overflow:hidden}.ws-app .proj-bar span{background:var(--accent);height:100%;display:block}.ws-app .create-form-inline{gap:9px;display:grid}.ws-app .create-form-inline header{margin-bottom:0}.ws-app main:has(.comic-shell){flex-direction:column;max-width:2200px;height:100vh;display:flex;overflow:hidden}.ws-app .comic-shell{flex:auto;grid-template:"head head""left right"minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:14px 18px;min-height:0;margin-top:14px;display:grid}.ws-app .comic-head{grid-area:head}.ws-app .ws-left{grid-area:left}.ws-app .ws-right{grid-area:right}.ws-app .ws-left,.ws-app .ws-right{overscroll-behavior:contain;align-content:start;gap:10px;min-width:0;min-height:0;display:grid;overflow-y:auto}.ws-app .ws-left{scrollbar-gutter:stable;grid-auto-rows:min-content}.ws-app .ws-right{scrollbar-gutter:stable;padding-left:12px;padding-right:12px}.ws-app .comic-main{min-width:0}.ws-app .queue{background:var(--panel);border:1px solid var(--line);border-radius:10px;gap:7px;padding:11px 12px;display:grid}.ws-app .queue-head{flex-wrap:wrap;align-items:baseline;gap:8px;display:flex}.ws-app .queue-live{color:var(--accent);margin:0;font-size:12.5px}.ws-app .queue-live:empty{display:none}.ws-app .ref-picked{align-items:center;gap:10px;margin:6px 0 2px;font-size:12.5px;display:flex}.ws-app .ref-picked img{border:1px solid var(--line);background:#10130d;border-radius:6px;width:72px;height:auto}.ws-app .ref-box input[type=file]{width:100%;min-width:0;font-size:12.5px}.ws-app .ref-box{border:1px solid var(--line);border-radius:10px;margin:12px 0 4px;padding:10px 12px 8px}.ws-app .ref-box legend{color:var(--muted);padding:0 6px;font-size:12.5px}.ws-app .ref-list{margin:4px 0 8px;padding:0;list-style:none}.ws-app .ref-list li{border-bottom:1px solid var(--line);flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;font-size:12.5px;display:flex}@supports (color:color-mix(in lab, red, red)){.ws-app .ref-list li{border-bottom:1px solid color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .ref-list li:last-child{border-bottom:0}.ws-app .ref-list code{font-size:12px}.ws-app .ref-list span.muted{flex:auto}.ws-app .lora-row{border-bottom:1px solid var(--line);grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:8px 0;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .lora-row{border-bottom:1px solid color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .lora-row:last-of-type{border-bottom:0}.ws-app label.lora-on{align-items:center;gap:7px;min-width:0;font-size:12.5px;display:flex}.ws-app .lora-strength{flex-wrap:nowrap;align-items:center;gap:7px}.ws-app .lora-strength input[type=range]{width:140px}.ws-app .lora-strength code{text-align:right;min-width:3.2em;font-size:12px}.ws-app .lora-trigger,.ws-app .lora-note{grid-column:1/-1;font-size:12px;line-height:1.45}.ws-app .lora-note{opacity:.85}.ws-app .lora-group{margin-top:14px}.ws-app .lora-group:first-child{margin-top:4px}.ws-app .lora-group>strong{margin:0 0 2px;font-size:13px;display:block}.ws-app .lora-tabcount{font-variant-numeric:tabular-nums;margin-left:6px}.ws-app .denoise-row{align-items:center;gap:8px}.ws-app .denoise-row input[type=range]{flex:auto;min-width:0}.ws-app .denoise-row code{text-align:right;min-width:3.2em}.ws-app .queue-actions{align-items:center;gap:8px}.ws-app .queue-actions>button.primary{flex:0 auto}.ws-app .queue-list{gap:4px;margin:0;padding:0;list-style:none;display:grid}.ws-app button.queue-item{text-align:left;background:var(--panel-2);width:100%;color:var(--text);border:1px solid #0000;border-radius:8px;align-items:baseline;gap:8px;padding:5px 8px;font-size:12.5px;display:flex}.ws-app button.queue-item:hover{border-color:var(--accent)}.ws-app .queue-name{font-weight:650;font-family:var(--mono);flex:none;font-size:12px}.ws-app .queue-missing{color:var(--muted);font-family:var(--mono);flex:auto;font-size:12px}.ws-app .queue-eta{color:var(--muted);flex:none;font-size:11.5px}.ws-app .queue-note{margin:0;font-size:12.5px}.ws-app .comic-shell .comic-actions{z-index:auto;width:auto;max-height:none;box-shadow:none;position:static;inset:auto;overflow:visible}.ws-app .comic-shell .acts-bottom{background:var(--bg);border-top:1px solid var(--line);z-index:3;flex-wrap:wrap;align-items:center;gap:6px;margin-top:2px;padding:8px 0;display:flex;position:sticky;bottom:0;box-shadow:0 -6px 12px #00000047}.ws-app .comic-shell .acts-bottom>button.primary,.ws-app .comic-shell .acts-bottom>button.big{flex:0 auto}.ws-app .comic-main .muted{line-height:1.5}.ws-app textarea.unfilled{border-color:var(--warn);color:var(--warn)}.ws-app .comic-head{flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:12px;display:flex}.ws-app .comic-head h1{margin-bottom:4px}.ws-app .comic-actions{z-index:60;background:var(--panel);width:300px;max-height:58vh;position:fixed;bottom:14px;left:14px;overflow:auto}@supports (color:color-mix(in lab, red, red)){.ws-app .comic-actions{background:color-mix(in srgb, var(--panel) 94%, black)}}.ws-app .comic-actions{border:1px solid var(--line);border-radius:14px;gap:10px;padding:12px;display:grid;box-shadow:0 12px 34px #00000073}.ws-app .comic-actions.collapsed{width:auto;padding:8px 10px}.ws-app .comic-actions header{justify-content:space-between;align-items:center;display:flex}.ws-app .comic-actions .collapse-btn{border:1px solid var(--line);color:var(--muted);background:0 0;border-radius:8px;padding:4px 9px;font-size:13px}.ws-app .comic-actions .collapse-btn:hover{color:var(--text);border-color:var(--accent)}.ws-app .acts-status,.ws-app .acts-report{gap:3px;font-size:12px;display:grid}.ws-app .acts-group{gap:3px;display:grid}.ws-app .acts-group.separated{border-top:1px solid var(--line);padding-top:9px}.ws-app .comic-actions button.wide{text-align:center;width:100%}.ws-app .comic-actions button.danger{background:#5a2a22;border-color:#7d3a2c}.ws-app .comic-actions .hint{color:var(--muted);margin:0 0 7px;font-size:11.5px;line-height:1.5}.ws-app .comic-actions button.big{padding:11px 12px;font-size:14px;font-weight:600}.ws-app .acts-row{gap:6px;display:flex}.ws-app .acts-row button.grow{text-align:center;flex:1 1 0}.ws-app .acts-sub{background:var(--panel-2);gap:3px;padding:6px 8px;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .acts-sub{background:color-mix(in srgb, var(--panel-2) 55%, transparent)}}.ws-app .acts-sub{border-radius:8px}.ws-app .comic-actions button.disclosure{color:var(--muted);background:0 0;border:none;justify-self:start;align-items:center;gap:6px;padding:2px 0;font-size:12.5px;display:flex}.ws-app .comic-actions button.disclosure:hover,.ws-app .comic-actions button.disclosure[aria-expanded=true]{color:var(--text)}.ws-app .collapsed-next{color:var(--accent);margin-left:8px;font-size:12px;font-weight:500}.ws-app .comic-actions .hint.on-demand{clip-path:inset(50%);white-space:nowrap;border:0;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden}.ws-app .comic-actions:has(.acts-bottom:focus-within) .hint.on-demand,.ws-app .comic-actions .acts-group:focus-within .hint.on-demand{clip-path:none;white-space:normal;width:auto;height:auto;margin:0 0 7px;overflow:visible}@media (hover:hover){.ws-app .comic-actions:has(.acts-bottom:hover) .hint.on-demand,.ws-app .comic-actions .acts-group:hover .hint.on-demand{clip:auto;white-space:normal;width:auto;height:auto;margin:0 0 7px;position:static;overflow:visible}}@media (hover:none){.ws-app .comic-actions .hint.on-demand{clip:auto;white-space:normal;width:auto;height:auto;margin:0 0 7px;position:static;overflow:visible}}.ws-app .matrix-wrap{gap:8px;display:grid}.ws-app .matrix-hint{max-width:72ch;margin:0;font-size:12px}.ws-app .matrix-scroll{box-sizing:border-box;padding-bottom:6px;padding-left:7px;padding-right:7px;overflow-x:auto}.ws-app table.matrix{border-collapse:separate;border-spacing:6px;table-layout:fixed;width:100%;min-width:924px}.ws-app .mx-corner,.ws-app .mx-head,.ws-app .mx-row{color:var(--muted);text-align:left;vertical-align:bottom;white-space:nowrap;font-size:11.5px;font-weight:500}.ws-app .mx-corner{vertical-align:bottom;padding-bottom:4px}.ws-app .mx-head.current{color:var(--text)}.ws-app .mx-head.current .mx-head-name{color:var(--accent);font-weight:700}.ws-app .mx-head-name{color:var(--text);font-size:12.5px;font-weight:650;display:block}.ws-app .mx-head-style{font-family:var(--mono);color:var(--accent);font-size:11px;display:block}.ws-app .mx-head-count{font-size:11px;display:block}.ws-app .mx-head.current:after{content:"\u5F53\u524D";color:#1a1c14;background:var(--accent);border-radius:999px;margin-top:2px;padding:1px 6px;font-size:10px;display:inline-block}.ws-app .mx-row{vertical-align:middle}.ws-app .mx-row-id{color:var(--text);font-family:var(--mono);font-size:12.5px;font-weight:650;display:block}.ws-app .mx-cell{vertical-align:middle}.ws-app .mx-cell.current{background:var(--accent)}@supports (color:color-mix(in lab, red, red)){.ws-app .mx-cell.current{background:color-mix(in srgb, var(--accent) 7%, transparent)}}.ws-app .mx-cell.current{border-radius:8px}.ws-app button.mx-thumb{border:1px solid var(--line);background:#10130d;border-radius:8px;width:100%;padding:0;line-height:0;display:block;overflow:hidden}.ws-app button.mx-thumb:hover{border-color:var(--accent)}.ws-app button.mx-thumb img{object-fit:cover;width:100%;height:104px;display:block}.ws-app .mx-empty{width:100%;height:104px;color:var(--muted);border:1px dashed var(--line);background:#10130d;place-items:center;font-size:11.5px;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .mx-empty{border:1px dashed color-mix(in srgb, var(--line) 60%, transparent)}}.ws-app .mx-empty{border-radius:8px}@media (max-width:1100px){.ws-app table.matrix{min-width:0}}@media (max-width:700px){.ws-app table.matrix{border-spacing:3px}.ws-app .matrix-scroll{padding-left:4px;padding-right:4px}.ws-app button.mx-thumb img,.ws-app .mx-empty{height:72px}.ws-app .matrix-hint,.ws-app .mx-head-style{display:none}}.ws-app .tabs{border-bottom:1px solid var(--line);gap:4px;margin:20px 0 14px;padding:0;display:flex}.ws-app .tabs button{color:var(--muted);background:0 0;border:1px solid #0000;border-bottom-width:2px;border-radius:8px 8px 0 0;padding:8px 14px}.ws-app .tabs button.active{color:var(--text);border-bottom-color:var(--accent);background:var(--panel)}.ws-app .tab-body{min-height:200px}.ws-app .prompt-block{gap:8px;margin-bottom:6px;display:grid}.ws-app .prompt-block header{flex-wrap:wrap;align-items:baseline}.ws-app .progress-strip{z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;gap:7px;margin:12px 0;padding:10px 12px;display:grid;position:sticky;top:0}.ws-app .progress-strip.live{border-color:var(--accent)}.ws-app .ps-head{flex-wrap:wrap;align-items:center;gap:10px;display:flex}.ws-app .ps-count{color:var(--muted);font-size:13px}.ws-app .ps-count strong{color:var(--text);font-size:15px}.ws-app .ps-current{font-size:13px;font-family:var(--mono);color:var(--accent);align-items:center;gap:6px;display:inline-flex}.ws-app .ps-eta{color:var(--muted);font-size:13px}.ws-app .ps-cancel{margin-left:auto}.ws-app .ps-bar{background:var(--panel-2);border-radius:999px;height:6px;overflow:hidden}.ws-app .ps-bar span{background:var(--accent);height:100%;transition:width .3s;display:block}.ws-app .ps-cells{flex-wrap:wrap;gap:4px;display:flex}.ws-app .ps-cell{border:1px solid var(--line);background:var(--panel-2);border-radius:4px;width:14px;height:14px}.ws-app .ps-cell.queued{background:#4a4326;border-color:#6b5f31}.ws-app .ps-cell.running{background:var(--accent);border-color:var(--accent)}.ws-app .ps-cell.done{background:var(--ok);border-color:var(--ok)}.ws-app .ps-cell.failed{background:var(--bad);border-color:var(--bad)}.ws-app .ps-cell.skipped{background:var(--line)}.ws-app .ps-note{margin:0}.ws-app .ps-spinner{border:2px solid var(--accent);border-radius:50%;width:11px;height:11px;display:inline-block}@supports (color:color-mix(in lab, red, red)){.ws-app .ps-spinner{border:2px solid color-mix(in srgb, var(--accent) 35%, transparent)}}.ws-app .ps-spinner{border-top-color:var(--accent);animation:.7s linear infinite ps-spin}@media (prefers-reduced-motion:reduce){.ws-app .ps-spinner{animation:none}.ws-app .ps-bar span{transition:none}.ws-app button:active:not(:disabled){transform:none}}.ws-app .ov-card.rt-running{border-color:var(--accent)}.ws-app .ov-card.rt-failed{border-color:var(--bad)}.ws-app .ov-thumb{position:relative}.ws-app .ov-badge{border:1px solid var(--line);color:var(--text);background:#10130de0;border-radius:999px;align-items:center;gap:4px;padding:2px 7px;font-size:11px;font-weight:600;display:inline-flex;position:absolute;bottom:5px;left:5px}.ws-app .ov-badge.running{color:var(--accent);border-color:var(--accent)}.ws-app .ov-badge.done{color:var(--ok);border-color:#3f5a38}.ws-app .ov-badge.failed{color:var(--bad);border-color:var(--bad)}.ws-app .ov-badge.queued{color:var(--warn);border-color:#6b5f31}.ws-app .ov-takes{border:1px solid var(--accent);color:var(--accent);background:#10130de0;border-radius:999px;align-items:center;gap:3px;padding:2px 7px;font-size:11px;font-weight:600;display:inline-flex;position:absolute;top:5px;right:5px}.ws-app button.ov-rerun{min-width:30px;min-height:26px;color:var(--muted);border-color:var(--line);background:0 0;padding:4px 8px;font-size:13px;line-height:1.2}.ws-app button.ov-rerun:hover:not(:disabled){color:var(--accent);border-color:var(--accent)}.ws-app .validate-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;gap:8px;margin:12px 0;padding:10px 12px;display:grid}.ws-app .validate-panel.bad{border-color:var(--bad)}@supports (color:color-mix(in lab, red, red)){.ws-app .validate-panel.bad{border-color:color-mix(in srgb, var(--bad) 55%, var(--line))}}.ws-app .vp-head{flex-wrap:wrap;align-items:center;gap:10px;display:flex}.ws-app .vp-list{gap:5px;margin:0;padding:0;list-style:none;display:grid}.ws-app .vp-list li{align-items:baseline;gap:7px;font-size:13px;line-height:1.5;display:flex}.ws-app .vp-mark{text-align:center;color:#1a1c14;border-radius:4px;flex:none;width:15px;height:15px;font-size:11px;font-weight:700;line-height:15px}.ws-app .vp-mark.bad{background:var(--bad)}.ws-app .vp-mark.warn{background:var(--warn)}.ws-app button.vp-jump{font-size:12px;font-family:var(--mono);background:var(--panel-2);border:1px solid var(--line);color:var(--accent);flex:none;padding:1px 7px}.ws-app button.vp-jump:hover{border-color:var(--accent);background:#3a3324}.ws-app .vp-warn{gap:6px;display:grid}.ws-app button.vp-toggle{color:var(--muted);background:0 0;border:none;justify-self:start;padding:0;font-size:12.5px}.ws-app button.vp-toggle:hover{color:var(--text)}.ws-app .takes{gap:6px;margin-top:4px;display:grid}.ws-app .takes-head{flex-wrap:wrap;align-items:baseline;gap:8px;font-size:12.5px;display:flex}.ws-app .takes-head .muted{font-size:12.5px}.ws-app .takes-strip{flex-wrap:wrap;gap:8px;padding:2px 0 6px;display:flex}.ws-app .take{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;flex:104px;gap:4px;max-width:140px;margin:0;padding:5px;display:grid}.ws-app .take img{background:#10130d;border-radius:5px;width:100%;display:block}.ws-app .take figcaption{gap:1px;font-size:11px;line-height:1.35;display:grid}.ws-app .take-actions{flex-wrap:wrap;gap:4px;display:flex}.ws-app .take-actions button{padding:1px 6px;font-size:11.5px}.ws-app .view-block{gap:8px;margin:14px 0 4px;display:grid}.ws-app .view-strip{flex-wrap:wrap;gap:8px;display:flex}.ws-app .style-string{max-width:68ch}.ws-app .view-card{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:12px;flex:none;gap:0;width:168px;padding:0;display:grid;overflow:hidden}@media (max-width:700px){.ws-app .view-card{width:128px}.ws-app .vc-when{display:none}}.ws-app .view-card:hover{border-color:var(--accent)}.ws-app .view-card.active{border-color:var(--accent);background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--accent)}.ws-app .vc-cover{aspect-ratio:4/3;border-bottom:1px solid var(--line);background:#10130d;display:block;position:relative}.ws-app .vc-cover img{object-fit:cover;width:100%;height:100%;display:block}.ws-app .vc-cover-empty{height:100%;color:var(--muted);box-shadow:inset 0 0 0 1px var(--line);background:#10130d;place-items:center;font-size:12px;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .vc-cover-empty{box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--line) 45%, transparent)}}.ws-app .vc-here{color:#1a1c14;background:var(--accent);border-radius:999px;padding:2px 7px;font-size:11px;font-weight:600;position:absolute;top:6px;left:6px}.ws-app .vc-body{gap:5px;padding:8px 9px 9px;display:grid}.ws-app .vc-title{justify-content:space-between;align-items:baseline;gap:6px;display:flex}.ws-app .vc-when{color:var(--muted);flex:none;font-size:11px}.ws-app .vc-progress{align-items:center;gap:7px;display:flex}.ws-app .vc-bar{background:var(--panel-2);border-radius:999px;flex:auto;height:4px;overflow:hidden}.ws-app .vc-bar>span{background:var(--accent);height:100%;display:block}.ws-app .vc-count{color:var(--muted);font-variant-numeric:tabular-nums;flex:none;font-size:11.5px}.ws-app .vc-count.full{color:var(--ok)}.ws-app .vc-meta{color:var(--muted);font-size:11.5px}.ws-app .view-name{font-size:13.5px;font-weight:650}.ws-app .view-style{color:var(--accent);font-size:11.5px;font-family:var(--mono)}.ws-app .create-runs{gap:9px;display:grid}.ws-app .create-runs header{align-items:baseline;margin-bottom:0}.ws-app .style-picker{flex-wrap:wrap;gap:6px;display:flex}.ws-app button.style-chip{background:var(--panel-2);color:var(--muted);border-radius:999px;align-items:center;gap:4px;padding:5px 10px;font-size:12.5px;display:inline-flex}.ws-app button.style-chip.on{color:var(--text);background:#8a5a22;border-color:#a56b2c}.ws-app .warn-dot{background:var(--warn);color:#1a1c14;border-radius:50%;place-items:center;width:14px;height:14px;font-size:11px;font-weight:700;display:inline-grid}.ws-app button.danger{background:#5a2a22;border-color:#7d3a2c}.ws-app .settings-block{gap:8px;margin-bottom:6px;display:grid}.ws-app .settings-block header{flex-wrap:wrap;align-items:baseline}.ws-app .settings-block .two{gap:10px}.ws-app .cfg-bar{z-index:25;background:var(--panel);flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;padding:6px 8px;display:flex;position:sticky;top:0}@supports (color:color-mix(in lab, red, red)){.ws-app .cfg-bar{background:color-mix(in srgb, var(--panel) 92%, transparent)}}.ws-app .cfg-bar{-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px}.ws-app .cfg-bar>button{color:var(--text);background:0 0;border:1px solid #0000;border-radius:8px;align-items:center;gap:5px;padding:3px 8px;font-size:12px;display:inline-flex}.ws-app .cfg-bar>button:hover{border-color:var(--accent);background:var(--panel-2)}.ws-app .cfg-k{color:var(--muted);font-size:11.5px}.ws-app .cfg-v{font-family:var(--mono);font-size:12px}.ws-app .cfg-v.warn{color:var(--warn)}.ws-app button.block-toggle{color:var(--text);background:0 0;border:none;align-items:center;gap:6px;padding:2px 0;font-size:15px;display:inline-flex}.ws-app button.block-toggle:hover{color:var(--accent)}.ws-app .block-caret{color:var(--muted);width:11px;font-size:11px}.ws-app .block-body{gap:8px;display:grid}.ws-app .block-body[hidden]{display:none}.ws-app .prompt-block,.ws-app .settings-block{padding-bottom:10px}.ws-app .warn-line{color:var(--text);background:var(--warn);margin:0;font-size:12.5px;line-height:1.55}@supports (color:color-mix(in lab, red, red)){.ws-app .warn-line{background:color-mix(in srgb, var(--warn) 12%, transparent)}}.ws-app .warn-line{border:1px solid var(--warn)}@supports (color:color-mix(in lab, red, red)){.ws-app .warn-line{border:1px solid color-mix(in srgb, var(--warn) 45%, var(--line))}}.ws-app .warn-line{border-radius:8px;padding:8px 10px}.ws-app .grid.overview{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.ws-app .ov-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;align-content:start;gap:6px;padding:8px;display:grid}.ws-app .ov-card.checked{border-color:var(--accent)}.ws-app .ov-thumb{aspect-ratio:3/4;cursor:zoom-in;width:100%;max-height:min(210px,22vh);font:inherit;color:inherit;background:#10130d;border:1px solid #0000;border-radius:7px;place-items:center;padding:0;display:grid;overflow:hidden}.ws-app .ov-thumb:hover:not(:disabled){border-color:var(--accent)}.ws-app .ov-thumb:disabled{cursor:default;opacity:1}.ws-app .ov-thumb img{object-fit:cover;width:100%;height:100%;display:block}.ws-app .ov-meta{justify-content:space-between;align-items:center;gap:6px;font-size:13px;display:flex}.ws-app .ov-scene{color:var(--text);-webkit-line-clamp:5;-webkit-box-orient:vertical;margin:0;font-size:12px;line-height:1.45;display:-webkit-box;overflow:hidden}.ws-app .ov-sub{margin:0}.ws-app .detail-layout{grid-template-columns:minmax(240px,340px) minmax(0,1fr);align-items:start;gap:18px;display:grid}.ws-app .detail-left{gap:6px;display:grid;position:sticky;top:14px}.ws-app .detail-preview{border:1px solid var(--line);background:#10130d;border-radius:10px;place-items:center;min-height:200px;display:grid;overflow:hidden}.ws-app .detail-preview img{width:100%;display:block}.ws-app .cmp-bar{flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:6px;display:flex}.ws-app .cmp-label{color:var(--muted);font-size:11.5px}.ws-app .cmp-spacer{flex:auto}.ws-app button.cmp-chip{background:var(--panel-2);border:1px solid var(--line);min-height:26px;color:var(--muted);border-radius:999px;padding:3px 9px;font-size:12px}.ws-app .cmp-chip.rerun{border-color:var(--accent)}@supports (color:color-mix(in lab, red, red)){.ws-app .cmp-chip.rerun{border-color:color-mix(in srgb, var(--accent) 55%, var(--line))}}.ws-app .cmp-chip.rerun{color:var(--accent)}.ws-app .cmp-chip.rerun:hover:not(:disabled){border-color:var(--accent)}.ws-app button.cmp-chip:hover{color:var(--text);border-color:var(--accent)}.ws-app button.cmp-chip.on{color:#1a1c14;background:var(--accent);border-color:var(--accent);font-weight:600}.ws-app button.cmp-chip.adopt{color:var(--ok);border-color:#3f5a38}.ws-app button.cmp-chip.adopt:hover{border-color:var(--ok)}.ws-app .cmp-grid{grid-template-columns:1fr 1fr;align-items:start;gap:8px;display:grid}.ws-app .detail-layout.comparing{grid-template-columns:minmax(0,1.35fr) minmax(320px,1fr)}.ws-app .stage-tag{color:#1a1c14;background:var(--accent);border-radius:999px;padding:2px 7px;font-size:11px;font-weight:600;position:absolute;top:6px;left:6px}.ws-app .bubble-stage.readonly .guide-box,.ws-app .bubble-stage.readonly .bubble-tail-dot,.ws-app .bubble-stage.readonly .guide-handle{pointer-events:none}.ws-app .bubble-stage.readonly{cursor:default}.ws-app .detail-right{gap:10px;display:grid}.ws-app .detail-right textarea{min-height:60px}.ws-app .dialogue-block{border-top:1px solid var(--line);padding-top:10px}.ws-app .dialogue-block h3{margin:0 0 8px;font-size:14px}.ws-app details.compiled summary{cursor:pointer;color:var(--muted);min-height:26px;padding:4px 0;font-size:13px}.ws-app .bubble-stage{width:100%;line-height:0;position:relative}.ws-app .bubble-stage img{-webkit-user-select:none;user-select:none;width:100%;display:block}.ws-app .bubble-stage.dragging{cursor:grabbing}.ws-app .bubble-stage.dragging.resize-n,.ws-app .bubble-stage.dragging.resize-s{cursor:ns-resize}.ws-app .bubble-stage.dragging.resize-e,.ws-app .bubble-stage.dragging.resize-w{cursor:ew-resize}.ws-app .bubble-stage.dragging.resize-ne,.ws-app .bubble-stage.dragging.resize-sw{cursor:nesw-resize}.ws-app .bubble-stage.dragging.resize-nw,.ws-app .bubble-stage.dragging.resize-se{cursor:nwse-resize}.ws-app .bubble-stage.dragging .bubble-guides{touch-action:none}.ws-app .bubble-guides{pointer-events:none;position:absolute}.ws-app .bubble-shot{pointer-events:none;will-change:transform;position:absolute}.ws-app .bubble-shot img{width:100%;height:100%;display:block}.ws-app .bubble-shot.following{opacity:.92}.ws-app .bubble-tail-svg{pointer-events:none;position:absolute;inset:0;overflow:visible}.ws-app .guide-box{pointer-events:auto;cursor:grab;background:0 0;border:1px dashed #e0a45ab3;border-radius:8px;align-items:flex-start;gap:4px;padding:4px 6px;line-height:1.3;display:flex;position:absolute;overflow:hidden}.ws-app .guide-box:hover,.ws-app .guide-box:focus-visible{border-color:var(--accent);background:#e0a45a1a}.ws-app .guide-box:active{cursor:grabbing}.ws-app .guide-box:focus-visible{outline:2px solid var(--text);outline-offset:2px;z-index:5}.ws-app .guide-box.narration{border-style:solid;border-color:var(--ok);background:0 0;border-radius:3px}.ws-app .guide-box.narration:hover,.ws-app .guide-box.narration:focus-visible{background:#8fbf7a1a}.ws-app .guide-box.bare{background:#a0a0a01a;border-style:dotted;border-color:#8c8c8c;border-radius:4px}.ws-app .guide-box.readonly{pointer-events:none;border-style:none}.ws-app .guide-warn{color:#ffe9e9;white-space:nowrap;background:#7a2f2f;border:1px solid #b45555;border-radius:4px;padding:0 5px;font-size:11px;line-height:15px;position:absolute;bottom:4px;right:4px}.ws-app .stage-tag.preview-busy{opacity:.85;left:auto;right:8px}.ws-app .guide-mark{color:#1a1c14;background:var(--accent);border-radius:4px;flex:none;padding:0 4px;font-size:11px;font-weight:700;line-height:15px}.ws-app .guide-box.narration .guide-mark{background:var(--ok)}.ws-app .guide-center{width:7px;height:7px;box-shadow:0 0 0 1.5px var(--accent);pointer-events:none;background:#fff;border-radius:50%;margin:-3.5px 0 0 -3.5px;position:absolute;top:50%;left:50%}.ws-app .guide-box.narration .guide-center{box-shadow:0 0 0 1.5px var(--ok)}.ws-app .guide-handle{z-index:4;box-sizing:border-box;border:2px solid var(--accent);pointer-events:auto;touch-action:none;background:#fff;border-radius:2px;width:11px;height:11px;position:absolute;transform:translate(-50%,-50%)}.ws-app .guide-handle.n,.ws-app .guide-handle.s{cursor:ns-resize;width:22px;height:8px}.ws-app .guide-handle.e,.ws-app .guide-handle.w{cursor:ew-resize;width:8px;height:22px}.ws-app .guide-handle.ne,.ws-app .guide-handle.sw{cursor:nesw-resize}.ws-app .guide-handle.nw,.ws-app .guide-handle.se{cursor:nwse-resize}.ws-app .guide-handle.narration{border-color:var(--ok)}.ws-app .bubble-tail-dot{z-index:5}.ws-app .bubble-tail-dot.from{background:var(--panel,#1b1e24);cursor:move;border-color:#4c8dd6;box-shadow:0 0 0 2px #4c8dd6}.ws-app .bubble-tail-dot.unset{border-style:dashed;border-color:var(--accent);box-shadow:none;background:0 0}.ws-app .bubble-tail-dot{background:var(--accent);width:13px;height:13px;box-shadow:0 0 0 2px var(--accent);pointer-events:auto;cursor:crosshair;border:2px solid #1a1c14;border-radius:50%;margin:-6.5px 0 0 -6.5px;position:absolute}.ws-app .bubble-tail-dot:before{content:"";width:26px;height:26px;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}.ws-app .bubble-tail-dot:focus-visible{outline:2px solid var(--text);outline-offset:3px;z-index:6;transform:scale(1.6)}.ws-app button.toggle{background:var(--panel-2)}.ws-app button.toggle.on{background:#8a5a22;border-color:#a56b2c}.ws-app .seed-row .row,.ws-app .seed-row{align-items:center}.ws-app .seed-row input{flex:1;min-width:90px}.ws-app .seed-row button{white-space:nowrap}.ws-app .bubble-edit{border-top:1px solid var(--line);gap:5px;padding-top:6px;display:grid}.ws-app .bubble-edit .row>input{flex:1;min-width:90px}.ws-app .coords{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;display:grid}.ws-app label.coord{gap:2px;font-size:11px}.ws-app label.coord input{width:100%;padding:4px 6px;font-size:12px}.ws-app p.coord-hint{margin:0;font-size:11.5px}.ws-app .grid.pages{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.ws-app .page-fig{gap:6px;margin:0;display:grid}.ws-app .page-fig img{border:1px solid var(--line);border-radius:8px;width:100%;display:block}.ws-app .page-fig a{display:block}.ws-app .page-empty{border:1px dashed var(--line);border-radius:8px;place-items:center;min-height:160px;display:grid}.ws-app img.contact-img{border:1px solid var(--line);border-radius:8px;width:100%;display:block}.ws-app .export-bar{gap:8px;margin-bottom:4px;display:grid}.ws-app .export-bar header{align-items:baseline;margin-bottom:0}.ws-app label.check{color:var(--text);align-items:center;gap:6px;font-size:13px}.ws-app label.check input{margin:0}@media (max-width:700px){.ws-app main:has(.comic-shell){height:auto;min-height:100vh;overflow:visible}.ws-app .comic-shell{grid-template-rows:auto auto auto;min-height:0}.ws-app .ws-left,.ws-app .ws-right{max-height:none;overflow:visible}.ws-app .comic-shell .acts-bottom{position:static}}@media (max-width:1100px){.ws-app .comic-shell{grid-template:"head""right"minmax(120px,1fr)"left"minmax(120px,1fr)/1fr;gap:12px;min-height:0}.ws-app .ws-left,.ws-app .ws-right{min-height:0;max-height:none;overflow-y:auto}.ws-app .detail-layout{grid-template-columns:1fr}.ws-app .detail-left{position:static}.ws-app button.cmp-chip.cmp-side{display:none}}.ws-app button.icon{color:var(--muted);background:0 0;padding:4px 9px;line-height:1}.ws-app button.icon:hover{color:var(--bad)}.ws-app .left-tabs{flex-wrap:wrap;margin:4px 0 10px}.ws-app .left-tabs button{padding:5px 10px;font-size:12px}.ws-app .left-tabbody>.card,.ws-app .left-tabbody>.view-block{margin-top:0}.ws-app .dub-speakers{margin:0;padding:0;list-style:none}.ws-app .dub-blockers{color:var(--bad);margin:0;padding-left:18px}.ws-app details.dub-register:not([open])>form{display:none}.ws-app .dub-register summary{cursor:pointer;color:var(--accent)}.ws-app .dub-register summary:hover{text-decoration:underline}.ws-app .dub-register form{margin-top:10px}.ws-app main:has(.dub-work){max-width:1120px}.ws-app .dub-work{grid-template-columns:minmax(0,1fr) 300px;align-items:start;gap:16px;display:grid}.ws-app .dub-stage{grid-area:1/2;min-width:0;position:sticky;top:12px}.ws-app .dub-script{grid-area:1/1;min-width:0}.ws-app .dub-stage>*{min-width:0}.ws-app .dub-stage select{field-sizing:fixed;width:100%;max-width:100%}.ws-app .dub-stage>button.primary{justify-self:stretch;width:100%;max-width:100%}.ws-app .dub-stage video{object-fit:contain;width:auto;max-width:100%;max-height:46vh;margin-inline:auto;display:block}.ws-app .dub-page h2{margin:0;font-size:15px;font-weight:650}.ws-app .dub-page h2 .muted{font-weight:400}.ws-app .dub-shot{border-top:1px solid var(--line);grid-template-columns:76px minmax(0,1fr);gap:12px;margin-top:12px;padding-top:12px;display:grid}.ws-app .dub-shot img{background:#10130d;border-radius:6px;width:76px;height:auto}.ws-app .dub-line{gap:6px;display:grid}.ws-app .dub-line+.dub-line{padding-top:8px}.ws-app .dub-say{margin:0;font-size:15px;line-height:1.45}.ws-app .dub-zh{margin:0}.ws-app .dub-controls{flex-wrap:wrap;align-items:end;gap:8px;display:flex}.ws-app .dub-controls label{width:9.5rem;min-width:0;max-width:100%}.ws-app .dub-controls select{field-sizing:fixed;width:100%}.ws-app .dub-log{white-space:pre-wrap;font-family:var(--mono);background:var(--panel-2);border-radius:8px;max-height:180px;margin:0;padding:8px 10px;font-size:12px;overflow:auto}.ws-app .dub-line p{margin:0}.ws-app .dub-fail{border-left:3px solid var(--bad);background:#b455551a;border-radius:0 8px 8px 0;justify-items:start;gap:6px;padding:8px 10px;display:grid}.ws-app .dub-fail button:not(.icon){white-space:normal;text-align:left}.ws-app .dub-live{color:var(--accent)}@media (max-width:860px){.ws-app .dub-work{grid-template-columns:1fr}.ws-app .dub-stage,.ws-app .dub-script{grid-column:1;position:static}.ws-app .dub-stage{grid-row:1}.ws-app .dub-script{grid-row:2}.ws-app .work-list li,.ws-app .doc-list li{grid-template-columns:1fr}}.ws-app video{background:#000;border-radius:8px;width:min(100%,320px)}.ws-app .desk .lead{max-width:62ch;line-height:1.55}.ws-app .desk a.hub-card,.ws-app .desk a.proj-card{flex-direction:column;min-width:0;height:100%;transition:border-color .16s ease-out,background-color .16s ease-out,box-shadow .16s ease-out;display:flex;box-shadow:0 16px 28px -20px #070806}.ws-app .desk a.hub-card .muted{overflow-wrap:break-word}.ws-app .desk a.hub-card .hub-stat,.ws-app .desk a.proj-card .proj-meta{margin-top:auto}.ws-app .desk .hub-stat{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}@supports (color:color-mix(in lab, red, red)){.ws-app .desk .hub-stat{border-top:1px solid color-mix(in srgb, var(--line) 42%, transparent)}}.ws-app .desk .hub-stat{font-variant-numeric:tabular-nums}.ws-app .desk a.hub-card:hover,.ws-app .desk a.proj-card:hover{box-shadow:0 18px 32px -16px #070806}.ws-app .desk .work-list{font-variant-numeric:tabular-nums}.ws-app .desk .work-list a:first-child{font-weight:650}.ws-app .desk .dub-stage{padding:16px;box-shadow:0 16px 28px -20px #070806}.ws-app .desk .dub-stage>button.primary{padding:10px 12px;font-weight:650}.ws-app .desk .dub-stage video{border:1px solid var(--line)}@supports (color:color-mix(in lab, red, red)){.ws-app .desk .dub-stage video{border:1px solid color-mix(in srgb, var(--line) 50%, transparent)}}.ws-app .desk .dub-stage video{background:#10130d}.ws-app .desk .dub-page{box-shadow:none}.ws-app .desk .dub-shot{grid-template-columns:92px minmax(0,1fr);gap:14px}.ws-app .desk .dub-shot img{border:1px solid var(--line);width:92px}@supports (color:color-mix(in lab, red, red)){.ws-app .desk .dub-shot img{border:1px solid color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .desk .dub-say{font-size:16px;line-height:1.5}.ws-app .desk .dub-speakers button{color:var(--muted);background:0 0}.ws-app .desk .dub-speakers button:hover:not(:disabled){color:var(--bad);border-color:var(--bad)}.ws-app .script-stack{gap:14px;display:grid}.ws-app .script-head{row-gap:8px}.ws-app .script-tabs{gap:16px;display:grid}.ws-app .script-tabs .tabs{flex-wrap:wrap;margin:0}.ws-app .script-tabs .tabs button{align-items:center;gap:8px;min-height:44px;display:inline-flex}.ws-app .script-flag{font-size:12px;font-weight:400}.ws-app .script-flag.on{color:var(--ok)}.ws-app .script-flag.wait{color:var(--warn)}.ws-app .script-step{gap:14px;display:grid}.ws-app .script-step[hidden]{display:none}.ws-app .script-step textarea{overflow-wrap:break-word;line-height:1.5}.ws-app .script-cast{gap:8px;margin:0;padding:0;list-style:none;display:grid}.ws-app .script-cast label.check{align-items:flex-start;gap:8px;display:flex}.ws-app .script-ord{font-variant-numeric:tabular-nums;color:var(--accent);flex:0 0 1.25rem;font-weight:650;line-height:1.4}.ws-app .script-cast .persona{color:var(--muted);margin-top:2px;font-size:12px;font-weight:400;line-height:1.45;display:block}.ws-app .script-page{border-top:1px solid var(--line);gap:8px;padding-top:14px;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .script-page{border-top:1px solid color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .script-page-title{color:var(--text);margin:0;font-size:15px;font-weight:650}.ws-app .script-page-head{flex-wrap:wrap;align-items:center;gap:8px 16px;display:flex}.ws-app .script-count{flex-direction:row;align-items:center;gap:8px;width:auto;display:flex}.ws-app .script-count select{width:4.5rem}.ws-app .script-ref{max-width:65ch;margin:0;line-height:1.55}.ws-app .script-scene{border-top:1px solid var(--line);gap:12px;padding-top:14px;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .script-scene{border-top:1px solid color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .script-ref-col{align-content:start;gap:6px;display:grid}.ws-app .script-fields{gap:8px;display:grid}.ws-app .script-fields textarea{min-height:88px}.ws-app .script-sticky{z-index:3;background:var(--panel);border-radius:11px 11px 0 0;margin:-14px -14px 0;padding:0 14px;position:sticky;top:0}.ws-app .script-actions{border-bottom:1px solid var(--line);flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:10px 0 12px;display:flex}@supports (color:color-mix(in lab, red, red)){.ws-app .script-actions{border-bottom:1px solid color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .script-actions .primary{min-height:40px;padding-inline:16px;font-weight:650}.ws-app .flash{color:var(--ok);margin:0}.ws-app main:has(.live2d-layout){max-width:1120px}.ws-app .live2d-layout{align-items:start;gap:16px;display:grid}.ws-app .live2d-stage,.ws-app .live2d-prompt,.ws-app .live2d-layers{align-content:start;gap:12px;display:grid}.ws-app .live2d-note{max-width:62ch;margin:-8px 0 16px;line-height:1.55}.ws-app .live2d-meta{font-variant-numeric:tabular-nums}.ws-app .live2d-status{font-variant-numeric:tabular-nums;flex-wrap:wrap;align-items:baseline;gap:8px 14px;margin:0 0 14px;display:flex}.ws-app .live2d-status .log{flex-basis:100%;max-height:7.5rem;overflow:auto}.ws-app .stage-frame{justify-content:center;display:flex}.ws-app .layer-stage{background-color:#2a2e24;background-image:linear-gradient(45deg,#3a4034 25%,#0000 25%),linear-gradient(-45deg,#3a4034 25%,#0000 25%),linear-gradient(45deg,#0000 75%,#3a4034 75%),linear-gradient(-45deg,#0000 75%,#3a4034 75%);background-position:0 0,0 8px,8px -8px,-8px 0;background-size:16px 16px;border-radius:8px;width:min(100%,360px);position:relative;overflow:hidden}.ws-app .layer-stage img{object-fit:contain;width:100%;height:100%;position:absolute;inset:0}.ws-app .stage-empty{text-align:center;place-items:center;margin:0;padding:16px;display:grid;position:absolute;inset:0}.ws-app .live2d-export{width:100%;min-height:42px;font-weight:650}.ws-app .live2d-files{flex-wrap:wrap;gap:6px 12px;margin:0;padding:0;list-style:none;display:flex}.ws-app .live2d-files a{font-family:var(--mono);font-size:12px}.ws-app .live2d-prompt textarea{min-height:72px}.ws-app .layer-index{grid-template-columns:1fr 1fr;gap:6px;display:grid}.ws-app .live2d-steps.tabs{flex-wrap:wrap;margin-top:0}.ws-app .live2d-steps.tabs button{text-align:left;flex:9rem}.ws-app .live2d-layout>.live2d-stage:only-child{grid-column:1/-1}.ws-app .part-compare{grid-template-columns:1fr 1fr;gap:10px;display:grid}.ws-app .part-compare figure{gap:6px;margin:0;display:grid}.ws-app .part-compare figcaption{color:var(--muted);font-size:13px}.ws-app .part-compare .layer-stage{width:100%}.ws-app .part-prompt{gap:6px;display:grid}.ws-app .part-prompt summary{cursor:pointer}.ws-app .part-prompt p{margin:0;line-height:1.5}.ws-app .part-thumb{object-fit:contain;background:#2a2e24;border-radius:4px;width:36px;height:46px}.ws-app .layer-pick>span:not(.pill){min-width:0;display:grid}.ws-app .motion-list{gap:6px;margin:0;padding:0;list-style:none;display:grid}.ws-app .motion-list li{justify-content:space-between;align-items:baseline;gap:12px;display:flex}.ws-app .layer-pick{text-align:left;border-color:var(--line);background:0 0;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:40px;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .layer-pick{border-color:color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .layer-pick code{color:var(--muted);text-overflow:ellipsis;white-space:nowrap;font-size:12px;overflow:hidden}.ws-app .layer-pick[aria-pressed=true]{background:var(--panel-2);border-color:var(--accent)}.ws-app .layer-edit{border-top:1px solid var(--line);gap:8px;padding-top:12px;display:grid}@supports (color:color-mix(in lab, red, red)){.ws-app .layer-edit{border-top:1px solid color-mix(in srgb, var(--line) 55%, transparent)}}.ws-app .live2d-layout input[type=file]::file-selector-button{font:inherit;color:var(--text);border:1px solid var(--line);cursor:pointer;background:#3a3324;border-radius:8px;margin-right:10px;padding:8px 10px}.ws-app .create-form input[type=file]::file-selector-button{font:inherit;color:var(--text);border:1px solid var(--line);cursor:pointer;background:#3a3324;border-radius:8px;margin-right:10px;padding:8px 10px}.ws-app .live2d-layout input[type=file]::file-selector-button:hover{border-color:var(--accent)}.ws-app .create-form input[type=file]::file-selector-button:hover{border-color:var(--accent)}.ws-app .live2d-thumb{width:auto;max-width:100%;height:168px;margin:0 auto 4px}@media (min-width:860px){.ws-app .live2d-layout{grid-template-columns:minmax(300px,400px) minmax(0,1fr)}.ws-app .script-scene{grid-template-columns:minmax(16rem,.8fr) minmax(0,1.2fr);align-items:start}}@media (max-width:720px){.ws-app .layer-index{grid-template-columns:1fr}}@media (max-width:640px){.ws-app .script-step .two,.ws-app .live2d-prompt .two,.ws-app .create-form .two,.ws-app .part-compare{grid-template-columns:1fr}}@property --tw-rotate-x{syntax:"*";inherits:false}@property --tw-rotate-y{syntax:"*";inherits:false}@property --tw-rotate-z{syntax:"*";inherits:false}@property --tw-skew-x{syntax:"*";inherits:false}@property --tw-skew-y{syntax:"*";inherits:false}@property --tw-border-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-leading{syntax:"*";inherits:false}@property --tw-font-weight{syntax:"*";inherits:false}@property --tw-tracking{syntax:"*";inherits:false}@property --tw-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:"*";inherits:false}@property --tw-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:"*";inherits:false}@property --tw-inset-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:"*";inherits:false}@property --tw-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:"*";inherits:false}@property --tw-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:"*";inherits:false}@property --tw-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:"*";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-outline-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-blur{syntax:"*";inherits:false}@property --tw-brightness{syntax:"*";inherits:false}@property --tw-contrast{syntax:"*";inherits:false}@property --tw-grayscale{syntax:"*";inherits:false}@property --tw-hue-rotate{syntax:"*";inherits:false}@property --tw-invert{syntax:"*";inherits:false}@property --tw-opacity{syntax:"*";inherits:false}@property --tw-saturate{syntax:"*";inherits:false}@property --tw-sepia{syntax:"*";inherits:false}@property --tw-drop-shadow{syntax:"*";inherits:false}@property --tw-drop-shadow-color{syntax:"*";inherits:false}@property --tw-drop-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:"*";inherits:false}';
 
 // packages/plugin/src/client/panel.tsx
-var import_react15 = require("react");
-var import_jsx_runtime19 = require("react/jsx-runtime");
+var import_react19 = require("react");
+var import_jsx_runtime23 = require("react/jsx-runtime");
 var API = "/dsh-local/ws";
-var BUILD_STAMP = "b7 \xB7 \u811A\u672C\u9875\u7B7E";
+var BUILD_STAMP = "b8 \xB7 \u6709\u58F0\u9875\u7B7E";
 function PanelIcon({ size }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
     "svg",
     {
       viewBox: "0 0 16 16",
@@ -4774,14 +5373,14 @@ function PanelIcon({ size }) {
       strokeLinejoin: "round",
       "aria-hidden": "true",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("rect", { x: "1.6", y: "2.4", width: "12.8", height: "11.2", rx: "1.8" }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("path", { d: "M1.6 5.6h12.8M5.2 8.6l1.9 1.6-1.9 1.6M8.8 11.8h3" })
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("rect", { x: "1.6", y: "2.4", width: "12.8", height: "11.2", rx: "1.8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("path", { d: "M1.6 5.6h12.8M5.2 8.6l1.9 1.6-1.9 1.6M8.8 11.8h3" })
       ]
     }
   );
 }
 function Row({ children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("div", { className: "flex items-baseline gap-3 border-b border-ws-border py-1.5 text-[12.5px] last:border-b-0", children });
+  return /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("div", { className: "flex items-baseline gap-3 border-b border-ws-border py-1.5 text-[12.5px] last:border-b-0", children });
 }
 function occupancy(service) {
   if (!service.listening) return null;
@@ -4796,39 +5395,39 @@ function ServiceLine({
 }) {
   const state = service.listening ? service.pinned ? "\u5360\u7528\u4E2D" : "\u5728\u542C" : "\u505C\u6B62";
   const hint = occupancy(service);
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "border-b border-ws-border py-1.5 last:border-b-0", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "flex items-baseline gap-3 text-[12.5px]", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "w-[140px] flex-none truncate text-ws-text", children: service.label }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "w-[54px] flex-none font-ws-mono text-[11.5px] text-ws-dim", children: service.port }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Pill, { state: service.listening ? "on" : "off", children: state }),
-      service.owned ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "text-[11px] text-ws-dim", children: "\u672C\u63D2\u4EF6\u542F\u52A8" }) : null
+  return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "border-b border-ws-border py-1.5 last:border-b-0", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "flex items-baseline gap-3 text-[12.5px]", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "w-[140px] flex-none truncate text-ws-text", children: service.label }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "w-[54px] flex-none font-ws-mono text-[11.5px] text-ws-dim", children: service.port }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Pill, { state: service.listening ? "on" : "off", children: state }),
+      service.owned ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "text-[11px] text-ws-dim", children: "\u672C\u63D2\u4EF6\u542F\u52A8" }) : null
     ] }),
-    hint ? /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "mt-1 mb-0 text-[11.5px] text-ws-warn", children: hint }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "mt-1.5 flex gap-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { disabled: service.listening || pending, onClick: () => onAct(service.id, "start"), children: pending ? "\u8FDB\u884C\u4E2D" : "\u542F\u52A8" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { disabled: !service.listening || pending, onClick: () => onAct(service.id, "stop"), children: "\u505C\u6B62" }),
-      /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { disabled: !service.url || pending, onClick: () => onAct(service.id, "open"), children: "\u6253\u5F00" })
+    hint ? /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "mt-1 mb-0 text-[11.5px] text-ws-warn", children: hint }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "mt-1.5 flex gap-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { disabled: service.listening || pending, onClick: () => onAct(service.id, "start"), children: pending ? "\u8FDB\u884C\u4E2D" : "\u542F\u52A8" }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { disabled: !service.listening || pending, onClick: () => onAct(service.id, "stop"), children: "\u505C\u6B62" }),
+      /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { disabled: !service.url || pending, onClick: () => onAct(service.id, "open"), children: "\u6253\u5F00" })
     ] })
   ] });
 }
 function JobLine({ job, onLog }) {
   const tone = job.status === "failed" ? "off" : job.status === "running" ? "on" : void 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(Row, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "min-w-0 flex-1 truncate font-ws-mono text-[11.5px] text-ws-dim", title: job.id, children: job.id }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "w-[60px] flex-none text-[11.5px] text-ws-dim", children: job.type }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Pill, { state: tone, children: job.status }),
-    /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("button", { type: "button", className: "flex-none text-[11.5px] text-ws-brand", onClick: () => onLog(job.id), children: "\u65E5\u5FD7" })
+  return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Row, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "min-w-0 flex-1 truncate font-ws-mono text-[11.5px] text-ws-dim", title: job.id, children: job.id }),
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "w-[60px] flex-none text-[11.5px] text-ws-dim", children: job.type }),
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Pill, { state: tone, children: job.status }),
+    /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("button", { type: "button", className: "flex-none text-[11.5px] text-ws-brand", onClick: () => onLog(job.id), children: "\u65E5\u5FD7" })
   ] });
 }
 function Panel({ t: t2 }) {
-  const [services, setServices] = (0, import_react15.useState)(null);
-  const [jobs, setJobs] = (0, import_react15.useState)(null);
-  const [error, setError] = (0, import_react15.useState)("");
-  const [blocker, setBlocker] = (0, import_react15.useState)(null);
-  const [pendingId, setPendingId] = (0, import_react15.useState)("");
-  const [log, setLog] = (0, import_react15.useState)(null);
-  const [busy, setBusy] = (0, import_react15.useState)(true);
-  const load = (0, import_react15.useCallback)(async () => {
+  const [services, setServices] = (0, import_react19.useState)(null);
+  const [jobs, setJobs] = (0, import_react19.useState)(null);
+  const [error, setError] = (0, import_react19.useState)("");
+  const [blocker, setBlocker] = (0, import_react19.useState)(null);
+  const [pendingId, setPendingId] = (0, import_react19.useState)("");
+  const [log, setLog] = (0, import_react19.useState)(null);
+  const [busy, setBusy] = (0, import_react19.useState)(true);
+  const load = (0, import_react19.useCallback)(async () => {
     setBusy(true);
     setError("");
     try {
@@ -4846,10 +5445,10 @@ function Panel({ t: t2 }) {
       setBusy(false);
     }
   }, []);
-  (0, import_react15.useEffect)(() => {
+  (0, import_react19.useEffect)(() => {
     void load();
   }, [load]);
-  const act = (0, import_react15.useCallback)(async (id, action) => {
+  const act = (0, import_react19.useCallback)(async (id, action) => {
     setPendingId(id);
     setError("");
     setBlocker(null);
@@ -4870,7 +5469,7 @@ function Panel({ t: t2 }) {
       setPendingId("");
     }
   }, [load, services]);
-  const openLog = (0, import_react15.useCallback)(async (id) => {
+  const openLog = (0, import_react19.useCallback)(async (id) => {
     setError("");
     try {
       const response = await fetch(`${API}/jobs/${encodeURIComponent(id)}`, { cache: "no-store" });
@@ -4885,37 +5484,37 @@ function Panel({ t: t2 }) {
     }
   }, []);
   const running = services?.services.filter((item) => item.listening).length ?? 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(
     "div",
     {
-      "data-ws-build": "b6",
+      "data-ws-build": "b8",
       className: "box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("header", { className: "mb-4 flex items-start justify-between gap-4", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("h1", { className: "m-0 flex items-center gap-2 text-[20px] font-semibold", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("header", { className: "mb-4 flex items-start justify-between gap-4", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("h1", { className: "m-0 flex items-center gap-2 text-[20px] font-semibold", children: [
               t2("panel.title"),
-              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Pill, { state: running > 0 ? "on" : "off", children: running > 0 ? `${running} \u4E2A\u5728\u8DD1` : "\u5168\u90E8\u505C\u6B62" })
+              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Pill, { state: running > 0 ? "on" : "off", children: running > 0 ? `${running} \u4E2A\u5728\u8DD1` : "\u5168\u90E8\u505C\u6B62" })
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "mt-1.5 mb-0 font-ws-mono text-[11.5px] text-ws-dim", children: BUILD_STAMP }),
-            /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("p", { className: "mt-1 mb-0 text-[11.5px] text-ws-dim", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "mt-1.5 mb-0 font-ws-mono text-[11.5px] text-ws-dim", children: BUILD_STAMP }),
+            /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("p", { className: "mt-1 mb-0 text-[11.5px] text-ws-dim", children: [
               "\u5F15\u64CE\u6839\u76EE\u5F55\uFF1A",
-              /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("span", { className: "font-ws-mono", children: services?.root ?? "\u2014" })
+              /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("span", { className: "font-ws-mono", children: services?.root ?? "\u2014" })
             ] })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Button, { onClick: () => void load(), busy, className: "flex-none", children: busy ? t2("panel.probing") : t2("panel.refresh") })
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Button, { onClick: () => void load(), busy, className: "flex-none", children: busy ? t2("panel.probing") : t2("panel.refresh") })
         ] }),
-        error ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "mb-4 rounded-lg border border-ws-bad px-3 py-2.5 text-[12.5px] text-ws-bad", children: [
+        error ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "mb-4 rounded-lg border border-ws-bad px-3 py-2.5 text-[12.5px] text-ws-bad", children: [
           t2("panel.error"),
           ": ",
           error,
-          blocker ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(Button, { className: "mt-2", onClick: () => void act(blocker.serviceId, "stop"), children: [
+          blocker ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Button, { className: "mt-2", onClick: () => void act(blocker.serviceId, "stop"), children: [
             "\u505C\u6389 ",
             blocker.label
           ] }) : null
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("div", { className: "grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(Card, { title: "\u670D\u52A1", status: running > 0, children: services?.services.length ? services.services.map((service) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("div", { className: "grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(Card, { title: "\u670D\u52A1", status: running > 0, children: services?.services.length ? services.services.map((service) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(
             ServiceLine,
             {
               service,
@@ -4923,17 +5522,17 @@ function Panel({ t: t2 }) {
               onAct: (id, action) => void act(id, action)
             },
             service.id
-          )) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m-0 text-[12.5px] text-ws-dim", children: busy ? "\u8BFB\u53D6\u4E2D\u2026" : "\u6CA1\u6709\u670D\u52A1\u8BB0\u5F55\u3002" }) }),
-          /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)(Card, { title: "\u4F5C\u4E1A", children: [
-            jobs?.jobs.length ? jobs.jobs.map((job) => /* @__PURE__ */ (0, import_jsx_runtime19.jsx)(JobLine, { job, onLog: (id) => void openLog(id) }, job.id)) : /* @__PURE__ */ (0, import_jsx_runtime19.jsx)("p", { className: "m-0 text-[12.5px] text-ws-dim", children: busy ? "\u8BFB\u53D6\u4E2D\u2026" : "\u8FD8\u6CA1\u6709\u4F5C\u4E1A\u3002" }),
-            log ? /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("pre", { className: "mt-2 mb-0 max-h-48 overflow-auto whitespace-pre-wrap font-ws-mono text-[11px] text-ws-dim", children: [
+          )) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "m-0 text-[12.5px] text-ws-dim", children: busy ? "\u8BFB\u53D6\u4E2D\u2026" : "\u6CA1\u6709\u670D\u52A1\u8BB0\u5F55\u3002" }) }),
+          /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)(Card, { title: "\u4F5C\u4E1A", children: [
+            jobs?.jobs.length ? jobs.jobs.map((job) => /* @__PURE__ */ (0, import_jsx_runtime23.jsx)(JobLine, { job, onLog: (id) => void openLog(id) }, job.id)) : /* @__PURE__ */ (0, import_jsx_runtime23.jsx)("p", { className: "m-0 text-[12.5px] text-ws-dim", children: busy ? "\u8BFB\u53D6\u4E2D\u2026" : "\u8FD8\u6CA1\u6709\u4F5C\u4E1A\u3002" }),
+            log ? /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("pre", { className: "mt-2 mb-0 max-h-48 overflow-auto whitespace-pre-wrap font-ws-mono text-[11px] text-ws-dim", children: [
               log.id,
               "\n",
               log.text
             ] }) : null
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime19.jsxs)("p", { className: "mt-4 mb-0 text-[11.5px] text-ws-dim", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime23.jsxs)("p", { className: "mt-4 mb-0 text-[11.5px] text-ws-dim", children: [
           t2("fact.route"),
           ": POST ",
           API,
@@ -4949,27 +5548,29 @@ function Panel({ t: t2 }) {
 }
 
 // packages/plugin/src/client/workstation-root.tsx
-var import_react16 = require("react");
-var import_jsx_runtime20 = require("react/jsx-runtime");
+var import_react20 = require("react");
+var import_jsx_runtime24 = require("react/jsx-runtime");
 function WorkstationRoot({ t: t2 }) {
-  const [href, setHref] = (0, import_react16.useState)("/");
-  const navigate = (0, import_react16.useCallback)((next) => {
+  const [href, setHref] = (0, import_react20.useState)("/");
+  const navigate = (0, import_react20.useCallback)((next) => {
     setHref((next.split("?")[0] || "/").replace(/\/+$/, "") || "/");
   }, []);
   const project = href.startsWith("/comic/") ? decodeURIComponent(href.slice("/comic/".length)) : "";
   const script = href.startsWith("/script/") ? decodeURIComponent(href.slice("/script/".length)) : "";
-  return /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ShellProvider, { navigate, children: /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("div", { className: "flex h-full min-h-0 flex-col bg-ws-bg font-ws-sans text-ws-text", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsxs)("nav", { className: "flex flex-none gap-2 border-b border-ws-border px-4 py-2", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "ws-btn", onClick: () => navigate("/"), children: "\u670D\u52A1" }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "ws-btn", onClick: () => navigate("/comic"), children: "\u6F2B\u753B" }),
-      /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("button", { type: "button", className: "ws-btn", onClick: () => navigate("/script"), children: "\u811A\u672C" })
+  const dub = href.startsWith("/dub/") ? decodeURIComponent(href.slice("/dub/".length)) : "";
+  return /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ShellProvider, { navigate, children: /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("div", { className: "flex h-full min-h-0 flex-col bg-ws-bg font-ws-sans text-ws-text", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime24.jsxs)("nav", { className: "flex flex-none gap-2 border-b border-ws-border px-4 py-2", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("button", { type: "button", className: "ws-btn", onClick: () => navigate("/"), children: "\u670D\u52A1" }),
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("button", { type: "button", className: "ws-btn", onClick: () => navigate("/comic"), children: "\u6F2B\u753B" }),
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("button", { type: "button", className: "ws-btn", onClick: () => navigate("/script"), children: "\u811A\u672C" }),
+      /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("button", { type: "button", className: "ws-btn", onClick: () => navigate("/dub"), children: "\u6709\u58F0" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "flex min-h-0 flex-1 flex-col overflow-hidden", children: project ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "ws-app flex min-h-0 flex-1 flex-col overflow-hidden px-4", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ComicWorkspace, { project }) }) : script ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "ws-app flex min-h-0 flex-1 flex-col overflow-hidden", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ScriptView, { name: script }) }) : href === "/comic" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "ws-app h-full overflow-auto", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ComicIndex, {}) }) : href === "/script" ? /* @__PURE__ */ (0, import_jsx_runtime20.jsx)("div", { className: "ws-app h-full overflow-auto", children: /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(ScriptIndex, {}) }) : /* @__PURE__ */ (0, import_jsx_runtime20.jsx)(Panel, { t: t2 }) })
+    /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "flex min-h-0 flex-1 flex-col overflow-hidden", children: project ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "ws-app flex min-h-0 flex-1 flex-col overflow-hidden px-4", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ComicWorkspace, { project }) }) : script ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "ws-app flex min-h-0 flex-1 flex-col overflow-hidden", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ScriptView, { name: script }) }) : dub ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "ws-app flex min-h-0 flex-1 flex-col overflow-hidden", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(DubView, { name: dub }) }) : href === "/comic" ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "ws-app h-full overflow-auto", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ComicIndex, {}) }) : href === "/script" ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "ws-app h-full overflow-auto", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(ScriptIndex, {}) }) : href === "/dub" ? /* @__PURE__ */ (0, import_jsx_runtime24.jsx)("div", { className: "ws-app h-full overflow-auto", children: /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(DubIndex, {}) }) : /* @__PURE__ */ (0, import_jsx_runtime24.jsx)(Panel, { t: t2 }) })
   ] }) });
 }
 
 // packages/plugin/src/client/index.tsx
-var import_jsx_runtime21 = require("react/jsx-runtime");
+var import_jsx_runtime25 = require("react/jsx-runtime");
 var NS = "local-ai-workstation";
 var PANEL_ID = "local-ai-workstation";
 var STYLE_ID = `${PANEL_ID}:stylesheet`;
@@ -5055,7 +5656,7 @@ function registerPanels(ctx) {
   disposers.push(
     slots.inject(
       "main",
-      () => slots.register({ name: "main", key: PANEL_ID }, () => /* @__PURE__ */ (0, import_jsx_runtime21.jsx)(WorkstationRoot, { t }))
+      () => slots.register({ name: "main", key: PANEL_ID }, () => /* @__PURE__ */ (0, import_jsx_runtime25.jsx)(WorkstationRoot, { t }))
     )
   );
   return () => {

@@ -1,9 +1,9 @@
-import { ComicIndex, ComicWorkspace, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
+import { ComicIndex, ComicWorkspace, DubIndex, DubView, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
 import { useCallback, useState } from 'react';
 import { Panel, type Translate } from './panel';
 
 /**
- * 面板里的视图。服务台、漫画、脚本三块共用这一片，
+ * 面板里的视图。服务台、漫画、脚本、有声四块共用这一片，
  * 跳转走外壳的 navigate，不把宿主整页换掉。
  */
 export function WorkstationRoot({ t }: { t: Translate }) {
@@ -13,6 +13,7 @@ export function WorkstationRoot({ t }: { t: Translate }) {
   }, []);
   const project = href.startsWith('/comic/') ? decodeURIComponent(href.slice('/comic/'.length)) : '';
   const script = href.startsWith('/script/') ? decodeURIComponent(href.slice('/script/'.length)) : '';
+  const dub = href.startsWith('/dub/') ? decodeURIComponent(href.slice('/dub/'.length)) : '';
 
   return (
     <ShellProvider navigate={navigate}>
@@ -27,6 +28,9 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           <button type="button" className="ws-btn" onClick={() => navigate('/script')}>
             脚本
           </button>
+          <button type="button" className="ws-btn" onClick={() => navigate('/dub')}>
+            有声
+          </button>
         </nav>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
@@ -37,6 +41,10 @@ export function WorkstationRoot({ t }: { t: Translate }) {
             <div className="ws-app flex min-h-0 flex-1 flex-col overflow-hidden">
               <ScriptView name={script} />
             </div>
+          ) : dub ? (
+            <div className="ws-app flex min-h-0 flex-1 flex-col overflow-hidden">
+              <DubView name={dub} />
+            </div>
           ) : href === '/comic' ? (
             <div className="ws-app h-full overflow-auto">
               <ComicIndex />
@@ -44,6 +52,10 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           ) : href === '/script' ? (
             <div className="ws-app h-full overflow-auto">
               <ScriptIndex />
+            </div>
+          ) : href === '/dub' ? (
+            <div className="ws-app h-full overflow-auto">
+              <DubIndex />
             </div>
           ) : (
             <Panel t={t} />

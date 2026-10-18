@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { listProjects } from "@/lib/comic";
-import DubLibrary from "@/components/dub-library";
+import { DubLibrary } from "@ws/ui";
 import { dubHomeSummary, loadSpeakers, scanWeights } from "@/lib/dub";
 
 export const dynamic = "force-dynamic";

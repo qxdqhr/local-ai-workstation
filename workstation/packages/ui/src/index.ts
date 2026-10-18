@@ -8,3 +8,7 @@ export { default as ScriptIndex } from './script/script-index';
 export { default as ScriptView } from './script/script-view';
 export { default as ScriptCreate } from './script/script-create';
 export { default as ScriptEditor } from './script/script-editor';
+export { default as DubIndex } from './dub/dub-index';
+export { default as DubView } from './dub/dub-view';
+export { default as DubLibrary } from './dub/dub-library';
+export { default as DubProject } from './dub/dub-project';

@@ -1,9 +1,9 @@
 "use client";
 
 
-import { api } from '@ws/ui';
 import { useMemo, useState } from "react";
-import type { DubJob, DubMode, DubProjectView, DubRow, LineStatus } from "@/lib/dub/types";
+import { api } from "../api";
+import type { DubJob, DubMode, DubProjectView, DubRow, LineStatus } from "@ws/core/dub/types";
 
 const KIND: Record<string, string> = { speech: "对白", thought: "内心", narration: "旁白" };
 

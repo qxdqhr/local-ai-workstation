@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import DubProject from "@/components/dub-project";
+import { DubProject } from "@ws/ui";
 import { projectView } from "@/lib/dub";
 
 export const dynamic = "force-dynamic";
