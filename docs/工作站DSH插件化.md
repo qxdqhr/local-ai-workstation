@@ -20,8 +20,9 @@
 | M1 引擎 + 工具 + 服务台 | ✅ 已闭合 | 12/12 |
 | M2 漫画 | ✅ 已闭合 | 9/9（含真出图 + 拼页） |
 | M3 其余工具 + 退役 | ✅ 已闭合 | 7/7（Next 外壳已删，npm test 全绿） |
+| M4 收尾 | ✅ 已闭合 | 2/2（作业产物 / 角色列表路由 + Config schema） |
 
-已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b` → `cd05d79` → `c7278a3` → `9b2bccf` → `ab1be11` → `97d4984`。
+已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b` → `c7278a3` → `9b2bccf` → `ab1be11` → `97d4984` → `ba9787d`。
 逐项勾选见 [§4 执行计划](#4-执行计划)。
 
 ---
@@ -613,3 +614,39 @@ GET /dsh-local/ws/comic  200  {"projects":[{"name":"hanami_training_8p",…}]}
 若将来要直接证据，需要把观察者放到树外（计划任务 / 另一个用户会话 / 外部机器）。
 
 `owned.json` 的重启对账只清了记录（pid 已死，`reapOwned` 不会误杀复用 pid），行为与 D-023 一致。
+
+---
+
+## 21. M4 收尾：产物路由与可配根目录（2026-10-19）
+
+**做了什么**（`ba9787d`）：
+
+1. **`/media`**（`@ws/core/media-http.ts`）：`job` / `kind` / `name` → `mediaFile()`，
+   扩展名映射 PNG/JPEG/WebP/WAV/GLB，缺文件 404、参数或作业错误 400；插件挂 exact `/media`，
+   二进制走 `writeWebResponse`。
+2. **`/voices`**（`@ws/core/voices-http.ts`）：只调 `listVoices()`，**不 boot 队列**。
+3. **面板作业行**：`output.files` 渲染 40px 缩略图，`output.file` 里的 wav/glb 给下载链接，
+   加载失败退回文件名，无产物不占位。
+4. **`Config` schema**（schemastery）：
+
+| 字段 | 默认 | 说明 |
+|---|---|---|
+| `root` | `D:\Local_AI` | 根目录（models/ tools/ projects/ 所在） |
+| `workstation` | 空 | 留空表示 `root/workstation` |
+| `ffmpegDir` | 空 | 留空用内置默认路径 |
+| `manageProcesses` | `true` | 启动/卸载时是否对账并回收托管进程 |
+
+`apply` 里对空串显式转 `undefined`——`configureCore` 是后写覆盖，空串会把 `workstation` 盖成 `''`。
+patch 只留注释示例，不在默认配置里写死盘符。
+
+**验收**：
+
+| 检查 | 结果 |
+|---|---|
+| `build` | ok，host 342.5 KB / client 396.0 KB（schemastery 与两条路由进来后变大） |
+| `smoke` | 全过，新增 6 条：Config 默认/覆盖、`/media` 缺作业 400、缺参数 400、`/voices` 200 |
+| `tsc` | 仅剩 `tests/dub-script.test.ts(85,39)` 那条既有错误 |
+| `doctor` | 路径不变 |
+| 实时 | `/voices` 200（返回 saki 等角色）、`/media` 缺参 400、`/ping` 的 `root=D:\Local_AI` |
+
+**至此 M0–M4 全部闭合。**
