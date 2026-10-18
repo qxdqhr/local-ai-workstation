@@ -6,7 +6,7 @@ const API = '/dsh-local/ws';
 /**
  * 构建戳。目的只有一个：让「页面到底跑的是哪一版」一眼可判，不靠猜样式。
  */
-export const BUILD_STAMP = 'b6 · 漫画样式不再盖住服务台';
+export const BUILD_STAMP = 'b7 · 脚本页签';
 
 export interface Translate {
   (key: string): string;

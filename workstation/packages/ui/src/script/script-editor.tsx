@@ -1,6 +1,7 @@
 "use client";
 
-import { api, Link } from '@ws/ui';
+import { api } from "../api";
+import { Link } from "../shell";
 import { useRef, useState } from "react";
 import {
   nextConfirmed,
@@ -10,7 +11,7 @@ import {
   type ComicScript,
   type ScriptPage,
   type ScriptStep,
-} from "@/lib/script/logic";
+} from "@ws/core/script/logic";
 
 interface Options {
   characters: { tag: string; text: string }[];

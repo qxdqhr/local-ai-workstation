@@ -1,6 +1,7 @@
 "use client";
 
-import { api, useShell } from '@ws/ui';
+import { api } from "../api";
+import { useShell } from "../shell";
 import { useState } from "react";
 
 export default function ScriptCreate() {

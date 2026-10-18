@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import ScriptEditor from "@/components/script-editor";
+import { ScriptEditor } from "@ws/ui";
 import { loadScript, scriptOptions } from "@/lib/script";
 
 export const dynamic = "force-dynamic";

@@ -1,9 +1,9 @@
-import { ComicIndex, ComicWorkspace, ShellProvider } from '@ws/ui';
+import { ComicIndex, ComicWorkspace, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
 import { useCallback, useState } from 'react';
 import { Panel, type Translate } from './panel';
 
 /**
- * 面板里的视图。服务台、漫画列表、某一部的工作台共用这一块，
+ * 面板里的视图。服务台、漫画、脚本三块共用这一片，
  * 跳转走外壳的 navigate，不把宿主整页换掉。
  */
 export function WorkstationRoot({ t }: { t: Translate }) {
@@ -12,6 +12,7 @@ export function WorkstationRoot({ t }: { t: Translate }) {
     setHref((next.split('?')[0] || '/').replace(/\/+$/, '') || '/');
   }, []);
   const project = href.startsWith('/comic/') ? decodeURIComponent(href.slice('/comic/'.length)) : '';
+  const script = href.startsWith('/script/') ? decodeURIComponent(href.slice('/script/'.length)) : '';
 
   return (
     <ShellProvider navigate={navigate}>
@@ -23,15 +24,26 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           <button type="button" className="ws-btn" onClick={() => navigate('/comic')}>
             漫画
           </button>
+          <button type="button" className="ws-btn" onClick={() => navigate('/script')}>
+            脚本
+          </button>
         </nav>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
             <div className="ws-app flex min-h-0 flex-1 flex-col overflow-hidden px-4">
               <ComicWorkspace project={project} />
             </div>
+          ) : script ? (
+            <div className="ws-app flex min-h-0 flex-1 flex-col overflow-hidden">
+              <ScriptView name={script} />
+            </div>
           ) : href === '/comic' ? (
             <div className="ws-app h-full overflow-auto">
               <ComicIndex />
+            </div>
+          ) : href === '/script' ? (
+            <div className="ws-app h-full overflow-auto">
+              <ScriptIndex />
             </div>
           ) : (
             <Panel t={t} />

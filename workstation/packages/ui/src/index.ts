@@ -4,3 +4,7 @@ export * from './shell';
 export { default as ComicWorkspace } from './comic/comic-workspace';
 export { default as NewComicProject } from './comic/comic-new-project';
 export { default as ComicIndex } from './comic/comic-index';
+export { default as ScriptIndex } from './script/script-index';
+export { default as ScriptView } from './script/script-view';
+export { default as ScriptCreate } from './script/script-create';
+export { default as ScriptEditor } from './script/script-editor';
