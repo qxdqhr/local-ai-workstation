@@ -6,7 +6,7 @@ const API = '/dsh-local/ws';
 /**
  * 构建戳。目的只有一个：让「页面到底跑的是哪一版」一眼可判，不靠猜样式。
  */
-export const BUILD_STAMP = 'b8 · 有声页签';
+export const BUILD_STAMP = 'b9 · Live2D 页签';
 
 export interface Translate {
   (key: string): string;
@@ -218,7 +218,7 @@ export function Panel({ t }: { t: Translate }) {
 
   return (
     <div
-      data-ws-build="b8"
+      data-ws-build="b9"
       className="box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
     >
       <header className="mb-4 flex items-start justify-between gap-4">

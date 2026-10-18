@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Live2dProject from "@/components/live2d-project";
+import { Live2dProject } from "@ws/ui";
 import { projectView, runningJob } from "@/lib/live2d";
 
 export const dynamic = "force-dynamic";

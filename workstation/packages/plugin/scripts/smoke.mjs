@@ -181,6 +181,28 @@ await route.handler(
 );
 check('未知配音作业返回 404', dubJobMissing.statusCode === 404, String(dubJobMissing.statusCode));
 
+/* ---------------------------------------------------------- Live2D（M3） */
+
+const live2dRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/live2d', socket: { remoteAddress: '127.0.0.1' } }, live2dRes);
+let live2dBody = null;
+try {
+  live2dBody = JSON.parse(live2dRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check(
+  '/live2d 返回 200，带 projects 与 presets 数组',
+  live2dRes.statusCode === 200 && Array.isArray(live2dBody?.projects) && Array.isArray(live2dBody?.presets),
+  `${live2dRes.statusCode} ${live2dRes.body.slice(0, 160)}`,
+);
+
+const live2dJobMissing = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/live2d/jobs/nope', socket: { remoteAddress: '127.0.0.1' } },
+  live2dJobMissing,
+);
+check('/live2d/jobs/nope 返回 404', live2dJobMissing.statusCode === 404, String(live2dJobMissing.statusCode));
 
 const notFoundRes = fakeRes();
 await route.handler({ method: 'GET', url: '/dsh-local/ws/nope', socket: { remoteAddress: '127.0.0.1' } }, notFoundRes);

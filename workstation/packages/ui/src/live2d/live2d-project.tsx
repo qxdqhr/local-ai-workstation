@@ -1,7 +1,14 @@
 "use client";
 
-import { api, Link } from '@ws/ui';
 import { useEffect, useState } from "react";
+import { api } from "../api";
+import { Link } from "../shell";
+
+/** 引擎里的媒体地址写死了 `/api/live2d`。去掉这个前缀再交给 api()，两个壳都对。 */
+function asset(url: string): string {
+  const path = url.startsWith("/api/") ? url.slice(4) : url;
+  return api(path);
+}
 
 interface LayerView {
   id: string;
@@ -45,7 +52,7 @@ interface ExportInfo {
   note: string;
 }
 
-interface ProjectView {
+export interface ProjectView {
   project: {
     name: string;
     title: string;
@@ -296,7 +303,7 @@ export default function Live2dProject({ initial }: { initial: ProjectView }) {
               <div className="stage-frame">
                 <div className="layer-stage" style={{ aspectRatio: ratio }}>
                   {view.referenceUrl ? (
-                    <img src={view.referenceUrl} alt="参考立绘" />
+                    <img src={asset(view.referenceUrl)} alt="参考立绘" />
                   ) : (
                     <p className="stage-empty">生成后，正立全身会显示在这里。</p>
                   )}
@@ -361,13 +368,13 @@ export default function Live2dProject({ initial }: { initial: ProjectView }) {
                 <div className="part-compare">
                   <figure>
                     <div className="layer-stage" style={{ aspectRatio: ratio }}>
-                      {current?.rawUrl ? <img src={current.rawUrl} alt={`${current.label}这一层`} /> : <p className="stage-empty">切开后，这里只显示这一层。</p>}
+                      {current?.rawUrl ? <img src={asset(current.rawUrl)} alt={`${current.label}这一层`} /> : <p className="stage-empty">切开后，这里只显示这一层。</p>}
                     </div>
                     <figcaption>这一层，绿底</figcaption>
                   </figure>
                   <figure>
                     <div className="layer-stage" style={{ aspectRatio: ratio }}>
-                      {current?.url ? <img src={current.url} alt={`${current.label}透明件`} /> : <p className="stage-empty">切开的透明件会显示在这里。</p>}
+                      {current?.url ? <img src={asset(current.url)} alt={`${current.label}透明件`} /> : <p className="stage-empty">切开的透明件会显示在这里。</p>}
                     </div>
                     <figcaption>这一层，透明</figcaption>
                   </figure>
@@ -393,7 +400,7 @@ export default function Live2dProject({ initial }: { initial: ProjectView }) {
                     aria-pressed={current?.id === layer.id}
                     onClick={() => setSelected(layer.id)}
                   >
-                    {layer.url ? <img className="part-thumb" alt="" src={layer.url} /> : <span className="part-thumb" />}
+                    {layer.url ? <img className="part-thumb" alt="" src={asset(layer.url)} /> : <span className="part-thumb" />}
                     <span>
                       <strong>{layer.label}</strong>
                       <code>{layer.name}</code>
@@ -449,7 +456,7 @@ export default function Live2dProject({ initial }: { initial: ProjectView }) {
             <div className="stage-frame">
               <div className="layer-stage" style={{ aspectRatio: ratio }}>
                 {view.layers.map((layer) =>
-                  layer.url ? <img key={layer.id} src={layer.url} alt="" /> : null,
+                  layer.url ? <img key={layer.id} src={asset(layer.url)} alt="" /> : null,
                 )}
                 {ready === 0 ? <p className="stage-empty">部件齐了之后，会按从底到顶叠在这里。</p> : null}
               </div>

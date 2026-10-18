@@ -138,9 +138,9 @@ function writeJob(job) {
 }
 function updateJob(id, change) {
   const run2 = chain.then(() => {
-    const current3 = readJob(id);
-    if (!current3) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
-    const next = change(current3);
+    const current4 = readJob(id);
+    if (!current4) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
+    const next = change(current4);
     next.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     writeJob(next);
     return next;
@@ -2315,6 +2315,337 @@ var init_jobs = __esm({
   }
 });
 
+// packages/core/src/live2d/logic.ts
+function joinPrompt(parts) {
+  return parts.map((part) => (part ?? "").trim().replace(/^,+|,+$/g, "")).filter(Boolean).join(", ");
+}
+function layerDenoise(project, preset, layerId) {
+  const override2 = project.denoise[layerId];
+  if (typeof override2 === "number" && Number.isFinite(override2)) return clampDenoise(override2);
+  const layer = preset.layers.find((item) => item.id === layerId);
+  return clampDenoise(layer?.denoise ?? 0.75);
+}
+function clampDenoise(value) {
+  if (!Number.isFinite(value)) return 0.75;
+  return Math.min(1, Math.max(0.05, value));
+}
+function referencePrompt(project, preset) {
+  return joinPrompt([project.prompt, preset.style, preset.referenceExtra]);
+}
+function layerPrompt(project, preset, layerId) {
+  const layer = preset.layers.find((item) => item.id === layerId);
+  if (!layer) throw new Error(`\u9884\u8BBE\u91CC\u6CA1\u6709\u56FE\u5C42 ${layerId}`);
+  return joinPrompt([
+    layer.character === false ? void 0 : project.prompt,
+    preset.style,
+    layer.positive,
+    preset.partFrame
+  ]);
+}
+function negativePrompt(project, preset, layerId) {
+  const layer = layerId ? preset.layers.find((item) => item.id === layerId) : void 0;
+  return joinPrompt([preset.negative, layer?.negative, project.negative]);
+}
+function exportBlocker(input) {
+  if (!input.confirmed) return "\u5148\u52FE\u9009\u300C\u53E0\u56FE\u5DF2\u786E\u8BA4\u300D\uFF0C\u518D\u5BFC\u51FA";
+  if (input.missingLabels.length) return `\u8FD8\u7F3A\u56FE\u5C42\uFF1A${input.missingLabels.join("\u3001")}`;
+  return null;
+}
+var init_logic = __esm({
+  "packages/core/src/live2d/logic.ts"() {
+    "use strict";
+  }
+});
+
+// packages/core/src/live2d/paths.ts
+var paths_exports = {};
+__export(paths_exports, {
+  LIVE2D_PATHS: () => LIVE2D_PATHS,
+  assertProjectName: () => assertProjectName,
+  localAiRoot: () => localAiRoot,
+  projectDir: () => projectDir,
+  projectsDir: () => projectsDir
+});
+import path30 from "node:path";
+function current3() {
+  const root = localAiRoot();
+  if (cached4 === null || cachedKey3 !== root) {
+    cachedKey3 = root;
+    cached4 = {
+      scripts: path30.join(root, "scripts", "live2d"),
+      presets: path30.join(root, "scripts", "live2d", "presets"),
+      promptLib: path30.join(root, "scripts", "live2d", "promptlib.json"),
+      tool: path30.join(root, "tools", "psd2live")
+    };
+  }
+  return cached4;
+}
+function projectsDir() {
+  return process.env.LIVE2D_PROJECTS_DIR || path30.join(localAiRoot(), "projects", "live2d");
+}
+function assertProjectName(name2) {
+  const trimmed = name2.trim();
+  if (!trimmed || trimmed.length > 64 || !NAME_RE2.test(trimmed)) {
+    throw new Error("\u9879\u76EE\u540D\u53EA\u80FD\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E2D\u6587\u3001\u4E0B\u5212\u7EBF\u548C\u77ED\u6A2A\uFF0C\u4E14\u4E0D\u8D85\u8FC7 64 \u5B57");
+  }
+  return trimmed;
+}
+function projectDir(name2) {
+  return path30.join(projectsDir(), assertProjectName(name2));
+}
+var cachedKey3, cached4, LIVE2D_PATHS, NAME_RE2;
+var init_paths3 = __esm({
+  "packages/core/src/live2d/paths.ts"() {
+    "use strict";
+    init_config();
+    cachedKey3 = "";
+    cached4 = null;
+    LIVE2D_PATHS = new Proxy({}, {
+      get(_target, key) {
+        return current3()[key];
+      },
+      ownKeys() {
+        return Reflect.ownKeys(current3());
+      },
+      getOwnPropertyDescriptor() {
+        return { enumerable: true, configurable: true };
+      }
+    });
+    NAME_RE2 = /^[A-Za-z0-9_\u4e00-\u9fa5-]+$/;
+  }
+});
+
+// packages/core/src/live2d/preset.ts
+var preset_exports = {};
+__export(preset_exports, {
+  getPreset: () => getPreset,
+  loadPresets: () => loadPresets,
+  requireAvailablePreset: () => requireAvailablePreset
+});
+import fs29 from "node:fs";
+import path31 from "node:path";
+function loadPresets() {
+  if (cache) return cache;
+  const files = fs29.readdirSync(LIVE2D_PATHS.presets).filter((name2) => name2.endsWith(".json")).sort();
+  cache = files.map((name2) => {
+    const raw = JSON.parse(fs29.readFileSync(path31.join(LIVE2D_PATHS.presets, name2), "utf8"));
+    if (!raw.id || !Array.isArray(raw.layers)) throw new Error(`\u9884\u8BBE\u4E0D\u5B8C\u6574: ${name2}`);
+    return raw;
+  });
+  return cache;
+}
+function getPreset(id) {
+  const found = loadPresets().find((preset) => preset.id === id);
+  if (!found) throw new Error(`\u6CA1\u6709\u9884\u8BBE ${id}`);
+  return found;
+}
+function requireAvailablePreset(id) {
+  const preset = getPreset(id);
+  if (!preset.available) throw new Error(`${preset.label}\u662F\u4E0B\u4E00\u671F\u7684\u9884\u8BBE\uFF0C\u8FD9\u4E00\u671F\u8FD8\u4E0D\u80FD\u7528`);
+  return preset;
+}
+var cache;
+var init_preset = __esm({
+  "packages/core/src/live2d/preset.ts"() {
+    "use strict";
+    init_paths3();
+    cache = null;
+  }
+});
+
+// packages/core/src/live2d/project.ts
+var project_exports = {};
+__export(project_exports, {
+  createProject: () => createProject2,
+  imageSize: () => imageSize,
+  layerPath: () => layerPath,
+  listProjects: () => listProjects2,
+  projectView: () => projectView2,
+  readProject: () => readProject,
+  referencePath: () => referencePath,
+  resolveMedia: () => resolveMedia,
+  setExport: () => setExport,
+  updateProject: () => updateProject,
+  writeProject: () => writeProject
+});
+import fs30 from "node:fs";
+import path32 from "node:path";
+function projectFile(name2) {
+  return path32.join(projectDir(name2), "project.json");
+}
+function layerPath(name2, layerId) {
+  if (!/^[a-z0-9_]+$/.test(layerId)) throw new Error(`\u975E\u6CD5\u56FE\u5C42: ${layerId}`);
+  return path32.join(projectDir(name2), "layers", `${layerId}.png`);
+}
+function referencePath(name2) {
+  return path32.join(projectDir(name2), "reference.png");
+}
+function readProject(name2) {
+  const file = projectFile(assertProjectName(name2));
+  if (!fs30.existsSync(file)) throw new Error(`\u6CA1\u6709\u8FD9\u4E2A Live2D \u9879\u76EE: ${name2}`);
+  const raw = JSON.parse(fs30.readFileSync(file, "utf8"));
+  raw.denoise ??= {};
+  raw.negative ??= "";
+  raw.confirmed = Boolean(raw.confirmed);
+  raw.export ??= null;
+  return raw;
+}
+function writeProject(project) {
+  const dir = projectDir(project.name);
+  fs30.mkdirSync(dir, { recursive: true });
+  fs30.mkdirSync(path32.join(dir, "layers"), { recursive: true });
+  project.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  fs30.writeFileSync(projectFile(project.name), JSON.stringify(project, null, 2), "utf8");
+}
+function createProject2(input) {
+  const name2 = assertProjectName(input.name);
+  const preset = requireAvailablePreset(input.preset ?? "chibi");
+  const prompt = input.prompt.trim();
+  if (!prompt) throw new Error("\u5148\u5199\u89D2\u8272\u63D0\u793A\u8BCD");
+  if (prompt.length > 2e3) throw new Error("\u89D2\u8272\u63D0\u793A\u8BCD\u8D85\u8FC7 2000 \u5B57");
+  if (fs30.existsSync(projectFile(name2))) throw new Error(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
+  const project = {
+    name: name2,
+    title: input.title?.trim() || name2,
+    preset: preset.id,
+    prompt,
+    negative: "",
+    seed: normalizeSeed(input.seed),
+    confirmed: false,
+    denoise: {},
+    updatedAt: "",
+    export: null
+  };
+  writeProject(project);
+  return project;
+}
+function updateProject(name2, patch) {
+  const project = readProject(name2);
+  if (patch.title != null) project.title = patch.title.trim() || project.name;
+  if (patch.prompt != null) {
+    const prompt = patch.prompt.trim();
+    if (!prompt) throw new Error("\u89D2\u8272\u63D0\u793A\u8BCD\u4E0D\u80FD\u7A7A");
+    if (prompt.length > 2e3) throw new Error("\u89D2\u8272\u63D0\u793A\u8BCD\u8D85\u8FC7 2000 \u5B57");
+    project.prompt = prompt;
+  }
+  if (patch.negative != null) project.negative = patch.negative.trim();
+  if (patch.seed != null) project.seed = normalizeSeed(patch.seed);
+  if (patch.confirmed != null) project.confirmed = Boolean(patch.confirmed);
+  if (patch.denoise) {
+    const preset = getPreset(project.preset);
+    for (const [id, value] of Object.entries(patch.denoise)) {
+      if (!preset.layers.some((layer) => layer.id === id)) throw new Error(`\u9884\u8BBE\u91CC\u6CA1\u6709\u56FE\u5C42 ${id}`);
+      project.denoise[id] = clampDenoise(Number(value));
+    }
+  }
+  writeProject(project);
+  return project;
+}
+function setExport(name2, info) {
+  const project = readProject(name2);
+  project.export = info;
+  writeProject(project);
+  return project;
+}
+function normalizeSeed(seed) {
+  if (seed == null || !Number.isFinite(seed)) return 20261014;
+  const whole = Math.floor(seed);
+  if (whole < 0 || whole > 2 ** 31 - 1) throw new Error("\u79CD\u5B50\u8981\u5728 0 \u5230 2147483647 \u4E4B\u95F4");
+  return whole;
+}
+function listProjects2() {
+  const root = projectsDir();
+  if (!fs30.existsSync(root)) return [];
+  const names = fs30.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  const items = [];
+  for (const entry of names) {
+    try {
+      const view = projectView2(entry.name);
+      items.push({
+        name: view.project.name,
+        title: view.project.title,
+        preset: view.preset.label,
+        ready: view.layers.filter((layer) => layer.ready).length,
+        total: view.layers.length,
+        exported: Boolean(view.project.export),
+        updatedAt: view.project.updatedAt,
+        canvas: view.canvas,
+        thumbs: view.layers.flatMap((layer) => layer.url ? [layer.url] : [])
+      });
+    } catch {
+    }
+  }
+  items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return items;
+}
+function projectView2(name2, jobId = null) {
+  const project = readProject(name2);
+  const preset = getPreset(project.preset);
+  const referenceReady = fs30.existsSync(referencePath(name2));
+  const layers = preset.layers.map((layer) => {
+    const ready = fs30.existsSync(layerPath(name2, layer.id));
+    const rawName = `layers/_raw/${layer.id}.png`;
+    const rawReady = fs30.existsSync(path32.join(projectDir(name2), rawName));
+    return {
+      id: layer.id,
+      name: layer.name,
+      label: layer.label,
+      denoise: layerDenoise(project, preset, layer.id),
+      ready,
+      url: ready ? `${mediaUrl(name2, `layers/${layer.id}.png`)}&v=${revision(layerPath(name2, layer.id))}` : null,
+      rawUrl: rawReady ? `${mediaUrl(name2, rawName)}&v=${revision(path32.join(projectDir(name2), rawName))}` : null,
+      prompt: layerPrompt(project, preset, layer.id),
+      negative: negativePrompt(project, preset, layer.id)
+    };
+  });
+  const missing = layers.filter((layer) => !layer.ready).map((layer) => layer.label);
+  const sized = referenceReady ? referencePath(name2) : layers.map((layer) => layerPath(name2, layer.id)).find((file) => fs30.existsSync(file)) ?? null;
+  return {
+    project,
+    preset: { id: preset.id, label: preset.label, note: preset.note },
+    canvas: imageSize(sized),
+    referenceUrl: referenceReady ? `${mediaUrl(name2, "reference.png")}&v=${revision(referencePath(name2))}` : null,
+    layers,
+    exportBlocker: exportBlocker({ confirmed: project.confirmed, missingLabels: missing }),
+    jobId
+  };
+}
+function revision(file) {
+  try {
+    return String(Math.round(fs30.statSync(file).mtimeMs));
+  } catch {
+    return "0";
+  }
+}
+function mediaUrl(name2, file) {
+  return `/api/live2d/${encodeURIComponent(name2)}/media?file=${encodeURIComponent(file)}`;
+}
+function imageSize(file) {
+  if (!file || !fs30.existsSync(file)) return { width: 896, height: 1152 };
+  const buf = fs30.readFileSync(file);
+  if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return { width: 896, height: 1152 };
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+function resolveMedia(name2, file) {
+  const decoded = file.replace(/\\/g, "/");
+  if (decoded.includes("..")) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
+  const allowed = decoded === "reference.png" || /^layers\/[a-z0-9_]+\.png$/.test(decoded) || /^layers\/_raw\/[a-z0-9_]+\.png$/.test(decoded) || /^output\/(?:[^/]+\/)?[^/]+\.(png|json|mp4|webm|gif|moc3|cmo3|can3)$/.test(decoded);
+  if (!allowed) throw new Error("\u8FD9\u4E2A\u6587\u4EF6\u4E0D\u5BF9\u5916\u63D0\u4F9B");
+  const full = path32.resolve(projectDir(name2), decoded);
+  const root = path32.resolve(projectDir(name2));
+  if (!full.startsWith(root + path32.sep) && full !== root) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
+  if (!fs30.existsSync(full)) throw new Error("\u6587\u4EF6\u4E0D\u5728");
+  return full;
+}
+var init_project2 = __esm({
+  "packages/core/src/live2d/project.ts"() {
+    "use strict";
+    init_logic();
+    init_paths3();
+    init_preset();
+  }
+});
+
 // packages/core/src/index.ts
 init_config();
 init_paths();
@@ -2457,13 +2788,13 @@ async function continueCharacter(id, body) {
   const existingWavs = fs3.readdirSync(trainRaw).filter((name2) => name2.toLowerCase().endsWith(".wav"));
   if (!existingWavs.length) throw new Error("\u6CA1\u6709\u53EF\u8BAD\u7EC3\u7684\u5E72\u58F0");
   const seconds = (manifest.existingSec || 0) + selected.reduce((sum, item) => sum + item.clip.seconds, 0);
-  await updateJob(id, (current3) => ({
-    ...current3,
+  await updateJob(id, (current4) => ({
+    ...current4,
     status: "queued",
     phase: "train",
     waitReason: void 0,
     output: {
-      ...current3.output ?? {},
+      ...current4.output ?? {},
       added: selected.map((item) => item.clip.name),
       trainSeconds: seconds,
       short: seconds < 300
@@ -3150,8 +3481,8 @@ async function runImage(job, signal) {
     await comfyDownload(file, path9.join(dir, name2));
     saved.push(name2);
   }
-  await updateJob(job.id, (current3) => ({
-    ...current3,
+  await updateJob(job.id, (current4) => ({
+    ...current4,
     status: "succeeded",
     output: { files: saved, seed, width, height }
   }));
@@ -3173,8 +3504,8 @@ async function runModel(job, signal) {
   const dest = path9.join(jobWorkDir(job.id), "output", "model.glb");
   await comfyDownload(picked, dest);
   if (!fs7.existsSync(dest)) throw new Error("GLB \u4E0B\u8F7D\u5931\u8D25");
-  await updateJob(job.id, (current3) => ({
-    ...current3,
+  await updateJob(job.id, (current4) => ({
+    ...current4,
     status: "succeeded",
     output: { files: ["model.glb"], seed, faces }
   }));
@@ -3202,8 +3533,8 @@ async function runTts(job, signal) {
   appendLog(job.id, body);
   if (!res.ok) throw new Error(body || "IndexTTS \u5408\u6210\u5931\u8D25");
   if (!fs7.existsSync(out)) throw new Error("\u6CA1\u6709\u751F\u6210 wav");
-  await updateJob(job.id, (current3) => ({
-    ...current3,
+  await updateJob(job.id, (current4) => ({
+    ...current4,
     status: "succeeded",
     output: { files: ["speech.wav"], character, lang }
   }));
@@ -3288,8 +3619,8 @@ async function runCharacterPrepare(job, signal) {
     `\u5207\u7247\u5B8C\u6210 \u901A\u8FC7 ${manifest.passed.length}\uFF0C\u97F3\u9AD8\u4E0D\u7B26 ${manifest.rejectedPitch.length}\uFF0C\u5DF2\u6709\u5E72\u58F0 ${manifest.existingSec.toFixed(1)} \u79D2`
   );
   void build;
-  await updateJob(job.id, (current3) => ({
-    ...current3,
+  await updateJob(job.id, (current4) => ({
+    ...current4,
     status: "awaiting_review",
     phase: "review",
     output: { manifest }
@@ -3323,12 +3654,12 @@ async function runCharacterTrain(job, signal) {
   const weight = path9.join(PATHS.rvcWeights, `${character}.pth`);
   const index = path9.join(PATHS.rvcIndexes, `${character}.index`);
   if (!fs7.existsSync(weight)) throw new Error("\u8BAD\u7EC3\u7ED3\u675F\u4F46\u6CA1\u6709\u627E\u5230 pth");
-  await updateJob(job.id, (current3) => ({
-    ...current3,
+  await updateJob(job.id, (current4) => ({
+    ...current4,
     status: "succeeded",
     phase: "train",
     output: {
-      ...current3.output ?? {},
+      ...current4.output ?? {},
       weight,
       index: fs7.existsSync(index) ? index : null
     }
@@ -3349,8 +3680,8 @@ function recoverInterruptedJobs() {
   for (const job of listJobs()) {
     if (job.status !== "running") continue;
     appendLog(job.id, "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD");
-    void updateJob(job.id, (current3) => ({
-      ...current3,
+    void updateJob(job.id, (current4) => ({
+      ...current4,
       status: "failed",
       error: "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD"
     }));
@@ -3386,8 +3717,8 @@ async function tick() {
 async function startJob(job) {
   const blocker = await gpuBlocker(needOf(job));
   if (blocker) {
-    await updateJob(job.id, (current3) => ({
-      ...current3,
+    await updateJob(job.id, (current4) => ({
+      ...current4,
       status: "queued",
       waitReason: blocker
     }));
@@ -3396,8 +3727,8 @@ async function startJob(job) {
   }
   const controller = new AbortController();
   controllers.set(job.id, controller);
-  await updateJob(job.id, (current3) => ({
-    ...current3,
+  await updateJob(job.id, (current4) => ({
+    ...current4,
     status: "running",
     waitReason: void 0,
     error: void 0
@@ -3412,8 +3743,8 @@ async function startJob(job) {
     const cancelled = err instanceof Cancelled || controller.signal.aborted;
     const message = err instanceof Error ? err.message : String(err);
     appendLog(job.id, cancelled ? "\u5DF2\u53D6\u6D88" : message);
-    await updateJob(job.id, (current3) => ({
-      ...current3,
+    await updateJob(job.id, (current4) => ({
+      ...current4,
       status: cancelled ? "cancelled" : "failed",
       error: cancelled ? void 0 : message
     }));
@@ -3433,7 +3764,7 @@ async function cancelJob(id) {
   const job = readJob(id);
   if (!job) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
   if (job.status === "queued" || job.status === "awaiting_review") {
-    await updateJob(id, (current3) => ({ ...current3, status: "cancelled", waitReason: void 0 }));
+    await updateJob(id, (current4) => ({ ...current4, status: "cancelled", waitReason: void 0 }));
     return;
   }
   if (job.status !== "running") throw new Error("\u8FD9\u4E2A\u4F5C\u4E1A\u4E0D\u80FD\u53D6\u6D88");
@@ -4281,7 +4612,7 @@ function comicJobStream(request, id) {
           return false;
         }
       };
-      const send3 = (event, data) => enqueue(`event: ${event}
+      const send4 = (event, data) => enqueue(`event: ${event}
 data: ${JSON.stringify(data)}
 
 `);
@@ -4294,7 +4625,7 @@ data: ${JSON.stringify(data)}
       const finish2 = (job) => {
         if (finished) return;
         stopTimer();
-        send3("end", { job });
+        send4("end", { job });
         setTimeout(() => {
           finished = true;
           close();
@@ -4309,7 +4640,7 @@ data: ${JSON.stringify(data)}
         const signature = `${job.status}|${job.events.length}|${job.progress.done}/${job.progress.total}`;
         if (signature !== lastSignature) {
           lastSignature = signature;
-          if (!send3("job", job)) return;
+          if (!send4("job", job)) return;
         }
         if (job.status !== "running") finish2(job);
       };
@@ -4558,26 +4889,26 @@ async function writeWebResponse(req, res, response) {
   res.setHeader("content-length", bytes.length);
   res.end(bytes);
 }
-async function handleComic(req, res, path30) {
-  if (path30 !== "/comic" && !path30.startsWith("/comic/")) return false;
+async function handleComic(req, res, path38) {
+  if (path38 !== "/comic" && !path38.startsWith("/comic/")) return false;
   const request = await nodeToRequest(req);
   const method = String(req.method ?? "GET");
   let response;
-  if (path30 === "/comic" && method === "GET") response = await comicCollectionGet();
-  else if (path30 === "/comic" && method === "POST") response = await comicCollectionPost(request);
-  else if (path30 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
-  else if (path30 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
+  if (path38 === "/comic" && method === "GET") response = await comicCollectionGet();
+  else if (path38 === "/comic" && method === "POST") response = await comicCollectionPost(request);
+  else if (path38 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
+  else if (path38 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
   else {
-    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path30);
-    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path30);
-    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path30);
-    const run2 = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path30);
-    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path30);
-    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path30);
-    const exp = /^\/comic\/([^/]+)\/export$/.exec(path30);
-    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path30);
-    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path30);
-    const project = /^\/comic\/([^/]+)$/.exec(path30);
+    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path38);
+    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path38);
+    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path38);
+    const run2 = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path38);
+    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path38);
+    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path38);
+    const exp = /^\/comic\/([^/]+)\/export$/.exec(path38);
+    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path38);
+    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path38);
+    const project = /^\/comic\/([^/]+)$/.exec(path38);
     if (stream && method === "GET") response = comicJobStream(request, stream[1]);
     else if (job && method === "GET") response = comicJobGet(job[1]);
     else if (job && method === "DELETE") response = comicJobDelete(job[1]);
@@ -4596,7 +4927,7 @@ async function handleComic(req, res, path30) {
     else if (project && method === "PUT") response = await comicProjectPut(request, project[1]);
     else if (project && method === "DELETE") response = await comicProjectDelete(project[1]);
     else if (project && method === "HEAD") response = await comicProjectHead(project[1]);
-    else response = Response.json({ ok: false, error: "not found", path: path30 }, { status: 404 });
+    else response = Response.json({ ok: false, error: "not found", path: path38 }, { status: 404 });
   }
   await writeWebResponse(req, res, response);
   return true;
@@ -5127,8 +5458,8 @@ function cachedWav(project, row, textLang = "zh") {
   const speakers = loadSpeakers();
   const speaker = speakers[row.speaker];
   if (!speaker) return null;
-  const cache = loadCache(project);
-  const hit = cache[bindingKey(row.panel, row.index)];
+  const cache2 = loadCache(project);
+  const hit = cache2[bindingKey(row.panel, row.index)];
   const file = path24.join(linesDir(project), wavFileName(row.panel, row.index));
   if (!hit || !fs24.existsSync(file)) return null;
   const gptMtime = fs24.statSync(speaker.gpt).mtimeMs;
@@ -5142,8 +5473,8 @@ function rememberWav(project, row, textLang = "zh") {
   const speakers = loadSpeakers();
   const speaker = speakers[row.speaker];
   if (!speaker) throw new Error("\u8BF4\u8BDD\u4EBA\u4E0D\u89C1\u4E86");
-  const cache = loadCache(project);
-  cache[bindingKey(row.panel, row.index)] = {
+  const cache2 = loadCache(project);
+  cache2[bindingKey(row.panel, row.index)] = {
     text: row.text,
     textLang,
     speaker: row.speaker,
@@ -5153,7 +5484,7 @@ function rememberWav(project, row, textLang = "zh") {
     sovitsMtimeMs: fs24.statSync(speaker.sovits).mtimeMs,
     refAudioPath: resolvedRef(speaker, row.tone)?.refAudioPath ?? ""
   };
-  writeJson2(cachePath(project), cache);
+  writeJson2(cachePath(project), cache2);
 }
 function findReadyRow(view, panel, index) {
   const row = view.rows.find((item) => item.panel === panel && item.index === index && !item.silent);
@@ -5529,10 +5860,10 @@ function log(job, message) {
 }
 async function ensureLine(project, row, job) {
   const textLang = loadDub(project).textLang === "ja" ? "ja" : "zh";
-  const cached4 = cachedWav(project, row, textLang);
-  if (cached4) {
+  const cached5 = cachedWav(project, row, textLang);
+  if (cached5) {
     log(job, `\u6CBF\u7528 ${row.panel} \u7B2C ${row.index + 1} \u53E5`);
-    return cached4;
+    return cached5;
   }
   const dest = path27.join(linesDir(project), wavFileName(row.panel, row.index));
   const speaker = loadSpeakers()[row.speaker];
@@ -6342,20 +6673,20 @@ function send(res, response) {
   });
   void response.text().then((text) => res.end(text));
 }
-async function handleScript(req, res, path30) {
-  if (path30 !== "/script" && !path30.startsWith("/script/")) return false;
+async function handleScript(req, res, path38) {
+  if (path38 !== "/script" && !path38.startsWith("/script/")) return false;
   const method = String(req.method ?? "GET");
-  if (path30 === "/script" && method === "GET") {
+  if (path38 === "/script" && method === "GET") {
     send(res, scriptCollectionGet());
     return true;
   }
-  if (path30 === "/script" && method === "POST") {
+  if (path38 === "/script" && method === "POST") {
     send(res, await scriptCollectionPost(await nodeRequest(req)));
     return true;
   }
-  const detail = /^\/script\/([^/]+)$/.exec(path30);
+  const detail = /^\/script\/([^/]+)$/.exec(path38);
   if (!detail) {
-    send(res, Response.json({ error: "not found", path: path30 }, { status: 404 }));
+    send(res, Response.json({ error: "not found", path: path38 }, { status: 404 }));
     return true;
   }
   const name2 = decodeURIComponent(detail[1]);
@@ -6406,40 +6737,698 @@ function send2(res, response) {
 function notAllowed(res, method) {
   return send2(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
 }
-async function handleDub(req, res, path30) {
-  if (path30 !== "/dub" && !path30.startsWith("/dub/")) return false;
+async function handleDub(req, res, path38) {
+  if (path38 !== "/dub" && !path38.startsWith("/dub/")) return false;
   const method = String(req.method ?? "GET");
-  if (path30 === "/dub") {
+  if (path38 === "/dub") {
     if (method === "GET") return send2(res, dubCollectionGet());
     if (method === "POST") return send2(res, await dubCollectionPost(await nodeRequest(req)));
     if (method === "DELETE") return send2(res, await dubCollectionDelete(await nodeRequest(req)));
     return notAllowed(res, method);
   }
-  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path30);
+  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path38);
   if (job) {
     return method === "GET" ? send2(res, dubJobGet(job[1])) : notAllowed(res, method);
   }
-  const media = /^\/dub\/([^/]+)\/media$/.exec(path30);
+  const media = /^\/dub\/([^/]+)\/media$/.exec(path38);
   if (media) {
     if (method !== "GET") return notAllowed(res, method);
     await writeWebResponse(req, res, dubMediaGet(await nodeRequest(req), decodeURIComponent(media[1])));
     return true;
   }
-  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path30);
+  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path38);
   if (preview) {
     return method === "POST" ? send2(res, await dubPreviewPost(await nodeRequest(req), decodeURIComponent(preview[1]))) : notAllowed(res, method);
   }
-  const exp = /^\/dub\/([^/]+)\/export$/.exec(path30);
+  const exp = /^\/dub\/([^/]+)\/export$/.exec(path38);
   if (exp) {
     return method === "POST" ? send2(res, await dubExportPost(await nodeRequest(req), decodeURIComponent(exp[1]))) : notAllowed(res, method);
   }
-  const project = /^\/dub\/([^/]+)$/.exec(path30);
+  const project = /^\/dub\/([^/]+)$/.exec(path38);
   if (project) {
     const name2 = decodeURIComponent(project[1]);
     if (method === "GET") return send2(res, dubProjectGet(name2));
     if (method === "POST") return send2(res, await dubProjectPost(await nodeRequest(req), name2));
   }
-  return send2(res, Response.json({ error: "not found", path: path30 }, { status: 404 }));
+  return send2(res, Response.json({ error: "not found", path: path38 }, { status: 404 }));
+}
+
+// packages/core/src/live2d/http.ts
+import fs35 from "node:fs";
+import os3 from "node:os";
+import path37 from "node:path";
+
+// packages/core/src/live2d/jobs.ts
+import fs34 from "node:fs";
+import path36 from "node:path";
+
+// packages/core/src/live2d/generate.ts
+init_comfy();
+init_logic();
+init_paths3();
+init_preset();
+init_project2();
+import fs32 from "node:fs";
+import path34 from "node:path";
+
+// packages/core/src/live2d/python.ts
+init_python();
+init_paths3();
+import { spawn as spawn3, spawnSync as spawnSync4 } from "node:child_process";
+import fs31 from "node:fs";
+import path33 from "node:path";
+function runPython(args, signal) {
+  const exe = resolvePython();
+  const script = path33.join(LIVE2D_PATHS.scripts, "live2d.py");
+  return new Promise((resolve, reject2) => {
+    const child = spawn3(exe, [script, ...args], {
+      windowsHide: true,
+      env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
+    });
+    let stdout = "";
+    let stderr = "";
+    const onAbort = () => {
+      child.kill();
+      reject2(new Error("\u5DF2\u53D6\u6D88"));
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", (err) => {
+      signal?.removeEventListener("abort", onAbort);
+      reject2(err);
+    });
+    child.on("close", (code) => {
+      signal?.removeEventListener("abort", onAbort);
+      if (signal?.aborted) return;
+      if (code === 0) resolve(stdout.trim());
+      else reject2(new Error((stderr || stdout || `Python \u9000\u51FA ${code}`).trim().slice(0, 2e3)));
+    });
+  });
+}
+async function matteFile(src, dest, signal) {
+  fs31.mkdirSync(path33.dirname(dest), { recursive: true });
+  await runPython(["matte", "--input", src, "--output", dest], signal);
+}
+async function packPsd(name2, signal) {
+  const { getPreset: getPreset2 } = await Promise.resolve().then(() => (init_preset(), preset_exports));
+  const { layerPath: layerPath2, readProject: readProject2 } = await Promise.resolve().then(() => (init_project2(), project_exports));
+  const { projectDir: projectDir2 } = await Promise.resolve().then(() => (init_paths3(), paths_exports));
+  const project = readProject2(name2);
+  const preset = getPreset2(project.preset);
+  const dest = path33.join(projectDir2(name2), "character.psd");
+  const manifest = {
+    layers: preset.layers.map((layer) => ({
+      name: layer.name,
+      file: layerPath2(name2, layer.id)
+    }))
+  };
+  const manifestPath = path33.join(projectDir2(name2), "_pack.json");
+  fs31.writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
+  await runPython(["pack", "--manifest", manifestPath, "--output", dest], signal);
+  return dest;
+}
+
+// packages/core/src/live2d/generate.ts
+function loadLibrary() {
+  return JSON.parse(fs32.readFileSync(LIVE2D_PATHS.promptLib, "utf8"));
+}
+async function generateReference(name2, signal) {
+  const project = readProject(name2);
+  const preset = getPreset(project.preset);
+  const lib = loadLibrary();
+  const promptId = await comfySubmit(
+    lib,
+    referencePrompt(project, preset),
+    negativePrompt(project, preset),
+    project.seed,
+    { signal }
+  );
+  const result = await comfyWait2(promptId, { signal });
+  const file = result.files[0];
+  if (!file) throw new Error("ComfyUI \u6CA1\u6709\u8FD4\u56DE\u53C2\u8003\u56FE");
+  await comfyDownload2(file, referencePath(name2), { signal });
+}
+async function splitFromReference(name2, signal) {
+  const project = readProject(name2);
+  const preset = getPreset(project.preset);
+  const ref = referencePath(name2);
+  if (!fs32.existsSync(ref)) throw new Error("\u8FD8\u6CA1\u6709\u53C2\u8003\u7ACB\u7ED8\uFF0C\u4E0D\u80FD\u5206\u4EF6");
+  const out = path34.join(projectDir(name2), "layers");
+  fs32.mkdirSync(out, { recursive: true });
+  await runPython(
+    ["split", "--input", ref, "--output", out, "--ids", preset.layers.map((layer) => layer.id).join(",")],
+    signal
+  );
+}
+async function runGenerate(options) {
+  const project = readProject(options.name);
+  const preset = getPreset(project.preset);
+  if (!preset.available) throw new Error(`${preset.label}\u662F\u4E0B\u4E00\u671F\u7684\u9884\u8BBE\uFF0C\u8FD9\u4E00\u671F\u8FD8\u4E0D\u80FD\u751F\u6210`);
+  const only = new Set(options.only ?? []);
+  const wantReference = only.size === 0 || only.has("reference");
+  const layerIds = preset.layers.map((layer) => layer.id).filter((id) => only.size === 0 ? true : only.has(id));
+  for (const id of only) {
+    if (id !== "reference" && !preset.layers.some((layer) => layer.id === id)) {
+      throw new Error(`\u9884\u8BBE\u91CC\u6CA1\u6709\u56FE\u5C42 ${id}`);
+    }
+  }
+  const steps = [];
+  if (wantReference && (options.force || !fs32.existsSync(referencePath(options.name)))) {
+    steps.push({ kind: "reference", label: "\u53C2\u8003\u7ACB\u7ED8" });
+  }
+  if (layerIds.some((id) => options.force || !fs32.existsSync(layerPath(options.name, id)))) {
+    steps.push({ kind: "split", label: "\u53C2\u8003\u56FE\u5206\u4EF6" });
+  }
+  if (!steps.length) {
+    options.onProgress?.({ message: "\u53C2\u8003\u56FE\u548C\u90E8\u4EF6\u90FD\u5728\uFF0C\u6CA1\u6709\u8981\u91CD\u8DD1\u7684", done: 0, total: 0 });
+    return;
+  }
+  if (steps.some((step) => step.kind === "reference") && !await comfyAlive()) {
+    throw new Error("ComfyUI \u6CA1\u5728\u542C\uFF08127.0.0.1:8188\uFF09\u3002\u5148\u53BB\u300C\u670D\u52A1\u76D1\u542C\u300D\u628A\u5B83\u542F\u52A8\uFF0C\u518D\u56DE\u6765\u51FA\u56FE\u3002");
+  }
+  let done = 0;
+  for (const step of steps) {
+    if (options.signal?.aborted) throw new Error("\u5DF2\u53D6\u6D88");
+    options.onProgress?.({
+      message: step.kind === "reference" ? "\u6B63\u5728\u751F\u6210\u53C2\u8003\u7ACB\u7ED8" : "\u6B63\u5728\u4ECE\u53C2\u8003\u56FE\u5207\u5F00",
+      done,
+      total: steps.length
+    });
+    if (step.kind === "reference") await generateReference(options.name, options.signal);
+    else await splitFromReference(options.name, options.signal);
+    done += 1;
+    options.onProgress?.({
+      message: step.kind === "reference" ? "\u53C2\u8003\u7ACB\u7ED8\u5DF2\u843D\u76D8" : "\u90E8\u4EF6\u5DF2\u4ECE\u53C2\u8003\u56FE\u5207\u5F00",
+      done,
+      total: steps.length
+    });
+  }
+}
+
+// packages/core/src/live2d/jobs.ts
+init_paths3();
+init_project2();
+
+// packages/core/src/live2d/psd2live.ts
+init_paths3();
+import { spawn as spawn4 } from "node:child_process";
+import fs33 from "node:fs";
+import path35 from "node:path";
+var EXE_NAMES = /* @__PURE__ */ new Set(["psd2live.exe", "psd2live.bat", "psd2live.cmd"]);
+function findPsd2Live(root = LIVE2D_PATHS.tool) {
+  if (!fs33.existsSync(root)) return null;
+  const found = [];
+  walk(root, 0, found);
+  found.sort((a, b) => score(b) - score(a) || a.length - b.length);
+  const hit = found[0];
+  if (!hit) return null;
+  const lower = path35.basename(hit).toLowerCase();
+  if (lower.endsWith(".bat") || lower.endsWith(".cmd")) {
+    return { command: hit, prefixArgs: [], cwd: path35.dirname(hit) };
+  }
+  return { command: hit, prefixArgs: [], cwd: path35.dirname(hit) };
+}
+function score(file) {
+  const base2 = path35.basename(file).toLowerCase();
+  if (base2 === "psd2live.exe") return 3;
+  if (base2 === "psd2live.bat" || base2 === "psd2live.cmd") return 2;
+  return 1;
+}
+function walk(dir, depth, found) {
+  if (depth > 4) return;
+  let entries = [];
+  try {
+    entries = fs33.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const full = path35.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, depth + 1, found);
+    else if (EXE_NAMES.has(entry.name.toLowerCase())) found.push(full);
+  }
+}
+function modelExportArgs(psd, outDir) {
+  return ["--input", psd, "--output", outDir, "--lang", "zh"];
+}
+function runPsd2Live(bin, args, signal, onLine) {
+  return new Promise((resolve, reject2) => {
+    const child = spawn4(bin.command, [...bin.prefixArgs, ...args], {
+      cwd: bin.cwd,
+      windowsHide: true,
+      env: { ...process.env, PYTHONUTF8: "1" }
+    });
+    let stdout = "";
+    let stderr = "";
+    let buffer = "";
+    const onAbort = () => {
+      child.kill();
+      reject2(new Error("\u5DF2\u53D6\u6D88"));
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const take = (chunk, into) => {
+      if (into === "out") stdout += chunk;
+      else stderr += chunk;
+      buffer += chunk;
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const text = line.trim();
+        if (text) onLine?.(text.slice(0, 400));
+      }
+    };
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => take(String(chunk), "out"));
+    child.stderr.on("data", (chunk) => take(String(chunk), "err"));
+    child.on("error", (err) => {
+      signal?.removeEventListener("abort", onAbort);
+      reject2(err);
+    });
+    child.on("close", (code) => {
+      signal?.removeEventListener("abort", onAbort);
+      if (signal?.aborted) return;
+      if (code === 0) resolve({ stdout, stderr });
+      else {
+        const tail = (stderr || stdout).trim().slice(-1500);
+        reject2(new Error(tail || `PSD2Live \u9000\u51FA ${code}`));
+      }
+    });
+  });
+}
+var PREVIEW_EXT = [".mp4", ".webm", ".gif"];
+function listFiles(dir) {
+  const files = [];
+  for (const entry of fs33.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isFile()) files.push(entry.name);
+    else if (entry.isDirectory()) {
+      const nested = path35.join(dir, entry.name);
+      for (const child of fs33.readdirSync(nested)) {
+        if (fs33.statSync(path35.join(nested, child)).isFile()) files.push(`${entry.name}/${child}`);
+      }
+    }
+  }
+  return files.sort();
+}
+function describeOutput(dir) {
+  if (!fs33.existsSync(dir)) return { files: [], preview: null, note: "\u6CA1\u6709\u8F93\u51FA\u76EE\u5F55" };
+  const files = listFiles(dir);
+  const previewName = files.find((name2) => PREVIEW_EXT.some((ext) => name2.toLowerCase().endsWith(ext))) ?? null;
+  const hasModel = files.some((name2) => name2.endsWith(".moc3"));
+  const hasRuntime = files.some((name2) => name2.endsWith(".model3.json"));
+  const hasProject = files.some((name2) => name2.endsWith(".cmo3"));
+  if (!hasModel || !hasRuntime || !hasProject) {
+    throw new Error(
+      `PSD2Live \u6CA1\u6709\u4EA4\u51FA\u5B8C\u6574\u6A21\u578B\u5305\u3002\u76EE\u5F55\u91CC\u6709\uFF1A${files.join(", ") || "\uFF08\u7A7A\uFF09"}`
+    );
+  }
+  const note = previewName ? "\u5F85\u673A\u5FAA\u73AF\u5DF2\u5BFC\u51FA\uFF0C\u53EF\u4EE5\u76F4\u63A5\u64AD\u653E\u3002" : "\u6A21\u578B\u5305\u5DF2\u5BFC\u51FA\u3002\u8FD9\u4E00\u7248\u547D\u4EE4\u884C\u6CA1\u6709\u4EA4\u51FA\u5F85\u673A\u89C6\u9891\uFF0C\u64AD\u653E\u8981\u6253\u5F00 PSD2Live\u3002";
+  return {
+    files: files.map((name2) => `output/${name2}`),
+    preview: previewName ? `output/${previewName}` : null,
+    note
+  };
+}
+
+// packages/core/src/live2d/jobs.ts
+function registry3() {
+  const g = globalThis;
+  if (!g.__live2dJobs) g.__live2dJobs = { jobs: /* @__PURE__ */ new Map(), controllers: /* @__PURE__ */ new Map() };
+  return g.__live2dJobs;
+}
+function nowIso2() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function touch2(job, message) {
+  job.events.push({ at: nowIso2(), message });
+  if (job.events.length > 400) job.events.splice(0, job.events.length - 400);
+  job.updatedAt = nowIso2();
+}
+var BusyError2 = class extends Error {
+};
+function getJob2(id) {
+  return registry3().jobs.get(id) ?? null;
+}
+function runningJob2(project) {
+  for (const job of registry3().jobs.values()) {
+    if (job.status !== "running") continue;
+    if (project && job.project !== project) continue;
+    return job;
+  }
+  return null;
+}
+function cancelJob3(id) {
+  const reg = registry3();
+  const job = reg.jobs.get(id);
+  if (!job || job.status !== "running") return false;
+  reg.controllers.get(id)?.abort();
+  job.status = "cancelled";
+  job.finishedAt = nowIso2();
+  touch2(job, "\u5DF2\u8BF7\u6C42\u53D6\u6D88");
+  return true;
+}
+function startJob3(input) {
+  const reg = registry3();
+  const busy = runningJob2();
+  if (busy) {
+    throw new BusyError2(`\u5DF2\u6709 Live2D \u4F5C\u4E1A\u5728\u8DD1\uFF08${busy.action} \xB7 ${busy.project}\uFF09\u3002\u7B49\u5B83\u7ED3\u675F\u6216\u5148\u53D6\u6D88\u3002`);
+  }
+  readProject(input.project);
+  const job = {
+    id: `l${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
+    project: input.project,
+    action: input.action,
+    status: "running",
+    createdAt: nowIso2(),
+    updatedAt: nowIso2(),
+    events: [],
+    progress: { done: 0, total: 0 }
+  };
+  reg.jobs.set(job.id, job);
+  const controller = new AbortController();
+  reg.controllers.set(job.id, controller);
+  void runDetached2(job, input.only ?? [], Boolean(input.force), controller.signal).catch(() => void 0);
+  return job;
+}
+async function runDetached2(job, only, force, signal) {
+  try {
+    if (job.action === "generate") {
+      await runGenerate({
+        name: job.project,
+        only,
+        force,
+        signal,
+        onProgress: (event) => {
+          job.progress = { done: event.done, total: event.total };
+          touch2(job, event.message);
+        }
+      });
+    } else {
+      await runExport(job, signal);
+    }
+    if (signal.aborted) return;
+    job.status = "succeeded";
+    job.finishedAt = nowIso2();
+    touch2(job, "\u5B8C\u6210");
+  } catch (err) {
+    if (signal.aborted || job.status === "cancelled") return;
+    job.status = "failed";
+    job.error = err instanceof Error ? err.message : String(err);
+    job.finishedAt = nowIso2();
+    touch2(job, job.error);
+  }
+}
+async function runExport(job, signal) {
+  const { projectView: projectView3 } = await Promise.resolve().then(() => (init_project2(), project_exports));
+  const view = projectView3(job.project);
+  if (view.exportBlocker) throw new Error(view.exportBlocker);
+  const bin = findPsd2Live();
+  if (!bin) {
+    throw new Error("\u8FD8\u6CA1\u88C5 PSD2Live\u3002\u628A\u4FBF\u643A\u5305\u89E3\u538B\u5230 tools/psd2live\uFF0C\u91CC\u9762\u8981\u6709 PSD2Live.exe\u3002");
+  }
+  touch2(job, "\u6B63\u5728\u5408\u6210 PSD");
+  const psd = await packPsd(job.project, signal);
+  const outDir = path36.join(projectDir(job.project), "output");
+  fs34.rmSync(outDir, { recursive: true, force: true });
+  fs34.mkdirSync(outDir, { recursive: true });
+  touch2(job, "\u6B63\u5728\u8C03\u7528 PSD2Live");
+  await runPsd2Live(bin, modelExportArgs(psd, outDir), signal, (line) => touch2(job, line));
+  const described = describeOutput(outDir);
+  setExport(job.project, { at: nowIso2(), ...described });
+  touch2(job, described.note);
+}
+
+// packages/core/src/live2d/http.ts
+init_preset();
+init_project2();
+var TYPES = {
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".json": "application/json"
+};
+function json3(body, status = 200) {
+  return Response.json(body, { status });
+}
+function messageOf3(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function jsonError(error, status = 400) {
+  return json3({ error: messageOf3(error) }, error instanceof BusyError2 ? 409 : status);
+}
+async function bodyOf2(request) {
+  return await request.json();
+}
+function pngSize(buf) {
+  if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+function live2dCollectionGet() {
+  try {
+    return json3({
+      projects: listProjects2(),
+      presets: loadPresets().map((preset) => ({
+        id: preset.id,
+        label: preset.label,
+        available: preset.available,
+        note: preset.note ?? ""
+      }))
+    });
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 500);
+  }
+}
+async function live2dCollectionPost(request) {
+  try {
+    const body = await bodyOf2(request);
+    if (body.action !== "create") return json3({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
+    const project = createProject2({
+      name: String(body.name ?? ""),
+      title: body.title == null ? void 0 : String(body.title),
+      prompt: String(body.prompt ?? ""),
+      preset: body.preset == null ? void 0 : String(body.preset),
+      seed: body.seed == null || body.seed === "" ? void 0 : Number(body.seed)
+    });
+    return json3({ project, projects: listProjects2() });
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 400);
+  }
+}
+function live2dProjectGet(name2) {
+  try {
+    return json3(projectView2(name2, runningJob2(name2)?.id ?? null));
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+async function live2dProjectPost(request, name2) {
+  try {
+    const body = await bodyOf2(request);
+    const action = String(body.action ?? "");
+    if (action === "update") {
+      const denoise = body.denoise && typeof body.denoise === "object" ? body.denoise : void 0;
+      const view = projectView2(
+        updateProject(name2, {
+          title: body.title == null ? void 0 : String(body.title),
+          prompt: body.prompt == null ? void 0 : String(body.prompt),
+          negative: body.negative == null ? void 0 : String(body.negative),
+          seed: body.seed == null || body.seed === "" ? void 0 : Number(body.seed),
+          confirmed: body.confirmed == null ? void 0 : Boolean(body.confirmed),
+          denoise
+        }).name,
+        runningJob2(name2)?.id ?? null
+      );
+      return json3(view);
+    }
+    if (action === "generate" || action === "export") {
+      const only = Array.isArray(body.only) ? body.only.map((item) => String(item)) : [];
+      const job = startJob3({
+        project: name2,
+        action,
+        only,
+        force: Boolean(body.force)
+      });
+      return json3({ job, view: projectView2(name2, job.id) });
+    }
+    if (action === "cancel") {
+      const id = String(body.jobId ?? "");
+      if (!cancelJob3(id)) return json3({ error: "\u6CA1\u6709\u53EF\u53D6\u6D88\u7684\u4F5C\u4E1A" }, 400);
+      return json3({ view: projectView2(name2, null) });
+    }
+    return json3({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+function live2dMediaGet(request, name2) {
+  try {
+    const file = new URL(request.url).searchParams.get("file") ?? "";
+    const full = resolveMedia(name2, file);
+    const ext = path37.extname(full).toLowerCase();
+    const type = TYPES[ext] ?? "application/octet-stream";
+    const download = new URL(request.url).searchParams.get("download") === "1";
+    const body = fs35.readFileSync(full);
+    const headers = {
+      "Content-Type": type,
+      "Cache-Control": "no-store"
+    };
+    if (download || type === "application/octet-stream") {
+      headers["Content-Disposition"] = `attachment; filename="${path37.basename(full)}"`;
+    }
+    return new Response(body, { headers });
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 404);
+  }
+}
+async function live2dReferencePost(request, name2) {
+  try {
+    projectView2(name2);
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return json3({ error: "\u6CA1\u6709\u4E0A\u4F20\u6587\u4EF6" }, 400);
+    const bytes = Buffer.from(await file.arrayBuffer());
+    if (bytes.length < 24 || bytes.toString("ascii", 1, 4) !== "PNG") {
+      return json3({ error: "\u53C2\u8003\u56FE\u8BF7\u4E0A\u4F20 PNG" }, 400);
+    }
+    const dest = referencePath(name2);
+    fs35.mkdirSync(path37.dirname(dest), { recursive: true });
+    fs35.writeFileSync(dest, bytes);
+    writeProject(readProject(name2));
+    return json3(projectView2(name2));
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 400);
+  }
+}
+async function live2dLayerPost(request, name2) {
+  try {
+    const form = await request.formData();
+    const layerId = String(form.get("layer") ?? "");
+    const file = form.get("file");
+    if (!(file instanceof File)) return json3({ error: "\u6CA1\u6709\u4E0A\u4F20\u6587\u4EF6" }, 400);
+    const view = projectView2(name2);
+    const layer = view.layers.find((item) => item.id === layerId);
+    if (!layer) return json3({ error: "\u6CA1\u6709\u8FD9\u4E2A\u56FE\u5C42" }, 400);
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const size = pngSize(bytes);
+    if (!size) return json3({ error: "\u8BF7\u4E0A\u4F20 PNG" }, 400);
+    const anchored = Boolean(view.referenceUrl) || view.layers.some((item) => item.ready && item.id !== layerId);
+    if (anchored && (size.width !== view.canvas.width || size.height !== view.canvas.height)) {
+      return json3(
+        { error: `\u8FD9\u5F20\u56FE\u662F ${size.width}\xD7${size.height}\uFF0C\u8981\u548C\u73B0\u6709\u753B\u5E03 ${view.canvas.width}\xD7${view.canvas.height} \u4E00\u6837\u5927` },
+        400
+      );
+    }
+    const dest = layerPath(name2, layerId);
+    const temp = path37.join(os3.tmpdir(), `live2d-${name2}-${layerId}.png`);
+    fs35.writeFileSync(temp, bytes);
+    await matteFile(temp, dest);
+    fs35.rmSync(temp, { force: true });
+    writeProject(readProject(name2));
+    return json3(projectView2(name2));
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 400);
+  }
+}
+function live2dJobGet(id) {
+  const job = getJob2(id);
+  if (!job) return json3({ error: "\u6CA1\u6709\u8FD9\u4E2A\u4F5C\u4E1A" }, 404);
+  return json3({ job });
+}
+function live2dJobCancelPost(id) {
+  if (!cancelJob3(id)) return json3({ error: "\u6CA1\u6709\u6B63\u5728\u8DD1\u7684\u4F5C\u4E1A" }, 400);
+  return json3({ job: getJob2(id) });
+}
+
+// packages/plugin/src/host/live2d-route.ts
+function send3(res, response) {
+  res.statusCode = response.status;
+  response.headers.forEach((value, key) => {
+    if (key === "transfer-encoding") return;
+    res.setHeader(key, value);
+  });
+  void response.text().then((text) => res.end(text));
+  return true;
+}
+function notAllowed2(res, method) {
+  return send3(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+}
+async function rawRequest(req) {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers ?? {})) {
+    if (value == null) continue;
+    headers.set(key, Array.isArray(value) ? value.join(", ") : String(value));
+  }
+  let body;
+  if (Buffer.isBuffer(req.body)) body = req.body;
+  else if (typeof req.body === "string") body = Buffer.from(req.body);
+  else if (req.body && typeof req.body === "object") {
+    body = Buffer.from(JSON.stringify(req.body));
+    if (!headers.get("content-type")) headers.set("content-type", "application/json");
+  } else if (typeof req[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    if (chunks.length) body = Buffer.concat(chunks);
+  }
+  return new Request(new URL(req.url ?? "/", "http://127.0.0.1").href, {
+    method: String(req.method ?? "GET"),
+    headers,
+    body: body && body.length ? body : void 0
+  });
+}
+async function handleLive2d(req, res, path38) {
+  if (path38 !== "/live2d" && !path38.startsWith("/live2d/")) return false;
+  const method = String(req.method ?? "GET");
+  if (path38 === "/live2d") {
+    if (method === "GET") return send3(res, live2dCollectionGet());
+    if (method === "POST") return send3(res, await live2dCollectionPost(await rawRequest(req)));
+    return notAllowed2(res, method);
+  }
+  const jobCancel = /^\/live2d\/jobs\/([\w-]+)\/cancel$/.exec(path38);
+  if (jobCancel) {
+    return method === "POST" ? send3(res, live2dJobCancelPost(jobCancel[1])) : notAllowed2(res, method);
+  }
+  const job = /^\/live2d\/jobs\/([\w-]+)$/.exec(path38);
+  if (job) {
+    return method === "GET" ? send3(res, live2dJobGet(job[1])) : notAllowed2(res, method);
+  }
+  const media = /^\/live2d\/([^/]+)\/media$/.exec(path38);
+  if (media) {
+    if (method !== "GET") return notAllowed2(res, method);
+    await writeWebResponse(req, res, live2dMediaGet(await rawRequest(req), decodeURIComponent(media[1])));
+    return true;
+  }
+  const reference = /^\/live2d\/([^/]+)\/reference$/.exec(path38);
+  if (reference) {
+    return method === "POST" ? send3(res, await live2dReferencePost(await rawRequest(req), decodeURIComponent(reference[1]))) : notAllowed2(res, method);
+  }
+  const layer = /^\/live2d\/([^/]+)\/layer$/.exec(path38);
+  if (layer) {
+    return method === "POST" ? send3(res, await live2dLayerPost(await rawRequest(req), decodeURIComponent(layer[1]))) : notAllowed2(res, method);
+  }
+  const project = /^\/live2d\/([^/]+)$/.exec(path38);
+  if (project) {
+    const name2 = decodeURIComponent(project[1]);
+    if (method === "GET") return send3(res, live2dProjectGet(name2));
+    if (method === "POST") return send3(res, await live2dProjectPost(await rawRequest(req), name2));
+    return notAllowed2(res, method);
+  }
+  return send3(res, Response.json({ error: "not found", path: path38 }, { status: 404 }));
 }
 
 // packages/plugin/src/host/tools.ts
@@ -6448,6 +7437,7 @@ var JOB_ACTIONS = /* @__PURE__ */ new Set(["start", "status", "cancel", "log", "
 var COMIC_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "gen", "compose", "validate", "export"]);
 var SCRIPT_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "create", "save", "confirm"]);
 var DUB_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "bind", "unbind", "preview", "export", "job"]);
+var LIVE2D_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "create", "update", "generate", "export", "cancel", "job"]);
 var ASSET_BASE2 = "/dsh-local/ws/comic";
 function textResult(value) {
   return [{ type: "text", text: JSON.stringify(value, null, 2) }];
@@ -6715,7 +7705,7 @@ function wsDubTool() {
       const name2 = String(args.name ?? "");
       if (!name2) return reject(`${action} \u9700\u8981 name`);
       const headers = { "content-type": "application/json" };
-      const post = (path30, payload) => new Request(`http://127.0.0.1/dub${path30}`, {
+      const post = (path38, payload) => new Request(`http://127.0.0.1/dub${path38}`, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
@@ -6749,6 +7739,101 @@ function wsDubTool() {
       if (mode !== "bubble" && mode !== "subtitle") return reject("export \u7684 mode \u53EA\u80FD\u662F bubble \u6216 subtitle");
       const response = await dubExportPost(await post(`/${encoded}/export`, { mode }), name2);
       const body = await response.json();
+      return response.ok ? body : { ok: false, ...body };
+    }
+  };
+}
+function wsLive2dTool() {
+  return {
+    name: "ws_live2d",
+    description: "\u64CD\u4F5C Live2D \u9879\u76EE\u3002action=list \u770B\u9879\u76EE\u548C\u9884\u8BBE\uFF1Bdetail \u770B\u4E00\u90E8\uFF1Bcreate \u65B0\u5EFA\uFF1Bupdate \u6539\u8BBE\u5B9A\uFF1Bgenerate \u51FA\u56FE\u5C42\uFF1Bexport \u5BFC\u51FA\uFF1Bcancel \u53D6\u6D88\u9879\u76EE\u4E0A\u7684\u4F5C\u4E1A\uFF1Bjob \u67E5\u4F5C\u4E1A\u3002\u4E0D\u4E0A\u4F20\u53C2\u8003\u56FE\u548C\u56FE\u5C42\u3002\u5DF2\u6709\u4F5C\u4E1A\u5728\u8DD1\u65F6\u8FD4\u56DE code=busy\uFF0C\u4E0D\u629B\u5F02\u5E38\u3002",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action"],
+      properties: {
+        action: {
+          type: "string",
+          enum: ["list", "detail", "create", "update", "generate", "export", "cancel", "job"]
+        },
+        name: { type: "string", description: "\u9879\u76EE\u540D\u3002list \u4E0E job \u4EE5\u5916\u5FC5\u586B" },
+        title: { type: "string" },
+        prompt: { type: "string" },
+        negative: { type: "string" },
+        preset: { type: "string" },
+        seed: { type: "number" },
+        confirmed: { type: "boolean" },
+        denoise: { type: "object", additionalProperties: { type: "number" } },
+        only: { type: "array", items: { type: "string" }, description: "generate/export \u53EA\u5904\u7406\u8FD9\u4E9B\u56FE\u5C42" },
+        force: { type: "boolean" },
+        job: { type: "string", description: "job \u7684\u4F5C\u4E1A id\uFF0C\u6216 cancel \u8981\u53D6\u6D88\u7684\u4F5C\u4E1A id" }
+      }
+    },
+    output: {
+      schema: { type: "object", additionalProperties: true },
+      render: (_args, value) => textResult(value)
+    },
+    async execute(args) {
+      const action = String(args?.action ?? "");
+      if (!LIVE2D_ACTIONS.has(action)) {
+        return reject("action \u5FC5\u987B\u662F list\u3001detail\u3001create\u3001update\u3001generate\u3001export\u3001cancel \u6216 job");
+      }
+      if (action === "list") return (await live2dCollectionGet()).json();
+      if (action === "job") {
+        const id = String(args.job ?? "");
+        if (!id) return reject("job \u9700\u8981 job id");
+        return (await live2dJobGet(id)).json();
+      }
+      const headers = { "content-type": "application/json" };
+      if (action === "create") {
+        const name3 = String(args.name ?? "");
+        if (!name3) return reject("create \u9700\u8981 name");
+        const response2 = await live2dCollectionPost(
+          new Request("http://127.0.0.1/live2d", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              action: "create",
+              name: name3,
+              title: args.title,
+              prompt: args.prompt ?? "",
+              preset: args.preset,
+              seed: args.seed
+            })
+          })
+        );
+        const payload2 = await response2.json();
+        return response2.ok ? payload2 : { ok: false, ...payload2 };
+      }
+      const name2 = String(args.name ?? "");
+      if (!name2) return reject(`${action} \u9700\u8981 name`);
+      if (action === "detail") return (await live2dProjectGet(name2)).json();
+      const payload = { action };
+      if (action === "update") {
+        if (args.title !== void 0) payload.title = args.title;
+        if (args.prompt !== void 0) payload.prompt = args.prompt;
+        if (args.negative !== void 0) payload.negative = args.negative;
+        if (args.seed !== void 0) payload.seed = args.seed;
+        if (args.confirmed !== void 0) payload.confirmed = args.confirmed;
+        if (args.denoise !== void 0) payload.denoise = args.denoise;
+      } else if (action === "generate" || action === "export") {
+        payload.only = Array.isArray(args.only) ? args.only : [];
+        payload.force = Boolean(args.force);
+      } else if (action === "cancel") {
+        const id = String(args.job ?? "");
+        if (!id) return reject("cancel \u9700\u8981 job id");
+        payload.jobId = id;
+      }
+      const response = await live2dProjectPost(
+        new Request(`http://127.0.0.1/live2d/${encodeURIComponent(name2)}`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload)
+        }),
+        name2
+      );
+      const body = await response.json();
+      if (response.status === 409) return { ok: false, code: "busy", error: body.error ?? "\u5DF2\u6709\u4F5C\u4E1A\u5728\u8DD1" };
       return response.ok ? body : { ok: false, ...body };
     }
   };
@@ -6789,11 +7874,12 @@ async function readJson3(req) {
 }
 async function route(req, res) {
   const url2 = new URL(req.url ?? "/", "http://localhost");
-  const path30 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
-  if (await handleComic(req, res, path30)) return;
-  if (await handleScript(req, res, path30)) return;
-  if (await handleDub(req, res, path30)) return;
-  if (req.method === "GET" && (path30 === "/" || path30 === "/ping")) {
+  const path38 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
+  if (await handleComic(req, res, path38)) return;
+  if (await handleScript(req, res, path38)) return;
+  if (await handleDub(req, res, path38)) return;
+  if (await handleLive2d(req, res, path38)) return;
+  if (req.method === "GET" && (path38 === "/" || path38 === "/ping")) {
     sendJson(res, 200, {
       ok: true,
       plugin: name,
@@ -6805,23 +7891,23 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "GET" && path30 === "/services") {
+  if (req.method === "GET" && path38 === "/services") {
     sendJson(res, 200, { ok: true, root: localAiRoot(), services: await serviceViews() });
     return;
   }
-  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path30);
+  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path38);
   if (req.method === "POST" && serviceWrite && SERVICE_ACTIONS2.has(serviceWrite[2])) {
     const result = await runServiceAction(serviceWrite[1], serviceWrite[2]);
     sendJson(res, result.status, result.body);
     return;
   }
-  if (req.method === "GET" && path30 === "/jobs") {
+  if (req.method === "GET" && path38 === "/jobs") {
     const limit = Math.min(Number.parseInt(url2.searchParams.get("limit") ?? "20", 10) || 20, 100);
     const jobs = listJobs().slice(0, limit);
     sendJson(res, 200, { ok: true, total: jobs.length, jobs });
     return;
   }
-  if (req.method === "POST" && path30 === "/jobs") {
+  if (req.method === "POST" && path38 === "/jobs") {
     let body;
     try {
       body = await readJson3(req);
@@ -6837,13 +7923,13 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path30);
+  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path38);
   if (req.method === "POST" && jobCancel) {
     const result = await cancelJobAction(jobCancel[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path30);
+  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path38);
   if (req.method === "POST" && jobContinue) {
     let body = {};
     try {
@@ -6861,13 +7947,13 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path30);
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path38);
   if (req.method === "GET" && jobDetail) {
     const result = jobStatus(jobDetail[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  sendJson(res, 404, { ok: false, error: "not found", path: path30 });
+  sendJson(res, 404, { ok: false, error: "not found", path: path38 });
 }
 async function handler(req, res) {
   res.on("error", () => {
@@ -6914,6 +8000,7 @@ function apply(ctx, config) {
   ctx.tools.register(wsComicTool());
   ctx.tools.register(wsScriptTool());
   ctx.tools.register(wsDubTool());
+  ctx.tools.register(wsLive2dTool());
 }
 export {
   apply,

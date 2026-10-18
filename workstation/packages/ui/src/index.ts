@@ -12,3 +12,7 @@ export { default as DubIndex } from './dub/dub-index';
 export { default as DubView } from './dub/dub-view';
 export { default as DubLibrary } from './dub/dub-library';
 export { default as DubProject } from './dub/dub-project';
+export { default as Live2dIndex } from './live2d/live2d-index';
+export { default as Live2dView } from './live2d/live2d-view';
+export { default as Live2dCreate } from './live2d/live2d-create';
+export { default as Live2dProject } from './live2d/live2d-project';

@@ -14,8 +14,9 @@ import { listJobs } from '@ws/core/store';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
 import { handleComic } from './comic-route';
 import { handleDub } from './dub-route';
+import { handleLive2d } from './live2d-route';
 import { handleScript } from './script-route';
-import { wsComicTool, wsDubTool, wsJobTool, wsScriptTool, wsServiceTool } from './tools';
+import { wsComicTool, wsDubTool, wsJobTool, wsLive2dTool, wsScriptTool, wsServiceTool } from './tools';
 
 export const name = '@local/local-ai-workstation';
 export const inject = ['webServer', 'tools'];
@@ -62,6 +63,7 @@ async function route(req: any, res: any): Promise<void> {
   if (await handleComic(req, res, path)) return;
   if (await handleScript(req, res, path)) return;
   if (await handleDub(req, res, path)) return;
+  if (await handleLive2d(req, res, path)) return;
 
   if (req.method === 'GET' && (path === '/' || path === '/ping')) {
     sendJson(res, 200, {
@@ -205,4 +207,5 @@ export function apply(ctx: any, config: any) {
   ctx.tools.register(wsComicTool());
   ctx.tools.register(wsScriptTool());
   ctx.tools.register(wsDubTool());
+  ctx.tools.register(wsLive2dTool());
 }

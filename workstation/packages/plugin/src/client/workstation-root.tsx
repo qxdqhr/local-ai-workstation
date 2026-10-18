@@ -1,9 +1,9 @@
-import { ComicIndex, ComicWorkspace, DubIndex, DubView, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
+import { ComicIndex, ComicWorkspace, DubIndex, DubView, Live2dIndex, Live2dView, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
 import { useCallback, useState } from 'react';
 import { Panel, type Translate } from './panel';
 
 /**
- * 面板里的视图。服务台、漫画、脚本、有声四块共用这一片，
+ * 面板里的视图。服务台、漫画、脚本、有声、Live2D 五块共用这一片，
  * 跳转走外壳的 navigate，不把宿主整页换掉。
  */
 export function WorkstationRoot({ t }: { t: Translate }) {
@@ -14,6 +14,7 @@ export function WorkstationRoot({ t }: { t: Translate }) {
   const project = href.startsWith('/comic/') ? decodeURIComponent(href.slice('/comic/'.length)) : '';
   const script = href.startsWith('/script/') ? decodeURIComponent(href.slice('/script/'.length)) : '';
   const dub = href.startsWith('/dub/') ? decodeURIComponent(href.slice('/dub/'.length)) : '';
+  const live2d = href.startsWith('/live2d/') ? decodeURIComponent(href.slice('/live2d/'.length)) : '';
 
   return (
     <ShellProvider navigate={navigate}>
@@ -31,6 +32,9 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           <button type="button" className="ws-btn" onClick={() => navigate('/dub')}>
             有声
           </button>
+          <button type="button" className="ws-btn" onClick={() => navigate('/live2d')}>
+            Live2D
+          </button>
         </nav>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           {project ? (
@@ -45,6 +49,10 @@ export function WorkstationRoot({ t }: { t: Translate }) {
             <div className="ws-app flex min-h-0 flex-1 flex-col overflow-hidden">
               <DubView name={dub} />
             </div>
+          ) : live2d ? (
+            <div className="ws-app flex min-h-0 flex-1 flex-col overflow-hidden">
+              <Live2dView name={live2d} />
+            </div>
           ) : href === '/comic' ? (
             <div className="ws-app h-full overflow-auto">
               <ComicIndex />
@@ -56,6 +64,10 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           ) : href === '/dub' ? (
             <div className="ws-app h-full overflow-auto">
               <DubIndex />
+            </div>
+          ) : href === '/live2d' ? (
+            <div className="ws-app h-full overflow-auto">
+              <Live2dIndex />
             </div>
           ) : (
             <Panel t={t} />

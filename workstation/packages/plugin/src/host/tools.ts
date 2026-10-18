@@ -27,6 +27,13 @@ import {
   dubProjectGet,
   dubProjectPost,
 } from '@ws/core/dub/http';
+import {
+  live2dCollectionGet,
+  live2dCollectionPost,
+  live2dJobGet,
+  live2dProjectGet,
+  live2dProjectPost,
+} from '@ws/core/live2d/http';
 import { serviceViews } from '@ws/core/services';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
 
@@ -35,6 +42,7 @@ const JOB_ACTIONS = new Set(['start', 'status', 'cancel', 'log', 'continue']);
 const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export']);
 const SCRIPT_ACTIONS = new Set(['list', 'detail', 'create', 'save', 'confirm']);
 const DUB_ACTIONS = new Set(['list', 'detail', 'bind', 'unbind', 'preview', 'export', 'job']);
+const LIVE2D_ACTIONS = new Set(['list', 'detail', 'create', 'update', 'generate', 'export', 'cancel', 'job']);
 const ASSET_BASE = '/dsh-local/ws/comic';
 
 function textResult(value: unknown) {
@@ -361,6 +369,105 @@ export function wsDubTool() {
       if (mode !== 'bubble' && mode !== 'subtitle') return reject('export 的 mode 只能是 bubble 或 subtitle');
       const response = await dubExportPost(await post(`/${encoded}/export`, { mode }), name);
       const body = await response.json();
+      return response.ok ? body : { ok: false, ...body };
+    },
+  };
+}
+
+export function wsLive2dTool() {
+  return {
+    name: 'ws_live2d',
+    description:
+      '操作 Live2D 项目。action=list 看项目和预设；detail 看一部；create 新建；update 改设定；generate 出图层；export 导出；cancel 取消项目上的作业；job 查作业。不上传参考图和图层。已有作业在跑时返回 code=busy，不抛异常。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['action'],
+      properties: {
+        action: {
+          type: 'string',
+          enum: ['list', 'detail', 'create', 'update', 'generate', 'export', 'cancel', 'job'],
+        },
+        name: { type: 'string', description: '项目名。list 与 job 以外必填' },
+        title: { type: 'string' },
+        prompt: { type: 'string' },
+        negative: { type: 'string' },
+        preset: { type: 'string' },
+        seed: { type: 'number' },
+        confirmed: { type: 'boolean' },
+        denoise: { type: 'object', additionalProperties: { type: 'number' } },
+        only: { type: 'array', items: { type: 'string' }, description: 'generate/export 只处理这些图层' },
+        force: { type: 'boolean' },
+        job: { type: 'string', description: 'job 的作业 id，或 cancel 要取消的作业 id' },
+      },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args: unknown, value: unknown) => textResult(value),
+    },
+    async execute(args: Record<string, unknown>) {
+      const action = String(args?.action ?? '');
+      if (!LIVE2D_ACTIONS.has(action)) {
+        return reject('action 必须是 list、detail、create、update、generate、export、cancel 或 job');
+      }
+      if (action === 'list') return (await live2dCollectionGet()).json();
+      if (action === 'job') {
+        const id = String(args.job ?? '');
+        if (!id) return reject('job 需要 job id');
+        return (await live2dJobGet(id)).json();
+      }
+
+      const headers = { 'content-type': 'application/json' };
+      if (action === 'create') {
+        const name = String(args.name ?? '');
+        if (!name) return reject('create 需要 name');
+        const response = await live2dCollectionPost(
+          new Request('http://127.0.0.1/live2d', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              action: 'create',
+              name,
+              title: args.title,
+              prompt: args.prompt ?? '',
+              preset: args.preset,
+              seed: args.seed,
+            }),
+          }),
+        );
+        const payload = await response.json();
+        return response.ok ? payload : { ok: false, ...payload };
+      }
+
+      const name = String(args.name ?? '');
+      if (!name) return reject(`${action} 需要 name`);
+      if (action === 'detail') return (await live2dProjectGet(name)).json();
+      const payload: Record<string, unknown> = { action };
+      if (action === 'update') {
+        if (args.title !== undefined) payload.title = args.title;
+        if (args.prompt !== undefined) payload.prompt = args.prompt;
+        if (args.negative !== undefined) payload.negative = args.negative;
+        if (args.seed !== undefined) payload.seed = args.seed;
+        if (args.confirmed !== undefined) payload.confirmed = args.confirmed;
+        if (args.denoise !== undefined) payload.denoise = args.denoise;
+      } else if (action === 'generate' || action === 'export') {
+        payload.only = Array.isArray(args.only) ? args.only : [];
+        payload.force = Boolean(args.force);
+      } else if (action === 'cancel') {
+        const id = String(args.job ?? '');
+        if (!id) return reject('cancel 需要 job id');
+        payload.jobId = id;
+      }
+      const response = await live2dProjectPost(
+        new Request(`http://127.0.0.1/live2d/${encodeURIComponent(name)}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        }),
+        name,
+      );
+      const body = (await response.json()) as { error?: string };
+      if (response.status === 409) return { ok: false, code: 'busy', error: body.error ?? '已有作业在跑' };
       return response.ok ? body : { ok: false, ...body };
     },
   };

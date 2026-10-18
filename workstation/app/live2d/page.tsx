@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Live2dCreate from "@/components/live2d-create";
+import { Live2dCreate } from "@ws/ui";
 import { listProjects } from "@/lib/live2d";
 
 export const dynamic = "force-dynamic";
