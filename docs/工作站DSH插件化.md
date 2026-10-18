@@ -17,12 +17,11 @@
 | 里程碑 | 状态 | 完成度 |
 |---|---|---|
 | M0 地基 | ✅ 已闭合 | 9/9 |
-| M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 8/12（另有 2 项待真实退出确认） |
-| M2 漫画 | 🚧 进行中 | 6/9 |
+| M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 8/12（3 项待真机确认） |
+| M2 漫画 | 🚧 进行中 | 8/9（差「出图」那一步验收） |
 | M3 其余工具 + 退役 | ⬜ 未开始 | 0/7 |
 
-已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2`。
-`99e51f2` 之后的工作区改动还没提交：孤儿进程对账、漫画 HTTP 全量路由、漫画 UI 迁入 `@ws/ui`。
+已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb`。
 逐项勾选见 [§4 执行计划](#4-执行计划)。
 
 ---
@@ -160,27 +159,29 @@ Agent 工具  ─────────────────────> �
 - [x] `lib/**` → `packages/core/src`（`@ws/core`）—— `6316173`
 - [x] 根目录从 `process.cwd()` 改成 `configureCore({ root })`，`PATHS` 惰性求值 —— `6316173`
 - [x] 只读路由：`/services`、`/jobs`、`/jobs/<id>` —— `8886db9`
-- [~] 面板显示真实服务与作业清单（等一次重启确认）—— `8886db9`
+- [~] 面板显示真实服务与作业清单（数据通路已由 `ws_service` 工具验证；还没人眼看过面板）—— `8886db9`
 - [x] 写路由：`POST /services/<id>/start|stop|open`，含 `GpuBusyError` 的结构化映射
 - [x] 作业路由：image / tts / character 的提交、取消、续跑（建模仍要上传图片，留在 Next 路由）
 - [x] 工具 `ws_service`（list / start / stop / open）
 - [x] 工具 `ws_job`（start / status / cancel / log / continue）
 - [~] 服务台面板补全：启停按钮、日志查看、GPU 占用提示（等一次重启后点一次）
 - [x] 槽位注册从 `ctx.effect` 挪到 `apply` 直接注册（修 `registrant: Kb`）
-- [~] 验收：工具跑通「列服务 → 启 ComfyUI → 看到端口在听 → 停」（list 与 start 已对上正在听的 ComfyUI；没有执行 stop，那个进程不是插件启动的）
-- [~] 验收：**DSH 退出后无孤儿 python**（对账已实现，用独立 node 进程测过；还没在退出 DSH 时看过）
+- [~] 验收：工具跑通「列服务 → 启 → 看到端口在听 → 停」。已做：`list` 看到 ComfyUI 在听且 `owned`，
+  `stop rvc`（未在听）返回 ok。**没做 start**：ComfyUI 是本插件托管的 GPU 服务，start 会先停掉它，
+  等于打断正在用的进程。等一个空闲窗口再补。
+- [~] 验收：**DSH 退出后无孤儿 python**（对账已实现，独立 node 进程测过 6 项；还没在退出 DSH 时看过）
 
-### M2 · 漫画（🚧 6/9）
+### M2 · 漫画（🚧 8/9）
 
 - [x] 漫画 12 条路由全量搬到 `/dsh-local/ws/comic/*`
 - [x] `ws_comic` 工具（list / detail / gen / compose / validate / export）
-- [~] `comic-workspace`（2350 行）迁到 `packages/ui` 并 Tailwind 化（已迁入，样式收进 `.ws-app`；类名还没改成 utility）
+- [x] `comic-workspace`（2348 行）迁到 `packages/ui/src/comic`；样式策略见 **D-022**（保留 legacy 类名，不逐类改 utility）
 - [x] 10 个漫画子组件同步迁移
 - [x] 左栏 5 区保留：风格分组 / 项目设定 / LoRA / 人设提示词 / 操作
 - [x] 右栏 4 视图保留：分格 / 成品图 / 联络表 / 风格矩阵
 - [x] SSE 进度流接到面板（工作台仍用 `EventSource(api(...))`，插件里 `apiBase` 已是 `/dsh-local/ws`）
-- [x] UI 用例在新壳跑通：dialogue-drag / view-match / compose-fingerprint
-- [~] 对拍验收：新建 → 改分格 → 出图 → 拼页 → 联络表 → 预览（出图没跑，见 §16）
+- [x] UI 用例在新壳跑通：dialogue-drag 53 / view-match 19 / compose-fingerprint 26
+- [~] 对拍验收：新建 → 改分格 → 出图 → 拼页 → 联络表 → 预览（除「出图」外都跑过，见 §16）
 
 ### M3 · 其余工具 + 退役（⬜ 0/7）
 
@@ -464,3 +465,41 @@ DSH 仍没在听 3080。ComfyUI 在 8188 上返回 200，那是已经在听的�
 - 拼页 / 联络表：格子里放的是 1×1 占位 PNG，不是出图结果。`page` 产出 1 页，联络表 3843 字节。这两步只说明渲染器通路是通的
 
 `.ws-app` 原先包住整个面板，里面的 `button { background: #3a3324 }` 盖过服务台的 `.ws-btn`。现在只包漫画列表和工作台。服务台构建戳改为 `b6 · 漫画样式不再盖住服务台`。
+
+---
+
+## 17. 交接后的一轮：提交、修类型、在线抽查（2026-10-18 深夜）
+
+工作区里还有一批未提交的改动（漫画 UI 迁入、漫画 HTTP 路由、进程对账、面板改造）。
+这一轮先把它们**验证 + 提交**，再接着排后续工作。
+
+**提交 `6c549bb`**：41 个文件，git 把 11 个组件识别成 rename（历史没断）。
+
+**修了一处类型错**：`packages/plugin/src/host/comic-route.ts` 把 `Uint8Array` 传给
+`new Request(..., { body })`，TS 5.7 收紧了 `BodyInit`，编译报 `Type 'Uint8Array<ArrayBufferLike>'
+is not assignable to type 'BodyInit'`。运行时本来就合法，改成显式断言并写清原因。
+
+**验证**（全部通过）：
+
+| 检查 | 结果 |
+|---|---|
+| `tsc --noEmit` | 仅剩 `tests/dub-script.test.ts` 那条既有 `DubRow.tone` 类型错 |
+| 插件 build | host 178.6 KB / client 286.6 KB / CSS 58.1 KB（漫画打进来后必然变大） |
+| `smoke.mjs` | 全过（含「槽位注册发生在 apply 里，不在 effect 回调里」） |
+| `owned-reap` / `dialogue-drag` / `view-match` / `compose-fingerprint` | 6 / 53 / 19 / 26 项 |
+| `next build` | 通过 |
+
+**在线抽查**（用工具，不是读代码）：
+
+- `ws_service list`：ComfyUI `listening: true`、`owned: true`——说明托管记录与端口探测都对上了；
+- `ws_service stop rvc`（当时没在听）：返回 `ok`，是幂等的无害路径；
+- **没有跑 `start`**：ComfyUI 是本插件托管的 GPU 服务，`start` 会先 `stopOwnedExcept` 把它停掉，
+  等于打断正在用的进程。这一项等空窗期再验。
+
+**一个仍然存在的时序问题**：运行中的宿主还是旧模块——`tools.ts` 里已经写了 `ws_comic`，
+但本会话的工具列表只有 `ws_service` / `ws_job`。也就是说 **`ws_comic` 与面板的漫画入口要重启后才出现**。
+这跟之前几次一样，是 ESM 按 URL 缓存的必然结果，不是 bug。
+
+**下一步**：重启 DSH → 确认 `ws_comic` 出现在工具列表、面板有「服务 / 漫画」两个页签、
+构建戳为 `b6` → 然后用一个真实项目走一遍「列表 → 详情 → 校验」，再决定 M3 从哪个面板开始
+（建议漫画脚本，它最薄）。
