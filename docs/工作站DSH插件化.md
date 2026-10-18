@@ -12,6 +12,18 @@
 把 `workstation/` 全量搬进 DSH：**一套 Tailwind 化的共享视图层** + **一个零依赖的引擎包** +
 **一个 Cordis bundle**，最终下线独立的 Next.js 服务。
 
+### 0.1 进度总览（勾选状态截至 2026-10-18）
+
+| 里程碑 | 状态 | 完成度 |
+|---|---|---|
+| M0 地基 | ✅ 已闭合 | 9/9 |
+| M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 4/12 |
+| M2 漫画 | ⬜ 未开始 | 0/9 |
+| M3 其余工具 + 退役 | ⬜ 未开始 | 0/7 |
+
+已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9`。
+逐项勾选见 [§4 执行计划](#4-执行计划)。
+
 ---
 
 ## 1. 问题与目标
@@ -122,53 +134,70 @@ Agent 工具  ─────────────────────> �
 
 ---
 
-## 4. 里程碑
+## 4. 执行计划
 
-每个 M 结束必须满足：**可安装、可使用、可回退**（留 tag 与安装记录）。
+> 勾选状态截至 2026-10-18。`[x]` 已完成并验证；`[~]` 已实现但**待在真实环境确认**；`[ ]` 未开始。
+> 每个里程碑结束必须满足：**可安装、可使用、可回退**。
 
-### M0 · 地基（5–7 天）
+### M0 · 地基（✅ 9/9，已闭合）
 
-1. npm workspaces + `packages/{core,ui,plugin}` 骨架 + tsconfig 路径。
-2. `@local/local-ai-workstation` 空 bundle 装进 profile：侧栏一个图标，面板显示 `ping ← host`。
-   → 同时验掉客户端半的构建契约（esbuild → `window.__ModuleLoader__.load` + `factory(require)`）、
-   React 外置、`/dsh-local/ws` 路由可达、明暗下的呈现。
-3. 抽出 `apiBase`（43 处）+ `ShellContext`（`Link` / `navigate`）。
-4. Tailwind v4 入口 + `@theme` + `--ws-*` token + 11 个 primitive。
-5. 首页 hub 与整体布局 Tailwind 化。
+- [x] npm workspaces 与 `packages/{core,ui,plugin}` 骨架、tsconfig 路径 —— `d2e81a9`
+- [x] `@local/local-ai-workstation` 装进 profile：侧栏图标 + 面板 —— `d2e81a9`
+- [x] 客户端半构建契约：esbuild → `window.__ModuleLoader__.load` + `factory(require)`，React 外置 —— `d2e81a9`
+- [x] Tailwind v4 入口 + `@theme` + 变量收进 `.ws-app` + 不引 preflight —— `d2e81a9`
+- [x] 12 个共享 primitive（Button / Card / Tabs / Dialog …）—— `7cf4e53`
+- [x] `apiBase` 抽取：`api()` / `setApiBase()`，组件里 49 处字面量清零 —— `7cf4e53`
+- [x] `ShellContext`：`Link` / `useShell` / `ShellProvider`，`next/link` 与 `useRouter` 在组件里归零 —— `7cf4e53`
+- [x] 首页 hub 迁移 + Next 壳的 `app/ws-tailwind.css` 构建链 —— `00783b4`
+- [x] 冒烟闸门 `packages/plugin/scripts/smoke.mjs`（当前 30 项）—— `d2e81a9`
 
-**验收**：面板能开、能读盘、能调 core；`Card/Button/Tabs` 在面板里与旧站视觉一致；
-刷新页面不丢；卸载插件后无残留样式。
+**验收**：面板能开 ✅ · 能读盘 ✅ · 能调 core ✅ · 宿主界面无污染 ✅ ·
+卸载后无残留样式 ⬜（未单独验证）
 
-### M1 · 引擎 + 工具 + 服务台（6–9 天）
+### M1 · 引擎 + 工具 + 服务台（🚧 4/12）
 
-1. `lib/**` → `packages/core`；`paths.ts` 的 `process.cwd()` 改为 `Config { root, ffmpegDir, condaEnvRoot }`。
-2. 服务/作业所需路由（约 12–15 条）+ 内部路由器。
-3. 6 个工具，`ws_service` / `ws_job` 先行。
-4. 服务台面板 Tailwind 化（启停、探活、端口、日志尾）。
+- [x] `lib/**` → `packages/core/src`（`@ws/core`）—— `6316173`
+- [x] 根目录从 `process.cwd()` 改成 `configureCore({ root })`，`PATHS` 惰性求值 —— `6316173`
+- [x] 只读路由：`/services`、`/jobs`、`/jobs/<id>` —— `8886db9`
+- [~] 面板显示真实服务与作业清单（等一次重启确认）—— `8886db9`
+- [ ] 写路由：`POST /services/<id>/start|stop|open`，含 `GpuBusyError` 的结构化映射
+- [ ] 作业路由：4 类作业的提交 / 取消 / 续跑（约 12–15 条中的其余部分）
+- [ ] 工具 `ws_service`（list / start / stop / open）
+- [ ] 工具 `ws_job`（start / status / cancel / log）
+- [ ] 服务台面板补全：启停按钮、日志查看、GPU 占用提示
+- [ ] 槽位注册从 `ctx.effect` 挪到 `apply` 直接注册（修 `registrant: Kb`）
+- [ ] 验收：工具跑通「列服务 → 启 ComfyUI → 看到端口在听 → 停」
+- [ ] 验收：**DSH 退出后无孤儿 python**
 
-**验收**：工具跑通「列服务 → 启 ComfyUI → 看到端口在听 → 停」；
-**DSH 退出后无孤儿 python**；服务台与旧站行为一致。
+### M2 · 漫画（⬜ 0/9）
 
-### M2 · 漫画（10–14 天）
+- [ ] 漫画 12 条路由全量搬到 `/dsh-local/ws/comic/*`
+- [ ] `ws_comic` 工具（list / detail / gen / compose / validate / export）
+- [ ] `comic-workspace`（2350 行）迁到 `packages/ui` 并 Tailwind 化
+- [ ] 10 个漫画子组件同步迁移
+- [ ] 左栏 5 区保留：风格分组 / 项目设定 / LoRA / 人设提示词 / 操作
+- [ ] 右栏 4 视图保留：分格 / 成品图 / 联络表 / 风格矩阵
+- [ ] SSE 进度流接到面板
+- [ ] UI 用例在新壳跑通：dialogue-drag / view-match / compose-fingerprint
+- [ ] 对拍验收：新建 → 改分格 → 出图 → 拼页 → 联络表 → 预览
 
-1. 漫画 12 条路由全量。
-2. `comic-workspace`（2350 行）与 10 个子组件迁到 `packages/ui` + Tailwind 化。
-   左栏 5 区（风格分组 / 项目设定 / LoRA / 人设提示词 / 操作）、右栏 4 视图
-   （分格 / 成品图 / 联络表 / 风格矩阵）全部保留。
-3. `ws_comic` 工具（list / detail / gen / compose / validate / export）。
-4. SSE 进度流接到面板。
+### M3 · 其余工具 + 退役（⬜ 0/7）
 
-**验收**：面板内完成「新建 → 改分格 → 出图（进度可见）→ 拼页 → 联络表 → 预览」；
-产物与旧站一致；UI 用例（dialogue-drag / view-match / compose-fingerprint）在新壳跑通。
+- [ ] 漫画脚本面板 1:1 迁移
+- [ ] 有声漫画面板 1:1 迁移
+- [ ] Live2D 面板 1:1 迁移
+- [ ] 首页 hub 统计卡接真实数据（面板版）
+- [ ] 删除 `workstation/app/globals.css`（此时所有页面已迁完）
+- [ ] 删除 Next 依赖与构建链；`start_workstation.ps1` 改为提示；保留 `npm run comic`
+- [ ] `npm test` 全绿（含 `live2d-project` 的环境依赖）
 
-### M3 · 其余工具 + 退役（10–14 天）
+### 跨里程碑待办（不阻塞当前阶段）
 
-1. 漫画脚本、有声漫画、Live2D 三个面板 1:1 迁移。
-2. 首页 hub 的统计卡接真实数据。
-3. **删除 `globals.css`**（此时所有页面已迁完）。
-4. 删除 Next 依赖与构建链；`start_workstation.ps1` 改为提示；保留 `npm run comic` CLI。
-
-**验收**：五个工具全部可用；旧站可安全删除；`npm test` 全绿。
+- [ ] `workstation/package.json` 的构建依赖（esbuild / tailwindcss / @tailwindcss/cli）还没进提交 ——
+      它们和用户原有的 test 脚本改动混在同一文件里，等对方整理时一起提交
+- [ ] `projects/comic/hanami_training_8p`（266 MB）未入库 —— 归档、移出仓库还是忽略，待定
+- [ ] `packages/` 在 DSH 沙箱下不可写（低完整性标签未继承）—— 本次会话靠完全权限绕过，
+      长期要么修标签继承，要么把构建输出挪到可写位置
 
 ---
 
@@ -229,7 +258,9 @@ Agent 工具  ─────────────────────> �
 
 ---
 
-## 8. 下一步（M0 的第一步）
+## 8. M0 起点（已执行，留作记录）
+
+> 这三步已于 2026-10-18 完成，结论见 §9。保留原文是为了对照「当初打算怎么起步」和「实际怎么走的」。
 
 1. 建 `packages/{core,ui,plugin}` 骨架与 workspace。
 2. 写最小 bundle（Host `ping` + webServer 路由 + 客户端面板），装进 profile 验证四条契约。
