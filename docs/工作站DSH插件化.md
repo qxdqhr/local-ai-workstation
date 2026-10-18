@@ -184,11 +184,11 @@ Agent 工具  ─────────────────────> �
   `ws_comic gen ktn_test --only p01 --force`，55 秒产出 716 KB；随后 `compose` 重拼两页，
   `page_01.png` 人眼确认两格画面与中文气泡正常（见 §18）。
 
-### M3 · 其余工具 + 退役（🚧 0/7，两项在途）
+### M3 · 其余工具 + 退役（🚧 1/7，三项待重启确认）
 
 - [x] 漫画脚本面板 1:1 迁移（host `/script` + `ws_script` + 客户端「脚本」页签；`/script` 已在实时宿主验证 200）
 - [~] 有声漫画面板 1:1 迁移（host `/dub` + `ws_dub` + 客户端「有声」页签；客户端已验收通过，待重启后点一次）
-- [ ] Live2D 面板 1:1 迁移
+- [~] Live2D 面板 1:1 迁移（host `/live2d` 九条入口 + `ws_live2d` + 客户端「Live2D」页签；已验收，待重启后点一次）
 - [ ] 首页 hub 统计卡接真实数据（面板版）
 - [ ] 删除 `workstation/app/globals.css`（此时所有页面已迁完）
 - [ ] 删除 Next 依赖与构建链；`start_workstation.ps1` 改为提示；保留 `npm run comic`

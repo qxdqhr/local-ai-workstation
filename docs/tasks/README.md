@@ -45,4 +45,4 @@
 | 任务 | 状态 |
 |---|---|
 | `M3-dub-panel.md`（有声漫画面板，客户端） | ✅ 已验收（`c7278a3`），待重启做实时确认 |
-| `M3-live2d-panel.md`（Live2D 面板，host + 客户端） | 待实现 |
+| `M3-live2d-panel.md`（Live2D 面板，host + 客户端） | ✅ 已验收（`9b2bccf`），待重启做实时确认 |
