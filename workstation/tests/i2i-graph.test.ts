@@ -9,8 +9,8 @@
  * 一并钉住**旧行为不变**：没有 LoRA 的 t2i 必须和接图生图之前逐节点一致。
  * 图生图是加法，不该改到既有出图路径。
  */
-import { apiGraph } from "../lib/comic/comfy.ts";
-import type { PromptLibrary } from "../lib/comic/types.ts";
+import { apiGraph } from "../packages/core/src/comic/comfy.ts";
+import type { PromptLibrary } from "../packages/core/src/comic/types.ts";
 
 const lib = {
   model: {

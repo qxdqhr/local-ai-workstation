@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { sameBytes } from "../lib/comic/runner.ts";
+import { sameBytes } from "../packages/core/src/comic/runner.ts";
 
 let pass = 0;
 let fail = 0;

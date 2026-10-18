@@ -1,0 +1,22 @@
+{
+  "name": "@ws/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local_AI 工作站引擎：作业队列、服务启停、漫画/有声/Live2D/脚本流水线。零第三方依赖。",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./config": "./src/config.ts",
+    "./paths": "./src/paths.ts",
+    "./types": "./src/types.ts",
+    "./store": "./src/store.ts",
+    "./proc": "./src/proc.ts",
+    "./services": "./src/services.ts",
+    "./launcher": "./src/launcher.ts",
+    "./queue": "./src/queue.ts",
+    "./comic": "./src/comic/index.ts",
+    "./dub": "./src/dub/index.ts",
+    "./live2d": "./src/live2d/index.ts",
+    "./script": "./src/script/index.ts"
+  }
+}

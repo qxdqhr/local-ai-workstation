@@ -4,8 +4,8 @@
  * 这是关键路径：参考值可能是格 id（"p01"）、设定图（"ref:saki"）或空（本格自己的图）。
  * 三种都要落到正确的路径，且**页级只在逐格没填时生效**。
  */
-import { resolveGeneration } from "../lib/comic/compile.ts";
-import type { PromptLibrary } from "../lib/comic/types.ts";
+import { resolveGeneration } from "../packages/core/src/comic/compile.ts";
+import type { PromptLibrary } from "../packages/core/src/comic/types.ts";
 
 let pass = 0;
 let fail = 0;

@@ -46,7 +46,7 @@ export { resolvePython, pythonStatus, PythonError } from "./python.ts";
 export {
   COMIC_PATHS,
   FONT_CANDIDATES,
-  LOCAL_AI_ROOT,
+  localAiRoot,
   comicProjectDir,
   panelsDir,
   pagesDir,

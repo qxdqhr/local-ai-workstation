@@ -7,9 +7,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { PATHS } from "@/lib/paths.ts";
-import { baseEnv, killPid, listeningPid, portOpen, spawnService, waitForPort } from "@/lib/proc.ts";
-import { ensureExclusive, ffmpegExe } from "@/lib/services.ts";
+import { PATHS } from "../paths.ts";
+import { baseEnv, killPid, listeningPid, portOpen, spawnService, waitForPort } from "../proc.ts";
+import { ensureExclusive, ffmpegExe } from "../services.ts";
 import { loadInferRef, loadSpeakers } from "./disk.ts";
 import type { Speaker } from "./types.ts";
 

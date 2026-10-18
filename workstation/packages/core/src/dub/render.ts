@@ -7,10 +7,10 @@
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { firstExistingFont } from "@/lib/comic/paths.ts";
-import { COMIC_PATHS } from "@/lib/comic/paths.ts";
-import { resolvePython } from "@/lib/comic/python.ts";
-import { ffmpegExe } from "@/lib/services.ts";
+import { firstExistingFont } from "../comic/paths.ts";
+import { COMIC_PATHS } from "../comic/paths.ts";
+import { resolvePython } from "../comic/python.ts";
+import { ffmpegExe } from "../services.ts";
 import { layoutOf, linesDir, loadDub, videoPath } from "./disk.ts";
 import { GAP_SECONDS, SILENT_SECONDS, wavFileName } from "./script.ts";
 import type { DubMode, DubProjectView, DubRow } from "./types.ts";

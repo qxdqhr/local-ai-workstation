@@ -15,8 +15,8 @@
  * 前端用 /api/comic/jobs/<id>/stream 轮询这份登记表，拿到逐格进度。
  */
 
-import { runComic } from "@/lib/comic";
-import type { PanelProgress } from "@/lib/comic";
+import { runComic } from "./";
+import type { PanelProgress } from "./";
 
 export type ComicJobAction = "generate" | "compose" | "contact" | "validate" | "drift";
 
@@ -219,7 +219,7 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
       if (result.failed) job.error = `${result.failed} 格生成失败`;
     } else {
       // 其余三个动作都是纯 CPU、秒级，用同一套动态 import 避免顶层耦合
-      const { composePages, contactSheet } = await import("@/lib/comic");
+      const { composePages, contactSheet } = await import("./");
       if (job.action === "compose") {
         const result = composePages({ project: job.specPath });
         for (const line of result.lines) touch(job, { at: nowIso(), phase: "log", message: line });

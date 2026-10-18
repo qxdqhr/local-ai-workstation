@@ -2,7 +2,7 @@ import { execFile, spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import { killPid, portOpen } from "./proc";
-import { LOCAL_AI_ROOT, PATHS, WORKSTATION_ROOT } from "./paths";
+import { localAiRoot, PATHS, workstationRoot } from "./paths";
 
 export interface Launcher {
   id: string;
@@ -20,12 +20,17 @@ const DEFAULTS: Launcher[] = [
   { id: "rvc", name: "RVC", script: "start_rvc.ps1", port: 7865 },
 ];
 
-const scriptsDir = path.join(LOCAL_AI_ROOT, "scripts");
-const portsFile = path.join(WORKSTATION_ROOT, "data", "launcher-ports.json");
+function scriptsDir(): string {
+  return path.join(localAiRoot(), "scripts");
+}
+
+function portsFile(): string {
+  return path.join(workstationRoot(), "data", "launcher-ports.json");
+}
 
 function readSaved(): Record<string, number> {
   try {
-    const raw = JSON.parse(fs.readFileSync(portsFile, "utf8")) as Record<string, unknown>;
+    const raw = JSON.parse(fs.readFileSync(portsFile(), "utf8")) as Record<string, unknown>;
     const saved: Record<string, number> = {};
     for (const [id, value] of Object.entries(raw)) {
       const port = Number(value);
@@ -38,8 +43,8 @@ function readSaved(): Record<string, number> {
 }
 
 function writeSaved(ports: Record<string, number>) {
-  fs.mkdirSync(path.dirname(portsFile), { recursive: true });
-  fs.writeFileSync(portsFile, JSON.stringify(ports, null, 2), "utf8");
+  fs.mkdirSync(path.dirname(portsFile()), { recursive: true });
+  fs.writeFileSync(portsFile(), JSON.stringify(ports, null, 2), "utf8");
 }
 
 export function launchers(): Launcher[] {
@@ -100,11 +105,13 @@ interface RunRecord {
   dismissed?: boolean;
 }
 
-const runsFile = path.join(WORKSTATION_ROOT, "data", "launcher-runs.json");
+function runsFile(): string {
+  return path.join(workstationRoot(), "data", "launcher-runs.json");
+}
 
 function readRuns(): Record<string, RunRecord> {
   try {
-    const raw = JSON.parse(fs.readFileSync(runsFile, "utf8")) as Record<string, RunRecord>;
+    const raw = JSON.parse(fs.readFileSync(runsFile(), "utf8")) as Record<string, RunRecord>;
     return raw && typeof raw === "object" ? raw : {};
   } catch {
     return {};
@@ -112,8 +119,8 @@ function readRuns(): Record<string, RunRecord> {
 }
 
 function writeRuns(runs: Record<string, RunRecord>) {
-  fs.mkdirSync(path.dirname(runsFile), { recursive: true });
-  fs.writeFileSync(runsFile, JSON.stringify(runs, null, 2), "utf8");
+  fs.mkdirSync(path.dirname(runsFile()), { recursive: true });
+  fs.writeFileSync(runsFile(), JSON.stringify(runs, null, 2), "utf8");
 }
 
 function pidAlive(pid: number) {
@@ -321,7 +328,7 @@ export async function startLauncher(id: string, port: number) {
   assertPort(id, port);
   if (await portOpen(port)) throw new Error(`${port} 已在监听`);
   savePort(id, port);
-  const script = path.join(scriptsDir, item.script);
+  const script = path.join(scriptsDir(), item.script);
   if (!fs.existsSync(script)) throw new Error(`找不到脚本 ${item.script}`);
   const previous = readRuns()[id];
   if (previous?.pid && pidAlive(previous.pid)) await killPid(previous.pid);
@@ -331,7 +338,7 @@ export async function startLauncher(id: string, port: number) {
   fs.rmSync(log, { force: true });
   fs.rmSync(err, { force: true });
   const runner = writeRunner(id, script, port);
-  const pid = startHidden(runner, log, err, scriptsDir);
+  const pid = startHidden(runner, log, err, scriptsDir());
   await withRuns((runs) => {
     runs[id] = { pid, log, err, startedAt: Date.now() };
   });

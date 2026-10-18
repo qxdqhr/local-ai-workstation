@@ -1,24 +1,54 @@
 /**
  * 漫画模块的路径与外部程序定位。
  *
- * 这里刻意不改 lib/paths.ts：那条链路被现有 4 类作业共用，
- * 动它有回归风险。漫画模块自带一份「自己需要什么」，从同一个根推导。
+ * 根目录不再由 `process.cwd()` 推导：插件跑在 DSH 宿主里，cwd 不是 workstation/。
+ * 统一走 `../config.ts`，默认行为与旧实现一致，插件可用 `configureCore` 覆盖。
  */
 
 import fs from "node:fs";
 import path from "node:path";
+import { localAiRoot } from "../config.ts";
 
-/** workstation/ 的上一级就是 D:\Local_AI */
-export const LOCAL_AI_ROOT = path.resolve(process.cwd(), "..");
+export { localAiRoot };
 
-export const COMIC_PATHS = {
+export interface ComicPaths {
   /** 漫画脚本定义里的那个模块目录（Python 渲染器 + 提示词库） */
-  scripts: path.join(LOCAL_AI_ROOT, "scripts", "comic"),
-  promptLib: path.join(LOCAL_AI_ROOT, "scripts", "comic", "promptlib.json"),
-  renderer: path.join(LOCAL_AI_ROOT, "scripts", "comic", "comic.py"),
+  scripts: string;
+  promptLib: string;
+  renderer: string;
   /** 所有漫画项目 */
-  projects: path.join(LOCAL_AI_ROOT, "projects", "comic"),
-};
+  projects: string;
+}
+
+let cachedKey = "";
+let cached: ComicPaths | null = null;
+
+function current(): ComicPaths {
+  const root = localAiRoot();
+  if (cached === null || cachedKey !== root) {
+    cachedKey = root;
+    cached = {
+      scripts: path.join(root, "scripts", "comic"),
+      promptLib: path.join(root, "scripts", "comic", "promptlib.json"),
+      renderer: path.join(root, "scripts", "comic", "comic.py"),
+      projects: path.join(root, "projects", "comic"),
+    };
+  }
+  return cached;
+}
+
+/** 惰性：第一次读字段时才按当前配置求值，之后按根目录缓存。 */
+export const COMIC_PATHS: ComicPaths = new Proxy({} as ComicPaths, {
+  get(_target, key) {
+    return current()[key as keyof ComicPaths];
+  },
+  ownKeys() {
+    return Reflect.ownKeys(current());
+  },
+  getOwnPropertyDescriptor() {
+    return { enumerable: true, configurable: true };
+  },
+});
 
 /**
  * 中文气泡字体候选。与 scripts/comic/comic.py 的 DEFAULT_FONTS 是同一份清单，
@@ -43,18 +73,18 @@ export function firstExistingFont(): string[] {
  * 找不到就返回空数组，交给调用方报错——不在这里抛，
  * 因为「生成」这一步并不需要 Python。
  */
-const PYTHON_CANDIDATES = [
-  // 项目自带的 venv：仓库内的解释器不会随机器 PATH 变化而失效。
-  // IndexTTS 环境里实测带 Pillow，拼页/联络表够用。
-  path.join(LOCAL_AI_ROOT, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
-  "C:\\Users\\95166\\scoop\\apps\\python\\current\\python.exe",
-  "D:\\anaconda3\\python.exe",
-  "python",
-  "py",
-];
-
 export function pythonCandidates(): string[] {
-  return PYTHON_CANDIDATES.filter((p) => !p.includes(":") || fs.existsSync(p));
+  const root = localAiRoot();
+  const candidates = [
+    // 项目自带的 venv：仓库内的解释器不会随机器 PATH 变化而失效。
+    // IndexTTS 环境里实测带 Pillow，拼页/联络表够用。
+    path.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
+    "C:\\Users\\95166\\scoop\\apps\\python\\current\\python.exe",
+    "D:\\anaconda3\\python.exe",
+    "python",
+    "py",
+  ];
+  return candidates.filter((p) => !p.includes(":") || fs.existsSync(p));
 }
 
 // ---------------------------------------------------------------- 项目定位

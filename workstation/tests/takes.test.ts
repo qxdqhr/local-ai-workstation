@@ -5,7 +5,7 @@
  * 另外 assertTakeId 是**路径穿越的防线** —— 文件名来自 URL/客户端，
  * 不校验就可能被 `../../` 跳出项目目录。
  */
-import { parseStamp, seedFromName, assertTakeId } from "../lib/comic/takes.ts";
+import { parseStamp, seedFromName, assertTakeId } from "../packages/core/src/comic/takes.ts";
 
 let pass = 0;
 let fail = 0;

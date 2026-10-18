@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { PATHS, LOCAL_AI_ROOT } from "./paths.ts";
+import { PATHS, localAiRoot } from "./paths.ts";
 import {
   baseEnv,
   killPid,
@@ -111,7 +111,7 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
     });
   } else if (id === "indextts") {
     if (!fs.existsSync(PATHS.indexPython)) throw new Error(`找不到 IndexTTS 环境: ${PATHS.indexPython}`);
-    const modelDir = path.join(LOCAL_AI_ROOT, "models", "indextts", "IndexTTS-2");
+    const modelDir = path.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
     child = spawnService(
       PATHS.indexPython,
       ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", "7860", "--fp16"],
@@ -329,7 +329,7 @@ export function childEnvFor(kind: "rvc" | "uvr") {
   if (kind === "rvc") {
     env.PYTHONPATH = PATHS.rvc;
     env.is_half = "True";
-    env.PIP_CACHE_DIR = path.join(LOCAL_AI_ROOT, "cache", "pip");
+    env.PIP_CACHE_DIR = path.join(localAiRoot(), "cache", "pip");
   }
   return env;
 }

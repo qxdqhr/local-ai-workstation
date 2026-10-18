@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { comfyDownload, comfyPrompt, comfyUploadImage, comfyWait, collectOutputs, imagePrompt, modelPrompt } from "./comfy";
-import { jobWorkDir, LOCAL_AI_ROOT, PATHS } from "./paths";
+import { jobWorkDir, localAiRoot, PATHS } from "./paths";
 import { Cancelled, runLogged } from "./proc";
 import { childEnvFor, ensureExclusive, ensureService, ffmpegExe } from "./services";
 import { appendLog, updateJob } from "./store";
@@ -153,7 +153,7 @@ export async function runCharacterPrepare(job: Job, signal: AbortSignal) {
       "--model",
       model,
       "--root",
-      LOCAL_AI_ROOT,
+      localAiRoot(),
     ],
     { cwd: path.join(PATHS.gptsovits, "tools", "uvr5"), env: childEnvFor("uvr") },
     signal,
@@ -222,7 +222,7 @@ export async function runCharacterTrain(job: Job, signal: AbortSignal) {
       "-Dataset",
       dataset,
       "-LocalRoot",
-      LOCAL_AI_ROOT,
+      localAiRoot(),
     ],
     { cwd: PATHS.rvc, env: childEnvFor("rvc") },
     signal,

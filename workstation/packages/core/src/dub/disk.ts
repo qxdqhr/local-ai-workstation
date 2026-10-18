@@ -4,9 +4,9 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { assertProjectDir } from "@/lib/comic/project.ts";
-import { loadLayout, loadSpec } from "@/lib/comic/spec.ts";
-import { PATHS } from "@/lib/paths.ts";
+import { assertProjectDir } from "../comic/project.ts";
+import { loadLayout, loadSpec } from "../comic/spec.ts";
+import { PATHS } from "../paths.ts";
 import { parseInferRef, refProblems } from "./ref.ts";
 import {
   bindingKey,

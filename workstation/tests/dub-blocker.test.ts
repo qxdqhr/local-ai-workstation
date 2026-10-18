@@ -8,7 +8,7 @@
  * 这里钉住两件事：GpuBusyError 能被识别出来（连服务 id 和显示名），以及
  * **别的错误不会被误认成显卡被占**（那会给用户一个莫名其妙的「停掉 X」按钮）。
  */
-import { GpuBusyError, blockerOfError } from "../lib/services.ts";
+import { GpuBusyError, blockerOfError } from "../packages/core/src/services.ts";
 
 let pass = 0;
 let fail = 0;

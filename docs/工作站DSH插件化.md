@@ -295,3 +295,33 @@ M0 第 2 步失败（客户端半无法加载）时立即暂停并重新评估�
   `packages/ui/src/styles.css`，各自校验「无 preflight + 变量收进 `.ws-app`」。
 - Next 壳的 token 在 `app/ws-theme.css` 里给 `.ws-app` 赋静态橄榄色值；插件壳由宿主提供。
   两个壳同时存在两套变量名（旧的 `--bg/--panel` 与新的 `--dsw-alias-*`），M3 之前属预期状态。
+
+---
+
+## 10. M1 第一步：引擎抽成 `@ws/core`（2026-10-18）
+
+**做了什么**：`workstation/lib/**` 整体移进 `packages/core/src`，成为 `@ws/core`。
+
+- **根目录改为显式配置**：`packages/core/src/config.ts` 提供 `configureCore({ root, workstation, ffmpegDir })`
+  与 `localAiRoot()` / `workstationRoot()`。三个 paths 模块（根、漫画、Live2D）都改成按配置惰性求值，
+  用 Proxy 保证 `PATHS.jobsDir` 这种字段读法不变——`store.ts` 里模块级的 `const jobsDir = PATHS.jobsDir` 仍然成立。
+- **别名兼容**：`workstation/tsconfig.json` 把 `@/lib/*` 指到 `packages/core/src/*`，所以 100+ 处
+  `@/lib/...` 的 import 一行都不用改；包内那 12 处别名改成相对路径，core 不再依赖 Next。
+- **测试与 CLI 跟着走**：`tests/*.ts` 的 24 处 `../lib/` 改指 `../packages/core/src/`；
+  `npm run comic` 的入口改成 `packages/core/src/comic/cli.ts`。
+
+**验证**：
+
+| 检查 | 结果 |
+|---|---|
+| `tsc --noEmit` | 除 `tests/dub-script.test.ts` 那条旧类型错外为零 |
+| `npm run comic -- doctor` | 模块根、提示词库、渲染器、项目目录全部解析到同一处；Python 候选正常 |
+| `tests/takes.test.ts` / `tests/script-logic.test.ts` | 20 项 / 25 项全过 |
+| `next build` | 通过（全部路由） |
+
+**教训（重要）**：这批替换我第一次用 PowerShell 的 `Get-Content -Raw` + `Set-Content` 做，**把含中文的文件写成了非法 UTF-8**，
+`tsc` 报了一堆「Unterminated string literal」。后来改成 Node 脚本（显式 UTF-8 读写、每处替换断言命中、统一换行符），
+并用 `git restore` 还原被写坏的文件。**以后批量改文本一律走 Node 或文件工具，不用 PowerShell 的文本管道。**
+
+**下一步**：插件的 Host 半改为 import `@ws/core`，在 `apply` 里 `configureCore({ root })`，
+先接 `/services` 与 `/jobs` 两条真实路由，面板换掉 ping/diag。

@@ -5,7 +5,7 @@
  * 也是命令行输出的依据。格式一旦漂掉，界面上就点不动了，
  * 所以把解析和「前缀是否真的带得出来」都钉住。
  */
-import { splitIssue, formatReport } from "../lib/comic/validate.ts";
+import { splitIssue, formatReport } from "../packages/core/src/comic/validate.ts";
 
 let pass = 0;
 let fail = 0;

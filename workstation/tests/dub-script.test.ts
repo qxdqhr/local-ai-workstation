@@ -1,10 +1,10 @@
 /**
  * 有声漫画的时间轴和参考音配置。运行：node tests/dub-script.test.ts
  */
-import { buildCues, exportBlockers, rowStatus, sameWeightVersion, unplacedPanels, weightVersion } from "../lib/dub/script.ts";
-import { parseInferRef, refProblems } from "../lib/dub/ref.ts";
-import type { ComicSpec } from "../lib/comic/types.ts";
-import type { Cue, DubBinding } from "../lib/dub/types.ts";
+import { buildCues, exportBlockers, rowStatus, sameWeightVersion, unplacedPanels, weightVersion } from "../packages/core/src/dub/script.ts";
+import { parseInferRef, refProblems } from "../packages/core/src/dub/ref.ts";
+import type { ComicSpec } from "../packages/core/src/comic/types.ts";
+import type { Cue, DubBinding } from "../packages/core/src/dub/types.ts";
 
 let pass = 0;
 let fail = 0;

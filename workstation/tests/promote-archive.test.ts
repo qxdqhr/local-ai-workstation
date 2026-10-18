@@ -13,8 +13,8 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promoteTake, listTakes } from "../lib/comic/takes.ts";
-import { panelFile, takeDir } from "../lib/comic/paths.ts";
+import { promoteTake, listTakes } from "../packages/core/src/comic/takes.ts";
+import { panelFile, takeDir } from "../packages/core/src/comic/paths.ts";
 
 let pass = 0;
 let fail = 0;

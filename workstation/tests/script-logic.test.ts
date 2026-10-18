@@ -1,7 +1,7 @@
 /**
  * 漫画脚本的结构、确认状态和交接形状。运行：node tests/script-logic.test.ts
  */
-import type { ComicSpec } from "../lib/comic/types.ts";
+import type { ComicSpec } from "../packages/core/src/comic/types.ts";
 import {
   ScriptError,
   allocateIds,
@@ -15,7 +15,7 @@ import {
   structureProblem,
   themeProblems,
   type ComicScript,
-} from "../lib/script/logic.ts";
+} from "../packages/core/src/script/logic.ts";
 
 let pass = 0;
 let fail = 0;
