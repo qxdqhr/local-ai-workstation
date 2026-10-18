@@ -1,5 +1,7 @@
 "use client";
 
+
+import { api } from '@ws/ui';
 import { useState } from "react";
 
 /** 成品图 tab：拼好页的成品页。点缩略图看原图。 */
@@ -20,13 +22,15 @@ export function PagesTab({
   project,
   run,
   pagesStale = false,
+  staleReason = null,
 }: {
   pages: PageState[];
   project: string;
   /** 当前变体组；null = 基准。导出必须带上它 */
   run: string | null;
   /**
-   * 有分格图比成品页更新 —— 页是过期的。
+   * 成品页过期了 —— 判据在服务端 `pagesStale()`：分格图比成品页新（重跑过），
+   * 或 comic.json 比成品页新（对白框位置/大小、页标题、分页改过）。
    *
    * 为什么这个 tab 必须知道：左栏的主操作在过期时会变成「重新拼页」并把用户
    * 明确劝离导出，而这里同时挂着一个同样醒目的「导出成品（N 页）」——
@@ -34,6 +38,8 @@ export function PagesTab({
    * （critique 的 P1）。过期时这里必须退让，并说明原因。
    */
   pagesStale?: boolean;
+  /** 过期的人话原因，直接来自服务端 */
+  staleReason?: string | null;
 }) {
   const done = pages.filter((p) => p.image).length;
   const [includePanels, setIncludePanels] = useState(false);
@@ -60,7 +66,7 @@ export function PagesTab({
     setBusy(true);
     try {
       const probeQs = run ? `?run=${encodeURIComponent(run)}` : "";
-      const probe = await fetch(`/api/comic/${encodeURIComponent(project)}/export${probeQs}`, {
+      const probe = await fetch(api(`/comic/${encodeURIComponent(project)}/export${probeQs}`), {
         method: "HEAD",
       });
       if (!probe.ok) {
@@ -78,7 +84,7 @@ export function PagesTab({
       if (run) params.set("run", run);
       if (includePanels) params.set("panels", "1");
       if (includeSpec) params.set("spec", "1");
-      const url = `/api/comic/${encodeURIComponent(project)}/export?${params.toString()}`;
+      const url = api(`/comic/${encodeURIComponent(project)}/export?${params.toString()}`);
 
       const frame = document.createElement("iframe");
       frame.style.display = "none";
@@ -136,7 +142,7 @@ export function PagesTab({
             onClick={exportNow}
             title={
               pagesStale
-                ? "有分格比重拼之后更新过，现在导出会拿到重跑之前的格。先去拼页。"
+                ? `${staleReason ?? "成品页过期了"}。现在导出会拿到过期的那一版，先去拼页。`
                 : undefined
             }
           >
@@ -149,7 +155,9 @@ export function PagesTab({
           {pagesStale ? <span className="pill wait">已过期</span> : null}
           {!done ? <span className="muted">还没有成品页，先点操作区的「拼页」。</span> : null}
           {pagesStale && done ? (
-            <span className="muted">有分格比重拼之后更新过 —— 先拼页，否则导出的是重跑之前的格。</span>
+            <span className="muted">
+              {staleReason ?? "成品页过期了"} —— 先拼页，否则导出的是改动之前那一版。
+            </span>
           ) : null}
         </div>
         {/* 加上 live region：否则导出开始/失败对读屏完全静默（critique 第二轮 B） */}

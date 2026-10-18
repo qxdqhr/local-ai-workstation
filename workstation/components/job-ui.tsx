@@ -1,5 +1,7 @@
 "use client";
 
+
+import { api } from '@ws/ui';
 import { useEffect, useState } from "react";
 import type { Job, JobStatus, SliceManifest } from "@/lib/types";
 
@@ -26,7 +28,7 @@ export function useTrackedJob() {
     if (!jobId) return;
     let stop = false;
     async function pull() {
-      const res = await fetch(`/api/jobs/${jobId}`, { cache: "no-store" });
+      const res = await fetch(api(`/jobs/${jobId}`), { cache: "no-store" });
       if (!res.ok || stop) return;
       const data = await res.json();
       setJob(data.job);
@@ -72,7 +74,7 @@ export function JobCard({ job, log }: { job: Job | null; log: string }) {
       {(job.status === "queued" || job.status === "running" || job.status === "awaiting_review") && (
         <div className="row" style={{ marginTop: 8 }}>
           <button
-            onClick={() => fetch(`/api/jobs/${job.id}/cancel`, { method: "POST" })}
+            onClick={() => fetch(api(`/jobs/${job.id}/cancel`), { method: "POST" })}
           >
             {job.status === "running" ? "停止" : "取消"}
           </button>
@@ -84,7 +86,7 @@ export function JobCard({ job, log }: { job: Job | null; log: string }) {
 }
 
 function FileLink({ jobId, name }: { jobId: string; name: string }) {
-  const href = `/api/media?job=${jobId}&kind=output&name=${encodeURIComponent(name)}`;
+  const href = api(`/media?job=${jobId}&kind=output&name=${encodeURIComponent(name)}`);
   if (name.endsWith(".png") || name.endsWith(".jpg") || name.endsWith(".webp")) {
     return <img className="preview" alt={name} src={href} />;
   }
@@ -120,7 +122,7 @@ export function ReviewBoard({ job }: { job: Job }) {
     if (selectedSeconds < 300 && !window.confirm(`干声大约 ${Math.round(selectedSeconds)} 秒，不足 5 分钟。仍然开始训练？`)) {
       return;
     }
-    const res = await fetch(`/api/jobs/${job.id}/continue`, {
+    const res = await fetch(api(`/jobs/${job.id}/continue`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -191,7 +193,7 @@ function ClipRow({
   refName: string;
   onRef: (name: string) => void;
 }) {
-  const src = `/api/media?job=${jobId}&kind=${kind}&name=${encodeURIComponent(clip.name)}`;
+  const src = api(`/media?job=${jobId}&kind=${kind}&name=${encodeURIComponent(clip.name)}`);
   return (
     <div className="clip">
       <input type="checkbox" checked={checked} onChange={(event) => onCheck(event.target.checked)} />

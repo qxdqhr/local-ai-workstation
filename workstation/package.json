@@ -8,20 +8,24 @@
     "start": "next start -H 127.0.0.1 -p 3000",
     "lint": "eslint",
     "comic": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON lib/comic/cli.ts",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/page-reference.test.ts"
+    "check:bubbles": "python ../scripts/comic/bubble_check.py",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/compose-fingerprint.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-blocker.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/page-reference.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-script.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/script-logic.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/live2d-project.test.ts"
   },
   "dependencies": {
+    "next": "15.5.26",
     "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "next": "15.5.26"
+    "react-dom": "19.1.0"
   },
   "devDependencies": {
-    "typescript": "^5",
+    "@eslint/eslintrc": "^3",
+    "@tailwindcss/cli": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "esbuild": "^0.28.2",
     "eslint": "^9",
     "eslint-config-next": "15.5.26",
-    "@eslint/eslintrc": "^3"
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5"
   }
 }

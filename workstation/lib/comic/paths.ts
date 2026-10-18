@@ -44,6 +44,9 @@ export function firstExistingFont(): string[] {
  * 因为「生成」这一步并不需要 Python。
  */
 const PYTHON_CANDIDATES = [
+  // 项目自带的 venv：仓库内的解释器不会随机器 PATH 变化而失效。
+  // IndexTTS 环境里实测带 Pillow，拼页/联络表够用。
+  path.join(LOCAL_AI_ROOT, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
   "C:\\Users\\95166\\scoop\\apps\\python\\current\\python.exe",
   "D:\\anaconda3\\python.exe",
   "python",

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { api } from '@ws/ui';
 import { useState } from "react";
 
 /**
@@ -216,7 +218,7 @@ export function CreateRunsForm({
     setBusy(true);
     setError("");
     try {
-      const res = await fetch(`/api/comic/${encodeURIComponent(project)}/runs`, {
+      const res = await fetch(api(`/comic/${encodeURIComponent(project)}/runs`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ styles: picked, copyScenes, reshuffleSeed }),

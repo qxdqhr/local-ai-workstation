@@ -5,6 +5,7 @@
  *   node lib/comic/cli.ts gen     <项目> [--only p03,p06] [--force] [--dry-run]
  *   node lib/comic/cli.ts compose <项目> [--out DIR]
  *   node lib/comic/cli.ts contact <项目>
+ *   node lib/comic/cli.ts fit     <项目> [--apply]
  *   node lib/comic/cli.ts validate <项目>
  *   node lib/comic/cli.ts explain  <项目>
  *   node lib/comic/cli.ts drift    <项目> [--json]
@@ -24,7 +25,7 @@ import { comfyAlive } from "./comfy.ts";
 import { drift, formatDrift } from "./drift.ts";
 import { COMIC_PATHS, resolveSpecPath, specDir } from "./paths.ts";
 import { pythonStatus, resolvePython } from "./python.ts";
-import { composePages, contactSheet } from "./render.ts";
+import { composePages, contactSheet, fitDialogue } from "./render.ts";
 import { runComic } from "./runner.ts";
 import { loadFixes, loadPromptLib, loadSpec } from "./spec.ts";
 import { formatReport, validate } from "./validate.ts";
@@ -173,6 +174,22 @@ function cmdContact(args: Args): number {
   return 0;
 }
 
+/**
+ * 把对白框撑到刚好装下台词。
+ *
+ * `at`/`size` 早先是「可用区域」语义（气泡按文字自己缩身），所以老项目里
+ * 拖出来的框普遍比台词矮。现在框就是气泡，那些框会裁字 —— 这条命令一次性迁移。
+ * 默认只试算，`--apply` 才写回（并留 comic.json.bak 便于回退）。
+ */
+function cmdFit(args: Args): number {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts fit <项目> [--apply]");
+  console.log(`对白框适配: ${projectLabel(project)}${flagBool(args, "apply") ? "（写回）" : "（试算）"}`);
+  const result = fitDialogue({ project, apply: flagBool(args, "apply") });
+  for (const line of result.lines) console.log(line);
+  return 0;
+}
+
 function cmdValidate(args: Args): number {
   const project = args.positionals[0];
   if (!project) throw new Error("用法: cli.ts validate <项目>");
@@ -287,6 +304,7 @@ const USAGE = `漫画流水线（Node）
   node lib/comic/cli.ts gen      <项目> [--only p03,p06] [--force] [--reshuffle] [--dry-run]
   node lib/comic/cli.ts compose  <项目> [--out DIR]
   node lib/comic/cli.ts contact  <项目>
+  node lib/comic/cli.ts fit      <项目> [--apply]   # 把对白框撑到刚好装下台词
   node lib/comic/cli.ts validate <项目>
   node lib/comic/cli.ts explain  <项目>
   node lib/comic/cli.ts drift    <项目> [--json]
@@ -301,7 +319,12 @@ gen 的开关：
   --force          已出图的格也重跑
   --reshuffle      给参跑的每一格换新随机种子并写回 comic.json
                    （同种子+同提示词必然重现同一张图，想换构图就得换种子）
-  --dry-run        只打印会提交的提示词，不占 GPU`;
+  --dry-run        只打印会提交的提示词，不占 GPU
+
+fit 的开关：
+  --apply          真的写回 comic.json（默认只试算对比表，会先备份 .bak）
+                   用于早期项目：那时候 at/size 是「可用区域」，框普遍比台词矮，
+                   现在框就是气泡本身，矮框会裁字 —— 这条命令把框撑到刚好装下`;
 
 async function main(): Promise<number> {
   const [command, ...rest] = process.argv.slice(2);
@@ -317,6 +340,8 @@ async function main(): Promise<number> {
       return cmdCompose(args);
     case "contact":
       return cmdContact(args);
+    case "fit":
+      return cmdFit(args);
     case "validate":
       return cmdValidate(args);
     case "explain":

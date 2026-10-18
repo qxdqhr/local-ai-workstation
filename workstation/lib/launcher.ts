@@ -157,12 +157,36 @@ function logLines(files: string[]) {
     .filter((line) => line.trim().length > 0);
 }
 
+function socketNoise(line: string) {
+  return /WinError 10054|ConnectionResetError|_call_connection_lost|远程主机强迫关闭了一个现有的连接/.test(line);
+}
+
+function withoutSocketNoise(text: string) {
+  const lines = text.split("\n");
+  const drop = new Set<number>();
+  lines.forEach((line, index) => {
+    if (!socketNoise(line)) return;
+    let start = index;
+    for (let cursor = index; cursor >= Math.max(0, index - 12); cursor -= 1) {
+      if (/^Traceback \(most recent call last\):/.test(lines[cursor].trim())) {
+        start = cursor;
+        break;
+      }
+    }
+    for (let cursor = start; cursor <= index; cursor += 1) drop.add(cursor);
+    if (/^Exception in callback/.test(lines[index + 1]?.trim() ?? "")) drop.add(index + 1);
+    if (/^handle:/.test(lines[index + 2]?.trim() ?? "")) drop.add(index + 2);
+  });
+  return lines.filter((_, index) => !drop.has(index)).join("\n");
+}
+
 function looksLikeFailure(line: string) {
+  if (socketNoise(line)) return false;
   return /(\bTraceback\b|\bException\b|\bError\b|ModuleNotFoundError|SyntaxError|CUDA out of memory|找不到|无法|启动超时|退出，代码|NativeCommandError)/i.test(line);
 }
 
 function meaningfulError(text: string) {
-  const lines = text
+  const lines = withoutSocketNoise(text)
     .split("\n")
     .map((line) => line.trimEnd())
     .filter((line) => line.trim());
@@ -246,14 +270,9 @@ export async function launcherStatus() {
   });
 }
 
-function psQuote(value: string) {
-  return `'${value.replace(/'/g, "''")}'`;
-}
-
 function writeRunner(id: string, script: string, port: number) {
   const runner = path.join(PATHS.logsDir, `${id}.runner.ps1`);
   const q = (value: string) => value.replace(/'/g, "''");
-  // 不要把 stderr 并进管道。脚本开了 ErrorAction Stop，Python 的 INFO/警告会变成终止错误。
   const body = `
 $env:PYTHONUNBUFFERED = '1'
 $env:PYTHONIOENCODING = 'utf-8'
@@ -264,29 +283,37 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
   return runner;
 }
 
-function decodeOutput(chunks: Buffer[]) {
-  const buf = Buffer.concat(chunks);
-  if (buf.length >= 2 && (buf[1] === 0 || (buf[0] === 0xff && buf[1] === 0xfe))) {
-    return buf.toString("utf16le").replace(/^\uFEFF/, "");
-  }
-  return buf.toString("utf8");
+function powershellExe() {
+  // 按名字找会落到 WindowsApps 里的应用执行别名，Node 去启动它得到的是 EPERM。
+  return path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
 }
 
-function startHidden(runner: string, cwd: string, logPath: string, errPath: string): Promise<number> {
-  const command = `$p = Start-Process -FilePath powershell.exe -WindowStyle Hidden -PassThru -WorkingDirectory ${psQuote(cwd)} -RedirectStandardOutput ${psQuote(logPath)} -RedirectStandardError ${psQuote(errPath)} -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',${psQuote(runner)}); Write-Output $p.Id`;
-  return new Promise((resolve, reject) => {
-    const child = spawn("powershell.exe", ["-NoProfile", "-Command", command], { windowsHide: true });
-    const out: Buffer[] = [];
-    const err: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => out.push(chunk));
-    child.stderr.on("data", (chunk: Buffer) => err.push(chunk));
-    child.on("error", reject);
-    child.on("close", (code) => {
-      const pid = Number(decodeOutput(out).trim());
-      if (code === 0 && Number.isInteger(pid) && pid > 0) resolve(pid);
-      else reject(new Error(decodeOutput(err).trim() || "后台启动失败"));
+function startHidden(runner: string, log: string, errLog: string, cwd: string) {
+  const exe = powershellExe();
+  const cmd = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "cmd.exe");
+  if (!fs.existsSync(exe)) throw new Error(`找不到 PowerShell: ${exe}`);
+  const quote = (value: string) => `"${value}"`;
+  // 工作站进程直接 CreateProcess powershell.exe 会被拒绝。cmd 可以拉起系统目录里的 PowerShell。
+  // 重定向由 cmd 完成，句柄在 PowerShell 起来之前就接上，Python 写到 stderr 的 INFO 不会变成终止错误。
+  // 整段命令不能以引号开头，否则 cmd /c 会剥掉首尾引号。
+  const command = `${exe} -NoProfile -NonInteractive -ExecutionPolicy Bypass -File ${quote(runner)} > ${quote(log)} 2> ${quote(errLog)}`;
+  let child: ReturnType<typeof spawn>;
+  try {
+    child = spawn(cmd, ["/d", "/c", command], {
+      cwd,
+      windowsHide: true,
+      detached: true,
+      stdio: "ignore",
+      windowsVerbatimArguments: true,
     });
-  });
+  } catch (err) {
+    const code = err instanceof Error && "code" in err ? String((err as NodeJS.ErrnoException).code) : "";
+    throw new Error(`无法启动服务进程${code ? `（${code}）` : ""}`);
+  }
+  child.once("error", () => {});
+  child.unref();
+  if (!child.pid) throw new Error("无法启动服务进程");
+  return child.pid;
 }
 
 export async function startLauncher(id: string, port: number) {
@@ -304,7 +331,7 @@ export async function startLauncher(id: string, port: number) {
   fs.rmSync(log, { force: true });
   fs.rmSync(err, { force: true });
   const runner = writeRunner(id, script, port);
-  const pid = await startHidden(runner, scriptsDir, log, err);
+  const pid = startHidden(runner, log, err, scriptsDir);
   await withRuns((runs) => {
     runs[id] = { pid, log, err, startedAt: Date.now() };
   });

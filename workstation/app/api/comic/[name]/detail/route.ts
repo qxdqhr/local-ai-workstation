@@ -11,6 +11,7 @@ import {
   loadSpec,
   listRuns,
   panelFile,
+  pagesStale,
   resolveView,
   validate,
 } from "@/lib/comic";
@@ -156,6 +157,15 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
     const contactRel = "contact_sheet.png";
     const contactStat = statOf(path.join(dir, contactRel));
     const alive = await comfyAlive();
+
+    /*
+     * 成品页过期了没 —— 服务端算，界面别自己拼。
+     *
+     * 判据有两条，早先界面只看第一条（分格图比成品页新）：
+     * 第二条「comic.json 比成品页新」才是「我调了台词框、成品图没动」的成因 ——
+     * 对白框的位置/大小、页标题、分页只影响拼页，不碰分格图。
+     */
+    const stale = pagesStale(specPath);
 
     /*
      * 给每个变体组配一张「封面」—— 取它**第一个已出图的格**。
@@ -326,6 +336,17 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
       },
       panels,
       pages,
+      /**
+       * 成品页是否过期，以及是不是「因为改了 comic.json（对白框/标题/分页）」。
+       * 界面用它决定提示语，别再自己比 mtime —— 两处判据必然分叉。
+       */
+      pagesStale: stale.stale,
+      pagesStaleReason: stale.reason,
+      pagesStaleKind: stale.stale
+        ? (stale.panelsAt !== null && stale.pagesAt !== null && stale.panelsAt > stale.pagesAt + 1000
+            ? "panels"
+            : "spec")
+        : null,
       contactSheet: contactStat ? asset(contactRel, contactStat.mtimeMs) : null,
       contactSheetThumb: contactStat ? asset(contactRel, contactStat.mtimeMs, `&w=760`) : null,
       env: { comfyOnline: alive },

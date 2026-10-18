@@ -13,6 +13,11 @@ export const runtime = "nodejs";
  *   panels=1   连分格原图一起打
  *   spec=1     连 comic.json / layout.json / fixes.json 一起打
  *
+ * 导出前会先查成品页是不是过期（分格图或 comic.json 更新过）。
+ * 过期就自动重拼一次再打包 —— 拼页是纯 CPU、秒级，不占 GPU，
+ * 而「导出的成品还是改动之前那一版」正是这个检查要挡的事。
+ * 响应头 X-Export-Recomposed=1 表示这次导出前重拼过。
+ *
  * zip 落在该视图目录的 exports/ 下，同时回流给浏览器。落盘是有意的：
  * 导出过的东西能留着，也便于排障时直接看文件。
  */
@@ -41,6 +46,8 @@ export async function GET(request: Request, ctx: { params: Promise<{ name: strin
         "Content-Disposition": `attachment; filename="${result.downloadName}"`,
         "X-Export-Pages": String(result.pages),
         "X-Export-Bytes": String(result.bytes),
+        // 界面拿不到 iframe 的响应头，这一项只用于自检/排障
+        "X-Export-Recomposed": result.recomposed ? "1" : "0",
       },
     });
   } catch (err) {

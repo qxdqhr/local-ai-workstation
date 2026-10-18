@@ -1,7 +1,7 @@
 "use client";
 
+import { api, Link } from '@ws/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import type { ComicSpec, ValidationReport } from "@/lib/comic";
 import { randomSeed } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";
@@ -16,6 +16,7 @@ import ProgressStrip from "./comic-progress.tsx";
 import ValidationPanel from './comic-validate.tsx';
 import ComicMatrix from './comic-matrix.tsx';
 import ComicQueue from './comic-queue.tsx';
+import { composeFingerprint } from './compose-fingerprint.ts';
 import { sameView } from './view-match.ts';
 
 // ---------------------------------------------------------------- 接口类型
@@ -104,11 +105,21 @@ interface Detail {
     composed: number;
   } | null;
   spec: ComicSpec;
+  /** 落版参数（layout.json）。只被「保存后要不要自动拼页」的指纹用 */
+  layout?: unknown;
   validation: ValidationReport;
   compiled: CompiledState[];
   options: PackageOption;
   panels: PanelState[];
   pages: PageState[];
+  /**
+   * 成品页是否过期 —— **服务端算的**，界面不要自己比 mtime。
+   * kind="panels" 是分格图更新过（重跑）；kind="spec" 是 comic.json 改过
+   * （对白框位置/大小、页标题、分页），后者只影响拼页，不碰分格图。
+   */
+  pagesStale?: boolean;
+  pagesStaleReason?: string | null;
+  pagesStaleKind?: "panels" | "spec" | null;
   contactSheet: string | null;
   contactSheetThumb: string | null;
   env: { comfyOnline: boolean };
@@ -118,6 +129,8 @@ interface Detail {
 type RunView = RunSummary;
 
 type Tab = "panels" | "pages" | "contact" | "matrix";
+/** 左栏内部分区。与右栏的 Tab 各自独立 */
+type LeftTab = "group" | "settings" | "lora" | "persona" | "actions";
 
 const PHASE_LABEL: Record<string, string> = {
   start: "开始",
@@ -170,6 +183,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
     window.history.replaceState(null, "", url);
   }
   const [openPanel, setOpenPanel] = useState<string | null>(null);
+  /*
+   * 左栏分区，默认「风格分组」—— 回到页面第一件要决定的事是「动哪一组」。
+   * 与右栏 tab 各自独立：左边管「这一组按什么画」，右边管「画了什么」。
+   */
+  const [leftTab, setLeftTab] = useState<LeftTab>("group");
+  const leftTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   /** 当前视图：null = 基准 */
   const [currentRun, setCurrentRun] = useState<string | null>(null);
   const [creatingRuns, setCreatingRuns] = useState(false);
@@ -242,7 +261,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
   // ------------------------------------------------------------ 读数据
 
   const loadDetail = useCallback(async () => {
-    const res = await fetch(`/api/comic/${encodeURIComponent(project)}/detail${runQuery}`, {
+    const res = await fetch(api(`/comic/${encodeURIComponent(project)}/detail${runQuery}`), {
       cache: "no-store",
     });
     const data = await res.json();
@@ -329,7 +348,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
    */
   async function takeAction(action: "promoteTake" | "removeTake", panelId: string, takeId: string) {
     try {
-      const res = await fetch(`/api/comic/${encodeURIComponent(project)}${runQuery}`, {
+      const res = await fetch(api(`/comic/${encodeURIComponent(project)}${runQuery}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, panelId, takeId }),
@@ -356,7 +375,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
   async function clearFix(panelId: string) {
     try {
       const res = await fetch(
-        `/api/comic/${encodeURIComponent(project)}${runQuery ? `${runQuery}&` : "?"}clearFix=${encodeURIComponent(panelId)}`,
+        api(`/comic/${encodeURIComponent(project)}${runQuery ? `${runQuery}&` : "?"}clearFix=${encodeURIComponent(panelId)}`),
         { method: "PUT" },
       );
       if (!res.ok) throw new Error((await res.json()).error ?? "解除锁定失败");
@@ -365,6 +384,35 @@ export default function ComicWorkspace({ project }: { project: string }) {
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     }
+  }
+
+  /**
+   * 界面上「保存」按钮走这条：存完再按需要自动拼一次页。
+   *
+   * 为什么必须自动拼：对白框的位置/大小、页标题、分页**只影响拼页**，
+   * 不碰分格图 —— 所以「改完框、保存」之后成品页和导出里拿到的
+   * 都还是改动之前那一版，界面上却一点提示都没有（用户的原话：
+   * 「我调整了台词框的位置和大小但是成品图没有展示」）。
+   * 拼页是纯 CPU、秒级、不占 GPU，自动补上这一步的代价可以忽略。
+   *
+   * 只在「这一视图本来就有成品页」且「改动确实影响拼页」时才拼：
+   * 没拼过页的项目不该因为一次保存就突然多出 8 张成品图；
+   * 改剧情提示词（只影响出图）也不该白白重写一遍 pages/。
+   */
+  async function saveFromButton(): Promise<void> {
+    const before = composeFingerprint(detail?.spec, detail?.layout);
+    const hadPages = Boolean(detail?.pages.some((page) => page.image));
+    const ok = await save();
+    if (!ok) return;
+    const after = composeFingerprint(draft, detail?.layout);
+    if (!hadPages || before === after) return;
+    if (jobStatus === "running") {
+      // 作业在跑时 jobs 接口会 409。不要把它变成一个红色报错 ——
+      // 对白已经存下来了，只提醒用户作业结束后补一次拼页。
+      setNotice("对白已保存。有作业正在跑，等它结束再点一次「拼页」，成品才会跟上。");
+      return;
+    }
+    await run("compose");
   }
 
   /**
@@ -381,7 +429,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
     setError("");
     savingRef.current = true;
     try {
-      const res = await fetch(`/api/comic/${encodeURIComponent(project)}${runQuery}`, {
+      const res = await fetch(api(`/comic/${encodeURIComponent(project)}${runQuery}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ spec: draft }),
@@ -420,7 +468,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
         }
       }
       setBusy(action);
-      const res = await fetch("/api/comic/jobs", {
+      const res = await fetch(api("/comic/jobs"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // 带上 run，作业才会落在这一组自己的目录里
@@ -443,7 +491,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
   async function cancel() {
     if (!job) return;
-    await fetch(`/api/comic/jobs/${job.id}`, { method: "DELETE" });
+    await fetch(api(`/comic/jobs/${job.id}`), { method: "DELETE" });
   }
 
   /*
@@ -466,7 +514,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
   useEffect(() => {
     if (!jobId || jobStatus !== "running") return;
     let stop = false;
-    const source = new EventSource(`/api/comic/jobs/${jobId}/stream`);
+    const source = new EventSource(api(`/comic/jobs/${jobId}/stream`));
     source.addEventListener("job", (event) => {
       const next = JSON.parse((event as MessageEvent).data) as Job;
       if (!stop) setJob(next);
@@ -479,7 +527,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
       source.close();
       if (stop) return;
       void (async () => {
-        const res = await fetch(`/api/comic/jobs/${jobId}`, { cache: "no-store" });
+        const res = await fetch(api(`/comic/jobs/${jobId}`), { cache: "no-store" });
         if (res.ok) setJob((await res.json()).job as Job);
       })();
     };
@@ -709,7 +757,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
       const fd = new FormData();
       fd.append("image", refFile);
       if (refId.trim()) fd.append("id", refId.trim());
-      const res = await fetch(`/api/comic/${encodeURIComponent(project)}/reference`, {
+      const res = await fetch(api(`/comic/${encodeURIComponent(project)}/reference`), {
         method: "POST",
         body: fd, // 不要手写 Content-Type，浏览器要自己带 boundary
       });
@@ -763,8 +811,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
   /** 移除设定图（项目内的那份图片也删掉） */
   async function removeReference(id: string) {
     try {
-      const res = await fetch(
-        `/api/comic/${encodeURIComponent(project)}/reference?id=${encodeURIComponent(id)}`,
+      const res = await fetch(api(`/comic/${encodeURIComponent(project)}/reference?id=${encodeURIComponent(id)}`),
         { method: "DELETE" },
       );
       const data = (await res.json()) as { error?: string };
@@ -845,13 +892,15 @@ export default function ComicWorkspace({ project }: { project: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queue, jobStatus]);
 
-  const pagesStaleNow = (() => {
-    if (!detail) return false;
-    const pageTimes = detail.pages.map((p) => p.mtimeMs).filter((t): t is number => typeof t === "number");
-    const panelTimes = detail.panels.map((p) => p.mtimeMs).filter((t): t is number => typeof t === "number");
-    if (!pageTimes.length || !panelTimes.length) return false;
-    return Math.max(...panelTimes) > Math.min(...pageTimes) + 1000;
-  })();
+  /*
+   * 成品页过期与否：**用服务端算的结论**。
+   *
+   * 早先这里是前端自己比 mtime，而且只比「分格图 vs 成品页」——
+   * 于是「改了台词框位置/大小、保存」之后成品页明明已经过期，界面却说没事，
+   * 拼页按钮不变、导出照样给旧包。单看 mtime 也想不全（对白框只影响拼页，
+   * 不碰分格图），所以判据跟着 pagesStale() 走，只有一处实现。
+   */
+  const pagesStaleNow = Boolean(detail?.pagesStale);
 
   /*
    * 待办队列：哪些组还缺哪几格。
@@ -1020,8 +1069,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
     setBusy("delete-run");
     setError("");
     try {
-      const res = await fetch(
-        `/api/comic/${encodeURIComponent(project)}/runs/${encodeURIComponent(currentRun)}`,
+      const res = await fetch(api(`/comic/${encodeURIComponent(project)}/runs/${encodeURIComponent(currentRun)}`),
         { method: "DELETE" },
       );
       const data = await res.json();
@@ -1059,35 +1107,28 @@ export default function ComicWorkspace({ project }: { project: string }) {
    * 默认**收起**：这两块是「设一次、之后基本不动」的，收起来能让分格网格
    * 进入首屏。用户显式展开过就以用户的为准（存 localStorage）。
    */
-  const [showSettings, setShowSettings] = useState(false);
-  const [showPersona, setShowPersona] = useState(false);
-
-  useEffect(() => {
-    setShowSettings(window.localStorage.getItem("comic.settings.open") === "1");
-    setShowPersona(window.localStorage.getItem("comic.persona.open") === "1");
-  }, []);
-
-  function toggleSettings(next: boolean) {
-    setShowSettings(next);
-    window.localStorage.setItem("comic.settings.open", next ? "1" : "0");
-  }
-
-  function togglePersona(next: boolean) {
-    setShowPersona(next);
-    window.localStorage.setItem("comic.persona.open", next ? "1" : "0");
-  }
+  /*
+   * 折叠 state（showSettings / showPersona）与 revealBlock 已删除。
+   * 这两块现在各自是左栏的一个子 tab：「进了 tab 就该看到内容」，
+   * 折叠没有意义；而「跳过去」就是点子 tab 本身。
+   * 留着会变成点了没反应的死控件，也会让 localStorage 里多两个没人读的键。
+   */
 
   /** 展开某一块并滚过去（点粘性摘要时用）。 */
-  function revealBlock(which: "settings" | "persona") {
-    if (which === "settings") toggleSettings(true);
-    else togglePersona(true);
-    // 等展开渲染完再滚，否则滚到的是折叠时的高度
-    window.setTimeout(() => {
-      document.getElementById(which === "settings" ? "block-settings" : "block-persona")?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }, 0);
+  /** 左栏子 tab 的键盘漫游（左右方向键），与右栏 onTabKeyDown 同一套做法 */
+  function onLeftTabKeyDown(e: React.KeyboardEvent) {
+    const keys = LEFT_TABS.map((t) => t.key);
+    const i = keys.indexOf(leftTab);
+    let next = i;
+    if (e.key === "ArrowRight") next = (i + 1) % keys.length;
+    else if (e.key === "ArrowLeft") next = (i - 1 + keys.length) % keys.length;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = keys.length - 1;
+    else return;
+    e.preventDefault();
+    const k = keys[next];
+    setLeftTab(k);
+    leftTabRefs.current[k]?.focus();
   }
 
   /*
@@ -1114,7 +1155,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
           delete panel.seed;
         }
       }
-      const res = await fetch(`/api/comic/${encodeURIComponent(project)}${runQuery}`, {
+      const res = await fetch(api(`/comic/${encodeURIComponent(project)}${runQuery}`), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ spec: next }),
@@ -1141,6 +1182,17 @@ export default function ComicWorkspace({ project }: { project: string }) {
    * 用 `?.` 是因为这里在 detail 的窄化之外；没数据时给 0，
    * 反正那个分支下 tab 栏也不会渲染。
    */
+  /*
+   * 左栏分区的键。与右栏 TABS 同一个写法，但两者互不相干：
+   * 左边管「这一组按什么画」，右边管「画了什么」。
+   */
+  const LEFT_TABS: { key: LeftTab; label: string }[] = [
+    { key: "group", label: "风格分组" },
+    { key: "settings", label: "项目设定" },
+    { key: "lora", label: "LoRA" },
+    { key: "persona", label: "人设提示词" },
+    { key: "actions", label: "操作" },
+  ];
   const TABS: { key: Tab; label: string; count: string; srCount: string }[] = [
     {
       key: "panels",
@@ -1232,7 +1284,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
           <>
 
             {/*
-              左栏 = 元数据：风格分组（在哪一组）、项目设定、人设提示词、操作。
+              左栏 = 元数据：风格分组（在哪一组）、项目设定、LoRA、人设提示词、操作。
               右栏 = 活：进度/校验/日志 + 分格·成品图·联络表·跨组矩阵。
 
               为什么要分：分组是「在哪一组」，设定与人设是「这一组按什么画」，
@@ -1241,6 +1293,19 @@ export default function ComicWorkspace({ project }: { project: string }) {
             */}
             <div className="ws-left">
             {/*
+              左栏内部横向 tab。
+              操作条与待办队列在 tab **上方**常驻 —— 前者是最常用的动作（出图/拼页），
+              后者回答「现在还缺哪几组」。它们不该为了切换子 tab 而消失。
+              下面四块里，前三块是**原有块**，只各套了一层 tabpanel 外壳，没有复制 DOM。
+              操作条原来是左栏最底部的一块，要滚到底才够得着，现在提到最上面。
+            */}
+            {/*
+              操作条与设置面板由 ComicActions 一并渲染（它返回的是
+              「常驻条 + 面板」两段的 fragment），整体放在「操作」子 tab 里。
+              这里**不能再渲染一份** —— 那会让同一个动作出现两个按钮。
+            */}
+
+{/*
               待办队列：还差哪几格要出图，一屏说完。
               放在最顶上 —— 它回答的是「现在该动哪一组」，
               是每次回到这个页面第一个要决定的事（critique 方向）。
@@ -1261,586 +1326,640 @@ export default function ComicWorkspace({ project }: { project: string }) {
               onQueueAll={() => setQueue(queueEntries.map((e) => e.runId))}
               onClearQueue={() => setQueue([])}
             />
-            {/* 视图条：基准 + 各变体组。这是「多组任务」的主入口 */}
-            <div className="view-block">
-              <div className="row between baseline">
-                <strong>风格分组</strong>
-                <span className="row">
-                  <button onClick={() => setCreatingRuns((v) => !v)}>{creatingRuns ? "收起" : "＋ 按风格建组"}</button>
-                  <span className="muted">
-                    共 {detail.runs.length} 组 · 各组图/成品/导出互相隔离
-                  </span>
-                </span>
-              </div>
-              <ViewSwitcher
-                views={detail.runs}
-                base={baseStats}
-                baseCover={detail.baseCover ?? null}
-                current={currentRun}
-                onSelect={switchView}
-              />
-              {creatingRuns ? (
-                <CreateRunsForm
-                  project={project}
-                  styles={detail.options.styles}
-                  onCreated={(ids) => void afterCreateRuns(ids)}
-                  onClose={() => setCreatingRuns(false)}
-                />
-              ) : null}
-              {currentRun ? (
-                <div className="row">
-                  {/*
-                    两步内联确认，与「删历史版本」用同一套模式。
-                    原先是 window.confirm —— 阻塞、样式不属于这个界面、
-                    而且同一个页面里破坏性操作有三种不同写法。
-                  */}
-                  {confirmDeleteRun ? (
-                    <>
-                      <button
-                        className="danger"
-                        disabled={Boolean(busy)}
-                        onClick={() => {
-                          setConfirmDeleteRun(false);
-                          void removeRun();
-                        }}
-                      >
-                        确认删除「{currentRun}」
-                      </button>
-                      <button disabled={Boolean(busy)} onClick={() => setConfirmDeleteRun(false)}>
-                        取消
-                      </button>
-                      <span className="muted">
-                        这一组的分格图、成品页、导出会一起删除，无法恢复。
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        className="danger"
-                        disabled={Boolean(busy)}
-                        onClick={() => setConfirmDeleteRun(true)}
-                      >
-                        删除这一组
-                      </button>
-                      <span className="muted">整组删掉：它的分格图、成品页、导出都会一起删除。</span>
-                    </>
-                  )}
-                </div>
-              ) : null}
-            </div>
 
-            {/*
-              常显的配置摘要条（sticky）。
-              这是「滚动来回看」的替代品：两块收起后，你仍然随时看得到
-              当前用的是什么角色/风格/负向，以及人设是「词库默认」还是「已覆盖」。
-              点任一项就展开对应块并滚过去。
-            */}
-            <div className="cfg-bar" role="group" aria-label="当前配置摘要">
-              <button type="button" onClick={() => revealBlock("settings")} title="展开并跳到项目设定">
-                <span className="cfg-k">角色</span>
-                <span className="cfg-v">{draft.character_tag}</span>
-                <span className="cfg-k">风格</span>
-                <span className="cfg-v">{draft.style_tag}</span>
-                <span className="cfg-k">负向</span>
-                <span className="cfg-v">{draft.negative_tag}</span>
-              </button>
-              <button type="button" onClick={() => revealBlock("persona")} title="展开并跳到人设提示词">
-                <span className="cfg-k">人设</span>
-                <span className={positiveOverridden || negativeOverridden ? "cfg-v warn" : "cfg-v"}>
-                  {positiveOverridden || negativeOverridden ? "已覆盖默认" : "用词库默认"}
-                </span>
-              </button>
-            </div>
-
-            <div className="card settings-block" id="block-settings">
-              <header>
-                {/* 标题本身是折叠开关：整行可点，命中区域够大 */}
+            {/* 子 tab 栏。键盘左右键可切换 —— 见 onLeftTabKeyDown */}
+            <div className="tabs left-tabs" role="tablist" aria-label="左栏分区" onKeyDown={onLeftTabKeyDown}>
+              {LEFT_TABS.map((t) => (
                 <button
+                  key={t.key}
                   type="button"
-                  className="block-toggle"
-                  onClick={() => toggleSettings(!showSettings)}
-                  aria-expanded={showSettings}
-                  aria-controls="block-settings-body"
+                  role="tab"
+                  id={"lefttab-" + t.key}
+                  aria-selected={leftTab === t.key}
+                  aria-controls={"leftpanel-" + t.key}
+                  tabIndex={leftTab === t.key ? 0 : -1}
+                  className={leftTab === t.key ? "active" : ""}
+                  onClick={() => setLeftTab(t.key)}
+                  ref={(el) => { leftTabRefs.current[t.key] = el; }}
                 >
-                  <span className="block-caret" aria-hidden="true">{showSettings ? "▾" : "▸"}</span>
-                  <strong>项目设定</strong>
+                  {t.label}
+                  {t.key === "lora" && (draft.loras?.length ?? 0) > 0 ? (
+                    <span className="lora-tabcount">{draft.loras!.length}</span>
+                  ) : null}
                 </button>
-                <span className="muted">
-                  改角色/风格会改变<strong>还没出图</strong>的格的提示词；已经出好的图不会自动重画
-                </span>
-              </header>
+              ))}
+            </div>
 
-              <div id="block-settings-body" hidden={!showSettings} className="block-body">
-              <div className="two">
-                <label>
-                  标题（只影响界面显示）
-                  <input
-                    value={draft.title ?? ""}
-                    onChange={(e) => {
-                      setDraft((prev) => (prev ? { ...prev, title: e.target.value } : prev));
-                      setDirty(true);
-                    }}
-                  />
-                </label>
-                <label>
-                  负向 tag（词库预设；全篇负向框留空时生效）
-                  <select
-                    value={draft.negative_tag}
-                    onChange={(e) => {
-                      setDraft((prev) => (prev ? { ...prev, negative_tag: e.target.value } : prev));
-                      setDirty(true);
-                    }}
-                  >
-                    {detail.options.negatives.map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <div className="two">
-                <label>
-                  角色 tag
-                  <select
-                    value={draft.character_tag}
-                    onChange={(e) => {
-                      setDraft((prev) => (prev ? { ...prev, character_tag: e.target.value } : prev));
-                      setDirty(true);
-                    }}
-                  >
-                    {detail.options.characters.map((c) => (
-                      <option key={c}>{c}</option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  风格 tag
-                  <select
-                    value={draft.style_tag}
-                    onChange={(e) => {
-                      setDraft((prev) => (prev ? { ...prev, style_tag: e.target.value } : prev));
-                      setDirty(true);
-                    }}
-                  >
-                    {detail.options.styles.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              {/* 风格串是一长串英文词，整行铺满会到 120+ 字符 —— 眼睛会丢行。
-                  限宽到可读行长（detector 的 line-length 规则）。 */}
-              {/*
-                风格串读 **draft.style_tag**，不是 compiled。
-                原来读 compiled 是「按已保存的 tag 编译出来的」，所以改下拉框时
-                这个串纹丝不动 —— 它显示的是上一次保存的真相。
-                风格是全篇属性，与哪一格无关，所以这里也不需要看 panel。
-              */}
-              <p className="muted style-string">
-                当前风格串（<strong>编辑态</strong>，切换即变）：
-                <code>{detail.options.styleStrings[draft.style_tag] ?? "（这个词库里没有）"}</code>
-              </p>
-              <p className="muted">
-                注意：这里只是预览。真正的提示词要<strong>保存之后</strong>才会更新，
-                已出图的格也不会自动重画。
-              </p>
-
-              {/*
-                生成方式。默认 t2i —— 与接图生图之前的行为完全一致。
-                图生图不是「另一种出图质量」，而是**换 latent 来源**：
-                以某张已出的图为起点重画，靠 denoise 决定改多少。
-                所以它天然是逐格的（「拿 p01 当参考」），这里只给全篇默认，
-                单格覆盖在每一格的详情里。
-              */}
-              <div className="two">
-                <label>
-                  生成方式
-                  <select
-                    value={draft.generation?.mode ?? "t2i"}
-                    onChange={(e) => {
-                      const mode = e.target.value as "t2i" | "img2img";
-                      setDraft((prev) =>
-                        prev
-                          ? {
-                              ...prev,
-                              generation: {
-                                ...prev.generation,
-                                mode,
-                                // 从 t2i 切到 img2img 时落一个起点值，免得留空
-                                denoise: prev.generation?.denoise ?? 0.55,
-                              },
-                            }
-                          : prev,
-                      );
-                      setDirty(true);
-                    }}
-                  >
-                    <option value="t2i">文生图（默认）</option>
-                    <option value="img2img">图生图（参考已有图重画）</option>
-                  </select>
-                </label>
-
-                {(draft.generation?.mode ?? "t2i") === "img2img" ? (
-                  <label>
-                    改动幅度 denoise
-                    <span className="row denoise-row">
-                      <input
-                        type="range"
-                        min={0.1}
-                        max={0.9}
-                        step={0.05}
-                        value={draft.generation?.denoise ?? 0.55}
-                        onChange={(e) => {
-                          const denoise = Number(e.target.value);
-                          setDraft((prev) =>
-                            prev ? { ...prev, generation: { ...prev.generation, denoise } } : prev,
-                          );
-                          setDirty(true);
-                        }}
-                      />
-                      <code>{(draft.generation?.denoise ?? 0.55).toFixed(2)}</code>
+            <div
+              className="tab-body left-tabbody"
+              role="tabpanel"
+              id={"leftpanel-" + "group"}
+              aria-labelledby={"lefttab-" + "group"}
+              hidden={leftTab !== "group"}
+            >
+<div className="view-block">
+                <div className="row between baseline">
+                  <strong>风格分组</strong>
+                  <span className="row">
+                    <button onClick={() => setCreatingRuns((v) => !v)}>{creatingRuns ? "收起" : "＋ 按风格建组"}</button>
+                    <span className="muted">
+                      共 {detail.runs.length} 组 · 各组图/成品/导出互相隔离
                     </span>
-                  </label>
-                ) : (
-                  <p className="muted">
-                    逐格出图，靠种子与提示词控制。要「以某张图为基础重画」再切到图生图。
-                  </p>
-                )}
+                  </span>
+                </div>
+                <ViewSwitcher
+                  views={detail.runs}
+                  base={baseStats}
+                  baseCover={detail.baseCover ?? null}
+                  current={currentRun}
+                  onSelect={switchView}
+                />
+                {creatingRuns ? (
+                  <CreateRunsForm
+                    project={project}
+                    styles={detail.options.styles}
+                    onCreated={(ids) => void afterCreateRuns(ids)}
+                    onClose={() => setCreatingRuns(false)}
+                  />
+                ) : null}
+                {currentRun ? (
+                  <div className="row">
+                    {/*
+                      两步内联确认，与「删历史版本」用同一套模式。
+                      原先是 window.confirm —— 阻塞、样式不属于这个界面、
+                      而且同一个页面里破坏性操作有三种不同写法。
+                    */}
+                    {confirmDeleteRun ? (
+                      <>
+                        <button
+                          className="danger"
+                          disabled={Boolean(busy)}
+                          onClick={() => {
+                            setConfirmDeleteRun(false);
+                            void removeRun();
+                          }}
+                        >
+                          确认删除「{currentRun}」
+                        </button>
+                        <button disabled={Boolean(busy)} onClick={() => setConfirmDeleteRun(false)}>
+                          取消
+                        </button>
+                        <span className="muted">
+                          这一组的分格图、成品页、导出会一起删除，无法恢复。
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          className="danger"
+                          disabled={Boolean(busy)}
+                          onClick={() => setConfirmDeleteRun(true)}
+                        >
+                          删除这一组
+                        </button>
+                        <span className="muted">整组删掉：它的分格图、成品页、导出都会一起删除。</span>
+                      </>
+                    )}
+                  </div>
+                ) : null}
               </div>
 
-              {(draft.generation?.mode ?? "t2i") === "img2img" ? (
-                <p className="muted">
-                  <strong>低</strong>（约 0.3）＝ 基本保留原图，会连瑕疵一起继承；
-                  <strong>高</strong>（约 0.8）＝ 趋近文生图，参考的作用接近消失。
-                  参考图默认取<strong>这一格自己已有的图</strong>（等于「把这张重画一遍」）；
-                  想让某格锚定另一格（例如 p02 参考 p01 保持连贯），在该格详情里指定。
-                  还没有图的格必须先出一次图，否则图生图无处可依。
-                </p>
-              ) : null}
-
               {/*
-                LoRA。默认一条都不挂 —— 与接 LoRA 之前的行为一致。
-                可选清单来自词库的 lora.available，生效的是 model.lora。
-                触发词由 compile 自动注入人设段，这里只显示出来让人知道它会被写进去。
+                常显的配置摘要条（sticky）。
+                这是「滚动来回看」的替代品：两块收起后，你仍然随时看得到
+                当前用的是什么角色/风格/负向，以及人设是「词库默认」还是「已覆盖」。
+                点任一项就展开对应块并滚过去。
               */}
-              <fieldset className="lora-box">
-                <legend>LoRA（可选）</legend>
-                {detail.options.lora.available.length === 0 ? (
-                  <p className="muted">
-                    词库里还没有声明可选的 LoRA。把 <code>.safetensors</code> 放进{" "}
-                    <code>models/comfyui/loras/</code> 后，在{" "}
-                    <code>scripts/comic/promptlib.json</code> 的{" "}
-                    <code>lora.available</code> 里登记文件名即可出现在这里。
-                  </p>
-                ) : (
-                  detail.options.lora.available.map((opt) => {
-                    const on = (draft.loras ?? []).find((l) => l.name === opt.name);
-                    return (
-                      <div key={opt.name} className="lora-row">
-                        <label className="lora-on">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(on)}
-                            onChange={(e) => {
-                              const cur = draft.loras ?? [];
-                              const next = e.target.checked
-                                ? [...cur, { name: opt.name, strength_model: 0.8, strength_clip: 0.8 }]
-                                : cur.filter((l) => l.name !== opt.name);
-                              setDraft((prev) => (prev ? { ...prev, loras: next } : prev));
-                              setDirty(true);
-                            }}
-                          />
-                          <span>{opt.label || opt.name}</span>
-                        </label>
-                        {on ? (
-                          <span className="row lora-strength">
-                            <input
-                              type="range"
-                              min={0}
-                              max={1.2}
-                              step={0.05}
-                              aria-label={`${opt.label || opt.name} 强度`}
-                              value={on.strength_model}
-                              onChange={(e) => {
-                                const v = Number(e.target.value);
-                                const cur = draft.loras ?? [];
-                                setDraft((prev) =>
-                                  prev
-                                    ? {
-                                        ...prev,
-                                        loras: cur.map((l) =>
-                                          l.name === opt.name
-                                            ? { ...l, strength_model: v, strength_clip: v }
-                                            : l,
-                                        ),
-                                      }
-                                    : prev,
-                                );
-                                setDirty(true);
-                              }}
-                            />
-                            <code>{on.strength_model.toFixed(2)}</code>
-                          </span>
-                        ) : null}
-                        {opt.trigger ? (
-                          <span className="muted lora-trigger">
-                            触发词 <code>{opt.trigger}</code>（自动加进人设段最前面）
-                          </span>
-                        ) : null}
-                        {opt.note ? <span className="muted lora-note">{opt.note}</span> : null}
-                      </div>
-                    );
-                  })
-                )}
-                <p className="muted">
-                  逐格只有<strong>强度缩放</strong>，不能逐格换 LoRA —— 换哪条是全局决策，
-                  否则「这一格为什么长得不一样」就无从追查。单格缩放在该格详情里。
-                </p>
-              </fieldset>
+            </div>
+            <div
+              className="tab-body left-tabbody"
+              role="tabpanel"
+              id={"leftpanel-" + "settings"}
+              aria-labelledby={"lefttab-" + "settings"}
+              hidden={leftTab !== "settings"}
+            >
+<div className="card settings-block" id="block-settings">
+                <header>
+                  {/* 标题本身是折叠开关：整行可点，命中区域够大 */}
+                  {/*
+                    不再是折叠开关：这一块现在自己就是一个子 tab，
+                    「进去就该看到内容」，折起来没有意义。
+                    留着按钮会变成点了没反应的死控件。
+                  */}
+                  <strong>项目设定</strong>
+                  <span className="muted">
+                    改角色/风格会改变<strong>还没出图</strong>的格的提示词；已经出好的图不会自动重画
+                  </span>
+                </header>
 
-              {/*
-                角色设定图。存在的理由：img2img 默认只能参考「项目里已出图的格」，
-                于是新项目第一格无处可参考、全篇也没法锚同一张脸。
-                登记后参考值写 "ref:<id>"，第一格也能图生图。
-              */}
-              <fieldset className="ref-box">
-                <legend>角色设定图（可复用参考）</legend>
-                <p className="muted">
-                  把外部图片（立绘、设定图、手绘草图）登记进项目，就能在
-                  <strong>图生图</strong>里当参考 —— 包括<strong>第一格</strong>，
-                  以及全篇锚定同一张脸。
-                </p>
-
-                {(draft.references ?? []).length ? (
-                  <ul className="ref-list">
-                    {(draft.references ?? []).map((r) => (
-                      <li key={r.id}>
-                        <code>ref:{r.id}</code>
-                        <span>{r.label || r.id}</span>
-                        <span className="muted">{r.file}</span>
-                        <button
-                          type="button"
-                          disabled={Boolean(busy)}
-                          onClick={() => void removeReference(r.id)}
-                          title={`从项目里移除设定图 ${r.id}（项目内的那份图片也删掉）`}
-                        >
-                          移除
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="muted">还没有登记设定图。</p>
-                )}
+                <div id="block-settings-body" className="block-body">
+                <div className="two">
+                  <label>
+                    标题（只影响界面显示）
+                    <input
+                      value={draft.title ?? ""}
+                      onChange={(e) => {
+                        setDraft((prev) => (prev ? { ...prev, title: e.target.value } : prev));
+                        setDirty(true);
+                      }}
+                    />
+                  </label>
+                  <label>
+                    负向 tag（词库预设；全篇负向框留空时生效）
+                    <select
+                      value={draft.negative_tag}
+                      onChange={(e) => {
+                        setDraft((prev) => (prev ? { ...prev, negative_tag: e.target.value } : prev));
+                        setDirty(true);
+                      }}
+                    >
+                      {detail.options.negatives.map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
 
                 <div className="two">
                   <label>
-                    选择图片
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={(e) => pickRefFile(e.target.files?.[0] ?? null)}
-                    />
+                    角色 tag
+                    <select
+                      value={draft.character_tag}
+                      onChange={(e) => {
+                        setDraft((prev) => (prev ? { ...prev, character_tag: e.target.value } : prev));
+                        setDirty(true);
+                      }}
+                    >
+                      {detail.options.characters.map((c) => (
+                        <option key={c}>{c}</option>
+                      ))}
+                    </select>
                   </label>
                   <label>
-                    引用名
-                    <input
-                      value={refId}
-                      onChange={(e) => setRefId(e.target.value)}
-                      placeholder="saki（选中图片后自动填）"
-                      spellCheck={false}
-                    />
+                    风格 tag
+                    <select
+                      value={draft.style_tag}
+                      onChange={(e) => {
+                        setDraft((prev) => (prev ? { ...prev, style_tag: e.target.value } : prev));
+                        setDirty(true);
+                      }}
+                    >
+                      {detail.options.styles.map((s) => (
+                        <option key={s}>{s}</option>
+                      ))}
+                    </select>
                   </label>
                 </div>
+
+                {/* 风格串是一长串英文词，整行铺满会到 120+ 字符 —— 眼睛会丢行。
+                    限宽到可读行长（detector 的 line-length 规则）。 */}
                 {/*
-                  两个条件都写上，而不是只判 refFile。
-                  refPreview 只在 pickRefFile 成功时与 refFile 一起设置，
-                  所以实际上二者同生共死；但把不变量写在条件里，
-                  「src 不会是空」这件事就是代码里看得到的，而不是靠推理 ——
-                  检测器的 broken-image 规则正是盯这一点。
+                  风格串读 **draft.style_tag**，不是 compiled。
+                  原来读 compiled 是「按已保存的 tag 编译出来的」，所以改下拉框时
+                  这个串纹丝不动 —— 它显示的是上一次保存的真相。
+                  风格是全篇属性，与哪一格无关，所以这里也不需要看 panel。
                 */}
-                {refFile && refPreview ? (
-                  <div className="ref-picked">
-                    {/*
-                      本地 objectURL 预览。这里用原生图片标签而不是 next/image：
-                      这个地址是 blob: 临时对象，next/image 的优化器拿不到它；
-                      图就在本机内存里，也没有 LCP/带宽问题。
-                      （注释里不要写出标签字面量 —— 检测器的 broken-image 规则
-                      是拿正则扫原文的，不排除注释，会被这段文字误伤。）
-                    */}
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={refPreview} alt={`待登记的设定图 ${refFile.name}`} />
-                    <span className="muted">
-                      {refFile.name} · {(refFile.size / 1024).toFixed(0)} KB
-                    </span>
-                  </div>
+                <p className="muted style-string">
+                  当前风格串（<strong>编辑态</strong>，切换即变）：
+                  <code>{detail.options.styleStrings[draft.style_tag] ?? "（这个词库里没有）"}</code>
+                </p>
+                <p className="muted">
+                  注意：这里只是预览。真正的提示词要<strong>保存之后</strong>才会更新，
+                  已出图的格也不会自动重画。
+                </p>
+
+                {/*
+                  生成方式。默认 t2i —— 与接图生图之前的行为完全一致。
+                  图生图不是「另一种出图质量」，而是**换 latent 来源**：
+                  以某张已出的图为起点重画，靠 denoise 决定改多少。
+                  所以它天然是逐格的（「拿 p01 当参考」），这里只给全篇默认，
+                  单格覆盖在每一格的详情里。
+                */}
+                <div className="two">
+                  <label>
+                    生成方式
+                    <select
+                      value={draft.generation?.mode ?? "t2i"}
+                      onChange={(e) => {
+                        const mode = e.target.value as "t2i" | "img2img";
+                        setDraft((prev) =>
+                          prev
+                            ? {
+                                ...prev,
+                                generation: {
+                                  ...prev.generation,
+                                  mode,
+                                  // 从 t2i 切到 img2img 时落一个起点值，免得留空
+                                  denoise: prev.generation?.denoise ?? 0.55,
+                                },
+                              }
+                            : prev,
+                        );
+                        setDirty(true);
+                      }}
+                    >
+                      <option value="t2i">文生图（默认）</option>
+                      <option value="img2img">图生图（参考已有图重画）</option>
+                    </select>
+                  </label>
+
+                  {(draft.generation?.mode ?? "t2i") === "img2img" ? (
+                    <label>
+                      改动幅度 denoise
+                      <span className="row denoise-row">
+                        <input
+                          type="range"
+                          min={0.1}
+                          max={0.9}
+                          step={0.05}
+                          value={draft.generation?.denoise ?? 0.55}
+                          onChange={(e) => {
+                            const denoise = Number(e.target.value);
+                            setDraft((prev) =>
+                              prev ? { ...prev, generation: { ...prev.generation, denoise } } : prev,
+                            );
+                            setDirty(true);
+                          }}
+                        />
+                        <code>{(draft.generation?.denoise ?? 0.55).toFixed(2)}</code>
+                      </span>
+                    </label>
+                  ) : (
+                    <p className="muted">
+                      逐格出图，靠种子与提示词控制。要「以某张图为基础重画」再切到图生图。
+                    </p>
+                  )}
+                </div>
+
+                {(draft.generation?.mode ?? "t2i") === "img2img" ? (
+                  <p className="muted">
+                    <strong>低</strong>（约 0.3）＝ 基本保留原图，会连瑕疵一起继承；
+                    <strong>高</strong>（约 0.8）＝ 趋近文生图，参考的作用接近消失。
+                    参考图默认取<strong>这一格自己已有的图</strong>（等于「把这张重画一遍」）；
+                    想让某格锚定另一格（例如 p02 参考 p01 保持连贯），在该格详情里指定。
+                    还没有图的格必须先出一次图，否则图生图无处可依。
+                  </p>
                 ) : null}
+
+                {/*
+                  角色设定图。存在的理由：img2img 默认只能参考「项目里已出图的格」，
+                  于是新项目第一格无处可参考、全篇也没法锚同一张脸。
+                  登记后参考值写 "ref:<id>"，第一格也能图生图。
+                */}
+                <fieldset className="ref-box">
+                  <legend>角色设定图（可复用参考）</legend>
+                  <p className="muted">
+                    把外部图片（立绘、设定图、手绘草图）登记进项目，就能在
+                    <strong>图生图</strong>里当参考 —— 包括<strong>第一格</strong>，
+                    以及全篇锚定同一张脸。
+                  </p>
+
+                  {(draft.references ?? []).length ? (
+                    <ul className="ref-list">
+                      {(draft.references ?? []).map((r) => (
+                        <li key={r.id}>
+                          <code>ref:{r.id}</code>
+                          <span>{r.label || r.id}</span>
+                          <span className="muted">{r.file}</span>
+                          <button
+                            type="button"
+                            disabled={Boolean(busy)}
+                            onClick={() => void removeReference(r.id)}
+                            title={`从项目里移除设定图 ${r.id}（项目内的那份图片也删掉）`}
+                          >
+                            移除
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="muted">还没有登记设定图。</p>
+                  )}
+
+                  <div className="two">
+                    <label>
+                      选择图片
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={(e) => pickRefFile(e.target.files?.[0] ?? null)}
+                      />
+                    </label>
+                    <label>
+                      引用名
+                      <input
+                        value={refId}
+                        onChange={(e) => setRefId(e.target.value)}
+                        placeholder="saki（选中图片后自动填）"
+                        spellCheck={false}
+                      />
+                    </label>
+                  </div>
+                  {/*
+                    两个条件都写上，而不是只判 refFile。
+                    refPreview 只在 pickRefFile 成功时与 refFile 一起设置，
+                    所以实际上二者同生共死；但把不变量写在条件里，
+                    「src 不会是空」这件事就是代码里看得到的，而不是靠推理 ——
+                    检测器的 broken-image 规则正是盯这一点。
+                  */}
+                  {refFile && refPreview ? (
+                    <div className="ref-picked">
+                      {/*
+                        本地 objectURL 预览。这里用原生图片标签而不是 next/image：
+                        这个地址是 blob: 临时对象，next/image 的优化器拿不到它；
+                        图就在本机内存里，也没有 LCP/带宽问题。
+                        （注释里不要写出标签字面量 —— 检测器的 broken-image 规则
+                        是拿正则扫原文的，不排除注释，会被这段文字误伤。）
+                      */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={refPreview} alt={`待登记的设定图 ${refFile.name}`} />
+                      <span className="muted">
+                        {refFile.name} · {(refFile.size / 1024).toFixed(0)} KB
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="row">
+                    <button
+                      type="button"
+                      disabled={Boolean(busy) || !refFile}
+                      onClick={() => void addReference()}
+                    >
+                      登记这张设定图
+                    </button>
+                    {refMsg ? <span className="muted">{refMsg}</span> : null}
+                  </div>
+                </fieldset>
+
+                {draft.style_tag === "comic_page" ? (
+                  <p className="warn-line">
+                    注意：<code>comic_page</code> 是「让模型画一整页四格」的风格，与本流程
+                    「一格一图 + 程序拼页」相冲 —— 模型会自己排版，格数每次都不一样。建议改用{" "}
+                    <code>comic_panel</code>。
+                  </p>
+                ) : null}
+                </div>
+              </div>
+
+              {/*
+                旧版遗留提醒：**不受折叠影响**。
+                它是一条要你动手的警告，不是常驻参考 —— 折起来等于把它藏了。
+              */}
+              {needsSeedCleanup ? (
+                <div className="card">
+                  <header>
+                    <strong>这个项目带着旧版遗留</strong>
+                    <span className="pill wait">建议清理</span>
+                  </header>
+                  <p className="muted">
+                    旧版新建项目时会把全篇种子抄进每一格（{seedCleanupPanels.join("、")}），
+                    导致「留空 = 继承全篇」失效：改全篇种子带不动它们，而且同种子 + 同提示词会出一样的图。
+                    清理后这些格改为继承全篇种子；要让每格拿到不同种子，用操作区的「重跑 / 换种子」。
+                  </p>
+                  <button className="primary" disabled={Boolean(busy)} onClick={() => void cleanupSeeds()}>
+                    清理各格重复的种子
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            <div
+              className="tab-body left-tabbody"
+              role="tabpanel"
+              id={"leftpanel-" + "lora"}
+              aria-labelledby={"lefttab-" + "lora"}
+              hidden={leftTab !== "lora"}
+            >
+              <div className="card settings-block">
+                <header>
+                  <strong>LoRA</strong>
+                  <span className="muted">
+                    可同时勾多条，按勾选顺序叠加。保存后才会进下一次出图
+                  </span>
+                </header>
+                <div className="block-body">
+                  {(draft.loras?.length ?? 0) > 0 ? (
+                    <p className="muted">
+                      当前 {draft.loras!.length} 条：
+                      {draft.loras!
+                        .map((l) => {
+                          const label =
+                            detail.options.lora.available.find((o) => o.name === l.name)?.label || l.name;
+                          return `${label} ${l.strength_model.toFixed(2)}`;
+                        })
+                        .join("、")}
+                    </p>
+                  ) : (
+                    <p className="muted">当前没有挂任何 LoRA，出图只用底模和提示词。</p>
+                  )}
+                  {detail.options.lora.available.length === 0 ? (
+                    <p className="muted">
+                      词库里还没有声明可选的 LoRA。把 <code>.safetensors</code> 放进{" "}
+                      <code>models/comfyui/loras/</code> 后，在{" "}
+                      <code>scripts/comic/promptlib.json</code> 的{" "}
+                      <code>lora.available</code> 里登记文件名即可出现在这里。
+                    </p>
+                  ) : (
+                    (["style", "character", "other"] as const).map((kind) => {
+                      const title = kind === "style" ? "画风" : kind === "character" ? "角色" : "其他";
+                      const items = detail.options.lora.available.filter((opt) =>
+                        kind === "other" ? opt.kind !== "style" && opt.kind !== "character" : opt.kind === kind,
+                      );
+                      if (items.length === 0) return null;
+                      return (
+                        <div key={kind} className="lora-group">
+                          <strong>{title}</strong>
+                          {items.map((opt) => {
+                            const on = (draft.loras ?? []).find((l) => l.name === opt.name);
+                            return (
+                              <div key={opt.name} className="lora-row">
+                                <label className="lora-on">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(on)}
+                                    onChange={(e) => {
+                                      const cur = draft.loras ?? [];
+                                      const next = e.target.checked
+                                        ? [...cur, { name: opt.name, strength_model: 0.8, strength_clip: 0.8 }]
+                                        : cur.filter((l) => l.name !== opt.name);
+                                      setDraft((prev) => (prev ? { ...prev, loras: next } : prev));
+                                      setDirty(true);
+                                    }}
+                                  />
+                                  <span>{opt.label || opt.name}</span>
+                                </label>
+                                {on ? (
+                                  <span className="row lora-strength">
+                                    <input
+                                      type="range"
+                                      min={0}
+                                      max={1.2}
+                                      step={0.05}
+                                      aria-label={`${opt.label || opt.name} 强度`}
+                                      value={on.strength_model}
+                                      onChange={(e) => {
+                                        const v = Number(e.target.value);
+                                        const cur = draft.loras ?? [];
+                                        setDraft((prev) =>
+                                          prev
+                                            ? {
+                                                ...prev,
+                                                loras: cur.map((l) =>
+                                                  l.name === opt.name
+                                                    ? { ...l, strength_model: v, strength_clip: v }
+                                                    : l,
+                                                ),
+                                              }
+                                            : prev,
+                                        );
+                                        setDirty(true);
+                                      }}
+                                    />
+                                    <code>{on.strength_model.toFixed(2)}</code>
+                                  </span>
+                                ) : null}
+                                {opt.trigger ? (
+                                  <span className="muted lora-trigger">
+                                    触发词 <code>{opt.trigger}</code>（自动加进人设段最前面）
+                                  </span>
+                                ) : null}
+                                {opt.note ? <span className="muted lora-note">{opt.note}</span> : null}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      );
+                    })
+                  )}
+                  <p className="muted">
+                    逐格只有<strong>强度缩放</strong>，不能逐格换 LoRA。单格缩放在该格详情里。
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div
+              className="tab-body left-tabbody"
+              role="tabpanel"
+              id={"leftpanel-" + "persona"}
+              aria-labelledby={"lefttab-" + "persona"}
+              hidden={leftTab !== "persona"}
+            >
+<div className="card prompt-block" id="block-persona">
+                <header>
+<strong>人设提示词（全篇）</strong>
+                  <span className="muted">
+                    每一格都会把它拼在最前面，后面才接这一格的剧情段和风格段
+                  </span>
+                </header>
+
+                <div id="block-persona-body" className="block-body">
+                <p className="muted">
+                  拼装规则：<code>人设段 + 剧情段 + 风格段</code>。人设段就是下面这个框，
+                  剧情段在每格的「画面/剧情」里改 —— <strong>出图的差异全部来自剧情段</strong>。
+                  默认人设取自 <code>promptlib.json</code> 的 <code>_persona</code>
+                  （即 ComfyUI <code>基本图片生成.json</code> 两个 CLIPTextEncode 节点的内容）。
+                </p>
+
+                <label>
+                  全篇人设段{" "}
+                  {positiveOverridden ? (
+                    <span className="pill wait">已覆盖默认</span>
+                  ) : (
+                    <span className="pill off">用词库默认</span>
+                  )}
+                  <textarea
+                    rows={5}
+                    value={personaPositive}
+                    onChange={(e) => {
+                      setDraft((prev) => (prev ? { ...prev, persona: e.target.value } : prev));
+                      setDirty(true);
+                    }}
+                    placeholder="留空即用词库默认"
+                  />
+                </label>
+
+                <label>
+                  全篇负向提示词{" "}
+                  {negativeOverridden ? (
+                    <span className="pill wait">已覆盖默认</span>
+                  ) : (
+                    <span className="pill off">用词库默认</span>
+                  )}
+                  <textarea
+                    rows={3}
+                    value={personaNegative}
+                    onChange={(e) => {
+                      setDraft((prev) => (prev ? { ...prev, negative: e.target.value } : prev));
+                      setDirty(true);
+                    }}
+                    placeholder="留空即用词库默认"
+                  />
+                </label>
+
                 <div className="row">
                   <button
                     type="button"
-                    disabled={Boolean(busy) || !refFile}
-                    onClick={() => void addReference()}
+                    onClick={() => {
+                      setDraft((prev) => (prev ? { ...prev, persona: undefined, negative: undefined } : prev));
+                      setDirty(true);
+                    }}
+                    disabled={!positiveOverridden && !negativeOverridden}
                   >
-                    登记这张设定图
+                    恢复成词库默认
                   </button>
-                  {refMsg ? <span className="muted">{refMsg}</span> : null}
+                  <button
+                    type="button"
+                    disabled
+                    title="下一步：把这里换成可复用的提示词库组件（标签选择 / 词条引用 / 预设）"
+                  >
+                    从提示词库插入（下一步）
+                  </button>
                 </div>
-              </fieldset>
-
-              {draft.style_tag === "comic_page" ? (
-                <p className="warn-line">
-                  注意：<code>comic_page</code> 是「让模型画一整页四格」的风格，与本流程
-                  「一格一图 + 程序拼页」相冲 —— 模型会自己排版，格数每次都不一样。建议改用{" "}
-                  <code>comic_panel</code>。
-                </p>
-              ) : null}
+                </div>
               </div>
             </div>
-
-            {/*
-              旧版遗留提醒：**不受折叠影响**。
-              它是一条要你动手的警告，不是常驻参考 —— 折起来等于把它藏了。
-            */}
-            {needsSeedCleanup ? (
-              <div className="card">
-                <header>
-                  <strong>这个项目带着旧版遗留</strong>
-                  <span className="pill wait">建议清理</span>
-                </header>
-                <p className="muted">
-                  旧版新建项目时会把全篇种子抄进每一格（{seedCleanupPanels.join("、")}），
-                  导致「留空 = 继承全篇」失效：改全篇种子带不动它们，而且同种子 + 同提示词会出一样的图。
-                  清理后这些格改为继承全篇种子；要让每格拿到不同种子，用操作区的「重跑 / 换种子」。
-                </p>
-                <button className="primary" disabled={Boolean(busy)} onClick={() => void cleanupSeeds()}>
-                  清理各格重复的种子
-                </button>
-              </div>
-            ) : null}
-
-            <div className="card prompt-block" id="block-persona">
-              <header>
-                <button
-                  type="button"
-                  className="block-toggle"
-                  onClick={() => togglePersona(!showPersona)}
-                  aria-expanded={showPersona}
-                  aria-controls="block-persona-body"
-                >
-                  <span className="block-caret" aria-hidden="true">{showPersona ? "▾" : "▸"}</span>
-                  <strong>人设提示词（全篇）</strong>
-                </button>
-                <span className="muted">
-                  每一格都会把它拼在最前面，后面才接这一格的剧情段和风格段
-                </span>
-              </header>
-
-              <div id="block-persona-body" hidden={!showPersona} className="block-body">
-              <p className="muted">
-                拼装规则：<code>人设段 + 剧情段 + 风格段</code>。人设段就是下面这个框，
-                剧情段在每格的「画面/剧情」里改 —— <strong>出图的差异全部来自剧情段</strong>。
-                默认人设取自 <code>promptlib.json</code> 的 <code>_persona</code>
-                （即 ComfyUI <code>基本图片生成.json</code> 两个 CLIPTextEncode 节点的内容）。
-              </p>
-
-              <label>
-                全篇人设段{" "}
-                {positiveOverridden ? (
-                  <span className="pill wait">已覆盖默认</span>
-                ) : (
-                  <span className="pill off">用词库默认</span>
-                )}
-                <textarea
-                  rows={5}
-                  value={personaPositive}
-                  onChange={(e) => {
-                    setDraft((prev) => (prev ? { ...prev, persona: e.target.value } : prev));
-                    setDirty(true);
-                  }}
-                  placeholder="留空即用词库默认"
-                />
-              </label>
-
-              <label>
-                全篇负向提示词{" "}
-                {negativeOverridden ? (
-                  <span className="pill wait">已覆盖默认</span>
-                ) : (
-                  <span className="pill off">用词库默认</span>
-                )}
-                <textarea
-                  rows={3}
-                  value={personaNegative}
-                  onChange={(e) => {
-                    setDraft((prev) => (prev ? { ...prev, negative: e.target.value } : prev));
-                    setDirty(true);
-                  }}
-                  placeholder="留空即用词库默认"
-                />
-              </label>
-
-              <div className="row">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraft((prev) => (prev ? { ...prev, persona: undefined, negative: undefined } : prev));
-                    setDirty(true);
-                  }}
-                  disabled={!positiveOverridden && !negativeOverridden}
-                >
-                  恢复成词库默认
-                </button>
-                <button
-                  type="button"
-                  disabled
-                  title="下一步：把这里换成可复用的提示词库组件（标签选择 / 词条引用 / 预设）"
-                >
-                  从提示词库插入（下一步）
-                </button>
-              </div>
-              </div>
-            </div>
-
-            {/*
-              操作区：并入左栏，跟内容一起滚。
-              原来它是左下角的 fixed 浮层 —— 看起来像左栏的最后一块，却不跟着滚，
-              滚上去会盖住「人设提示词」。现在它是左栏里一个普通卡片。
-            */}
-          {detail && draft ? (
-            <ComicActions
-              state={{
-                comfyOnline: detail.env.comfyOnline,
-                running,
-                dirty,
-                busy,
-                selectedCount: selectedPanels.length,
-                panelCount: draft.panels.length,
-                generatedCount,
-                pagesDone: detail.pages.filter((p) => p.image).length,
-                pagesTotal: detail.pages.length,
-                /*
-                 * 页是否过期：有分格图比**最早**的成品页还新，说明重跑过分格而页没重拼。
-                 * 用最早的那一页当基准 —— 只要有任何一页落后于任何一格，就该重拼。
-                 */
-                pagesStale: pagesStaleNow,
-                report: detail.validation,
-                /* 实测每格耗时：主操作按钮用它写出「约 N 分钟」 */
-                secondsPerPanel: progress.avg > 0 ? progress.avg : 0,
-              }}
-              onSave={() => void save()}
-              onGenerate={() => void run("generate", { only: selectedPanels, force: false })}
-              onRerun={(reshuffle) =>
-                void run("generate", { only: selectedPanels, force: true, reshuffleSeed: reshuffle })
-              }
-              onCompose={() => void run("compose")}
-              onContact={() => void run("contact")}
-              onValidate={() => void run("validate")}
-              onDrift={() => void run("drift")}
-              onGotoPages={() => setTab("pages")}
-              onCancel={() => void cancel()}
-            />
+            <div
+              className="tab-body left-tabbody"
+              role="tabpanel"
+              id={"leftpanel-" + "actions"}
+              aria-labelledby={"lefttab-" + "actions"}
+              hidden={leftTab !== "actions"}
+            >
+{detail && draft ? (
+              <ComicActions
+                state={{
+                  comfyOnline: detail.env.comfyOnline,
+                  running,
+                  dirty,
+                  busy,
+                  selectedCount: selectedPanels.length,
+                  panelCount: draft.panels.length,
+                  generatedCount,
+                  pagesDone: detail.pages.filter((p) => p.image).length,
+                  pagesTotal: detail.pages.length,
+                  /*
+                   * 页是否过期：由服务端 pagesStale() 判定，两条判据 ——
+                   * 分格图比成品页新（重跑过），或 comic.json 比成品页新
+                   * （改过对白框/标题/分页）。后者只影响拼页，不碰分格图。
+                   */
+                  pagesStale: pagesStaleNow,
+                  report: detail.validation,
+                  /* 实测每格耗时：主操作按钮用它写出「约 N 分钟」 */
+                  secondsPerPanel: progress.avg > 0 ? progress.avg : 0,
+                }}
+                onSave={() => void saveFromButton()}
+                onGenerate={() => void run("generate", { only: selectedPanels, force: false })}
+                onRerun={(reshuffle) =>
+                  void run("generate", { only: selectedPanels, force: true, reshuffleSeed: reshuffle })
+                }
+                onCompose={() => void run("compose")}
+                onContact={() => void run("contact")}
+                onValidate={() => void run("validate")}
+                onDrift={() => void run("drift")}
+                onGotoPages={() => setTab("pages")}
+                onCancel={() => void cancel()}
+              />
           ) : null}
+            </div>
+
             </div>
             {/* 右栏：干活的地方。进度、校验、日志、分格/成品图/联络表/矩阵 */}
             <section className="comic-main ws-right">
@@ -1991,6 +2110,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   index={draft.panels.findIndex((p) => p.id === openPanel)}
                   total={draft.panels.length}
                   persona={persona}
+                  /* 真实气泡预览要按「当前组」的 spec/layout 画，所以把视图带下去 */
+                  project={project}
+                  run={currentRun}
                   refOptions={detail.panels
                     .filter((p) => p.generated)
                     .map((p) => ({ id: p.id, title: p.title ?? "" }))}
@@ -2081,6 +2203,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 project={project}
                 run={currentRun}
                 pagesStale={pagesStaleNow}
+                staleReason={detail.pagesStaleReason ?? null}
               />
             </div>
 

@@ -1,21 +1,21 @@
 {
  "title": "ktn_test",
- "character_tag": "hatsune_miku",
+ "character_tag": "hanami_saki",
  "style_tag": "comic_panel",
  "negative_tag": "panel",
  "panels": [
   {
    "id": "p01",
    "title": "第1格",
-   "seed": 167283920280629,
-   "scene": "hatsune miku walking outside the concert venue, holding a tote bag, glow sticks in the other hand, looking at viewer, full body, crowded path under bright sunlight",
+   "seed": 8400617597557,
+   "scene": "character is walking outside the concert venue, holding a tote bag, glow sticks in the other hand, looking at viewer, full body, crowded path under bright sunlight",
    "unfilled": false,
    "dialogue": [
     {
      "kind": "speech",
      "at": [
-      0.15,
-      0.58
+      0.2,
+      0.76
      ],
      "size": [
       0.58,
@@ -29,15 +29,15 @@
   {
    "id": "p02",
    "title": "第2格",
-   "seed": 60536018792192,
-   "scene": "hatsune miku posing for a photo in front of blue flower baskets, holding a smartphone, cheerful smile, upper body, banner overhead",
+   "seed": 76401454189652,
+   "scene": "character is posing for a photo in front of blue flower baskets, holding a smartphone, cheerful smile, upper body, banner overhead",
    "unfilled": false,
    "dialogue": [
     {
      "kind": "speech",
      "at": [
-      0.22,
-      0.64
+      0.35,
+      0.79
      ],
      "size": [
       0.58,
@@ -51,33 +51,21 @@
   {
    "id": "p03",
    "title": "第3格",
-   "seed": 177710145803505,
-   "scene": "hatsune miku standing at the ticket gate holding glow sticks, looking to the side, three-quarter view, fans queueing behind",
+   "seed": 140988098398741,
+   "scene": "character is standing at the ticket gate holding glow sticks, looking to the side, three-quarter view, fans queueing behind",
    "unfilled": false,
    "dialogue": [
     {
      "kind": "thought",
      "at": [
-      0.42,
-      0.45
+      0.39,
+      0.7
      ],
      "size": [
       0.58,
       0.18
      ],
-     "text": "等下我身份证呢"
-    },
-    {
-     "kind": "thought",
-     "at": [
-      0,
-      0.72
-     ],
-     "size": [
-      0.58,
-      0.18
-     ],
-     "text": "Miku 可没有身份证哦"
+     "text": "live 马上就开始了哦"
     }
    ],
    "scene_tag": "concert_foyer"
@@ -85,21 +73,21 @@
   {
    "id": "p04",
    "title": "第4格",
-   "seed": 149932547630245,
-   "scene": "hatsune miku sitting in the concert hall raising a glow stick, cheering enthusiastically, upper body, stage light from behind",
+   "seed": 189137119511696,
+   "scene": "character is sitting in the concert hall raising a glow stick, cheering enthusiastically, upper body, stage light from behind",
    "unfilled": false,
    "dialogue": [
     {
      "kind": "speech",
      "at": [
-      0.19,
-      0.74
+      0.25,
+      0.19
      ],
      "size": [
       0.58,
       0.18
      ],
-     "text": "好在是赶上演唱会了"
+     "text": "大家，有嗨起来吗！"
     }
    ],
    "scene_tag": "concert_hall_seats"
@@ -123,5 +111,12 @@
    ]
   }
  ],
- "persona": "1girl, solo, looking at viewer,erotic,masterpiece,sex,sexy,nude,penis,anal,no clothes"
+ "persona": "si_(arknights), arknights:_endfield, 1girl, solo, green hair, black streaks, very long hair, blue eyes, pointy ears, dragon horns, dragon tail, white dress, detached sleeves, chibi, super deformed, 1 head tall, big head small body, flat 2D cartoon character, cel shading, flat color, solid color blocks, round chibi face, large rounded rectangle eyes, solid teal-blue eyes, pink blush, smiling, cute",
+ "references": [],
+ "generation": {
+  "mode": "t2i",
+  "denoise": 0.55
+ },
+ "loras": [],
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, multiple girls, 2girls, duplicate, cropped, out of frame, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, clay, claymation, plastic, glossy, specular highlights, reflections, gradient, gradient shading, airbrush, weapon, gun, sword, knife"
 }

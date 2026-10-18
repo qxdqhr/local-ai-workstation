@@ -1,7 +1,7 @@
 "use client";
 
+import { api, useShell } from '@ws/ui';
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 
 interface Option {
   characters: string[];
@@ -16,7 +16,7 @@ interface Option {
  * 会同时承担导航和表单两个角色，是那次样式混乱的直接原因。
  */
 export default function NewComicProject() {
-  const router = useRouter();
+  const { navigate } = useShell();
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState<Option | null>(null);
   const [busy, setBusy] = useState(false);
@@ -34,7 +34,7 @@ export default function NewComicProject() {
     if (!open || options) return;
     void (async () => {
       try {
-        const res = await fetch("/api/comic", { cache: "no-store" });
+        const res = await fetch(api("/comic"), { cache: "no-store" });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "读不到角色/画风列表");
         const o = data.options as Option;
@@ -52,7 +52,7 @@ export default function NewComicProject() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/comic", {
+      const res = await fetch(api("/comic"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -69,7 +69,7 @@ export default function NewComicProject() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "新建失败");
       // 建好直接进新项目的工作台
-      router.push(`/comic/${encodeURIComponent(data.project.name)}`);
+      navigate(`/comic/${encodeURIComponent(data.project.name)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

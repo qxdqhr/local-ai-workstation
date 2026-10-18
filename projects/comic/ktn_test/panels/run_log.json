@@ -4,34 +4,34 @@
  "results": [
   {
    "panel": "p01",
-   "seed": 128052840508796,
+   "seed": 121507701144268,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p01.png",
    "archived": true,
-   "seconds": 44.5
+   "seconds": 42.5
   },
   {
    "panel": "p02",
-   "seed": 60248462340518,
+   "seed": 250405265383999,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p02.png",
    "archived": true,
-   "seconds": 44.6
+   "seconds": 40.9
   },
   {
    "panel": "p03",
-   "seed": 56996210595471,
+   "seed": 119700935919101,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p03.png",
    "archived": true,
-   "seconds": 44.5
+   "seconds": 42.5
   },
   {
    "panel": "p04",
-   "seed": 85164010033693,
+   "seed": 118394661076129,
    "file": "D:\\Local_AI\\projects\\comic\\ktn_test\\panels\\p04.png",
    "archived": true,
-   "seconds": 44.5
+   "seconds": 40.6
   }
  ],
  "generated": 4,
  "failed": 0,
- "seconds": 178.2
+ "seconds": 166.5
 }

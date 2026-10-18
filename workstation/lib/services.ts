@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { PATHS, LOCAL_AI_ROOT } from "./paths";
+import { PATHS, LOCAL_AI_ROOT } from "./paths.ts";
 import {
   baseEnv,
   killPid,
@@ -9,8 +9,8 @@ import {
   resolveUserPython,
   spawnService,
   waitForPort,
-} from "./proc";
-import type { Lang, ServiceId, ServiceView } from "./types";
+} from "./proc.ts";
+import type { Lang, ServiceId, ServiceView } from "./types.ts";
 
 interface ProcRec {
   pid: number;
@@ -165,7 +165,7 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
   const pid = child.pid ?? 0;
   procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
   try {
-    await waitForPort(svc.port, svc.label);
+    await waitForPort(svc.port, svc.label, id === "comfyui" ? 180000 : 120000);
   } catch (err) {
     if (pid) await killPid(pid);
     procs.delete(id);
@@ -197,8 +197,8 @@ export async function stopService(id: ServiceId) {
 
 export async function openService(id: ServiceId) {
   if (id === "indextts-worker") throw new Error("念稿进程没有页面");
-  const running = await gpuBlocker(id);
-  if (running) throw new Error(running);
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
   await stopOwnedExcept(id);
   await startProcess(id, { pin: true });
   const url = defOf(id).url;
@@ -207,8 +207,8 @@ export async function openService(id: ServiceId) {
 }
 
 export async function startService(id: ServiceId) {
-  const running = await gpuBlocker(id);
-  if (running) throw new Error(running);
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
   await stopOwnedExcept(id);
   await startProcess(id, { pin: false });
 }
@@ -222,21 +222,74 @@ async function stopOwnedExcept(keep?: ServiceId) {
   }
 }
 
-/** Pinned or external listeners that we must not kill automatically. */
-export async function gpuBlocker(need: ServiceId | "subprocess"): Promise<string | null> {
+/**
+ * 显卡被谁占着。**结构化**返回，不只是给人看的一句话：
+ * 界面据此给出「停掉它再来」的按钮，光有一句话用户只能自己猜怎么办。
+ * （有声漫画的「试听」就是踩在这上面：一句 error 落在左边的卡片里，用户根本没看见。）
+ */
+export interface GpuBlockerInfo {
+  serviceId: ServiceId;
+  label: string;
+  /** pinned = 被「打开原页面」占着；external = 在跑但不是工作站这次启动的 */
+  kind: "pinned" | "external";
+  message: string;
+}
+
+export class GpuBusyError extends Error {
+  readonly blocker: GpuBlockerInfo;
+  constructor(blocker: GpuBlockerInfo) {
+    super(blocker.message);
+    this.name = "GpuBusyError";
+    this.blocker = blocker;
+  }
+}
+
+export async function gpuBlockerDetail(need: ServiceId | "subprocess"): Promise<GpuBlockerInfo | null> {
   await syncServices();
   for (const svc of SERVICES) {
     if (need !== "subprocess" && svc.id === need) continue;
     const rec = procs.get(svc.id);
     if (!rec) continue;
     if (rec.pinned) {
-      return `${svc.label} 正由「打开原页面」占用 GPU。请先在服务台停止它。`;
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "pinned",
+        message: `${svc.label} 正由「打开原页面」占用 GPU。请先在服务台停止它。`,
+      };
     }
     if (!rec.owned) {
-      return `${svc.label} 已在运行，但不是工作站启动的。请先在服务台停止它。`;
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "external",
+        message: `${svc.label} 已在运行，但不是工作站启动的。请先在服务台停止它。`,
+      };
     }
   }
   return null;
+}
+
+/** Pinned or external listeners that we must not kill automatically. */
+export async function gpuBlocker(need: ServiceId | "subprocess"): Promise<string | null> {
+  return (await gpuBlockerDetail(need))?.message ?? null;
+}
+
+/**
+ * 从一个错误里取出「谁占着显卡」。不是显卡被占就返回 null。
+ *
+ * 放在这里（而不是各调用方自己 instanceof）是因为它要能被单测：
+ * 调用方那层模块（lib/dub/jobs.ts）引入了 `@/` 路径别名，node 直接跑不了测试。
+ */
+export function blockerOfError(err: unknown): { id: ServiceId; label: string } | null {
+  if (!(err instanceof GpuBusyError)) return null;
+  return { id: err.blocker.serviceId, label: err.blocker.label };
+}
+
+export async function ensureExclusive() {
+  const blocker = await gpuBlockerDetail("subprocess");
+  if (blocker) throw new GpuBusyError(blocker);
+  await stopOwnedExcept();
 }
 
 export async function ensureService(id: ServiceId, opts?: { lang?: Lang }) {
@@ -249,12 +302,6 @@ export async function ensureService(id: ServiceId, opts?: { lang?: Lang }) {
   }
   await stopOwnedExcept(id);
   await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
-}
-
-export async function ensureExclusive() {
-  const blocker = await gpuBlocker("subprocess");
-  if (blocker) throw new Error(blocker);
-  await stopOwnedExcept();
 }
 
 export async function releaseIdle() {

@@ -1,0 +1,140 @@
+/**
+ * GPT-SoVITS api_v2 的进程。
+ *
+ * 只听 127.0.0.1:9880。开声前先让出工作站自己拉起的其他 GPU 服务。
+ * 9874 的 Gradio 页面不在这里开。队列里没有试听/导出时，退出这个 API。
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { PATHS } from "@/lib/paths.ts";
+import { baseEnv, killPid, listeningPid, portOpen, spawnService, waitForPort } from "@/lib/proc.ts";
+import { ensureExclusive, ffmpegExe } from "@/lib/services.ts";
+import { loadInferRef, loadSpeakers } from "./disk.ts";
+import type { Speaker } from "./types.ts";
+
+export const DUB_API_PORT = 9880;
+
+interface ApiProc {
+  pid: number;
+}
+
+function apiSlot(): { current: ApiProc | null } {
+  const g = globalThis as unknown as { __dubApi?: { current: ApiProc | null } };
+  if (!g.__dubApi) g.__dubApi = { current: null };
+  return g.__dubApi;
+}
+
+function apiEnv(): NodeJS.ProcessEnv {
+  const env = baseEnv();
+  const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+  const head = PATHS.gptsovits;
+  env.PATH = [head, path.dirname(ffmpegExe()), conda, path.join(conda, "Library", "bin"), path.join(conda, "Scripts"), env.PATH]
+    .filter(Boolean)
+    .join(path.delimiter);
+  env.is_half = "True";
+  return env;
+}
+
+export async function ensureDubApi(): Promise<void> {
+  await ensureExclusive();
+  const slot = apiSlot();
+  if (await portOpen(DUB_API_PORT)) {
+    const pid = await listeningPid(DUB_API_PORT);
+    if (slot.current && pid === slot.current.pid) return;
+    throw new Error("9880 已有别的进程在听。请先停掉它，有声漫画要用这个端口跑 api_v2。");
+  }
+  if (!fs.existsSync(PATHS.gptsovitsPython)) {
+    throw new Error(`找不到 GPTSoVits 环境: ${PATHS.gptsovitsPython}`);
+  }
+  const logFile = path.join(PATHS.logsDir, "dub-api.log");
+  const child = spawnService(
+    PATHS.gptsovitsPython,
+    ["api_v2.py", "-a", "127.0.0.1", "-p", String(DUB_API_PORT), "-c", "GPT_SoVITS/configs/tts_infer.yaml"],
+    { cwd: PATHS.gptsovits, env: apiEnv(), logFile },
+  );
+  const pid = child.pid ?? 0;
+  slot.current = { pid };
+  try {
+    await waitForPort(DUB_API_PORT, "GPT-SoVITS API", 180000);
+  } catch (err) {
+    if (pid) await killPid(pid);
+    slot.current = null;
+    throw err;
+  }
+}
+
+export async function releaseDubApi(): Promise<void> {
+  const slot = apiSlot();
+  const pid = slot.current?.pid || (await listeningPid(DUB_API_PORT)) || 0;
+  if (slot.current && pid) await killPid(pid);
+  slot.current = null;
+  const start = Date.now();
+  while (Date.now() - start < 15000) {
+    if (!(await portOpen(DUB_API_PORT))) return;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+}
+
+let loaded: { gpt: string; sovits: string } | null = null;
+
+async function switchWeights(speaker: Speaker) {
+  if (loaded && loaded.gpt === speaker.gpt && loaded.sovits === speaker.sovits) return;
+  const gpt = await fetch(`http://127.0.0.1:${DUB_API_PORT}/set_gpt_weights?weights_path=${encodeURIComponent(speaker.gpt)}`);
+  if (!gpt.ok) throw new Error(`切换 GPT 权重失败：${await gpt.text()}`);
+  const sovits = await fetch(
+    `http://127.0.0.1:${DUB_API_PORT}/set_sovits_weights?weights_path=${encodeURIComponent(speaker.sovits)}`,
+  );
+  if (!sovits.ok) throw new Error(`切换 SoVITS 权重失败：${await sovits.text()}`);
+  loaded = { gpt: speaker.gpt, sovits: speaker.sovits };
+}
+
+export async function synthesizeLine(
+  speakerId: string,
+  text: string,
+  dest: string,
+  textLang: "zh" | "ja" = "zh",
+  refOverride?: { refAudioPath: string; promptText: string; promptLang: string } | null,
+): Promise<void> {
+  const speaker = loadSpeakers()[speakerId];
+  if (!speaker) throw new Error(`角色库里没有 ${speakerId}`);
+  const own =
+    speaker.refAudioPath && speaker.promptText && speaker.promptLang
+      ? { refAudioPath: speaker.refAudioPath, promptText: speaker.promptText, promptLang: speaker.promptLang }
+      : null;
+  const fallback = own || refOverride ? null : loadInferRef();
+  const ref = refOverride ?? own ?? fallback?.ref ?? null;
+  if (!ref) throw new Error((fallback?.missing ?? ["没有参考音"]).join("\n"));
+  if (!fs.existsSync(ref.refAudioPath)) throw new Error(`参考音文件不存在：${ref.refAudioPath}`);
+  await ensureDubApi();
+  await switchWeights(speaker);
+  const response = await fetch(`http://127.0.0.1:${DUB_API_PORT}/tts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text,
+      text_lang: textLang,
+      ref_audio_path: ref.refAudioPath,
+      prompt_text: ref.promptText,
+      prompt_lang: ref.promptLang,
+      media_type: "wav",
+      streaming_mode: false,
+      text_split_method: "cut0",
+      batch_size: 1,
+      speed_factor: 1,
+      seed: -1,
+    }),
+  });
+  const buf = Buffer.from(await response.arrayBuffer());
+  if (!response.ok || response.headers.get("content-type")?.includes("json")) {
+    throw new Error(`合成失败：${buf.toString("utf8").slice(0, 500)}`);
+  }
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  const tmp = `${dest}.part`;
+  fs.writeFileSync(tmp, buf);
+  fs.renameSync(tmp, dest);
+}
+
+export function resetLoadedWeights() {
+  loaded = null;
+}

@@ -1,5 +1,7 @@
 "use client";
 
+
+import { api } from '@ws/ui';
 import { Fragment, useEffect, useState } from "react";
 
 interface Item {
@@ -26,7 +28,7 @@ export default function Launcher() {
   const [error, setError] = useState("");
 
   async function load() {
-    const res = await fetch("/api/launcher", { cache: "no-store" });
+    const res = await fetch(api("/launcher"), { cache: "no-store" });
     const data = await res.json();
     const next = (data.items ?? []) as Item[];
     setItems(next);
@@ -52,7 +54,7 @@ export default function Launcher() {
 
   async function save(item: Item) {
     const port = portOf(item);
-    const res = await fetch("/api/launcher", {
+    const res = await fetch(api("/launcher"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: item.id, action: "save", port }),
@@ -83,7 +85,7 @@ export default function Launcher() {
         return next;
       });
     }
-    const res = await fetch("/api/launcher", {
+    const res = await fetch(api("/launcher"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: item.id, action, port: portOf(item) }),

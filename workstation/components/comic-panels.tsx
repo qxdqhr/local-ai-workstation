@@ -1,9 +1,12 @@
 "use client";
 
+
+import { api } from '@ws/ui';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DialogueEditor } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";
-import { dragResult, normFromLocal } from "./dialogue-drag.ts";
+import { atFromCenter, dragResult, followOrigin, followTransform, normFromLocal, resizeAboutCenter, resizeBox } from "./dialogue-drag.ts";
+import type { Point, ResizeEdge } from "./dialogue-drag.ts";
 
 /**
  * 分格 tab —— 「概览 + 详细」两态。
@@ -390,6 +393,8 @@ export function PanelDetail({
   onBack,
   onRerunOne,
   busy,
+  project,
+  run,
 }: {
   panel: PanelState;
   compiled?: CompiledState;
@@ -425,6 +430,9 @@ export function PanelDetail({
   onRerunOne: () => void;
   /** 有作业在跑时禁用重跑，避免重复提交 */
   busy?: boolean;
+  /** 真实气泡预览接口要的项目名与组名（预览按这一组的 spec/layout 画） */
+  project: string;
+  run: string | null;
 }) {
   // 这一格自己的种子（null = 继承全篇）。注意不要显示继承来的值 ——
   // 显示了会被当成「本格独立种子」在保存时写死，继承关系就丢了。
@@ -588,6 +596,8 @@ export function PanelDetail({
                 visible={showBubbles}
                 onDialogue={onDialogue}
                 display={display}
+                project={project}
+                run={run}
               />
             ) : (
               <span className="muted">这一格还没有图</span>
@@ -607,6 +617,8 @@ export function PanelDetail({
                   onDialogue={() => {}}
                   display={display ? null : takes[0].id}
                   readOnly
+                  project={project}
+                  run={run}
                 />
               ) : null}
             </div>
@@ -622,7 +634,7 @@ export function PanelDetail({
             aria-pressed={showBubbles}
             title={
               panel.dialogue.length
-                ? "在图上显示对白框位置，可直接拖动"
+                ? "在图上显示对白框 —— 成品里的气泡就画在这个框的位置和大小上。拖框内按中心移动，拖边框改大小"
                 : "这一格还没有对白"
             }
           >
@@ -906,29 +918,101 @@ function DialogueBlock({ dialogue, onChange }: { dialogue: Dialogue[]; onChange:
   );
 }
 
-// ---------------------------------------------------------------- 对白落点示意
+// ---------------------------------------------------------------- 对白框落点
 
 /**
  * 在分格图上叠出每条约对白的位置，并支持拖动。
  *
- * 为什么不做成和成品一样的圆角气泡 + 中文排版：
- *   真正画气泡的是服务端的 PIL（scripts/comic/comic.py），浏览器里没有那套排版；
- *   而且气泡的**实际大小取决于文字换行后的宽高**，只有在落版时才知道。
- *   所以这里给的是示意图：一个按 `at`/`size` 比例画出的框，
- *   头两行文字预览，再加上尾巴尖的落点。它的用途是「定位」，不是「预览成品外观」。
- *   要看成品的真实效果，用操作区的「拼页」。
+ * 这个框**就是成品里气泡的位置和大小**（不是示意图）：
+ *   `scripts/comic/comic.py` 现在严格按 `at`/`size` 画气泡 —— 位置、宽高、圆角、尾巴
+ *   都以它为准，文字也只在框内排（放不下就按框裁切，并在拼页日志里点名提示）。
+ *   所以「拖了框、成品没变」不可能再发生；反过来说，框拖小了字就会被裁掉。
  *
- * 拖拽分两种：
- *   拖动框内  → 改 at（位置）
+ * 为什么不在浏览器里画出和成品一模一样的气泡：
+ *   真正排版的是服务端 PIL，浏览器里没有那套字体度量；
+ *   这里给的是同一个矩形的示意 + 头两行文字预览 + 尾巴尖落点。
+ *   要看成品的真实外观，用操作区的「拼页」。
+ *
+ * 拖拽分三种：
+ *   拖动框内  → 按中心平移（抓哪里都不会让左上角跳到指针上）
+ *   拖动边框  → 改 size，对边钉住
  *   拖动圆点  → 改 tail（尾巴尖）
- * 两者都会换算回 0~1 的比例坐标，所以跟落版脚本用的是同一套值。
+ * 三者都会换算回 0~1 的比例坐标，所以跟落版脚本用的是同一套值。
+ * at 仍然是左上角：中心只在拖动换算里用，写进 comic.json 的还是左上角 + 宽高。
  */
+
+const RESIZE_EDGES: ResizeEdge[] = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
+
+function resizeTitle(edge: ResizeEdge): string {
+  const name: Record<ResizeEdge, string> = {
+    n: "上边",
+    s: "下边",
+    e: "右边",
+    w: "左边",
+    ne: "右上角",
+    nw: "左上角",
+    se: "右下角",
+    sw: "左下角",
+  };
+  return `拖${name[edge]}改大小`;
+}
+
+/** 把手中心落在边或角上，CSS 再用 translate 把方块自身居中。 */
+function resizeHandleStyle(edge: ResizeEdge, bx: number, by: number, bw: number, bh: number): React.CSSProperties {
+  const right = bx + bw;
+  const bottom = by + bh;
+  const cx = bx + bw / 2;
+  const cy = by + bh / 2;
+  const pos: Record<ResizeEdge, [number, number]> = {
+    n: [cx, by],
+    s: [cx, bottom],
+    e: [right, cy],
+    w: [bx, cy],
+    ne: [right, by],
+    nw: [bx, by],
+    se: [right, bottom],
+    sw: [bx, bottom],
+  };
+  const [left, top] = pos[edge];
+  return { left, top };
+}
+
+type BubbleDrag =
+  | { kind: "tail"; index: number }
+  /** 拖尾巴**起点**（气泡上出尾的地方）—— 与终点分开两个变体，判别式联合才能正确收敛 */
+  | { kind: "tailFrom"; index: number }
+  | { kind: "move"; index: number; originAt: Point; originSize: Point; originPointer: Point }
+  | { kind: "resize"; index: number; edge: ResizeEdge; originAt: Point; originSize: Point };
+
+/** 一条对白的真气泡预览图（服务端画的那张），连同它是按哪个矩形画的。 */
+interface BubbleShot {
+  index: number;
+  at: [number, number];
+  size: [number, number];
+  url: string;
+  need_h: number;
+  box_h: number;
+  clipped: boolean;
+  /** 渲染器回报的尾巴几何：底边中点 / 尖 / 根部宽度（归一化） */
+  tail: { base: [number, number]; tip: [number, number]; width: number } | null;
+}
+
+/**
+ * 最近一次拿到的预览：`key` 是它对应的那串对白 JSON。
+ * 当前对白与 key 不一样，就说明图落后于界面（正在拖 / 刚改完、请求还在路上）。
+ */
+interface ShotState {
+  key: string;
+  shots: BubbleShot[];
+}
 function BubblePreview({
   panel,
   visible,
   onDialogue,
   display,
   readOnly = false,
+  project,
+  run,
 }: {
   panel: PanelState;
   visible: boolean;
@@ -948,10 +1032,78 @@ function BubblePreview({
    * （两版共用同一份），拖哪一张效果都一样 —— 所以只让主栏可交互。
    */
   readOnly?: boolean;
+  /** 预览接口要的项目名与组名 */
+  project: string;
+  run: string | null;
 }) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [box, setBox] = useState({ left: 0, top: 0, width: 0, height: 0 });
-  const [drag, setDrag] = useState<{ kind: "box" | "tail"; index: number } | null>(null);
+  const [drag, setDrag] = useState<BubbleDrag | null>(null);
+  const [shot, setShot] = useState<ShotState | null>(null);
+  const [shotBusy, setShotBusy] = useState(false);
+
+  /*
+   * 真实气泡预览。
+   *
+   * 图上叠的不是「示意方块」，而是**服务端 PIL 照界面上当前值画出来的真气泡**
+   * （`/comic/<项目>/preview` 经 `api()` 拼前缀，一条对白一张透明 PNG）。走同一份 draw_bubble，
+   * 所以预览与成品不可能分叉 —— 浏览器里再实现一套排版必然分叉。
+   *
+   * 代价是每次都要起一次 Python（约 300ms），所以：
+   *   · 拖动**过程中不发请求**：拖动时先把上一张真图按新矩形平移/缩放跟着指针走
+   *     （移动是精确的，缩放会略微拉伸文字，松手后立刻换成真图）；
+   *   · 松手、改文字、改开关时再请求，带 250ms 防抖，且只认最后一次响应。
+   */
+  const dlgKey = JSON.stringify(panel.dialogue);
+  const shotSeq = useRef(0);
+  /*
+   * 最新一份 panel 的引用：松手时要把**当前**对白发出去，
+   * 而事件回调闭包里的 panel 可能还是上一次渲染的那份（拖动刚结束、React 还没重渲染）。
+   */
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
+
+  const loadShot = useCallback(
+    async (key: string) => {
+      const want = ++shotSeq.current;
+      setShotBusy(true);
+      try {
+        const res = await fetch(
+          api(`/comic/${encodeURIComponent(project)}/preview${run ? `?run=${encodeURIComponent(run)}` : ""}`),
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ panelId: panel.id, dialogue: panelRef.current.dialogue }),
+          },
+        );
+        const data = (await res.json()) as { error?: string; shots?: BubbleShot[] };
+        if (!res.ok) throw new Error(data.error ?? "预览失败");
+        if (want !== shotSeq.current) return; // 期间又改过 → 这次的结果已经过时
+        setShot({ key, shots: data.shots ?? [] });
+      } catch {
+        /* 预览失败不该打断编辑：留上一张图，输入照旧 */
+      } finally {
+        if (want === shotSeq.current) setShotBusy(false);
+      }
+    },
+    // 对白不放进依赖：正文是现读 panelRef.current 的，靠 dlgKey 变化来触发重取
+    [project, run, panel.id],
+  );
+
+  useEffect(() => {
+    if (!visible || box.width <= 0) return;
+    if (shot?.key === dlgKey) return;
+    if (drag) return; // 拖动中不请求，松手时 endDrag 里立刻发一次
+    const timer = window.setTimeout(() => void loadShot(dlgKey), 250);
+    return () => window.clearTimeout(timer);
+  }, [dlgKey, visible, box.width, drag, shot?.key, loadShot]);
+
+  useEffect(
+    () => () => {
+      shotSeq.current += 1; // 卸载后到达的响应一律丢弃
+    },
+    [],
+  );
 
   const takes = panel.takes ?? [];
   const shown = display ? takes.find((t) => t.id === display) ?? null : null;
@@ -998,10 +1150,64 @@ function BubblePreview({
     [box],
   );
 
-  function beginDrag(kind: "box" | "tail", index: number, event: React.PointerEvent) {
+  function capture(event: React.PointerEvent) {
     event.preventDefault();
     event.stopPropagation();
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    try {
+      (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    } catch {
+      /* 指针已经松开时抓不住；移动事件仍会冒泡到舞台 */
+    }
+  }
+
+  function boxOf(index: number): { at: Point; size: Point } | null {
+    const bubble = panel.dialogue[index];
+    if (!bubble) return null;
+    return { at: bubble.at ?? [0.06, 0.05], size: bubble.size ?? [0.58, 0.18] };
+  }
+
+  function beginMove(index: number, event: React.PointerEvent) {
+    const point = clientToNorm(event.clientX, event.clientY);
+    const box = boxOf(index);
+    if (!point || !box) return;
+    capture(event);
+    setDrag({ kind: "move", index, originAt: box.at, originSize: box.size, originPointer: point });
+  }
+
+  function beginResize(edge: ResizeEdge, index: number, event: React.PointerEvent) {
+    const box = boxOf(index);
+    if (!box) return;
+    capture(event);
+    setDrag({ kind: "resize", index, edge, originAt: box.at, originSize: box.size });
+  }
+
+  function beginDrag(kind: "tail" | "tailFrom", index: number, event: React.PointerEvent) {
+    capture(event);
+    const bubble = panel.dialogue[index];
+    if (!bubble) return;
+    /*
+     * 第一次拖某个把手时，先把这个字段按界面上显示的位置写实：
+     *   起点没设过 → 写气泡中心（虚线本来就从那儿画）
+     *   终点没设过 → 写「气泡上边中间往外一点」（虚把手显示的位置）
+     * 否则会「拖了但没反应」—— 拖动换算要有个起点值才算得下去。
+     */
+    const [gx, gy] = bubble.at ?? [0.06, 0.05];
+    const [gw, gh] = bubble.size ?? [0.58, 0.18];
+    const missing =
+      kind === "tailFrom"
+        ? !bubble.tail_from
+        : !bubble.tail;
+    if (missing) {
+      const next = panel.dialogue.map((b) => ({ ...b }));
+      const seed: Point =
+        kind === "tailFrom"
+          ? [gx + gw / 2, gy + gh / 2]
+          : [gx + gw / 2, Math.max(0, gy - 0.06)];
+      const pt = dragResult("tail", seed, [1, 1]);
+      if (kind === "tailFrom") next[index].tail_from = pt;
+      else next[index].tail = pt;
+      onDialogue(next);
+    }
     setDrag({ kind, index });
   }
 
@@ -1013,9 +1219,19 @@ function BubblePreview({
     const bubble = next[drag.index];
     if (!bubble) return;
 
-    const result = dragResult(drag.kind, point, bubble.size ?? [0.58, 0.18]);
-    if (drag.kind === "tail") bubble.tail = result;
-    else bubble.at = result;
+    if (drag.kind === "tail" || drag.kind === "tailFrom") {
+      const moved = dragResult("tail", point, bubble.size ?? [0.58, 0.18]);
+      if (drag.kind === "tail") bubble.tail = moved;
+      else bubble.tail_from = moved;
+    } else if (drag.kind === "move") {
+      const cx = drag.originAt[0] + drag.originSize[0] / 2 + (point[0] - drag.originPointer[0]);
+      const cy = drag.originAt[1] + drag.originSize[1] / 2 + (point[1] - drag.originPointer[1]);
+      bubble.at = atFromCenter([cx, cy], drag.originSize);
+    } else {
+      const resized = resizeBox(drag.edge, point, drag.originAt, drag.originSize);
+      bubble.at = resized.at;
+      bubble.size = resized.size;
+    }
     onDialogue(next);
   }
 
@@ -1026,7 +1242,7 @@ function BubblePreview({
    * （clampAt / clampPoint），不在这里另写一套边界逻辑 ——
    * 那套边界逻辑当初就是测试才发现 NaN 会写进 comic.json 的。
    */
-  function nudge(kind: "box" | "tail", index: number, event: React.KeyboardEvent) {
+  function nudge(kind: "box" | "tail" | "tailFrom", index: number, event: React.KeyboardEvent) {
     const step = event.shiftKey ? 0.05 : 0.01;
     const delta: Record<string, [number, number]> = {
       ArrowLeft: [-step, 0],
@@ -1042,9 +1258,22 @@ function BubblePreview({
     const bubble = next[index];
     if (!bubble) return;
 
+    // 气泡位置/大小：尾巴两个把手在「还没设过」时都以它为基准（和界面上显示的一致）
+    const [gx, gy] = bubble.at ?? [0.06, 0.05];
+    const [gw, gh] = bubble.size ?? [0.58, 0.18];
+
     if (kind === "tail") {
-      const [x, y] = bubble.tail ?? [0.5, 0.5];
+      const [x, y] = bubble.tail ?? [gx + gw / 2, Math.max(0, gy - 0.06)];
       bubble.tail = dragResult("tail", [x + d[0], y + d[1]], [1, 1]);
+    } else if (kind === "tailFrom") {
+      const [x, y] = bubble.tail_from ?? [gx + gw / 2, gy + gh / 2];
+      bubble.tail_from = dragResult("tail", [x + d[0], y + d[1]], [1, 1]);
+    } else if (event.altKey) {
+      const [x, y] = bubble.at ?? [0.06, 0.05];
+      const size = bubble.size ?? [0.58, 0.18];
+      const resized = resizeAboutCenter([x, y], size, d[0], d[1]);
+      bubble.at = resized.at;
+      bubble.size = resized.size;
     } else {
       const [x, y] = bubble.at ?? [0.06, 0.05];
       bubble.at = dragResult("box", [x + d[0], y + d[1]], bubble.size ?? [0.58, 0.18]);
@@ -1060,16 +1289,29 @@ function BubblePreview({
       /* 指针已经不在这个元素上了 */
     }
     setDrag(null);
+    /*
+     * 松手立刻要一次真图：拖动过程中不发请求（一次预览要起一个 Python 进程），
+     * 但松手后必须马上对齐 —— 不然界面上留着的是几何变换后的近似图。
+     * 用 setTimeout(0) 而不是直接调：等 React 把最后一帧的拖动结果刷进 state，
+     * panelRef 里才是真正的最新值。
+     */
+    window.setTimeout(() => void loadShot(JSON.stringify(panelRef.current.dialogue)), 0);
   }
 
   const overlaid = visible && box.width > 0;
   const active = drag !== null;
+  const stageClass = [
+    "bubble-stage",
+    active ? "dragging" : "",
+    drag?.kind === "resize" ? `resize-${drag.edge}` : "",
+    readOnly ? "readonly" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div
-      className={[active ? "bubble-stage dragging" : "bubble-stage", readOnly ? "readonly" : ""]
-        .filter(Boolean)
-        .join(" ")}
+      className={stageClass}
       onPointerMove={readOnly ? undefined : onPointerMove}
       onPointerUp={readOnly ? undefined : endDrag}
       onPointerCancel={readOnly ? undefined : endDrag}
@@ -1087,6 +1329,7 @@ function BubblePreview({
         而看出差别正是这个交互唯一的用途。
       */}
       {shown ? <span className="stage-tag">历史版</span> : null}
+      {shotBusy && visible ? <span className="stage-tag preview-busy">预览更新中…</span> : null}
       {overlaid ? (
         <div
           className="bubble-guides"
@@ -1100,29 +1343,127 @@ function BubblePreview({
             const bw = gw * box.width;
             const bh = gh * box.height;
             const tail = bubble.tail;
-            const tipX = tail ? tail[0] * box.width : null;
-            const tipY = tail ? tail[1] * box.height : null;
+            const tailOff = Boolean(bubble.no_tail);
+            // 尾巴起点：自己定过就用它；没定过用渲染器回报的底边中点（见 lineFrom）
+            const from = bubble.tail_from ?? [gx + gw / 2, gy + gh / 2];
+            const fromX = from[0] * box.width;
+            const fromY = from[1] * box.height;
+            /*
+             * 还没设过尾巴时也给一个**虚的**终点把手（在气泡上边中间往外一点）：
+             * 「＋ 加对白」新建的那条本来就没有 tail，早先这时一个圆点都不显示，
+             * 于是尾巴只能靠手打坐标才能建出来 —— 拖一下才是自然的做法。
+             * 拖它（或按方向键）就把 tail 真正写进 comic.json。
+             */
+            const hasTail = Boolean(tail);
+            const effTip = tail ?? [gx + gw / 2, Math.max(0, gy - 0.06)];
+            const tipX = tailOff ? null : effTip[0] * box.width;
+            const tipY = tailOff ? null : effTip[1] * box.height;
             const mark = i < 26 ? String.fromCharCode(65 + i) : String(i + 1);
+            const thisShot = shot?.shots.find((s) => s.index === i) ?? null;
+            // 这张真图是按 s.at/s.size 画的；当前值不一样就说明它还没跟上（正在拖）
+            const shotStale =
+              thisShot !== null &&
+              (thisShot.at[0] !== gx || thisShot.at[1] !== gy || thisShot.size[0] !== gw || thisShot.size[1] !== gh);
+            const transform = shotStale
+              ? followTransform(
+                  { at: thisShot!.at, size: thisShot!.size },
+                  { at: [gx, gy], size: [gw, gh] },
+                  box,
+                )
+              : undefined;
+            /*
+             * 那条虚线画在**渲染器回报的尾巴中线**上：底边中点 → 尖。
+             *
+             * 为什么不按「气泡中心 → 尖」画：没设过 tail_from 时，渲染器会把底边中心
+             * 自动贴在「离尖最近的那条边」上（还要往气泡里躲一点），那时的中线并不经过
+             * 气泡中心 —— 照着气泡中心画，线就和真实尾巴错开了（用户就是这么发现的）。
+             * 起点自己定过（tail_from）时，中线本来就从它出发，用当前值画即可跟手。
+             */
+            const liveFrom = bubble.tail_from ?? null;
+            const lineFrom = liveFrom
+              ? [liveFrom[0] * box.width, liveFrom[1] * box.height]
+              : thisShot?.tail
+                ? [thisShot.tail.base[0] * box.width, thisShot.tail.base[1] * box.height]
+                : [fromX, fromY];
+
+            const ts = thisShot?.tail ?? null;
+            const frameOff = ts === null ? 50 : Math.max(18, ts.width * box.width * 0.6);
+            const fb1x = ts ? ts.base[0] * box.width : 0;
+            const fb1y = ts ? ts.base[1] * box.height : 0;
+            const ftx = ts ? ts.tip[0] * box.width : 0;
+            const fty = ts ? ts.tip[1] * box.height : 0;
 
             return (
               <div key={i}>
+                {/*
+                  真气泡：服务端 PIL 照界面上当前值画的透明 PNG，按「框」的比例铺满整格。
+                  拖动时它先按新矩形做几何变换跟着指针走（见 followTransform），
+                  真图回来后就对齐了 —— 所以你调整的就是实际样式本身。
+                */}
+                {thisShot ? (
+                  <div
+                    className={shotStale ? "bubble-shot following" : "bubble-shot"}
+                    style={{
+                      left: 0,
+                      top: 0,
+                      width: box.width,
+                      height: box.height,
+                      // 缩放要绕「这张图里那条气泡的左上角」，不是绕整格中心
+                      transformOrigin: followOrigin({ at: thisShot.at }, box),
+                      transform,
+                    }}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img alt="" src={thisShot.url} draggable={false} />
+                  </div>
+                ) : null}
+                {/*
+                  尾巴中线（渲染器回报的真实轴线）+ 根部宽度那两条短线。
+                  宽度线只在「有真图」时画：它要的就是成品里那个宽度，不靠界面自己算。
+                */}
+                {!tailOff && tail && lineFrom ? (
+                  <svg className="bubble-tail-svg" width={box.width} height={box.height} aria-hidden="true">
+                    <line
+                      x1={lineFrom[0]}
+                      y1={lineFrom[1]}
+                      x2={tail[0] * box.width}
+                      y2={tail[1] * box.height}
+                      stroke="rgba(224,164,90,0.95)"
+                      strokeWidth="2"
+                      strokeDasharray="5 4"
+                    />
+                    {ts && !shotStale ? (
+                      <>
+                        <line
+                          x1={fb1x - frameOff}
+                          y1={fb1y}
+                          x2={fb1x + frameOff}
+                          y2={fb1y}
+                          stroke="rgba(224,164,90,0.85)"
+                          strokeWidth="2"
+                        />
+                        <line
+                          x1={ftx - frameOff}
+                          y1={fty}
+                          x2={ftx + frameOff}
+                          y2={fty}
+                          stroke="rgba(224,164,90,0.85)"
+                          strokeWidth="2"
+                        />
+                      </>
+                    ) : null}
+                  </svg>
+                ) : null}
                 {tipX !== null && tipY !== null ? (
                   <>
-                    <svg className="bubble-tail-svg" width={box.width} height={box.height} aria-hidden="true">
-                      <line
-                        x1={bx + bw / 2}
-                        y1={by + bh / 2}
-                        x2={tipX}
-                        y2={tipY}
-                        stroke="rgba(224,164,90,0.95)"
-                        strokeWidth="2"
-                        strokeDasharray="5 4"
-                      />
-                    </svg>
                     <span
-                      className="bubble-tail-dot"
+                      className={hasTail ? "bubble-tail-dot" : "bubble-tail-dot unset"}
                       style={{ left: tipX, top: tipY }}
-                      title={`第${i + 1}条尾巴尖：拖动，或用方向键微调（Shift 加大步长）`}
+                      title={
+                        hasTail
+                          ? `第${i + 1}条尾巴终点：拖动，或用方向键微调（Shift 加大步长）`
+                          : `第${i + 1}条还没设尾巴：拖这个圆点（或按方向键）就加上一条`
+                      }
                       onPointerDown={readOnly ? undefined : (e) => beginDrag("tail", i, e)}
                       /*
                        * 键盘：方向键移动尾巴尖。critique 的 P0-3 说原来只有指针事件。
@@ -1138,8 +1479,8 @@ function BubblePreview({
                        * 不加 role 比加一个撒谎的 role 更诚实。
                        */
                       tabIndex={0}
-                      aria-roledescription="对白尾巴尖"
-                      aria-label={`第 ${i + 1} 条对白的尾巴尖`}
+                      aria-roledescription="对白尾巴终点"
+                      aria-label={`第 ${i + 1} 条对白的尾巴终点`}
                       aria-describedby={`tail-hint-${i}`}
                       onKeyDown={(e) => nudge("tail", i, e)}
                     >
@@ -1148,14 +1489,45 @@ function BubblePreview({
                         方向键微调 0.01，按住 Shift 为 0.05。
                       </span>
                     </span>
+                    <span
+                      className={liveFrom ? "bubble-tail-dot from" : "bubble-tail-dot from unset"}
+                      style={{ left: lineFrom[0], top: lineFrom[1] }}
+                      title={
+                        liveFrom
+                          ? `第${i + 1}条尾巴起点：尾巴从这儿出去（气泡里那截会被盖住）。拖动，或用方向键微调`
+                          : `第${i + 1}条还没定过尾巴起点：成品会自动贴离终点最近的那条边（图上这个位置就是它）。拖一下就固定下来`
+                      }
+                      onPointerDown={readOnly ? undefined : (e) => beginDrag("tailFrom", i, e)}
+                      tabIndex={0}
+                      aria-roledescription="对白尾巴起点"
+                      aria-label={`第 ${i + 1} 条对白的尾巴起点`}
+                      aria-describedby={`tail-from-hint-${i}`}
+                      onKeyDown={(e) => nudge("tailFrom", i, e)}
+                    >
+                      <span className="sr-only" id={`tail-from-hint-${i}`}>
+                        当前 x {(lineFrom[0] / Math.max(1, box.width)).toFixed(2)}，
+                        y {(lineFrom[1] / Math.max(1, box.height)).toFixed(2)}。方向键微调 0.01，按住 Shift 为 0.05。
+                      </span>
+                    </span>
                   </>
                 ) : null}
                 <div
-                  className={bubble.kind === "narration" ? "guide-box narration" : "guide-box"}
+                  className={[
+                    "guide-box",
+                    bubble.kind === "narration" ? "narration" : "",
+                    bubble.no_fill ? "bare" : "",
+                    readOnly ? "readonly" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   style={{ left: bx, top: by, width: bw, height: bh }}
-                  title={`第${i + 1}条：拖动，或用方向键微调（Shift 加大步长）`}
-                  onPointerDown={readOnly ? undefined : (e) => beginDrag("box", i, e)}
-                  // 键盘：方向键移动气泡本体。这样键盘用户可以完整地做落版定位
+                  title={
+                    `第${i + 1}条：图上这个就是成品里的气泡（服务端 PIL 画的）。` +
+                    (bubble.no_fill ? "这条关掉了白底：成品里只有文字 + 白描边，不画气泡。" : "") +
+                    "拖框内按中心移动；拖边框上的方块改某一边；方向键移动，Alt+方向键改大小"
+                  }
+                  onPointerDown={readOnly ? undefined : (e) => beginMove(i, e)}
+                  // 键盘：方向键移动中心，Alt+方向键以中心为锚改大小
                   tabIndex={0}
                   /* 同尾巴尖：二维控制不加 role="slider"，改成角色描述 + 描述性读数 */
                   aria-roledescription="对白位置框"
@@ -1164,12 +1536,35 @@ function BubblePreview({
                   onKeyDown={(e) => nudge("box", i, e)}
                 >
                   <span className="guide-mark" aria-hidden="true">{mark}</span>
-                  <span className="guide-text">{bubble.text || "（空）"}</span>
+                  <span className="guide-center" aria-hidden="true" />
+                  {thisShot?.clipped ? (
+                    <span
+                      className="guide-warn"
+                      title={`这条台词放不进框：${Math.round(thisShot.need_h)}px 的字要装在 ${Math.round(thisShot.box_h)}px 的框里，超出的部分成品里不画。把框拖高一点或缩短台词。`}
+                    >
+                      放不下
+                    </span>
+                  ) : null}
                   <span className="sr-only" id={`box-hint-${i}`}>
-                    当前 x {gx.toFixed(2)}，y {gy.toFixed(2)}，宽 {gw.toFixed(2)}，高 {gh.toFixed(2)}。
-                    方向键微调 0.01，按住 Shift 为 0.05。
+                    当前左上角 x {gx.toFixed(2)}，y {gy.toFixed(2)}，宽 {gw.toFixed(2)}，高 {gh.toFixed(2)}。
+                    拖框内按中心移动。方向键移动 0.01，按住 Shift 为 0.05。
+                    Alt 加方向键以中心为锚改宽高。拖边框上的方块改某一边。
                   </span>
                 </div>
+                {readOnly
+                  ? null
+                  : RESIZE_EDGES.map((edge) => (
+                      <span
+                        key={edge}
+                        className={
+                          bubble.kind === "narration" ? `guide-handle ${edge} narration` : `guide-handle ${edge}`
+                        }
+                        style={resizeHandleStyle(edge, bx, by, bw, bh)}
+                        title={resizeTitle(edge)}
+                        aria-label={`第 ${i + 1} 条${resizeTitle(edge)}`}
+                        onPointerDown={(e) => beginResize(edge, i, e)}
+                      />
+                    ))}
               </div>
             );
           })}

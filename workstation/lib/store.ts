@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { PATHS } from "./paths";
-import type { Job } from "./types";
+import { PATHS } from "./paths.ts";
+import type { Job } from "./types.ts";
 
 const jobsDir = PATHS.jobsDir;
 

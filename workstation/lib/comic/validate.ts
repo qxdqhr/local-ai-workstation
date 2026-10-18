@@ -225,6 +225,18 @@ export function validate(options: ValidateOptions): ValidationReport {
           warnings.push(at(panel.id, `尾巴尖 [${tx}, ${ty}] 不在格子内`));
         }
       }
+      if (bubble.tail_from) {
+        const [fx, fy] = bubble.tail_from;
+        if (fx < 0 || fx > 1 || fy < 0 || fy > 1) {
+          warnings.push(at(panel.id, `尾巴起点 [${fx}, ${fy}] 不在格子内`));
+        }
+      }
+      if (bubble.tail_width != null) {
+        const tw = bubble.tail_width;
+        if (!(tw >= 0.004 && tw <= 0.5)) {
+          warnings.push(at(panel.id, `尾巴粗细 ${tw} 越界，应在 0.004 ~ 0.5 之间（占格子宽度的比例）`));
+        }
+      }
     }
   }
 

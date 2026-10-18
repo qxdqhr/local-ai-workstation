@@ -5,6 +5,14 @@ export interface Dialogue {
   at?: [number, number];
   size?: [number, number];
   tail?: [number, number];
+  /** 尾巴起点（气泡上出尾的地方）；不填 = 自动贴离尾巴终点最近的那条边 */
+  tail_from?: [number, number];
+  /** 尾巴根部宽度（占格子宽度的比例，0.004~0.5）；不填 = 按气泡高度与尾巴长度自动算 */
+  tail_width?: number;
+  /** 这一条不画尾巴 */
+  no_tail?: boolean;
+  /** 这一条不画气泡白底：文字 + 白描边直接压在画面上 */
+  no_fill?: boolean;
   text: string;
 }
 
@@ -93,7 +101,10 @@ export function Coord({  label,
           ＋ 加对白
         </button>
       </div>
-      {dialogue.map((bubble, i) => (
+      {dialogue.map((bubble, i) => {
+        const [gx, gy] = bubble.at ?? [0.06, 0.05];
+        const [gw, gh] = bubble.size ?? [0.58, 0.18];
+        return (
         <div key={i} className="bubble-edit">
           <div className="row">
             <select
@@ -118,14 +129,83 @@ export function Coord({  label,
           <div className="coords">
             <Coord label="位置 x/y" value={bubble.at ?? [0.06, 0.05]} onChange={(v) => patch(i, { at: v })} />
             <Coord label="宽高" value={bubble.size ?? [0.58, 0.18]} onChange={(v) => patch(i, { size: v })} />
-            <Coord label="尾巴 x/y" value={bubble.tail ?? [0.5, 0.5]} onChange={(v) => patch(i, { tail: v })} />
+            {/*
+              白底与尾巴是**每一条**的开关：
+                白底关掉 = 不画气泡，文字带白描边直接压在画面上（像字幕）；
+                尾巴关掉 = 不画尾巴，坐标留着，勾回来还是原来那条。
+              勾选框写的是正向的「有」，存进 comic.json 的是 no_fill / no_tail，
+              这样老项目（两个字段都没有）自动就是「有白底、有尾巴」。
+            */}
+            <label className="row check" title="不勾 = 不画气泡，文字带白描边直接压在画面上">
+              <input
+                type="checkbox"
+                checked={!bubble.no_fill}
+                onChange={(e) => patch(i, { no_fill: e.target.checked ? undefined : true })}
+              />
+              <span>白底</span>
+            </label>
+            <label className="row check" title="不勾 = 这一条不画尾巴（坐标保留，随时勾回来）">
+              <input
+                type="checkbox"
+                checked={!bubble.no_tail}
+                onChange={(e) => patch(i, { no_tail: e.target.checked ? undefined : true })}
+              />
+              <span>尾巴</span>
+            </label>
+            {bubble.no_tail ? null : (
+              <>
+                {/*
+                  起点没设过时显示气泡中心 —— 界面上那个圆点就在渲染器回报的底边中点上，
+                  拖一下才会写进 comic.json。不显示 0,0 那种假值。
+                */}
+                <Coord
+                  label="尾巴起点 x/y"
+                  value={bubble.tail_from ?? [gx + gw / 2, gy + gh / 2]}
+                  onChange={(v) => patch(i, { tail_from: v })}
+                />
+                <Coord label="尾巴终点 x/y" value={bubble.tail ?? [0.5, 0.5]} onChange={(v) => patch(i, { tail: v })} />
+                {/*
+                  尾巴粗细：占**格子宽度**的比例（600px 的格子下 0.06 = 36px 宽）。
+                  留空 = 按气泡高度与尾巴长度自动算（越长越宽，免得离得远成一根针）。
+                */}
+                <label className="coord" title="尾巴根部宽度，占格子宽度的比例。600px 宽的格子下 0.06 = 36px。留空 = 自动">
+                  尾巴粗细
+                  <input
+                    type="number"
+                    step="0.005"
+                    min="0.004"
+                    max="0.5"
+                    placeholder="自动"
+                    value={bubble.tail_width ?? ""}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      if (raw === "") {
+                        patch(i, { tail_width: undefined });
+                        return;
+                      }
+                      const n = Number(raw);
+                      if (Number.isFinite(n) && n > 0) patch(i, { tail_width: Math.min(0.5, Math.max(0.004, n)) });
+                    }}
+                  />
+                </label>
+              </>
+            )}
           </div>
+          {bubble.no_tail ? (
+            <p className="muted coord-hint">尾巴起点 / 终点 / 粗细在这条关掉尾巴时先藏起来，勾上「尾巴」就回来。</p>
+          ) : !bubble.tail_from ? (
+            <p className="muted coord-hint">
+              尾巴起点还没定过：成品会自动贴「离终点最近的那条边」，图上那个圆点就是它 —— 拖一下就固定下来。
+              起点到终点那条虚线就是尾巴三角形的正中线。
+            </p>
+          ) : null}
         </div>
-      ))}
+        );
+      })}
       {!dialogue.length ? <p className="muted">这一格还没有对白。</p> : null}
     </div>
   );
 }
 
 // 拖动换算的纯函数在 dialogue-drag.ts —— 那个文件不依赖 React，可以在 node 里直接测。
-export { clampAt, clampPoint, dragResult, normFromLocal } from "./dialogue-drag.ts";
+export { atFromCenter, clampAt, clampPoint, dragResult, normFromLocal, resizeAboutCenter, resizeBox } from "./dialogue-drag.ts";

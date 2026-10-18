@@ -3,6 +3,7 @@ import { launcherStatus, savePort, startLauncher, stopLauncher } from "@/lib/lau
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
+
 export async function GET() {
   return Response.json({ items: await launcherStatus() });
 }

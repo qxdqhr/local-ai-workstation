@@ -28,8 +28,9 @@ html, body {
   font-family: var(--font);
 }
 
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent); text-decoration: none; text-underline-offset: 0.18em; }
 a:hover { text-decoration: underline; }
+input, textarea { caret-color: var(--text); }
 
 /* 这里原本有 4 条 nav 侧边栏规则（border-right / .brand / a.item / a.item.active）。
    app/layout.tsx 早就不渲染 sidebar 了，全项目也再没有 <nav> 元素，
@@ -49,7 +50,7 @@ a:hover { text-decoration: underline; }
    否则上下两行边框会贴在一起（detector 的 text-occlusion）。 */
 .pill-row { display: flex; flex-wrap: wrap; gap: 5px; }
 
-main { padding: 22px 28px 48px; max-width: 1080px; }
+main { padding: 22px 28px 48px; max-width: 1080px; margin-inline: auto; }
 /*
  * 漫画工作台是个两栏工具，不是文章 —— 1080px 的阅读行长上限把它锁死在
  * 1024px 可用宽度（两栏各 503px），宽屏上大量横向空间浪费。
@@ -106,6 +107,8 @@ input, textarea, select, button {
 textarea { min-height: 120px; resize: vertical; }
 button { cursor: pointer; background: #3a3324; }
 button.primary { background: #8a5a22; border-color: #a56b2c; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button.primary:hover:not(:disabled) { background: #9a6830; }
 button:disabled { opacity: 0.55; cursor: not-allowed; }
 input.port { width: 96px; }
 
@@ -159,6 +162,8 @@ button:focus:not(:focus-visible) { outline: none; }
   border-radius: 999px;
   padding: 2px 8px;
   border: 1px solid var(--line);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .pill.on { color: var(--ok); border-color: #3f5a38; }
 .pill.off { color: var(--muted); }
@@ -203,12 +208,23 @@ form.stack { max-width: 720px; }
 img.preview { max-width: 100%; border-radius: 8px; }
 
 /* ---------------------------------------------------------------- 导航首页 */
-.hub { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.hub { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 a.hub-card { display: block; color: var(--text); border-color: var(--line); }
 a.hub-card:hover { text-decoration: none; border-color: var(--accent); background: var(--panel-2); }
 a.hub-card header strong { font-size: 17px; }
 .hub-stat { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .hub-stat strong { color: var(--text); }
+.work-list, .doc-list { list-style: none; padding: 0; margin: 8px 0 0; }
+.work-list li, .doc-list li {
+  display: grid;
+  gap: 8px 16px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.work-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.doc-list li { grid-template-columns: 6.5em minmax(0, 1fr); }
+.doc-list code { overflow-wrap: anywhere; }
 code { font-family: var(--mono); font-size: 12px; background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
 
 /* ---------------------------------------------------------------- 漫画列表路由 */
@@ -391,21 +407,14 @@ main:has(.comic-shell) {
 .ref-list code { font-size: 12px; }
 .ref-list span.muted { flex: 1 1 auto; }
 
-/* LoRA 栏：勾选 + 强度 + 触发词说明。用 fieldset 而不是嵌套 card ——
-   嵌套卡片是 detector 明确点过的反模式 */
-.lora-box {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px 8px;
-  margin: 12px 0 4px;
-}
-.lora-box legend { padding: 0 6px; font-size: 12.5px; color: var(--muted); }
+/* LoRA 栏：勾选和强度同一行，触发词与说明各占满一行。
+   中间若留一列空滑块位，未勾选的长说明会挤在右侧，和下一条叠在一起。 */
 .lora-row {
   display: grid;
-  grid-template-columns: auto minmax(140px, 200px) 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 4px 10px;
-  padding: 5px 0;
+  gap: 2px 12px;
+  padding: 8px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
 }
 .lora-row:last-of-type { border-bottom: 0; }
@@ -415,12 +424,16 @@ main:has(.comic-shell) {
  * 结果 gap 不生效，复选框和文字贴在一起（实际截图里就是那样）。
  * 在标签选择器上多一个 label 提高特异性即可，不必用 !important。
  */
-label.lora-on { display: flex; align-items: center; gap: 7px; font-size: 12.5px; }
-.lora-strength { align-items: center; gap: 7px; }
-.lora-strength input[type="range"] { width: 100%; min-width: 80px; }
+label.lora-on { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; }
+.lora-strength { align-items: center; gap: 7px; flex-wrap: nowrap; }
+.lora-strength input[type="range"] { width: 140px; }
 .lora-strength code { min-width: 3.2em; text-align: right; font-size: 12px; }
-.lora-trigger, .lora-note { font-size: 12px; grid-column: 2 / -1; }
+.lora-trigger, .lora-note { font-size: 12px; line-height: 1.45; grid-column: 1 / -1; }
 .lora-note { opacity: 0.85; }
+.lora-group { margin-top: 14px; }
+.lora-group:first-child { margin-top: 4px; }
+.lora-group > strong { display: block; margin: 0 0 2px; font-size: 13px; }
+.lora-tabcount { margin-left: 6px; font-variant-numeric: tabular-nums; }
 
 /* denoise 行：滑块 + 数值。数值用 code 固定宽度，拖动时不会左右跳 */
 .denoise-row { align-items: center; gap: 8px; }
@@ -1443,7 +1456,8 @@ button.cmp-chip.adopt:hover { border-color: var(--ok); }
   background: var(--accent);
 }
 .bubble-stage.readonly .guide-box,
-.bubble-stage.readonly .bubble-tail-dot { pointer-events: none; }
+.bubble-stage.readonly .bubble-tail-dot,
+.bubble-stage.readonly .guide-handle { pointer-events: none; }
 .bubble-stage.readonly { cursor: default; }
 .detail-right { display: grid; gap: 10px; }
 .detail-right textarea { min-height: 60px; }
@@ -1461,13 +1475,34 @@ details.compiled summary { cursor: pointer; font-size: 13px; color: var(--muted)
 .bubble-stage { position: relative; line-height: 0; width: 100%; }
 .bubble-stage img { width: 100%; display: block; user-select: none; }
 .bubble-stage.dragging { cursor: grabbing; }
+.bubble-stage.dragging.resize-n,
+.bubble-stage.dragging.resize-s { cursor: ns-resize; }
+.bubble-stage.dragging.resize-e,
+.bubble-stage.dragging.resize-w { cursor: ew-resize; }
+.bubble-stage.dragging.resize-ne,
+.bubble-stage.dragging.resize-sw { cursor: nesw-resize; }
+.bubble-stage.dragging.resize-nw,
+.bubble-stage.dragging.resize-se { cursor: nwse-resize; }
 .bubble-stage.dragging .bubble-guides { touch-action: none; }
 .bubble-guides { position: absolute; pointer-events: none; }
+/*
+ * 真气泡预览：服务端 PIL 照当前值画出来的透明 PNG（整格尺寸），叠在分格图上。
+ * 它**不是**可交互层 —— 交互都在下面的 guide-box 与两个尾巴圆点上。
+ * 拖动时（.following）这一层做几何变换跟着指针走，所以会短暂与真图有出入。
+ */
+.bubble-shot { position: absolute; pointer-events: none; will-change: transform; }
+.bubble-shot img { width: 100%; height: 100%; display: block; }
+.bubble-shot.following { opacity: 0.92; }
 .bubble-tail-svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+/*
+ * guide-box 现在是**真气泡之上的操作层**：只负责「拖我 / 缩我」。
+ * 所以它不再画成一块带底色的示意方块（那会和真气泡打架、让人以为是气泡本身），
+ * 只留一圈细虚线 + 八个把手，鼠标移上去/聚焦时才明显起来。
+ */
 .guide-box {
   position: absolute;
-  border: 2px dashed var(--accent);
-  background: rgb(224 164 90 / 16%);
+  border: 1px dashed rgb(224 164 90 / 70%);
+  background: none;
   border-radius: 8px;
   pointer-events: auto;
   cursor: grab;
@@ -1478,6 +1513,7 @@ details.compiled summary { cursor: pointer; font-size: 13px; color: var(--muted)
   gap: 4px;
   line-height: 1.3;
 }
+.guide-box:hover, .guide-box:focus-visible { border-color: var(--accent); background: rgb(224 164 90 / 10%); }
 .guide-box:active { cursor: grabbing; }
 /* 可聚焦的定位框：键盘用户靠这个看到「现在选中哪一条对白」。
    加 z-index 是因为聚焦的那条可能被后画的框压住。 */
@@ -1486,7 +1522,34 @@ details.compiled summary { cursor: pointer; font-size: 13px; color: var(--muted)
   outline-offset: 2px;
   z-index: 5;
 }
-.guide-box.narration { border-style: solid; border-radius: 3px; background: rgb(143 191 122 / 16%); border-color: var(--ok); }
+.guide-box.narration { border-style: solid; border-radius: 3px; border-color: var(--ok); background: none; }
+.guide-box.narration:hover, .guide-box.narration:focus-visible { background: rgb(143 191 122 / 10%); }
+/*
+ * no_fill：这一条成品里没有气泡，只有文字 + 白描边压在画面上。
+ * 真图能看出来，但框本身仍需一个可拖的提示，所以给一层很淡的灰底。
+ */
+.guide-box.bare {
+  background: rgb(160 160 160 / 10%);
+  border-style: dotted;
+  border-color: #8c8c8c;
+  border-radius: 4px;
+}
+.guide-box.readonly { pointer-events: none; border-style: none; }
+/* 「这条台词放不进框」——拼页日志里会点名，界面上也该直接看得见 */
+.guide-warn {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  font-size: 11px;
+  line-height: 15px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #7a2f2f;
+  color: #ffe9e9;
+  border: 1px solid #b45555;
+  white-space: nowrap;
+}
+.stage-tag.preview-busy { left: auto; right: 8px; opacity: 0.85; }
 .guide-mark {
   flex: none;
   font-size: 11px;
@@ -1498,14 +1561,57 @@ details.compiled summary { cursor: pointer; font-size: 13px; color: var(--muted)
   line-height: 15px;
 }
 .guide-box.narration .guide-mark { background: var(--ok); }
-.guide-text {
-  font-size: 11.5px;
-  color: #fff;
-  text-shadow: 0 1px 3px rgb(0 0 0 / 90%);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+/* 中心点只是锚的标记，点击仍由整框接收，避免必须点中一个小圆点才能拖。 */
+.guide-center {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--accent);
+  pointer-events: none;
+}
+.guide-box.narration .guide-center { box-shadow: 0 0 0 1.5px var(--ok); }
+.guide-handle {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  background: #fff;
+  border: 2px solid var(--accent);
+  border-radius: 2px;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+.guide-handle.n,
+.guide-handle.s { width: 22px; height: 8px; cursor: ns-resize; }
+.guide-handle.e,
+.guide-handle.w { width: 8px; height: 22px; cursor: ew-resize; }
+.guide-handle.ne,
+.guide-handle.sw { cursor: nesw-resize; }
+.guide-handle.nw,
+.guide-handle.se { cursor: nwse-resize; }
+.guide-handle.narration { border-color: var(--ok); }
+.bubble-tail-dot { z-index: 5; }
+/* 尾巴**起点**：跟终点区分开（终点是橙色实心，起点是空心蓝环）。
+   两点之间那条虚线就是这个三角形的轴线。 */
+.bubble-tail-dot.from {
+  background: var(--panel, #1b1e24);
+  border-color: #4c8dd6;
+  box-shadow: 0 0 0 2px #4c8dd6;
+  cursor: move;
+}
+/* 还没设过尾巴时的**虚**把手：拖一下就加上一条 */
+.bubble-tail-dot.unset {
+  background: transparent;
+  border-style: dashed;
+  border-color: var(--accent);
+  box-shadow: none;
 }
 .bubble-tail-dot {
   position: absolute;
@@ -1551,9 +1657,11 @@ button.toggle.on { background: #8a5a22; border-color: #a56b2c; }
 
 .bubble-edit { border-top: 1px solid var(--line); padding-top: 6px; display: grid; gap: 5px; }
 .bubble-edit .row > input { flex: 1; min-width: 90px; }
-.coords { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.coords { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; }
 label.coord { font-size: 11px; gap: 2px; }
 label.coord input { width: 100%; padding: 4px 6px; font-size: 12px; }
+/* 对白列表里的一行小提示（尾巴起点未定、尾巴坐标被藏起来之类） */
+p.coord-hint { font-size: 11.5px; margin: 0; }
 
 .grid.pages { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .page-fig { margin: 0; display: grid; gap: 6px; }
@@ -1636,3 +1744,377 @@ label.check input { margin: 0; }
 }
 button.icon { padding: 4px 9px; line-height: 1; background: transparent; color: var(--muted); }
 button.icon:hover { color: var(--bad); }
+
+/*
+ * ── 左栏内部横向 tab ────────────────────────────────────────────────
+ * 左栏 = 操作条 → 待办队列 → 子 tab（风格分组 / 项目设定 / LoRA / 人设 / 操作）。
+ * 右栏那排 .tabs 完全不动，这里只给左栏这排加区分：
+ * 它比右栏那排小一号 —— 左栏是「这一组按什么画」，不该比工作区的主导航更抢眼。
+ */
+.left-tabs {
+  margin: 4px 0 10px;
+  flex-wrap: wrap;
+}
+.left-tabs button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+/* 子 tab 面板：不再需要折叠块的外框，去掉多余外边距 */
+.left-tabbody > .card,
+.left-tabbody > .view-block {
+  margin-top: 0;
+}
+
+.dub-speakers { list-style: none; padding: 0; margin: 0; }
+.dub-blockers { margin: 0; padding-left: 18px; color: var(--bad); }
+details.dub-register:not([open]) > form { display: none; }
+.dub-register summary { cursor: pointer; color: var(--accent); }
+.dub-register summary:hover { text-decoration: underline; }
+.dub-register form { margin-top: 10px; }
+main:has(.dub-work) { max-width: 1120px; }
+.dub-work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+.dub-stage { grid-column: 2; grid-row: 1; position: sticky; top: 12px; min-width: 0; }
+.dub-script { grid-column: 1; grid-row: 1; min-width: 0; }
+.dub-stage > * { min-width: 0; }
+.dub-stage select { width: 100%; max-width: 100%; field-sizing: fixed; }
+.dub-stage > button.primary { justify-self: stretch; width: 100%; max-width: 100%; }
+.dub-stage video {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: 46vh;
+  margin-inline: auto;
+  object-fit: contain;
+}
+.dub-page h2 { font-size: 15px; font-weight: 650; margin: 0; }
+.dub-page h2 .muted { font-weight: 400; }
+.dub-shot {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.dub-shot img {
+  width: 76px;
+  height: auto;
+  border-radius: 6px;
+  background: #10130d;
+}
+.dub-line { display: grid; gap: 6px; }
+.dub-line + .dub-line { padding-top: 8px; }
+.dub-say { margin: 0; font-size: 15px; line-height: 1.45; }
+.dub-zh { margin: 0; }
+.dub-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+}
+.dub-controls label { width: 9.5rem; max-width: 100%; min-width: 0; }
+.dub-controls select { width: 100%; field-sizing: fixed; }
+.dub-log {
+  margin: 0;
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--panel-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  max-height: 180px;
+  overflow: auto;
+}
+.dub-line p { margin: 0; }
+/*
+ * 失败提示长在**点击的那一行**里，不是丢到左边的卡片去。
+ * 以前「试听这句」失败时原因只出现在左栏，用户看到的就是按钮闪回原样、什么也没发生。
+ */
+.dub-fail {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  border-left: 3px solid var(--bad);
+  background: rgb(180 85 85 / 10%);
+  border-radius: 0 8px 8px 0;
+  padding: 8px 10px;
+}
+.dub-fail button:not(.icon) { white-space: normal; text-align: left; }
+.dub-live { color: var(--accent); }
+@media (max-width: 860px) {
+  .dub-work { grid-template-columns: 1fr; }
+  .dub-stage, .dub-script { grid-column: 1; position: static; }
+  .dub-stage { grid-row: 1; }
+  .dub-script { grid-row: 2; }
+  .work-list li, .doc-list li { grid-template-columns: 1fr; }
+}
+video { width: min(100%, 320px); background: #000; border-radius: 8px; }
+
+/* 根路由和有声漫画设置页。漫画工作台不走这层，字号和卡片仍用全局那套。 */
+.desk .lead { max-width: 62ch; line-height: 1.55; }
+.desk a.hub-card,
+.desk a.proj-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+  box-shadow: 0 16px 28px -20px #070806;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out;
+}
+.desk a.hub-card .muted { overflow-wrap: break-word; }
+.desk a.hub-card .hub-stat,
+.desk a.proj-card .proj-meta { margin-top: auto; }
+.desk .hub-stat {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 42%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+.desk a.hub-card:hover,
+.desk a.proj-card:hover { box-shadow: 0 18px 32px -16px #070806; }
+.desk .work-list { font-variant-numeric: tabular-nums; }
+.desk .work-list a:first-child { font-weight: 650; }
+.desk .dub-stage {
+  box-shadow: 0 16px 28px -20px #070806;
+  padding: 16px;
+}
+.desk .dub-stage > button.primary { font-weight: 650; padding: 10px 12px; }
+.desk .dub-stage video {
+  border: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+  background: #10130d;
+}
+.desk .dub-page { box-shadow: none; }
+.desk .dub-shot { grid-template-columns: 92px minmax(0, 1fr); gap: 14px; }
+.desk .dub-shot img {
+  width: 92px;
+  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.desk .dub-say { font-size: 16px; line-height: 1.5; }
+.desk .dub-speakers button {
+  background: transparent;
+  color: var(--muted);
+}
+.desk .dub-speakers button:hover:not(:disabled) {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+
+.script-stack { display: grid; gap: 14px; }
+.script-head { row-gap: 8px; }
+.script-tabs { display: grid; gap: 16px; }
+.script-tabs .tabs { margin: 0; flex-wrap: wrap; }
+.script-tabs .tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.script-flag { font-size: 12px; font-weight: 400; }
+.script-flag.on { color: var(--ok); }
+.script-flag.wait { color: var(--warn); }
+.script-step { display: grid; gap: 14px; }
+.script-step[hidden] { display: none; }
+.script-step textarea {
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.script-cast { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.script-cast label.check { display: flex; align-items: flex-start; gap: 8px; }
+.script-ord {
+  flex: 0 0 1.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  color: var(--accent);
+  line-height: 1.4;
+}
+.script-cast .persona { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.45; font-weight: 400; }
+.script-page {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.script-page-title { margin: 0; font-size: 15px; font-weight: 650; color: var(--text); }
+.script-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.script-count {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+.script-count select { width: 4.5rem; }
+.script-ref { margin: 0; max-width: 65ch; line-height: 1.55; }
+.script-scene {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.script-ref-col { display: grid; gap: 6px; align-content: start; }
+.script-fields { display: grid; gap: 8px; }
+.script-fields textarea { min-height: 88px; }
+.script-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: -14px -14px 0;
+  padding: 0 14px;
+  background: var(--panel);
+  border-radius: 11px 11px 0 0;
+}
+.script-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 0 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.script-actions .primary { font-weight: 650; min-height: 40px; padding-inline: 16px; }
+.flash { margin: 0; color: var(--ok); }
+
+main:has(.live2d-layout) { max-width: 1120px; }
+.live2d-layout { display: grid; gap: 16px; align-items: start; }
+.live2d-stage,
+.live2d-prompt,
+.live2d-layers { display: grid; gap: 12px; align-content: start; }
+.live2d-note { margin: -8px 0 16px; max-width: 62ch; line-height: 1.55; }
+.live2d-meta { font-variant-numeric: tabular-nums; }
+.live2d-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: baseline;
+  margin: 0 0 14px;
+  font-variant-numeric: tabular-nums;
+}
+.live2d-status .log { flex-basis: 100%; max-height: 7.5rem; overflow: auto; }
+.stage-frame { display: flex; justify-content: center; }
+.layer-stage {
+  position: relative;
+  width: min(100%, 360px);
+  background-color: #2a2e24;
+  background-image:
+    linear-gradient(45deg, #3a4034 25%, transparent 25%),
+    linear-gradient(-45deg, #3a4034 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #3a4034 75%),
+    linear-gradient(-45deg, transparent 75%, #3a4034 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.layer-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.stage-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+}
+.live2d-export { width: 100%; min-height: 42px; font-weight: 650; }
+.live2d-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.live2d-files a { font-family: var(--mono); font-size: 12px; }
+.live2d-prompt textarea { min-height: 72px; }
+.layer-index { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.live2d-steps.tabs { margin-top: 0; flex-wrap: wrap; }
+.live2d-steps.tabs button { flex: 1 1 9rem; text-align: left; }
+.live2d-layout > .live2d-stage:only-child { grid-column: 1 / -1; }
+.part-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.part-compare figure { margin: 0; display: grid; gap: 6px; }
+.part-compare figcaption { color: var(--muted); font-size: 13px; }
+.part-compare .layer-stage { width: 100%; }
+.part-prompt { display: grid; gap: 6px; }
+.part-prompt summary { cursor: pointer; }
+.part-prompt p { margin: 0; line-height: 1.5; }
+.part-thumb {
+  width: 36px;
+  height: 46px;
+  object-fit: contain;
+  background: #2a2e24;
+  border-radius: 4px;
+}
+.layer-pick > span:not(.pill) { display: grid; min-width: 0; }
+.motion-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.motion-list li { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.layer-pick {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+  background: transparent;
+  border-color: color-mix(in srgb, var(--line) 55%, transparent);
+}
+.layer-pick code {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layer-pick[aria-pressed="true"] {
+  background: var(--panel-2);
+  border-color: var(--accent);
+}
+.layer-edit {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.live2d-layout input[type="file"]::file-selector-button,
+.create-form input[type="file"]::file-selector-button {
+  font: inherit;
+  color: var(--text);
+  background: #3a3324;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-right: 10px;
+  cursor: pointer;
+}
+.live2d-layout input[type="file"]::file-selector-button:hover,
+.create-form input[type="file"]::file-selector-button:hover { border-color: var(--accent); }
+.live2d-thumb {
+  width: auto;
+  height: 168px;
+  max-width: 100%;
+  margin: 0 auto 4px;
+}
+@media (min-width: 860px) {
+  .live2d-layout { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); }
+  .script-scene { grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+}
+@media (max-width: 720px) {
+  .layer-index { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .script-step .two,
+  .live2d-prompt .two,
+  .create-form .two,
+  .part-compare { grid-template-columns: 1fr; }
+}

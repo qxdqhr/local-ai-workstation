@@ -1,0 +1,45 @@
+{
+ "theme": "去看一场演唱会，从会场外打卡到观众席把灯举起来。",
+ "characterTags": [
+  "hanami_saki"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel",
+ "title": "ktn_test",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "会场外逛一圈，对着花篮打卡。",
+   "plot": "她提着袋子和荧光棒走在会场外，然后在蓝色花篮前举起手机拍照。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "character is walking outside the concert venue, holding a tote bag, glow sticks in the other hand, looking at viewer, full body, crowded path under bright sunlight"
+    },
+    {
+     "id": "p02",
+     "scene": "character is posing for a photo in front of blue flower baskets, holding a smartphone, cheerful smile, upper body, banner overhead"
+    }
+   ]
+  },
+  {
+   "beat": "检票进场，在观众席把灯举起来。",
+   "plot": "她站在检票口，后面排着队。进场后坐在观众席里举起荧光棒，问大家有没有嗨起来。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "character is standing at the ticket gate holding glow sticks, looking to the side, three-quarter view, fans queueing behind"
+    },
+    {
+     "id": "p04",
+     "scene": "character is sitting in the concert hall raising a glow stick, cheering enthusiastically, upper body, stage light from behind"
+    }
+   ]
+  }
+ ]
+}

@@ -2,7 +2,7 @@ import { spawn, execFile, execFileSync, type ChildProcess } from "child_process"
 import fs from "fs";
 import net from "net";
 import path from "path";
-import { appendLog } from "./store";
+import { appendLog } from "./store.ts";
 
 export function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -127,19 +127,28 @@ export function spawnService(
 }
 
 export function resolveUserPython(): string {
-  for (const name of ["py", "python"]) {
+  const candidates: string[] = [];
+  for (const name of ["python", "py"]) {
     try {
       const out = execFileSync("where", [name], { encoding: "utf8", windowsHide: true });
-      const line = out
-        .split(/\r?\n/)
-        .map((item) => item.trim())
-        .find((item) => item && !/WindowsApps/i.test(item));
-      if (line) return line;
+      for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
+        if (/WindowsApps/i.test(line)) continue;
+        if (/\\py\.exe$/i.test(line)) continue;
+        if (!candidates.includes(line)) candidates.push(line);
+      }
     } catch {
       /* try next */
     }
   }
-  throw new Error("找不到可用的 Python。请把 py 或 python 加入 PATH。");
+  for (const exe of candidates) {
+    try {
+      execFileSync(exe, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 60000 });
+      return exe;
+    } catch {
+      /* 下一个 */
+    }
+  }
+  throw new Error("找不到带 torch 的 Python。ComfyUI 需要它，空的 py 启动器不能用。");
 }
 
 export async function waitForPort(port: number, label: string, ms = 120000) {
