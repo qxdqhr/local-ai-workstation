@@ -203,13 +203,15 @@ Agent 工具  ─────────────────────> �
       长期要么修标签继承，要么把构建输出挪到可写位置
 - [ ] **漫画作业不会自动拉起 ComfyUI**：`ws_comic gen` 在服务没起时直接失败（「先去服务监听把它启动」），
       而 `ws_job` 那条路会自动起。与规格 §2「提交作业自动拉起所需进程」不一致，M3 前统一
-- [ ] **`/services` 的 `owned` 标志与 `owned.json` 不一致**：`start` 之后接口报 `owned: false`，
-      但 `data/logs/owned.json` 里已写入 `{pid, image}`。影响 `gpuBlocker` 把自家进程判成「外部占用」，
-      表现为第二个 GPU 服务会被拒绝。待查 `procs` 与记录文件为何脱节
+- [ ] **`/services` 的 `owned` 标志与 `owned.json` 不一致**（**未能复现，降级为记录**）：
+  2026-10-18 的一次 `start comfyui` 后接口报 `owned: false` 而 `owned.json` 已写入。
+  次日按「全停 → start → 立刻 GET」复现，`owned: true` 正确。推测当时端口已被上一代宿主
+  拉起的进程占着，走了 `startProcess` 的「已在听」早退分支——那本来就该记成 external。
+  若再出现，先看 `dist` 与宿主进程的启动时序，再查 `procs` 是否被 `syncServices` 覆盖
 - [ ] **服务台根节点没有 `.ws-app`，但仍在用 ws-\* 工具类**：`@theme` 变量被收进 `.ws-app`，
       所以在服务台里 `bg-ws-bg` / `border-ws-border` 这些声明会落到“变量未定义”。当前靠宿主背景与
-      `currentColor` 兜住，肉眼看不出，但这是 §16 修样式覆盖时留下的隐患。修法二选一：给服务台套一层
-      只含变量的 `.ws-app`（不要带 legacy 规则），或把服务台改成显式 `--dsw-alias-*` 颜色
+      `currentColor` 兜住，肉眼看不出，但这是 §16 修样式覆盖时留下的隐患。
+      已写进任务书 `docs/tasks/M3-hub-and-fixes.md` 第 4 条（方案：变量同时产出到 `.ws-scope`）
 
 ---
 
