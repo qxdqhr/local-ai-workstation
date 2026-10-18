@@ -53,7 +53,7 @@ export async function handleScript(req: any, res: any, path: string): Promise<bo
   return true;
 }
 
-async function nodeRequest(req: any): Promise<Request> {
+export async function nodeRequest(req: any): Promise<Request> {
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers ?? {})) {
     if (value == null) continue;

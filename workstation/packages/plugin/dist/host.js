@@ -137,7 +137,7 @@ function writeJob(job) {
   fs.renameSync(tmp, file);
 }
 function updateJob(id, change) {
-  const run = chain.then(() => {
+  const run2 = chain.then(() => {
     const current3 = readJob(id);
     if (!current3) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
     const next = change(current3);
@@ -145,11 +145,11 @@ function updateJob(id, change) {
     writeJob(next);
     return next;
   });
-  chain = run.then(
+  chain = run2.then(
     () => void 0,
     () => void 0
   );
-  return run;
+  return run2;
 }
 function logPath(id) {
   return path3.join(PATHS.workJobs, id, "log.txt");
@@ -1478,16 +1478,16 @@ import path16 from "node:path";
 function runsRoot(project) {
   return path16.join(comicProjectDir(project), "runs");
 }
-function assertRunId(run) {
-  if (!SAFE_RUN_ID.test(run)) throw new SpecError2(`\u975E\u6CD5\u7684\u7EC4\u540D: ${run}`);
-  return run;
+function assertRunId(run2) {
+  if (!SAFE_RUN_ID.test(run2)) throw new SpecError2(`\u975E\u6CD5\u7684\u7EC4\u540D: ${run2}`);
+  return run2;
 }
-function resolveView(project, run) {
+function resolveView(project, run2) {
   const base2 = comicProjectDir(project);
   if (!fs17.existsSync(path16.join(base2, "comic.json"))) {
     throw new SpecError2(`\u627E\u4E0D\u5230\u6F2B\u753B\u9879\u76EE: ${project}`);
   }
-  if (!run) {
+  if (!run2) {
     return {
       project,
       run: null,
@@ -1497,7 +1497,7 @@ function resolveView(project, run) {
       layoutPath: path16.join(base2, "layout.json")
     };
   }
-  const id = assertRunId(run);
+  const id = assertRunId(run2);
   const dir = path16.join(runsRoot(project), id);
   const specPath = path16.join(dir, "comic.json");
   if (!fs17.existsSync(specPath)) {
@@ -1606,8 +1606,8 @@ function createRuns(input) {
   const all = listRuns(input.project);
   return all.filter((r) => createdIds.includes(r.id));
 }
-function deleteRun(project, run) {
-  const id = assertRunId(run);
+function deleteRun(project, run2) {
+  const id = assertRunId(run2);
   const dir = path16.join(runsRoot(project), id);
   if (!fs17.existsSync(dir)) throw new SpecError2(`\u627E\u4E0D\u5230\u7EC4: ${id}`);
   fs17.rmSync(dir, { recursive: true, force: true });
@@ -1692,12 +1692,12 @@ function collectPages(specPath) {
   if (!fs18.existsSync(dir)) return [];
   return fs18.readdirSync(dir).filter((name2) => /^page_\d+\.png$/.test(name2)).sort().map((name2) => path17.join(dir, name2));
 }
-function viewOf(project, run) {
+function viewOf(project, run2) {
   if (project.endsWith(".json")) {
     const specPath = path17.resolve(project);
     return { specPath, dir: specDir(specPath) };
   }
-  const view = resolveView(project, run);
+  const view = resolveView(project, run2);
   return { specPath: view.specPath, dir: view.dir };
 }
 function composePages(options) {
@@ -1748,8 +1748,8 @@ function fitDialogue(options) {
   }
   return { lines };
 }
-function pagesStale(project, run) {
-  const { specPath, dir } = viewOf(project, run);
+function pagesStale(project, run2) {
+  const { specPath, dir } = viewOf(project, run2);
   const mtimes = (target, keep) => {
     if (!fs18.existsSync(target)) return [];
     return fs18.readdirSync(target, { withFileTypes: true }).filter((e) => e.isFile() && keep(e.name)).map((e) => fs18.statSync(path17.join(target, e.name)).mtimeMs);
@@ -3051,6 +3051,10 @@ async function gpuBlockerDetail(need) {
 async function gpuBlocker(need) {
   return (await gpuBlockerDetail(need))?.message ?? null;
 }
+function blockerOfError(err) {
+  if (!(err instanceof GpuBusyError)) return null;
+  return { id: err.blocker.serviceId, label: err.blocker.label };
+}
 function failureOf(err) {
   if (err instanceof GpuBusyError) {
     return {
@@ -3667,9 +3671,9 @@ init_views();
 import fs21 from "node:fs";
 import path20 from "node:path";
 var THUMB_W = 420;
-async function buildComicDetail(project, run, assetBase = "/api/comic") {
+async function buildComicDetail(project, run2, assetBase = "/api/comic") {
   assetBase = assetBase.replace(/\/+$/, "");
-  const view = resolveView(project, run);
+  const view = resolveView(project, run2);
   const dir = view.dir;
   const specPath = view.specPath;
   const { spec } = loadSpec(specPath);
@@ -4038,8 +4042,8 @@ async function comicProjectPut(request, name2) {
 async function comicDetailGet(request, name2, assetBase = "/api/comic") {
   try {
     const project = decodeURIComponent(name2);
-    const run = new URL(request.url).searchParams.get("run");
-    return Response.json(await buildComicDetail(project, run, assetBase));
+    const run2 = new URL(request.url).searchParams.get("run");
+    return Response.json(await buildComicDetail(project, run2, assetBase));
   } catch (error) {
     return fail(error, 404);
   }
@@ -4047,8 +4051,8 @@ async function comicDetailGet(request, name2, assetBase = "/api/comic") {
 async function comicPreviewPost(request, name2) {
   try {
     const project = decodeURIComponent(name2);
-    const run = new URL(request.url).searchParams.get("run");
-    const view = resolveView(project, run);
+    const run2 = new URL(request.url).searchParams.get("run");
+    const view = resolveView(project, run2);
     const body = await request.json();
     const panelId = String(body.panelId ?? "");
     const { spec } = loadSpec(view.specPath);
@@ -4097,8 +4101,8 @@ async function comicExportGet(request, name2) {
 }
 async function comicExportHead(request, name2) {
   try {
-    const run = new URL(request.url).searchParams.get("run");
-    const view = resolveView(decodeURIComponent(name2), run);
+    const run2 = new URL(request.url).searchParams.get("run");
+    const view = resolveView(decodeURIComponent(name2), run2);
     const exportsDir = path22.join(view.dir, "exports");
     const files = fs23.existsSync(exportsDir) ? fs23.readdirSync(exportsDir).filter((file) => file.endsWith(".zip")) : [];
     return new Response(null, { status: 200, headers: { "X-Export-Count": String(files.length) } });
@@ -4168,18 +4172,18 @@ async function comicRunsPost(request, name2) {
     return fail(error);
   }
 }
-async function comicRunGet(name2, run) {
+async function comicRunGet(name2, run2) {
   try {
-    const view = resolveView(decodeURIComponent(name2), decodeURIComponent(run));
+    const view = resolveView(decodeURIComponent(name2), decodeURIComponent(run2));
     const layout = JSON.parse(fs23.readFileSync(path22.join(view.dir, "layout.json"), "utf8"));
     return Response.json({ run: view.run, dir: view.dir, layout });
   } catch (error) {
     return fail(error, 404);
   }
 }
-async function comicRunPut(request, name2, run) {
+async function comicRunPut(request, name2, run2) {
   try {
-    const view = resolveView(decodeURIComponent(name2), decodeURIComponent(run));
+    const view = resolveView(decodeURIComponent(name2), decodeURIComponent(run2));
     const body = await request.json();
     if (!body.spec || !Array.isArray(body.spec.panels)) {
       return Response.json({ error: "\u7F3A\u5C11 spec.panels" }, { status: 400 });
@@ -4190,9 +4194,9 @@ async function comicRunPut(request, name2, run) {
     return fail(error);
   }
 }
-async function comicRunDelete(name2, run) {
+async function comicRunDelete(name2, run2) {
   try {
-    deleteRun(decodeURIComponent(name2), decodeURIComponent(run));
+    deleteRun(decodeURIComponent(name2), decodeURIComponent(run2));
     return Response.json({ ok: true });
   } catch (error) {
     return fail(error);
@@ -4277,7 +4281,7 @@ function comicJobStream(request, id) {
           return false;
         }
       };
-      const send2 = (event, data) => enqueue(`event: ${event}
+      const send3 = (event, data) => enqueue(`event: ${event}
 data: ${JSON.stringify(data)}
 
 `);
@@ -4287,10 +4291,10 @@ data: ${JSON.stringify(data)}
         } catch {
         }
       };
-      const finish = (job) => {
+      const finish2 = (job) => {
         if (finished) return;
         stopTimer();
-        send2("end", { job });
+        send3("end", { job });
         setTimeout(() => {
           finished = true;
           close();
@@ -4299,15 +4303,15 @@ data: ${JSON.stringify(data)}
       const tick2 = () => {
         const job = getJob(id);
         if (!job) {
-          finish({ ...initial, status: "failed", error: "\u4F5C\u4E1A\u8BB0\u5F55\u5DF2\u88AB\u56DE\u6536" });
+          finish2({ ...initial, status: "failed", error: "\u4F5C\u4E1A\u8BB0\u5F55\u5DF2\u88AB\u56DE\u6536" });
           return;
         }
         const signature = `${job.status}|${job.events.length}|${job.progress.done}/${job.progress.total}`;
         if (signature !== lastSignature) {
           lastSignature = signature;
-          if (!send2("job", job)) return;
+          if (!send3("job", job)) return;
         }
-        if (job.status !== "running") finish(job);
+        if (job.status !== "running") finish2(job);
       };
       timer2 = setInterval(tick2, 1e3);
       tick2();
@@ -4554,34 +4558,34 @@ async function writeWebResponse(req, res, response) {
   res.setHeader("content-length", bytes.length);
   res.end(bytes);
 }
-async function handleComic(req, res, path24) {
-  if (path24 !== "/comic" && !path24.startsWith("/comic/")) return false;
+async function handleComic(req, res, path30) {
+  if (path30 !== "/comic" && !path30.startsWith("/comic/")) return false;
   const request = await nodeToRequest(req);
   const method = String(req.method ?? "GET");
   let response;
-  if (path24 === "/comic" && method === "GET") response = await comicCollectionGet();
-  else if (path24 === "/comic" && method === "POST") response = await comicCollectionPost(request);
-  else if (path24 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
-  else if (path24 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
+  if (path30 === "/comic" && method === "GET") response = await comicCollectionGet();
+  else if (path30 === "/comic" && method === "POST") response = await comicCollectionPost(request);
+  else if (path30 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
+  else if (path30 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
   else {
-    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path24);
-    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path24);
-    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path24);
-    const run = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path24);
-    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path24);
-    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path24);
-    const exp = /^\/comic\/([^/]+)\/export$/.exec(path24);
-    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path24);
-    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path24);
-    const project = /^\/comic\/([^/]+)$/.exec(path24);
+    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path30);
+    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path30);
+    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path30);
+    const run2 = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path30);
+    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path30);
+    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path30);
+    const exp = /^\/comic\/([^/]+)\/export$/.exec(path30);
+    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path30);
+    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path30);
+    const project = /^\/comic\/([^/]+)$/.exec(path30);
     if (stream && method === "GET") response = comicJobStream(request, stream[1]);
     else if (job && method === "GET") response = comicJobGet(job[1]);
     else if (job && method === "DELETE") response = comicJobDelete(job[1]);
     else if (runs && method === "GET") response = await comicRunsGet(runs[1]);
     else if (runs && method === "POST") response = await comicRunsPost(request, runs[1]);
-    else if (run && method === "GET") response = await comicRunGet(run[1], run[2]);
-    else if (run && method === "PUT") response = await comicRunPut(request, run[1], run[2]);
-    else if (run && method === "DELETE") response = await comicRunDelete(run[1], run[2]);
+    else if (run2 && method === "GET") response = await comicRunGet(run2[1], run2[2]);
+    else if (run2 && method === "PUT") response = await comicRunPut(request, run2[1], run2[2]);
+    else if (run2 && method === "DELETE") response = await comicRunDelete(run2[1], run2[2]);
     else if (detail && method === "GET") response = await comicDetailGet(request, detail[1], ASSET_BASE);
     else if (preview && method === "POST") response = await comicPreviewPost(request, preview[1]);
     else if (exp && method === "GET") response = await comicExportGet(request, exp[1]);
@@ -4592,10 +4596,1160 @@ async function handleComic(req, res, path24) {
     else if (project && method === "PUT") response = await comicProjectPut(request, project[1]);
     else if (project && method === "DELETE") response = await comicProjectDelete(project[1]);
     else if (project && method === "HEAD") response = await comicProjectHead(project[1]);
-    else response = Response.json({ ok: false, error: "not found", path: path24 }, { status: 404 });
+    else response = Response.json({ ok: false, error: "not found", path: path30 }, { status: 404 });
   }
   await writeWebResponse(req, res, response);
   return true;
+}
+
+// packages/core/src/dub/http.ts
+init_comic();
+import fs27 from "node:fs";
+import path28 from "node:path";
+
+// packages/core/src/dub/script.ts
+import path23 from "node:path";
+var GAP_SECONDS = 0.35;
+var SILENT_SECONDS = 2;
+var KIND = {
+  speech: "\u5BF9\u767D",
+  thought: "\u5185\u5FC3",
+  narration: "\u65C1\u767D"
+};
+function kindLabel(kind) {
+  return KIND[kind] ?? "\u5BF9\u767D";
+}
+function bindingKey(panel, index) {
+  return `${panel}:${index}`;
+}
+function wavFileName(panel, index) {
+  return `${panel}_${index}.wav`;
+}
+var VERSION_BY_DIR = {
+  GPT_weights: "v1",
+  SoVITS_weights: "v1",
+  GPT_weights_v2: "v2",
+  SoVITS_weights_v2: "v2",
+  GPT_weights_v2Pro: "v2Pro",
+  SoVITS_weights_v2Pro: "v2Pro",
+  GPT_weights_v2ProPlus: "v2ProPlus",
+  SoVITS_weights_v2ProPlus: "v2ProPlus",
+  GPT_weights_v3: "v3",
+  SoVITS_weights_v3: "v3",
+  GPT_weights_v4: "v4",
+  SoVITS_weights_v4: "v4"
+};
+function weightVersion(filePath) {
+  return VERSION_BY_DIR[path23.basename(path23.dirname(filePath))] ?? null;
+}
+function sameWeightVersion(gpt, sovits) {
+  const a = weightVersion(gpt);
+  const b = weightVersion(sovits);
+  return Boolean(a && a === b);
+}
+function asBubble(raw) {
+  const kind = raw.kind ?? "speech";
+  const zh = raw.zh?.trim();
+  return {
+    kind,
+    text: raw.text ?? "",
+    at: raw.at,
+    size: raw.size,
+    tail: raw.tail,
+    zh: zh || void 0
+  };
+}
+function buildCues(spec) {
+  const byId = new Map(spec.panels.map((panel) => [panel.id, panel]));
+  const pages = [...spec.pages].sort((a, b) => a.page - b.page);
+  const cues = [];
+  for (const page of pages) {
+    const caption = page.caption?.trim() ?? "";
+    for (const panelId of page.panels) {
+      const panel = byId.get(panelId);
+      const sources = [...panel?.dialogue ?? [], ...page.dialogue?.[panelId] ?? []];
+      const bubbles = sources.map(asBubble);
+      const imageRel = path23.posix.join("panels", `${panelId}.png`);
+      if (!bubbles.length) {
+        cues.push({
+          page: page.page,
+          panel: panelId,
+          silent: true,
+          index: -1,
+          kind: "narration",
+          text: "",
+          caption,
+          imageRel,
+          bubbles: []
+        });
+        continue;
+      }
+      bubbles.forEach((bubble, index) => {
+        const raw = sources[index];
+        const lead = raw && typeof raw.lead === "number" && raw.lead > 0 ? raw.lead : void 0;
+        cues.push({
+          page: page.page,
+          panel: panelId,
+          silent: false,
+          index,
+          kind: bubble.kind,
+          text: bubble.text,
+          zh: bubble.zh,
+          lead,
+          caption,
+          imageRel,
+          bubbles
+        });
+      });
+    }
+  }
+  return cues;
+}
+function unplacedPanels(spec) {
+  const used = new Set(spec.pages.flatMap((page) => page.panels));
+  return spec.panels.map((panel) => panel.id).filter((id) => !used.has(id));
+}
+function rowStatus(cue, binding, speakerState, imageExists) {
+  if (!imageExists) {
+    return { status: "missing-image", reason: `\u7F3A\u5355\u683C\u56FE ${cue.imageRel}`, speaker: binding?.speaker ?? "", speakerName: "" };
+  }
+  if (cue.silent) {
+    return { status: "silent", reason: "\u8FD9\u4E00\u683C\u6CA1\u6709\u5BF9\u767D\uFF0C\u6210\u7247\u505C 2 \u79D2", speaker: "", speakerName: "" };
+  }
+  if (!binding) {
+    return { status: "unbound", reason: "\u6CA1\u9009\u8BF4\u8BDD\u4EBA", speaker: "", speakerName: "" };
+  }
+  if (binding.text !== cue.text) {
+    return {
+      status: "stale",
+      reason: "\u53F0\u8BCD\u5DF2\u6539\uFF0C\u9700\u8981\u91CD\u65B0\u786E\u8BA4\u8BF4\u8BDD\u4EBA",
+      speaker: "",
+      speakerName: ""
+    };
+  }
+  if (!speakerState?.speaker) {
+    return {
+      status: "missing-speaker",
+      reason: `\u8BF4\u8BDD\u4EBA ${binding.speaker} \u5DF2\u4E0D\u5728\u89D2\u8272\u5E93`,
+      speaker: binding.speaker,
+      speakerName: ""
+    };
+  }
+  if (!speakerState.filesReady) {
+    return {
+      status: "missing-weights",
+      reason: speakerState.fileReason || `\u8BF4\u8BDD\u4EBA ${speakerState.speaker.name} \u7684\u6743\u91CD\u6587\u4EF6\u4E0D\u89C1\u4E86`,
+      speaker: binding.speaker,
+      speakerName: speakerState.speaker.name
+    };
+  }
+  return {
+    status: "ready",
+    reason: "",
+    speaker: binding.speaker,
+    speakerName: speakerState.speaker.name
+  };
+}
+function describeRow(row) {
+  const where = `\u7B2C ${row.page} \u9875 \xB7 ${row.panel}`;
+  if (row.silent) return `${where}\uFF1A${row.reason}`;
+  const head = `${where} \u7B2C ${row.index + 1} \u53E5\uFF08${kindLabel(row.kind)}\uFF09`;
+  return row.reason ? `${head}\uFF1A${row.reason}` : head;
+}
+function exportBlockers(rows, refMissing) {
+  const blockers = [...refMissing];
+  for (const row of rows) {
+    if (row.status === "ready" || row.status === "silent") continue;
+    blockers.push(describeRow(row));
+  }
+  return blockers;
+}
+
+// packages/core/src/dub/disk.ts
+init_project();
+init_spec();
+init_paths();
+import fs24 from "node:fs";
+import path24 from "node:path";
+
+// packages/core/src/dub/ref.ts
+function parseInferRef(yaml) {
+  const present = { ref_audio_path: false, prompt_text: false, prompt_lang: false };
+  let section = "";
+  const values = {};
+  for (const line of yaml.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith("#")) continue;
+    if (!/^\s/.test(line)) {
+      section = line.replace(/:.*/, "").trim();
+      continue;
+    }
+    if (section !== "custom") continue;
+    const matched = line.match(/^\s+([A-Za-z0-9_]+):\s*(.*)$/);
+    if (!matched) continue;
+    let value = matched[2].trim();
+    if (value.startsWith('"') && value.endsWith('"') || value.startsWith("'") && value.endsWith("'")) {
+      value = value.slice(1, -1);
+    }
+    values[matched[1]] = value;
+    if (matched[1] in present) present[matched[1]] = true;
+  }
+  return {
+    present,
+    refAudioPath: values.ref_audio_path ?? "",
+    promptText: values.prompt_text ?? "",
+    promptLang: values.prompt_lang ?? ""
+  };
+}
+function refProblems(parsed, fileExists) {
+  const problems = [];
+  const where = "GPT_SoVITS/configs/tts_infer.yaml \u7684 custom \u6BB5";
+  if (!parsed.present.ref_audio_path || !parsed.refAudioPath.trim()) {
+    problems.push(`${where}\u7F3A\u5C11 ref_audio_path`);
+  } else if (!fileExists(parsed.refAudioPath)) {
+    problems.push(`\u53C2\u8003\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${parsed.refAudioPath}`);
+  }
+  if (!parsed.present.prompt_text || !parsed.promptText.trim()) {
+    problems.push(`${where}\u7F3A\u5C11 prompt_text`);
+  }
+  if (!parsed.present.prompt_lang || !parsed.promptLang.trim()) {
+    problems.push(`${where}\u7F3A\u5C11 prompt_lang`);
+  }
+  return problems;
+}
+
+// packages/core/src/dub/disk.ts
+var WEIGHT_DIRS = [
+  { dir: "GPT_weights", kind: "gpt" },
+  { dir: "GPT_weights_v2", kind: "gpt" },
+  { dir: "GPT_weights_v2Pro", kind: "gpt" },
+  { dir: "GPT_weights_v2ProPlus", kind: "gpt" },
+  { dir: "GPT_weights_v3", kind: "gpt" },
+  { dir: "GPT_weights_v4", kind: "gpt" },
+  { dir: "SoVITS_weights", kind: "sovits" },
+  { dir: "SoVITS_weights_v2", kind: "sovits" },
+  { dir: "SoVITS_weights_v2Pro", kind: "sovits" },
+  { dir: "SoVITS_weights_v2ProPlus", kind: "sovits" },
+  { dir: "SoVITS_weights_v3", kind: "sovits" },
+  { dir: "SoVITS_weights_v4", kind: "sovits" }
+];
+var SPEAKER_ID = /^[A-Za-z0-9_]{1,32}$/;
+function modelsSpeakersFile() {
+  return path24.join(path24.resolve(PATHS.gptsovits, "..", ".."), "models", "gptsovits", "speakers.json");
+}
+function speakersPath() {
+  return modelsSpeakersFile();
+}
+function inferConfigPath() {
+  return path24.join(PATHS.gptsovits, "GPT_SoVITS", "configs", "tts_infer.yaml");
+}
+function dubDir(project) {
+  return path24.join(assertProjectDir(project), "dub");
+}
+function dubFilePath(project) {
+  return path24.join(dubDir(project), "dub.json");
+}
+function linesDir(project) {
+  return path24.join(dubDir(project), "lines");
+}
+function videoPath(project, mode) {
+  return path24.join(dubDir(project), mode === "bubble" ? "video_bubble.mp4" : "video_subtitle.mp4");
+}
+function readJson2(file, fallback) {
+  if (!fs24.existsSync(file)) return fallback;
+  return JSON.parse(fs24.readFileSync(file, "utf8"));
+}
+function writeJson2(file, value) {
+  fs24.mkdirSync(path24.dirname(file), { recursive: true });
+  fs24.writeFileSync(file, `${JSON.stringify(value, null, 2)}
+`, "utf8");
+}
+function loadSpeakers() {
+  const raw = readJson2(speakersPath(), {});
+  const out = {};
+  for (const [id, speaker] of Object.entries(raw)) {
+    if (!speaker || typeof speaker !== "object") continue;
+    if (!SPEAKER_ID.test(id)) continue;
+    const next = {
+      name: String(speaker.name ?? id),
+      gpt: String(speaker.gpt ?? ""),
+      sovits: String(speaker.sovits ?? "")
+    };
+    if (speaker.refAudioPath) next.refAudioPath = String(speaker.refAudioPath);
+    if (speaker.promptText) next.promptText = String(speaker.promptText);
+    if (speaker.promptLang) next.promptLang = String(speaker.promptLang);
+    out[id] = next;
+  }
+  return out;
+}
+function dubHomeSummary() {
+  const weights = scanWeights();
+  const ref = loadInferRef();
+  return {
+    speakerCount: Object.keys(loadSpeakers()).length,
+    weightCount: weights.gpt.length + weights.sovits.length,
+    refMissing: ref.missing
+  };
+}
+function assertWeightFile(file, kind) {
+  const abs = path24.resolve(file);
+  const root = path24.resolve(PATHS.gptsovits);
+  if (abs !== root && !abs.startsWith(root + path24.sep)) {
+    throw new Error("\u6743\u91CD\u5FC5\u987B\u5728 GPT-SoVITS \u7684\u6743\u91CD\u76EE\u5F55\u91CC");
+  }
+  const version = weightVersion(abs);
+  const parent = path24.basename(path24.dirname(abs));
+  const expect = kind === "gpt" ? parent.startsWith("GPT_weights") : parent.startsWith("SoVITS_weights");
+  if (!version || !expect) throw new Error(`${kind === "gpt" ? "GPT" : "SoVITS"} \u6743\u91CD\u76EE\u5F55\u65E0\u6CD5\u8BC6\u522B\uFF1A${parent}`);
+  const ext = path24.extname(abs).toLowerCase();
+  if (kind === "gpt" && ext !== ".ckpt") throw new Error("GPT \u6743\u91CD\u9700\u8981\u662F .ckpt");
+  if (kind === "sovits" && ext !== ".pth") throw new Error("SoVITS \u6743\u91CD\u9700\u8981\u662F .pth");
+  if (!fs24.existsSync(abs)) throw new Error(`\u627E\u4E0D\u5230\u6743\u91CD\u6587\u4EF6\uFF1A${abs}`);
+  return abs;
+}
+function saveSpeaker(input) {
+  const id = input.id.trim();
+  const name2 = input.name.trim();
+  if (!SPEAKER_ID.test(id)) throw new Error("\u8BF4\u8BDD\u4EBA id \u53EA\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\uFF0C\u4E0D\u8D85\u8FC7 32 \u5B57");
+  if (!name2) throw new Error("\u663E\u793A\u540D\u4E0D\u80FD\u4E3A\u7A7A");
+  const gpt = assertWeightFile(input.gpt, "gpt");
+  const sovits = assertWeightFile(input.sovits, "sovits");
+  if (!sameWeightVersion(gpt, sovits)) {
+    throw new Error(
+      `GPT\uFF08${weightVersion(gpt) ?? "\u672A\u77E5"}\uFF09\u548C SoVITS\uFF08${weightVersion(sovits) ?? "\u672A\u77E5"}\uFF09\u4E3B\u7248\u672C\u4E0D\u4E00\u81F4`
+    );
+  }
+  const all = loadSpeakers();
+  const prev = all[id];
+  const next = { name: name2, gpt, sovits };
+  if (prev?.refAudioPath && prev.promptText && prev.promptLang) {
+    next.refAudioPath = prev.refAudioPath;
+    next.promptText = prev.promptText;
+    next.promptLang = prev.promptLang;
+  }
+  all[id] = next;
+  writeJson2(speakersPath(), all);
+  return all;
+}
+function deleteSpeaker(id) {
+  const all = loadSpeakers();
+  if (!all[id]) throw new Error(`\u6CA1\u6709\u8BF4\u8BDD\u4EBA ${id}`);
+  delete all[id];
+  writeJson2(speakersPath(), all);
+  return all;
+}
+function scanWeights() {
+  const gpt = [];
+  const sovits = [];
+  for (const entry of WEIGHT_DIRS) {
+    const dir = path24.join(PATHS.gptsovits, entry.dir);
+    if (!fs24.existsSync(dir)) continue;
+    for (const name2 of fs24.readdirSync(dir)) {
+      const ext = path24.extname(name2).toLowerCase();
+      if (entry.kind === "gpt" && ext !== ".ckpt") continue;
+      if (entry.kind === "sovits" && ext !== ".pth") continue;
+      const file = path24.join(dir, name2);
+      if (!fs24.statSync(file).isFile()) continue;
+      const version = weightVersion(file);
+      if (!version) continue;
+      const choice = { file, version, label: `${version} \xB7 ${name2}` };
+      if (entry.kind === "gpt") gpt.push(choice);
+      else sovits.push(choice);
+    }
+  }
+  gpt.sort((a, b) => a.label.localeCompare(b.label, "zh"));
+  sovits.sort((a, b) => a.label.localeCompare(b.label, "zh"));
+  return { gpt, sovits };
+}
+function loadInferRef() {
+  const file = inferConfigPath();
+  if (!fs24.existsSync(file)) {
+    return { ref: null, missing: [`\u627E\u4E0D\u5230\u63A8\u7406\u914D\u7F6E\uFF1A${file}`] };
+  }
+  const fromYaml = fs24.existsSync(file) ? parseInferRef(fs24.readFileSync(file, "utf8")) : null;
+  const sidecarFile = path24.join(path24.resolve(PATHS.gptsovits, "..", ".."), "models", "gptsovits", "infer-ref.json");
+  let parsed = fromYaml;
+  if (!parsed || refProblems({ ...parsed, refAudioPath: parsed.refAudioPath }, () => true).length) {
+    if (fs24.existsSync(sidecarFile)) {
+      const side = JSON.parse(fs24.readFileSync(sidecarFile, "utf8"));
+      parsed = {
+        present: { ref_audio_path: true, prompt_text: true, prompt_lang: true },
+        refAudioPath: String(side.ref_audio_path ?? ""),
+        promptText: String(side.prompt_text ?? ""),
+        promptLang: String(side.prompt_lang ?? "")
+      };
+    }
+  }
+  if (!parsed) return { ref: null, missing: [`\u627E\u4E0D\u5230\u63A8\u7406\u914D\u7F6E\uFF1A${file}`] };
+  let refAudioPath = parsed.refAudioPath.trim();
+  if (refAudioPath && !path24.isAbsolute(refAudioPath)) {
+    refAudioPath = path24.resolve(PATHS.gptsovits, refAudioPath);
+  }
+  const normalized = { ...parsed, refAudioPath };
+  const missing = refProblems(normalized, (item) => fs24.existsSync(item));
+  if (missing.length) return { ref: null, missing };
+  return {
+    ref: { refAudioPath, promptText: parsed.promptText.trim(), promptLang: parsed.promptLang.trim() },
+    missing: []
+  };
+}
+function loadDub(project) {
+  const raw = readJson2(dubFilePath(project), { lines: [] });
+  const lines = Array.isArray(raw.lines) ? raw.lines : [];
+  const textLang = raw.textLang === "ja" ? "ja" : void 0;
+  return {
+    textLang,
+    lines: lines.filter(
+      (line) => line && typeof line.panel === "string" && Number.isInteger(line.index) && typeof line.text === "string" && typeof line.speaker === "string"
+    )
+  };
+}
+function speakerStateOf(speakers, id) {
+  const speaker = speakers[id];
+  if (!speaker) return void 0;
+  const missing = [];
+  if (!speaker.gpt || !fs24.existsSync(speaker.gpt)) missing.push("GPT \u6743\u91CD");
+  if (!speaker.sovits || !fs24.existsSync(speaker.sovits)) missing.push("SoVITS \u6743\u91CD");
+  if (speaker.refAudioPath && !fs24.existsSync(speaker.refAudioPath)) missing.push("\u53C2\u8003\u97F3");
+  return {
+    speaker,
+    filesReady: missing.length === 0,
+    fileReason: missing.length ? `${speaker.name} \u7684${missing.join("\u3001")}\u4E0D\u89C1\u4E86` : ""
+  };
+}
+function projectView(project) {
+  const { spec, specPath } = loadSpec(project);
+  const dir = path24.dirname(specPath);
+  const cues = buildCues(spec);
+  const dub = loadDub(project);
+  const speakers = loadSpeakers();
+  const byKey = new Map(dub.lines.map((line) => [bindingKey(line.panel, line.index), line]));
+  const rows = cues.map((cue) => {
+    const image = path24.join(dir, cue.imageRel);
+    const binding = cue.silent ? void 0 : byKey.get(bindingKey(cue.panel, cue.index));
+    const state = binding ? speakerStateOf(speakers, binding.speaker) : void 0;
+    const status = rowStatus(cue, binding, state, fs24.existsSync(image));
+    return { ...cue, ...status, tone: binding?.tone?.trim() || "" };
+  });
+  const ref = loadInferRef();
+  const warnings = unplacedPanels(spec).map((id) => `${id} \u6CA1\u6709\u653E\u8FDB\u4EFB\u4F55\u4E00\u9875\uFF0C\u4E0D\u4F1A\u8FDB\u89C6\u9891`);
+  const bubble = videoPath(project, "bubble");
+  const subtitle = videoPath(project, "subtitle");
+  return {
+    name: project,
+    title: spec.title?.trim() || project,
+    rows,
+    blockers: exportBlockers(rows, ref.missing),
+    warnings,
+    speakers: Object.entries(speakers).map(([id, speaker]) => {
+      const state = speakerStateOf(speakers, id);
+      return {
+        id,
+        name: speaker.name,
+        version: weightVersion(speaker.gpt) ?? "",
+        ready: Boolean(state?.filesReady),
+        reason: state?.fileReason ?? "",
+        tones: toneFolders(speaker)
+      };
+    }),
+    weights: scanWeights(),
+    videos: {
+      bubble: fs24.existsSync(bubble) ? fs24.statSync(bubble).mtimeMs : null,
+      subtitle: fs24.existsSync(subtitle) ? fs24.statSync(subtitle).mtimeMs : null
+    },
+    refMissing: ref.missing
+  };
+}
+function toneFolders(speaker) {
+  const file = speaker?.refAudioPath;
+  if (!file) return [];
+  const parent = path24.dirname(path24.dirname(file));
+  if (!fs24.existsSync(parent)) return [];
+  return fs24.readdirSync(parent, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort((a, b) => a.localeCompare(b, "zh"));
+}
+function resolvedRef(speaker, tone) {
+  const lang = speaker.promptLang || "ja";
+  const wanted = tone?.trim();
+  if (!wanted) {
+    if (!speaker.refAudioPath || !speaker.promptText) return null;
+    return { refAudioPath: speaker.refAudioPath, promptText: speaker.promptText, promptLang: lang };
+  }
+  const parent = speaker.refAudioPath ? path24.dirname(path24.dirname(speaker.refAudioPath)) : "";
+  const dir = parent ? path24.join(parent, wanted) : "";
+  if (!dir || !fs24.existsSync(dir)) return null;
+  const wavs = fs24.readdirSync(dir).filter((name2) => name2.toLowerCase().endsWith(".wav")).map((name2) => {
+    const file = path24.join(dir, name2);
+    return { file, text: name2.replace(/\.wav$/i, ""), size: fs24.statSync(file).size };
+  }).filter((item) => item.size > 4e4).sort((a, b) => Math.abs(a.size - 22e4) - Math.abs(b.size - 22e4) || a.text.localeCompare(b.text, "ja"));
+  const hit = wavs[0];
+  if (!hit) return null;
+  return { refAudioPath: hit.file, promptText: hit.text, promptLang: lang };
+}
+function setBinding(project, panel, index, speaker, tone) {
+  const view = projectView(project);
+  const row = view.rows.find((item) => item.panel === panel && item.index === index && !item.silent);
+  if (!row) throw new Error(`\u627E\u4E0D\u5230 ${panel} \u7684\u7B2C ${index + 1} \u53E5`);
+  const speakers = loadSpeakers();
+  if (!speakers[speaker]) throw new Error(`\u89D2\u8272\u5E93\u91CC\u6CA1\u6709 ${speaker}`);
+  const dub = loadDub(project);
+  const prev = dub.lines.find((line) => bindingKey(line.panel, line.index) === bindingKey(panel, index));
+  const next = { panel, index, text: row.text, speaker };
+  const chosen = (tone !== void 0 ? tone : prev?.speaker === speaker ? prev.tone ?? "" : "").trim();
+  if (chosen) {
+    if (!toneFolders(speakers[speaker]).includes(chosen)) throw new Error(`${speakers[speaker].name} \u6CA1\u6709\u8BED\u6C14\u300C${chosen}\u300D`);
+    next.tone = chosen;
+  }
+  const key = bindingKey(panel, index);
+  const lines = dub.lines.filter((line) => bindingKey(line.panel, line.index) !== key);
+  lines.push(next);
+  lines.sort((a, b) => a.panel.localeCompare(b.panel) || a.index - b.index);
+  saveDub(project, { ...dub, lines });
+  return projectView(project);
+}
+function clearBinding(project, panel, index) {
+  const dub = loadDub(project);
+  const key = bindingKey(panel, index);
+  saveDub(project, { ...dub, lines: dub.lines.filter((line) => bindingKey(line.panel, line.index) !== key) });
+  return projectView(project);
+}
+function saveDub(project, dub) {
+  const body = { lines: dub.lines };
+  if (dub.textLang === "ja") body.textLang = "ja";
+  writeJson2(dubFilePath(project), body);
+}
+function cachePath(project) {
+  return path24.join(linesDir(project), "index.json");
+}
+function loadCache(project) {
+  return readJson2(cachePath(project), {});
+}
+function cachedWav(project, row, textLang = "zh") {
+  if (row.status !== "ready") return null;
+  const speakers = loadSpeakers();
+  const speaker = speakers[row.speaker];
+  if (!speaker) return null;
+  const cache = loadCache(project);
+  const hit = cache[bindingKey(row.panel, row.index)];
+  const file = path24.join(linesDir(project), wavFileName(row.panel, row.index));
+  if (!hit || !fs24.existsSync(file)) return null;
+  const gptMtime = fs24.statSync(speaker.gpt).mtimeMs;
+  const sovitsMtime = fs24.statSync(speaker.sovits).mtimeMs;
+  if (hit.text !== row.text || (hit.textLang ?? "zh") !== textLang || hit.speaker !== row.speaker || hit.gpt !== speaker.gpt || hit.sovits !== speaker.sovits || hit.gptMtimeMs !== gptMtime || hit.sovitsMtimeMs !== sovitsMtime || (hit.refAudioPath ?? "") !== (resolvedRef(speaker, row.tone)?.refAudioPath ?? "")) {
+    return null;
+  }
+  return file;
+}
+function rememberWav(project, row, textLang = "zh") {
+  const speakers = loadSpeakers();
+  const speaker = speakers[row.speaker];
+  if (!speaker) throw new Error("\u8BF4\u8BDD\u4EBA\u4E0D\u89C1\u4E86");
+  const cache = loadCache(project);
+  cache[bindingKey(row.panel, row.index)] = {
+    text: row.text,
+    textLang,
+    speaker: row.speaker,
+    gpt: speaker.gpt,
+    sovits: speaker.sovits,
+    gptMtimeMs: fs24.statSync(speaker.gpt).mtimeMs,
+    sovitsMtimeMs: fs24.statSync(speaker.sovits).mtimeMs,
+    refAudioPath: resolvedRef(speaker, row.tone)?.refAudioPath ?? ""
+  };
+  writeJson2(cachePath(project), cache);
+}
+function findReadyRow(view, panel, index) {
+  const row = view.rows.find((item) => item.panel === panel && item.index === index && !item.silent);
+  if (!row) throw new Error(`\u627E\u4E0D\u5230 ${panel} \u7684\u7B2C ${index + 1} \u53E5`);
+  if (row.status !== "ready") throw new Error(describeRow(row));
+  return row;
+}
+function layoutOf(project) {
+  const { specPath } = loadSpec(project);
+  return { specPath, layout: loadLayout(specPath), dir: path24.dirname(specPath) };
+}
+
+// packages/core/src/dub/jobs.ts
+import path27 from "node:path";
+
+// packages/core/src/dub/engine.ts
+init_paths();
+import fs25 from "node:fs";
+import path25 from "node:path";
+var DUB_API_PORT = 9880;
+function apiSlot() {
+  const g = globalThis;
+  if (!g.__dubApi) g.__dubApi = { current: null };
+  return g.__dubApi;
+}
+function apiEnv() {
+  const env = baseEnv();
+  const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+  const head = PATHS.gptsovits;
+  env.PATH = [head, path25.dirname(ffmpegExe()), conda, path25.join(conda, "Library", "bin"), path25.join(conda, "Scripts"), env.PATH].filter(Boolean).join(path25.delimiter);
+  env.is_half = "True";
+  return env;
+}
+async function ensureDubApi() {
+  await ensureExclusive();
+  const slot = apiSlot();
+  if (await portOpen(DUB_API_PORT)) {
+    const pid2 = await listeningPid(DUB_API_PORT);
+    if (slot.current && pid2 === slot.current.pid) return;
+    throw new Error("9880 \u5DF2\u6709\u522B\u7684\u8FDB\u7A0B\u5728\u542C\u3002\u8BF7\u5148\u505C\u6389\u5B83\uFF0C\u6709\u58F0\u6F2B\u753B\u8981\u7528\u8FD9\u4E2A\u7AEF\u53E3\u8DD1 api_v2\u3002");
+  }
+  if (!fs25.existsSync(PATHS.gptsovitsPython)) {
+    throw new Error(`\u627E\u4E0D\u5230 GPTSoVits \u73AF\u5883: ${PATHS.gptsovitsPython}`);
+  }
+  const logFile = path25.join(PATHS.logsDir, "dub-api.log");
+  const child = spawnService(
+    PATHS.gptsovitsPython,
+    ["api_v2.py", "-a", "127.0.0.1", "-p", String(DUB_API_PORT), "-c", "GPT_SoVITS/configs/tts_infer.yaml"],
+    { cwd: PATHS.gptsovits, env: apiEnv(), logFile }
+  );
+  const pid = child.pid ?? 0;
+  slot.current = { pid };
+  try {
+    await waitForPort(DUB_API_PORT, "GPT-SoVITS API", 18e4);
+  } catch (err) {
+    if (pid) await killPid(pid);
+    slot.current = null;
+    throw err;
+  }
+}
+async function releaseDubApi() {
+  const slot = apiSlot();
+  const pid = slot.current?.pid || await listeningPid(DUB_API_PORT) || 0;
+  if (slot.current && pid) await killPid(pid);
+  slot.current = null;
+  const start = Date.now();
+  while (Date.now() - start < 15e3) {
+    if (!await portOpen(DUB_API_PORT)) return;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+}
+var loaded = null;
+async function switchWeights(speaker) {
+  if (loaded && loaded.gpt === speaker.gpt && loaded.sovits === speaker.sovits) return;
+  const gpt = await fetch(`http://127.0.0.1:${DUB_API_PORT}/set_gpt_weights?weights_path=${encodeURIComponent(speaker.gpt)}`);
+  if (!gpt.ok) throw new Error(`\u5207\u6362 GPT \u6743\u91CD\u5931\u8D25\uFF1A${await gpt.text()}`);
+  const sovits = await fetch(
+    `http://127.0.0.1:${DUB_API_PORT}/set_sovits_weights?weights_path=${encodeURIComponent(speaker.sovits)}`
+  );
+  if (!sovits.ok) throw new Error(`\u5207\u6362 SoVITS \u6743\u91CD\u5931\u8D25\uFF1A${await sovits.text()}`);
+  loaded = { gpt: speaker.gpt, sovits: speaker.sovits };
+}
+async function synthesizeLine(speakerId, text, dest, textLang = "zh", refOverride) {
+  const speaker = loadSpeakers()[speakerId];
+  if (!speaker) throw new Error(`\u89D2\u8272\u5E93\u91CC\u6CA1\u6709 ${speakerId}`);
+  const own = speaker.refAudioPath && speaker.promptText && speaker.promptLang ? { refAudioPath: speaker.refAudioPath, promptText: speaker.promptText, promptLang: speaker.promptLang } : null;
+  const fallback = own || refOverride ? null : loadInferRef();
+  const ref = refOverride ?? own ?? fallback?.ref ?? null;
+  if (!ref) throw new Error((fallback?.missing ?? ["\u6CA1\u6709\u53C2\u8003\u97F3"]).join("\n"));
+  if (!fs25.existsSync(ref.refAudioPath)) throw new Error(`\u53C2\u8003\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${ref.refAudioPath}`);
+  await ensureDubApi();
+  await switchWeights(speaker);
+  const response = await fetch(`http://127.0.0.1:${DUB_API_PORT}/tts`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      text,
+      text_lang: textLang,
+      ref_audio_path: ref.refAudioPath,
+      prompt_text: ref.promptText,
+      prompt_lang: ref.promptLang,
+      media_type: "wav",
+      streaming_mode: false,
+      text_split_method: "cut0",
+      batch_size: 1,
+      speed_factor: 1,
+      seed: -1
+    })
+  });
+  const buf = Buffer.from(await response.arrayBuffer());
+  if (!response.ok || response.headers.get("content-type")?.includes("json")) {
+    throw new Error(`\u5408\u6210\u5931\u8D25\uFF1A${buf.toString("utf8").slice(0, 500)}`);
+  }
+  fs25.mkdirSync(path25.dirname(dest), { recursive: true });
+  const tmp = `${dest}.part`;
+  fs25.writeFileSync(tmp, buf);
+  fs25.renameSync(tmp, dest);
+}
+function resetLoadedWeights() {
+  loaded = null;
+}
+
+// packages/core/src/dub/render.ts
+init_paths2();
+init_paths2();
+init_python();
+import { spawn as spawn2 } from "node:child_process";
+import fs26 from "node:fs";
+import path26 from "node:path";
+function run(command, args, cwd) {
+  return new Promise((resolve, reject2) => {
+    const child = spawn2(command, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let err = "";
+    child.stderr?.on("data", (chunk) => {
+      err += chunk.toString("utf8");
+    });
+    child.on("error", reject2);
+    child.on("close", (code) => {
+      if (code === 0) resolve();
+      else reject2(new Error(`${path26.basename(command)} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}
+${err.slice(-2e3)}`));
+    });
+  });
+}
+function ffprobe() {
+  const probe = path26.join(path26.dirname(ffmpegExe()), "ffprobe.exe");
+  return fs26.existsSync(probe) ? probe : "ffprobe";
+}
+async function durationOf(file) {
+  const out = await new Promise((resolve, reject2) => {
+    const child = spawn2(
+      ffprobe(),
+      ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file],
+      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }
+    );
+    let text = "";
+    let err = "";
+    child.stdout?.on("data", (chunk) => {
+      text += chunk.toString("utf8");
+    });
+    child.stderr?.on("data", (chunk) => {
+      err += chunk.toString("utf8");
+    });
+    child.on("error", reject2);
+    child.on("close", (code) => {
+      if (code === 0) resolve(text.trim());
+      else reject2(new Error(`ffprobe \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}\uFF1A${err}`));
+    });
+  });
+  const seconds = Number(out);
+  if (!Number.isFinite(seconds) || seconds <= 0) throw new Error(`\u8BFB\u4E0D\u5230\u97F3\u9891\u65F6\u957F\uFF1A${file}`);
+  return seconds;
+}
+function replaceFile(tmp, dest) {
+  const bak = `${dest}.bak`;
+  if (fs26.existsSync(bak)) fs26.unlinkSync(bak);
+  if (fs26.existsSync(dest)) fs26.renameSync(dest, bak);
+  try {
+    fs26.renameSync(tmp, dest);
+    if (fs26.existsSync(bak)) fs26.unlinkSync(bak);
+  } catch (err) {
+    if (!fs26.existsSync(dest) && fs26.existsSync(bak)) fs26.renameSync(bak, dest);
+    throw err;
+  }
+}
+function quoteConcat(file) {
+  return `file '${file.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`;
+}
+async function renderVideo(project, view, mode) {
+  const { layout, dir } = layoutOf(project);
+  const work = path26.join(dir, "dub", "work", mode);
+  const frameDir = path26.join(work, "frames");
+  fs26.rmSync(work, { recursive: true, force: true });
+  fs26.mkdirSync(frameDir, { recursive: true });
+  const frames = [];
+  const segments = [];
+  const seen = /* @__PURE__ */ new Map();
+  const japaneseBubbles = mode === "bubble" && loadDub(project).textLang === "ja";
+  const pushFrame = (row, active, subtitle) => {
+    const key = JSON.stringify({
+      image: row.imageRel,
+      caption: row.caption,
+      active: mode === "bubble" ? active : -1,
+      subtitle,
+      texts: row.bubbles.map((bubble) => bubble.text)
+    });
+    const existing = seen.get(key);
+    if (existing) return existing;
+    const file = `f${String(frames.length).padStart(4, "0")}.png`;
+    frames.push({
+      file,
+      image: path26.join(dir, row.imageRel),
+      caption: row.caption,
+      subtitle,
+      active: mode === "bubble" ? active : -1,
+      bubbles: mode === "bubble" ? row.bubbles : []
+    });
+    seen.set(key, file);
+    return file;
+  };
+  let cursor = 0;
+  while (cursor < view.rows.length) {
+    const row = view.rows[cursor];
+    const slice = [];
+    for (let i = cursor; i < view.rows.length; i++) {
+      const item = view.rows[i];
+      if (item.page !== row.page || item.panel !== row.panel) break;
+      if (slice.length && item.silent !== slice[0].silent) break;
+      slice.push(item);
+    }
+    if (slice[0].silent) {
+      const file = pushFrame(slice[0], -1, "");
+      segments.push({ frame: file, duration: SILENT_SECONDS, audio: null });
+    } else {
+      for (let i = 0; i < slice.length; i++) {
+        const line = slice[i];
+        const subtitle = japaneseBubbles ? (line.zh ?? "").trim() : mode === "subtitle" ? `${line.speakerName}\uFF1A${line.text}` : "";
+        const file = pushFrame(line, line.index, subtitle);
+        const wav = path26.join(linesDir(project), wavFileName(line.panel, line.index));
+        if (line.lead && line.lead > 0) segments.push({ frame: file, duration: line.lead, audio: null });
+        segments.push({ frame: file, duration: await durationOf(wav), audio: wav });
+        if (i < slice.length - 1) segments.push({ frame: file, duration: GAP_SECONDS, audio: null });
+      }
+    }
+    cursor += slice.length;
+  }
+  const plan = {
+    outDir: frameDir,
+    fonts: firstExistingFont(),
+    background: layout.background ?? [252, 250, 246],
+    panelSize: layout.panel_size,
+    lineGap: layout.line_gap ?? 8,
+    fontSizes: layout.font_sizes ?? {},
+    captionSize: layout.caption_size ?? 30,
+    mode,
+    frames
+  };
+  const planFile = path26.join(work, "plan.json");
+  fs26.writeFileSync(planFile, JSON.stringify(plan), "utf8");
+  await run(resolvePython(), [COMIC_PATHS.renderer, "frames", planFile]);
+  const sample = segments.find((segment) => segment.audio);
+  const rate = sample ? await sampleRate(sample.audio) : 32e3;
+  const silence = async (seconds, name2) => {
+    const file = path26.join(work, name2);
+    await run(ffmpegExe(), [
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      `anullsrc=r=${rate}:cl=mono`,
+      "-t",
+      String(seconds),
+      "-c:a",
+      "pcm_s16le",
+      file
+    ]);
+    return file;
+  };
+  const audioList = [];
+  const videoList = [];
+  for (let i = 0; i < segments.length; i++) {
+    const segment = segments[i];
+    const clip = path26.join(work, `v${i}.mp4`);
+    await run(ffmpegExe(), [
+      "-y",
+      "-loop",
+      "1",
+      "-t",
+      segment.duration.toFixed(3),
+      "-i",
+      path26.join(frameDir, segment.frame),
+      "-r",
+      "30",
+      "-vf",
+      "format=yuv420p",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      clip
+    ]);
+    videoList.push(quoteConcat(clip));
+    if (segment.audio) {
+      const wav = path26.join(work, `a${i}.wav`);
+      await run(ffmpegExe(), ["-y", "-i", segment.audio, "-ar", String(rate), "-ac", "1", "-c:a", "pcm_s16le", wav]);
+      audioList.push(quoteConcat(wav));
+    } else {
+      const wav = await silence(segment.duration, `sil${i}.wav`);
+      audioList.push(quoteConcat(wav));
+    }
+  }
+  const videoListFile = path26.join(work, "video.txt");
+  const audioListFile = path26.join(work, "audio.txt");
+  fs26.writeFileSync(videoListFile, `${videoList.join("\n")}
+`, "utf8");
+  fs26.writeFileSync(audioListFile, `${audioList.join("\n")}
+`, "utf8");
+  const silentVideo = path26.join(work, "picture.mp4");
+  const mixedAudio = path26.join(work, "voice.wav");
+  await run(ffmpegExe(), ["-y", "-f", "concat", "-safe", "0", "-i", videoListFile, "-c", "copy", silentVideo]);
+  await run(ffmpegExe(), ["-y", "-f", "concat", "-safe", "0", "-i", audioListFile, "-c:a", "pcm_s16le", mixedAudio]);
+  const tmp = path26.join(work, "out.mp4");
+  await run(ffmpegExe(), [
+    "-y",
+    "-i",
+    silentVideo,
+    "-i",
+    mixedAudio,
+    "-c:v",
+    "copy",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-shortest",
+    tmp
+  ]);
+  const dest = videoPath(project, mode);
+  fs26.mkdirSync(path26.dirname(dest), { recursive: true });
+  replaceFile(tmp, dest);
+  return dest;
+}
+function sampleRate(file) {
+  return new Promise((resolve, reject2) => {
+    const child = spawn2(
+      ffprobe(),
+      ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "default=noprint_wrappers=1:nokey=1", file],
+      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }
+    );
+    let text = "";
+    child.stdout?.on("data", (chunk) => {
+      text += chunk.toString("utf8");
+    });
+    child.on("error", reject2);
+    child.on("close", (code) => {
+      const rate = Number(text.trim());
+      if (code === 0 && Number.isFinite(rate) && rate > 0) resolve(rate);
+      else reject2(new Error(`\u8BFB\u4E0D\u5230\u91C7\u6837\u7387\uFF1A${file}`));
+    });
+  });
+}
+
+// packages/core/src/dub/jobs.ts
+function registry2() {
+  const g = globalThis;
+  if (!g.__dubJobs) g.__dubJobs = { jobs: /* @__PURE__ */ new Map(), running: false };
+  return g.__dubJobs;
+}
+function log(job, message) {
+  job.logs.push(message);
+  if (job.logs.length > 200) job.logs.splice(0, job.logs.length - 200);
+  job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+}
+async function ensureLine(project, row, job) {
+  const textLang = loadDub(project).textLang === "ja" ? "ja" : "zh";
+  const cached4 = cachedWav(project, row, textLang);
+  if (cached4) {
+    log(job, `\u6CBF\u7528 ${row.panel} \u7B2C ${row.index + 1} \u53E5`);
+    return cached4;
+  }
+  const dest = path27.join(linesDir(project), wavFileName(row.panel, row.index));
+  const speaker = loadSpeakers()[row.speaker];
+  const ref = speaker ? resolvedRef(speaker, row.tone) : null;
+  if (row.tone && !ref) throw new Error(`${row.speakerName} \u7684\u8BED\u6C14\u300C${row.tone}\u300D\u6CA1\u6709\u53EF\u7528\u53C2\u8003\u97F3`);
+  log(job, `\u5408\u6210 ${row.speakerName}${row.tone ? ` \xB7 ${row.tone}` : ""} \xB7 ${row.panel} \u7B2C ${row.index + 1} \u53E5`);
+  await synthesizeLine(row.speaker, row.text, dest, textLang, ref);
+  rememberWav(project, row, textLang);
+  return dest;
+}
+async function finish(job, status, error) {
+  job.status = status;
+  job.error = error;
+  job.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
+  job.updatedAt = job.finishedAt;
+  registry2().running = false;
+  try {
+    await releaseDubApi();
+  } catch (err) {
+    log(job, err instanceof Error ? err.message : String(err));
+  }
+  resetLoadedWeights();
+}
+function blockerOf(err) {
+  return blockerOfError(err);
+}
+function launch(job, task) {
+  const reg = registry2();
+  if (reg.running) throw new Error("\u5DF2\u6709\u8BD5\u542C\u6216\u5BFC\u51FA\u5728\u8DD1\u3002\u7B49\u5B83\u7ED3\u675F\u518D\u5F00\u59CB\u4E0B\u4E00\u4EF6\u3002");
+  reg.running = true;
+  reg.jobs.set(job.id, job);
+  void task().then(async () => {
+    if (job.status === "running") await finish(job, "succeeded");
+  }).catch(async (err) => {
+    const message = err instanceof Error ? err.message : String(err);
+    const blocker = blockerOf(err);
+    if (blocker) {
+      job.blocker = blocker;
+      log(job, `\u663E\u5361\u88AB ${blocker.label} \u5360\u7740\uFF0C\u8BD5\u542C\u6CA1\u6CD5\u5F00\u58F0`);
+    }
+    await finish(job, "failed", message);
+  });
+  return job;
+}
+function getDubJob(id) {
+  return registry2().jobs.get(id) ?? null;
+}
+function startPreview(project, panel, index) {
+  const job = {
+    id: `preview-${Date.now().toString(36)}`,
+    project,
+    kind: "preview",
+    status: "running",
+    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    logs: []
+  };
+  return launch(job, async () => {
+    const view = projectView(project);
+    if (view.refMissing.length) throw new Error(view.refMissing.join("\n"));
+    const row = findReadyRow(view, panel, index);
+    const file = await ensureLine(project, row, job);
+    job.audio = path27.posix.join("lines", path27.basename(file));
+    log(job, "\u53EF\u4EE5\u8BD5\u542C");
+  });
+}
+function startExport(project, mode) {
+  const job = {
+    id: `export-${Date.now().toString(36)}`,
+    project,
+    kind: "export",
+    mode,
+    status: "running",
+    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    logs: []
+  };
+  return launch(job, async () => {
+    const view = projectView(project);
+    if (view.blockers.length) throw new Error(view.blockers.join("\n"));
+    const spoken = view.rows.filter((row) => row.status === "ready");
+    const bySpeaker = /* @__PURE__ */ new Map();
+    for (const row of spoken) {
+      const list = bySpeaker.get(row.speaker) ?? [];
+      list.push(row);
+      bySpeaker.set(row.speaker, list);
+    }
+    for (const rows of bySpeaker.values()) {
+      for (const row of rows) await ensureLine(project, row, job);
+    }
+    log(job, mode === "bubble" ? "\u62FC\u6C14\u6CE1\u6210\u7247" : "\u62FC\u5B57\u5E55\u6210\u7247");
+    const dest = await renderVideo(project, view, mode);
+    job.video = path27.basename(dest);
+    log(job, `\u5DF2\u5199\u51FA ${path27.basename(dest)}`);
+  });
+}
+
+// packages/core/src/dub/http.ts
+var ALLOWED_MEDIA = /* @__PURE__ */ new Set(["video_bubble.mp4", "video_subtitle.mp4"]);
+function json(body, status = 200) {
+  return Response.json(body, { status });
+}
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+async function bodyOf(request) {
+  return await request.json();
+}
+function dubCollectionGet() {
+  try {
+    const projects = listProjects().map((project) => ({
+      name: project.name,
+      title: project.title,
+      panelCount: project.panelCount,
+      pageCount: project.pageCount,
+      generated: project.generated
+    }));
+    return json({
+      summary: dubHomeSummary(),
+      speakers: loadSpeakers(),
+      weights: scanWeights(),
+      projects
+    });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 500);
+  }
+}
+async function dubCollectionPost(request) {
+  try {
+    const body = await bodyOf(request);
+    const speakers = saveSpeaker({
+      id: String(body.id ?? ""),
+      name: String(body.name ?? ""),
+      gpt: String(body.gpt ?? ""),
+      sovits: String(body.sovits ?? "")
+    });
+    return json({ speakers, weights: scanWeights(), summary: dubHomeSummary() });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+async function dubCollectionDelete(request) {
+  try {
+    const body = await bodyOf(request);
+    const speakers = deleteSpeaker(String(body.id ?? ""));
+    return json({ speakers, summary: dubHomeSummary() });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+function dubProjectGet(name2) {
+  try {
+    return json(projectView(name2));
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+async function dubProjectPost(request, name2) {
+  try {
+    const body = await bodyOf(request);
+    const panel = String(body.panel ?? "");
+    const index = Number(body.index);
+    if (!panel || !Number.isInteger(index)) return json({ error: "\u7F3A\u683C\u5B50\u6216\u5E8F\u53F7" }, 400);
+    const tone = "tone" in body ? String(body.tone ?? "") : void 0;
+    const view = body.speaker ? setBinding(name2, panel, index, String(body.speaker), tone) : clearBinding(name2, panel, index);
+    return json(view);
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+async function dubPreviewPost(request, name2) {
+  try {
+    const body = await bodyOf(request);
+    const panel = String(body.panel ?? "");
+    const index = Number(body.index);
+    if (!panel || !Number.isInteger(index) || index < 0) return json({ error: "\u7F3A\u683C\u5B50\u6216\u5E8F\u53F7" }, 400);
+    return json({ job: startPreview(name2, panel, index) });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+async function dubExportPost(request, name2) {
+  try {
+    const body = await bodyOf(request);
+    const mode = String(body.mode ?? "");
+    if (mode !== "bubble" && mode !== "subtitle") return json({ error: "\u753B\u9762\u6837\u5F0F\u53EA\u80FD\u662F\u6C14\u6CE1\u6216\u5B57\u5E55" }, 400);
+    return json({ job: startExport(name2, mode) });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+function dubMediaGet(request, name2) {
+  try {
+    const root = path28.resolve(dubDir(name2));
+    const rel = new URL(request.url).searchParams.get("file") ?? "";
+    const safe = ALLOWED_MEDIA.has(rel) || /^lines\/[A-Za-z0-9_\u4e00-\u9fa5-]+_\d+\.wav$/.test(rel);
+    if (!safe) return new Response("\u4E0D\u80FD\u8BFB\u53D6\u8FD9\u4E2A\u6587\u4EF6", { status: 400 });
+    const abs = path28.resolve(root, rel);
+    if (abs !== root && !abs.startsWith(root + path28.sep)) return new Response("\u8DEF\u5F84\u8D8A\u754C", { status: 400 });
+    if (!fs27.existsSync(abs) || !fs27.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u6587\u4EF6", { status: 404 });
+    const data = fs27.readFileSync(abs);
+    const ext = path28.extname(abs).toLowerCase();
+    return new Response(new Uint8Array(data), {
+      headers: {
+        "Content-Type": ext === ".mp4" ? "video/mp4" : "audio/wav",
+        "Content-Length": String(data.length),
+        "Cache-Control": "no-cache"
+      }
+    });
+  } catch (error) {
+    return new Response(messageOf(error), { status: 400 });
+  }
+}
+function dubJobGet(id) {
+  const job = getDubJob(id);
+  if (!job) return json({ error: "\u627E\u4E0D\u5230\u8FD9\u4E2A\u4F5C\u4E1A" }, 404);
+  return json({ job });
 }
 
 // packages/core/src/script/logic.ts
@@ -4962,14 +6116,14 @@ function stripFixScenes(fixes, ids) {
 // packages/core/src/script/disk.ts
 init_comic();
 init_paths2();
-import fs24 from "node:fs";
+import fs28 from "node:fs";
 import os2 from "node:os";
-import path23 from "node:path";
+import path29 from "node:path";
 function scriptFile(name2) {
-  return path23.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "script.json");
+  return path29.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "script.json");
 }
 function comicFile(name2) {
-  return path23.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "comic.json");
+  return path29.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "comic.json");
 }
 function scriptOptions() {
   const lib = loadPromptLib();
@@ -4981,7 +6135,7 @@ function scriptOptions() {
   };
 }
 function handedOff(name2) {
-  return fs24.existsSync(comicFile(name2));
+  return fs28.existsSync(comicFile(name2));
 }
 function reservedIds(name2, script) {
   const ids = new Set(script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
@@ -4992,9 +6146,9 @@ function reservedIds(name2, script) {
 }
 function readScript(name2) {
   const file = scriptFile(name2);
-  if (!fs24.existsSync(file)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
+  if (!fs28.existsSync(file)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
   try {
-    return parseScript(JSON.parse(fs24.readFileSync(file, "utf8")));
+    return parseScript(JSON.parse(fs28.readFileSync(file, "utf8")));
   } catch (err) {
     if (err instanceof ScriptError) throw err;
     throw new ScriptError(`script.json \u4E0D\u662F\u5408\u6CD5 JSON: ${err instanceof Error ? err.message : err}`);
@@ -5002,20 +6156,20 @@ function readScript(name2) {
 }
 function writeScript(name2, script) {
   const file = scriptFile(name2);
-  fs24.mkdirSync(path23.dirname(file), { recursive: true });
-  fs24.writeFileSync(file, `${JSON.stringify(script, null, 1)}
+  fs28.mkdirSync(path29.dirname(file), { recursive: true });
+  fs28.writeFileSync(file, `${JSON.stringify(script, null, 1)}
 `, "utf8");
 }
 function listScripts() {
   const root = COMIC_PATHS.projects;
-  if (!fs24.existsSync(root)) return [];
+  if (!fs28.existsSync(root)) return [];
   const out = [];
-  for (const entry of fs24.readdirSync(root, { withFileTypes: true })) {
+  for (const entry of fs28.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const file = path23.join(root, entry.name, "script.json");
-    if (!fs24.existsSync(file)) continue;
+    const file = path29.join(root, entry.name, "script.json");
+    if (!fs28.existsSync(file)) continue;
     try {
-      const script = parseScript(JSON.parse(fs24.readFileSync(file, "utf8")));
+      const script = parseScript(JSON.parse(fs28.readFileSync(file, "utf8")));
       out.push({
         name: entry.name,
         title: script.title.trim() || entry.name,
@@ -5024,8 +6178,8 @@ function listScripts() {
         panelCount: panelCount(script.pages),
         confirmed: script.confirmed,
         label: confirmLabel(script.confirmed),
-        handedOff: fs24.existsSync(path23.join(root, entry.name, "comic.json")),
-        updatedAt: fs24.statSync(file).mtime.toISOString()
+        handedOff: fs28.existsSync(path29.join(root, entry.name, "comic.json")),
+        updatedAt: fs28.statSync(file).mtime.toISOString()
       });
     } catch {
     }
@@ -5038,8 +6192,8 @@ function loadScript(name2) {
 function createScript(name2) {
   const safe = assertSafeName(name2, "\u9879\u76EE\u540D");
   const file = scriptFile(safe);
-  if (fs24.existsSync(file)) return { name: safe, existed: true };
-  if (fs24.existsSync(comicFile(safe))) {
+  if (fs28.existsSync(file)) return { name: safe, existed: true };
+  if (fs28.existsSync(comicFile(safe))) {
     throw new ScriptError(`\u5DF2\u6709\u6F2B\u753B\u9879\u76EE\u300C${safe}\u300D\uFF0C\u8FD9\u4E2A\u5DE5\u5177\u4E0D\u63A5\u624B\u624B\u5EFA\u7684\u7A3F`);
   }
   const options = scriptOptions();
@@ -5081,16 +6235,16 @@ function confirmStep(name2, step, draft) {
   }
 }
 function validateInTemp(spec, fixes) {
-  const dir = fs24.mkdtempSync(path23.join(os2.tmpdir(), "comic-script-"));
+  const dir = fs28.mkdtempSync(path29.join(os2.tmpdir(), "comic-script-"));
   try {
-    const specPath = path23.join(dir, "comic.json");
-    fs24.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
+    const specPath = path29.join(dir, "comic.json");
+    fs28.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
 `, "utf8");
-    fs24.writeFileSync(path23.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
+    fs28.writeFileSync(path29.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
 `, "utf8");
     return validate({ specPath }).errors;
   } finally {
-    fs24.rmSync(dir, { recursive: true, force: true });
+    fs28.rmSync(dir, { recursive: true, force: true });
   }
 }
 function handoff(name2, script) {
@@ -5103,21 +6257,21 @@ function handoff(name2, script) {
   const stripped = stripFixScenes(fixes, script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
   const errors = [...pageDialogueProblems(spec), ...validateInTemp(spec, stripped.fixes)];
   if (errors.length) throw new ScriptError(errors.join("\n"));
-  const dir = path23.dirname(specPath);
-  fs24.mkdirSync(panelsDir(specPath), { recursive: true });
-  fs24.mkdirSync(pagesDir(specPath), { recursive: true });
+  const dir = path29.dirname(specPath);
+  fs28.mkdirSync(panelsDir(specPath), { recursive: true });
+  fs28.mkdirSync(pagesDir(specPath), { recursive: true });
   writeSpecFile(specPath, spec);
-  const layout = path23.join(dir, "layout.json");
-  if (!fs24.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
+  const layout = path29.join(dir, "layout.json");
+  if (!fs28.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
   if (existing && stripped.changed) saveFixes(specPath, stripped.fixes);
 }
 
 // packages/core/src/script/http.ts
 var STEPS2 = /* @__PURE__ */ new Set(["theme", "outline", "plot", "prompts"]);
-function json(body, status = 200) {
+function json2(body, status = 200) {
   return Response.json(body, { status });
 }
-function messageOf(error) {
+function messageOf2(error) {
   return error instanceof Error ? error.message : String(error);
 }
 function statusOf(error, fallback) {
@@ -5125,26 +6279,26 @@ function statusOf(error, fallback) {
 }
 function scriptCollectionGet() {
   try {
-    return json({ scripts: listScripts(), options: scriptOptions() });
+    return json2({ scripts: listScripts(), options: scriptOptions() });
   } catch (error) {
-    return json({ error: messageOf(error) }, 500);
+    return json2({ error: messageOf2(error) }, 500);
   }
 }
 async function scriptCollectionPost(request) {
   try {
     const body = await request.json();
-    if (body.action !== "create") return json({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
+    if (body.action !== "create") return json2({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
     const created = createScript(String(body.name ?? ""));
-    return json({ ...created, scripts: listScripts() });
+    return json2({ ...created, scripts: listScripts() });
   } catch (error) {
-    return json({ error: messageOf(error) }, statusOf(error, 400));
+    return json2({ error: messageOf2(error) }, statusOf(error, 400));
   }
 }
 function scriptDetailGet(name2) {
   try {
-    return json(loadScript(name2));
+    return json2(loadScript(name2));
   } catch (error) {
-    return json({ error: messageOf(error) }, statusOf(error, 404));
+    return json2({ error: messageOf2(error) }, statusOf(error, 404));
   }
 }
 async function scriptDetailPost(request, name2) {
@@ -5153,13 +6307,13 @@ async function scriptDetailPost(request, name2) {
     const action = String(body.action ?? "");
     if (action === "save") {
       const script = saveDraft(name2, body.draft);
-      return json({ script, handedOff: loadScript(name2).handedOff });
+      return json2({ script, handedOff: loadScript(name2).handedOff });
     }
     if (action === "confirm") {
       const step = String(body.step ?? "");
       if (!STEPS2.has(step)) throw new ScriptError("\u672A\u77E5\u7684\u786E\u8BA4\u6B65\u9AA4");
       const script = confirmStep(name2, step, body.draft);
-      return json({ script, handedOff: loadScript(name2).handedOff });
+      return json2({ script, handedOff: loadScript(name2).handedOff });
     }
     throw new ScriptError("\u672A\u77E5\u64CD\u4F5C");
   } catch (error) {
@@ -5168,14 +6322,14 @@ async function scriptDetailPost(request, name2) {
     let handedOff2 = false;
     if (saved) {
       try {
-        const loaded = loadScript(name2);
-        script = loaded.script;
-        handedOff2 = loaded.handedOff;
+        const loaded2 = loadScript(name2);
+        script = loaded2.script;
+        handedOff2 = loaded2.handedOff;
       } catch {
         script = null;
       }
     }
-    return json({ error: messageOf(error), script, handedOff: handedOff2 }, statusOf(error, 400));
+    return json2({ error: messageOf2(error), script, handedOff: handedOff2 }, statusOf(error, 400));
   }
 }
 
@@ -5188,20 +6342,20 @@ function send(res, response) {
   });
   void response.text().then((text) => res.end(text));
 }
-async function handleScript(req, res, path24) {
-  if (path24 !== "/script" && !path24.startsWith("/script/")) return false;
+async function handleScript(req, res, path30) {
+  if (path30 !== "/script" && !path30.startsWith("/script/")) return false;
   const method = String(req.method ?? "GET");
-  if (path24 === "/script" && method === "GET") {
+  if (path30 === "/script" && method === "GET") {
     send(res, scriptCollectionGet());
     return true;
   }
-  if (path24 === "/script" && method === "POST") {
+  if (path30 === "/script" && method === "POST") {
     send(res, await scriptCollectionPost(await nodeRequest(req)));
     return true;
   }
-  const detail = /^\/script\/([^/]+)$/.exec(path24);
+  const detail = /^\/script\/([^/]+)$/.exec(path30);
   if (!detail) {
-    send(res, Response.json({ error: "not found", path: path24 }, { status: 404 }));
+    send(res, Response.json({ error: "not found", path: path30 }, { status: 404 }));
     return true;
   }
   const name2 = decodeURIComponent(detail[1]);
@@ -5239,11 +6393,61 @@ async function nodeRequest(req) {
   });
 }
 
+// packages/plugin/src/host/dub-route.ts
+function send2(res, response) {
+  res.statusCode = response.status;
+  response.headers.forEach((value, key) => {
+    if (key === "transfer-encoding") return;
+    res.setHeader(key, value);
+  });
+  void response.text().then((text) => res.end(text));
+  return true;
+}
+function notAllowed(res, method) {
+  return send2(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+}
+async function handleDub(req, res, path30) {
+  if (path30 !== "/dub" && !path30.startsWith("/dub/")) return false;
+  const method = String(req.method ?? "GET");
+  if (path30 === "/dub") {
+    if (method === "GET") return send2(res, dubCollectionGet());
+    if (method === "POST") return send2(res, await dubCollectionPost(await nodeRequest(req)));
+    if (method === "DELETE") return send2(res, await dubCollectionDelete(await nodeRequest(req)));
+    return notAllowed(res, method);
+  }
+  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path30);
+  if (job) {
+    return method === "GET" ? send2(res, dubJobGet(job[1])) : notAllowed(res, method);
+  }
+  const media = /^\/dub\/([^/]+)\/media$/.exec(path30);
+  if (media) {
+    if (method !== "GET") return notAllowed(res, method);
+    await writeWebResponse(req, res, dubMediaGet(await nodeRequest(req), decodeURIComponent(media[1])));
+    return true;
+  }
+  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path30);
+  if (preview) {
+    return method === "POST" ? send2(res, await dubPreviewPost(await nodeRequest(req), decodeURIComponent(preview[1]))) : notAllowed(res, method);
+  }
+  const exp = /^\/dub\/([^/]+)\/export$/.exec(path30);
+  if (exp) {
+    return method === "POST" ? send2(res, await dubExportPost(await nodeRequest(req), decodeURIComponent(exp[1]))) : notAllowed(res, method);
+  }
+  const project = /^\/dub\/([^/]+)$/.exec(path30);
+  if (project) {
+    const name2 = decodeURIComponent(project[1]);
+    if (method === "GET") return send2(res, dubProjectGet(name2));
+    if (method === "POST") return send2(res, await dubProjectPost(await nodeRequest(req), name2));
+  }
+  return send2(res, Response.json({ error: "not found", path: path30 }, { status: 404 }));
+}
+
 // packages/plugin/src/host/tools.ts
 var SERVICE_ACTIONS = /* @__PURE__ */ new Set(["list", "start", "stop", "open"]);
 var JOB_ACTIONS = /* @__PURE__ */ new Set(["start", "status", "cancel", "log", "continue"]);
 var COMIC_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "gen", "compose", "validate", "export"]);
 var SCRIPT_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "create", "save", "confirm"]);
+var DUB_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "bind", "unbind", "preview", "export", "job"]);
 var ASSET_BASE2 = "/dsh-local/ws/comic";
 function textResult(value) {
   return [{ type: "text", text: JSON.stringify(value, null, 2) }];
@@ -5384,8 +6588,8 @@ function wsComicTool() {
       if (action === "list") return (await comicCollectionGet()).json();
       const project = String(args.project ?? "");
       if (!project) return reject(`${action} \u9700\u8981 project`);
-      const run = args.run == null || args.run === "" ? null : String(args.run);
-      const query = run ? `?run=${encodeURIComponent(run)}` : "";
+      const run2 = args.run == null || args.run === "" ? null : String(args.run);
+      const query = run2 ? `?run=${encodeURIComponent(run2)}` : "";
       if (action === "detail") {
         const response2 = await comicDetailGet(new Request(`http://127.0.0.1/comic/${encodeURIComponent(project)}/detail${query}`), project, ASSET_BASE2);
         return response2.json();
@@ -5397,7 +6601,7 @@ function wsComicTool() {
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               project,
-              run,
+              run: run2,
               action: action === "gen" ? "generate" : action === "compose" ? "compose" : "validate",
               only: Array.isArray(args.only) ? args.only : [],
               force: Boolean(args.force)
@@ -5476,6 +6680,79 @@ function wsScriptTool() {
     }
   };
 }
+function wsDubTool() {
+  return {
+    name: "ws_dub",
+    description: "\u64CD\u4F5C\u6709\u58F0\u6F2B\u753B\u3002action=list \u770B\u8BF4\u8BDD\u4EBA/\u6743\u91CD/\u53EF\u914D\u97F3\u9879\u76EE\uFF1Bdetail \u770B\u4E00\u90E8\u9879\u76EE\u7684\u7ED1\u5B9A\uFF1Bbind/unbind \u7ED9\u67D0\u683C\u67D0\u6761\u6C14\u6CE1\u6307\u5B9A\u6216\u6E05\u9664\u8BF4\u8BDD\u4EBA\uFF1Bpreview \u8BD5\u542C\u4E00\u6761\uFF1Bexport \u51FA\u6574\u7247\uFF08mode=bubble|subtitle\uFF09\uFF1Bjob \u67E5\u4F5C\u4E1A\u3002preview/export \u4F1A\u5360 GPU\u3002",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action"],
+      properties: {
+        action: { type: "string", enum: ["list", "detail", "bind", "unbind", "preview", "export", "job"] },
+        name: { type: "string", description: "\u6F2B\u753B\u9879\u76EE\u540D\uFF1Blist \u4E0E job \u5916\u5FC5\u586B" },
+        panel: { type: "string", description: "\u683C\u5B50 id\uFF0C\u4F8B\u5982 p01" },
+        index: { type: "number", description: "\u8BE5\u683C\u7B2C\u51E0\u6761\u6C14\u6CE1\uFF0C\u4ECE 0 \u8D77" },
+        speaker: { type: "string", description: "bind \u7684\u8BF4\u8BDD\u4EBA id" },
+        tone: { type: "string", description: "bind \u53EF\u9009\u7684\u8BED\u6C14\u6807\u8BB0" },
+        mode: { type: "string", enum: ["bubble", "subtitle"], description: "export \u7684\u753B\u9762\u6837\u5F0F" },
+        job: { type: "string", description: "job \u7684\u4F5C\u4E1A id" }
+      }
+    },
+    output: {
+      schema: { type: "object", additionalProperties: true },
+      render: (_args, value) => textResult(value)
+    },
+    async execute(args) {
+      const action = String(args?.action ?? "");
+      if (!DUB_ACTIONS.has(action)) return reject("action \u5FC5\u987B\u662F list\u3001detail\u3001bind\u3001unbind\u3001preview\u3001export \u6216 job");
+      if (action === "list") return (await dubCollectionGet()).json();
+      if (action === "job") {
+        const id = String(args.job ?? "");
+        if (!id) return reject("job \u9700\u8981 job id");
+        return (await dubJobGet(id)).json();
+      }
+      const name2 = String(args.name ?? "");
+      if (!name2) return reject(`${action} \u9700\u8981 name`);
+      const headers = { "content-type": "application/json" };
+      const post = (path30, payload) => new Request(`http://127.0.0.1/dub${path30}`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload)
+      });
+      const encoded = encodeURIComponent(name2);
+      if (action === "detail") return (await dubProjectGet(name2)).json();
+      if (action === "bind" || action === "unbind") {
+        const panel = String(args.panel ?? "");
+        const index = Number(args.index);
+        if (!panel || !Number.isInteger(index)) return reject("bind/unbind \u9700\u8981 panel \u4E0E index");
+        const payload = { panel, index };
+        if (action === "bind") {
+          const speaker = String(args.speaker ?? "");
+          if (!speaker) return reject("bind \u9700\u8981 speaker");
+          payload.speaker = speaker;
+          if (args.tone !== void 0) payload.tone = String(args.tone);
+        }
+        const response2 = await dubProjectPost(await post(`/${encoded}`, payload), name2);
+        const body2 = await response2.json();
+        return response2.ok ? body2 : { ok: false, ...body2 };
+      }
+      if (action === "preview") {
+        const panel = String(args.panel ?? "");
+        const index = Number(args.index);
+        if (!panel || !Number.isInteger(index)) return reject("preview \u9700\u8981 panel \u4E0E index");
+        const response2 = await dubPreviewPost(await post(`/${encoded}/preview`, { panel, index }), name2);
+        const body2 = await response2.json();
+        return response2.ok ? body2 : { ok: false, ...body2 };
+      }
+      const mode = String(args.mode ?? "");
+      if (mode !== "bubble" && mode !== "subtitle") return reject("export \u7684 mode \u53EA\u80FD\u662F bubble \u6216 subtitle");
+      const response = await dubExportPost(await post(`/${encoded}/export`, { mode }), name2);
+      const body = await response.json();
+      return response.ok ? body : { ok: false, ...body };
+    }
+  };
+}
 
 // packages/plugin/src/host/index.ts
 var name = "@local/local-ai-workstation";
@@ -5497,7 +6774,7 @@ function sendJson(res, status, body) {
   res.setHeader("content-length", Buffer.byteLength(text));
   res.end(text);
 }
-async function readJson2(req) {
+async function readJson3(req) {
   if (req.body != null && typeof req.body === "object" && !Buffer.isBuffer(req.body)) return req.body;
   let text = "";
   if (typeof req.body === "string") text = req.body;
@@ -5512,10 +6789,11 @@ async function readJson2(req) {
 }
 async function route(req, res) {
   const url2 = new URL(req.url ?? "/", "http://localhost");
-  const path24 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
-  if (await handleComic(req, res, path24)) return;
-  if (await handleScript(req, res, path24)) return;
-  if (req.method === "GET" && (path24 === "/" || path24 === "/ping")) {
+  const path30 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
+  if (await handleComic(req, res, path30)) return;
+  if (await handleScript(req, res, path30)) return;
+  if (await handleDub(req, res, path30)) return;
+  if (req.method === "GET" && (path30 === "/" || path30 === "/ping")) {
     sendJson(res, 200, {
       ok: true,
       plugin: name,
@@ -5527,26 +6805,26 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "GET" && path24 === "/services") {
+  if (req.method === "GET" && path30 === "/services") {
     sendJson(res, 200, { ok: true, root: localAiRoot(), services: await serviceViews() });
     return;
   }
-  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path24);
+  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path30);
   if (req.method === "POST" && serviceWrite && SERVICE_ACTIONS2.has(serviceWrite[2])) {
     const result = await runServiceAction(serviceWrite[1], serviceWrite[2]);
     sendJson(res, result.status, result.body);
     return;
   }
-  if (req.method === "GET" && path24 === "/jobs") {
+  if (req.method === "GET" && path30 === "/jobs") {
     const limit = Math.min(Number.parseInt(url2.searchParams.get("limit") ?? "20", 10) || 20, 100);
     const jobs = listJobs().slice(0, limit);
     sendJson(res, 200, { ok: true, total: jobs.length, jobs });
     return;
   }
-  if (req.method === "POST" && path24 === "/jobs") {
+  if (req.method === "POST" && path30 === "/jobs") {
     let body;
     try {
-      body = await readJson2(req);
+      body = await readJson3(req);
     } catch {
       sendJson(res, 400, { ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON" });
       return;
@@ -5559,17 +6837,17 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path24);
+  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path30);
   if (req.method === "POST" && jobCancel) {
     const result = await cancelJobAction(jobCancel[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path24);
+  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path30);
   if (req.method === "POST" && jobContinue) {
     let body = {};
     try {
-      body = await readJson2(req);
+      body = await readJson3(req);
     } catch {
       sendJson(res, 400, { ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON" });
       return;
@@ -5583,13 +6861,13 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path24);
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path30);
   if (req.method === "GET" && jobDetail) {
     const result = jobStatus(jobDetail[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  sendJson(res, 404, { ok: false, error: "not found", path: path24 });
+  sendJson(res, 404, { ok: false, error: "not found", path: path30 });
 }
 async function handler(req, res) {
   res.on("error", () => {
@@ -5635,6 +6913,7 @@ function apply(ctx, config) {
   ctx.tools.register(wsJobTool());
   ctx.tools.register(wsComicTool());
   ctx.tools.register(wsScriptTool());
+  ctx.tools.register(wsDubTool());
 }
 export {
   apply,

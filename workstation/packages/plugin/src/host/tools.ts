@@ -19,6 +19,14 @@ import {
   scriptDetailGet,
   scriptDetailPost,
 } from '@ws/core/script/http';
+import {
+  dubCollectionGet,
+  dubExportPost,
+  dubJobGet,
+  dubPreviewPost,
+  dubProjectGet,
+  dubProjectPost,
+} from '@ws/core/dub/http';
 import { serviceViews } from '@ws/core/services';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
 
@@ -26,6 +34,7 @@ const SERVICE_ACTIONS = new Set(['list', 'start', 'stop', 'open']);
 const JOB_ACTIONS = new Set(['start', 'status', 'cancel', 'log', 'continue']);
 const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export']);
 const SCRIPT_ACTIONS = new Set(['list', 'detail', 'create', 'save', 'confirm']);
+const DUB_ACTIONS = new Set(['list', 'detail', 'bind', 'unbind', 'preview', 'export', 'job']);
 const ASSET_BASE = '/dsh-local/ws/comic';
 
 function textResult(value: unknown) {
@@ -271,6 +280,88 @@ export function wsScriptTool() {
       );
       const payload = await response.json();
       return response.ok ? payload : { ok: false, ...payload };
+    },
+  };
+}
+
+export function wsDubTool() {
+  return {
+    name: 'ws_dub',
+    description:
+      '操作有声漫画。action=list 看说话人/权重/可配音项目；detail 看一部项目的绑定；bind/unbind 给某格某条气泡指定或清除说话人；preview 试听一条；export 出整片（mode=bubble|subtitle）；job 查作业。preview/export 会占 GPU。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['action'],
+      properties: {
+        action: { type: 'string', enum: ['list', 'detail', 'bind', 'unbind', 'preview', 'export', 'job'] },
+        name: { type: 'string', description: '漫画项目名；list 与 job 外必填' },
+        panel: { type: 'string', description: '格子 id，例如 p01' },
+        index: { type: 'number', description: '该格第几条气泡，从 0 起' },
+        speaker: { type: 'string', description: 'bind 的说话人 id' },
+        tone: { type: 'string', description: 'bind 可选的语气标记' },
+        mode: { type: 'string', enum: ['bubble', 'subtitle'], description: 'export 的画面样式' },
+        job: { type: 'string', description: 'job 的作业 id' },
+      },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args: unknown, value: unknown) => textResult(value),
+    },
+    async execute(args: Record<string, unknown>) {
+      const action = String(args?.action ?? '');
+      if (!DUB_ACTIONS.has(action)) return reject('action 必须是 list、detail、bind、unbind、preview、export 或 job');
+
+      if (action === 'list') return (await dubCollectionGet()).json();
+      if (action === 'job') {
+        const id = String(args.job ?? '');
+        if (!id) return reject('job 需要 job id');
+        return (await dubJobGet(id)).json();
+      }
+
+      const name = String(args.name ?? '');
+      if (!name) return reject(`${action} 需要 name`);
+      const headers = { 'content-type': 'application/json' };
+      const post = (path: string, payload: Record<string, unknown>) =>
+        new Request(`http://127.0.0.1/dub${path}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+        });
+      const encoded = encodeURIComponent(name);
+
+      if (action === 'detail') return (await dubProjectGet(name)).json();
+
+      if (action === 'bind' || action === 'unbind') {
+        const panel = String(args.panel ?? '');
+        const index = Number(args.index);
+        if (!panel || !Number.isInteger(index)) return reject('bind/unbind 需要 panel 与 index');
+        const payload: Record<string, unknown> = { panel, index };
+        if (action === 'bind') {
+          const speaker = String(args.speaker ?? '');
+          if (!speaker) return reject('bind 需要 speaker');
+          payload.speaker = speaker;
+          if (args.tone !== undefined) payload.tone = String(args.tone);
+        }
+        const response = await dubProjectPost(await post(`/${encoded}`, payload), name);
+        const body = await response.json();
+        return response.ok ? body : { ok: false, ...body };
+      }
+
+      if (action === 'preview') {
+        const panel = String(args.panel ?? '');
+        const index = Number(args.index);
+        if (!panel || !Number.isInteger(index)) return reject('preview 需要 panel 与 index');
+        const response = await dubPreviewPost(await post(`/${encoded}/preview`, { panel, index }), name);
+        const body = await response.json();
+        return response.ok ? body : { ok: false, ...body };
+      }
+
+      const mode = String(args.mode ?? '');
+      if (mode !== 'bubble' && mode !== 'subtitle') return reject('export 的 mode 只能是 bubble 或 subtitle');
+      const response = await dubExportPost(await post(`/${encoded}/export`, { mode }), name);
+      const body = await response.json();
+      return response.ok ? body : { ok: false, ...body };
     },
   };
 }

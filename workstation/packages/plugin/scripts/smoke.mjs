@@ -160,6 +160,27 @@ await route.handler(
 );
 check('未知脚本返回 404', missingScript.statusCode === 404, String(missingScript.statusCode));
 
+/* ------------------------------------------------------ 有声漫画（M3 第二步） */
+
+const dubRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/dub', socket: { remoteAddress: '127.0.0.1' } }, dubRes);
+let dubBody = null;
+try {
+  dubBody = JSON.parse(dubRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/dub 返回 200', dubRes.statusCode === 200, `${dubRes.statusCode} ${dubRes.body.slice(0, 160)}`);
+check('/dub 带 summary', Boolean(dubBody?.summary && typeof dubBody.summary === 'object'));
+check('/dub 带 projects 数组', Array.isArray(dubBody?.projects), typeof dubBody?.projects);
+
+const dubJobMissing = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/dub/jobs/nope', socket: { remoteAddress: '127.0.0.1' } },
+  dubJobMissing,
+);
+check('未知配音作业返回 404', dubJobMissing.statusCode === 404, String(dubJobMissing.statusCode));
+
 
 const notFoundRes = fakeRes();
 await route.handler({ method: 'GET', url: '/dsh-local/ws/nope', socket: { remoteAddress: '127.0.0.1' } }, notFoundRes);

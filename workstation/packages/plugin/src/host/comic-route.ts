@@ -56,7 +56,7 @@ async function nodeToRequest(req: any): Promise<Request> {
   return new Request(href, { method, headers, body: body as unknown as BodyInit });
 }
 
-async function writeWebResponse(req: any, res: any, response: Response): Promise<void> {
+export async function writeWebResponse(req: any, res: any, response: Response): Promise<void> {
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     if (key === 'transfer-encoding') return;
