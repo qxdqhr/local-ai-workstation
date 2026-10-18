@@ -13,12 +13,19 @@ import {
   comicExportGet,
   comicJobsPost,
 } from '@ws/core/comic/http';
+import {
+  scriptCollectionGet,
+  scriptCollectionPost,
+  scriptDetailGet,
+  scriptDetailPost,
+} from '@ws/core/script/http';
 import { serviceViews } from '@ws/core/services';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
 
 const SERVICE_ACTIONS = new Set(['list', 'start', 'stop', 'open']);
 const JOB_ACTIONS = new Set(['start', 'status', 'cancel', 'log', 'continue']);
 const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export']);
+const SCRIPT_ACTIONS = new Set(['list', 'detail', 'create', 'save', 'confirm']);
 const ASSET_BASE = '/dsh-local/ws/comic';
 
 function textResult(value: unknown) {
@@ -202,6 +209,68 @@ export function wsComicTool() {
         bytes: Number(response.headers.get('x-export-bytes') ?? 0),
         recomposed: response.headers.get('x-export-recomposed') === '1',
       };
+    },
+  };
+}
+
+export function wsScriptTool() {
+  return {
+    name: 'ws_script',
+    description:
+      '操作漫画脚本（写稿阶段的 script.json）。action=list 列脚本；detail 读一份；create 新建；save 存草稿；confirm 确认某一步（theme / outline / plot / prompts）。不出图，也不写漫画对白——那是 ws_comic 的事。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['action'],
+      properties: {
+        action: { type: 'string', enum: ['list', 'detail', 'create', 'save', 'confirm'] },
+        name: { type: 'string', description: '脚本目录名；除 list 外必填' },
+        step: { type: 'string', enum: ['theme', 'outline', 'plot', 'prompts'], description: 'confirm 必填' },
+        draft: { type: 'object', additionalProperties: true, description: 'save / confirm 的草稿对象' },
+      },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args: unknown, value: unknown) => textResult(value),
+    },
+    async execute(args: Record<string, unknown>) {
+      const action = String(args?.action ?? '');
+      if (!SCRIPT_ACTIONS.has(action)) return reject('action 必须是 list、detail、create、save 或 confirm');
+      if (action === 'list') return (await scriptCollectionGet()).json();
+
+      const name = String(args.name ?? '');
+      if (!name) return reject(`${action} 需要 name`);
+      if (action === 'detail') return (await scriptDetailGet(name)).json();
+
+      const headers = { 'content-type': 'application/json' };
+      if (action === 'create') {
+        const response = await scriptCollectionPost(
+          new Request('http://127.0.0.1/script', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ action: 'create', name }),
+          }),
+        );
+        const payload = await response.json();
+        return response.ok ? payload : { ok: false, ...payload };
+      }
+
+      const step = String(args.step ?? '');
+      if (action === 'confirm' && !step) return reject('confirm 需要 step');
+      const body =
+        action === 'save'
+          ? { action: 'save', draft: args.draft ?? {} }
+          : { action: 'confirm', step, draft: args.draft ?? {} };
+      const response = await scriptDetailPost(
+        new Request(`http://127.0.0.1/script/${encodeURIComponent(name)}`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+        }),
+        name,
+      );
+      const payload = await response.json();
+      return response.ok ? payload : { ok: false, ...payload };
     },
   };
 }

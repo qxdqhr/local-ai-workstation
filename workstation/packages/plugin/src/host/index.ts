@@ -13,7 +13,8 @@ import { failureOf, reapOwned, serviceViews, stopOwnedAll } from '@ws/core/servi
 import { listJobs } from '@ws/core/store';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
 import { handleComic } from './comic-route';
-import { wsComicTool, wsJobTool, wsServiceTool } from './tools';
+import { handleScript } from './script-route';
+import { wsComicTool, wsJobTool, wsScriptTool, wsServiceTool } from './tools';
 
 export const name = '@local/local-ai-workstation';
 export const inject = ['webServer', 'tools'];
@@ -58,6 +59,7 @@ async function route(req: any, res: any): Promise<void> {
   const path = url.pathname.slice(PREFIX.length).replace(/\/+$/, '') || '/';
 
   if (await handleComic(req, res, path)) return;
+  if (await handleScript(req, res, path)) return;
 
   if (req.method === 'GET' && (path === '/' || path === '/ping')) {
     sendJson(res, 200, {
@@ -199,4 +201,5 @@ export function apply(ctx: any, config: any) {
   ctx.tools.register(wsServiceTool());
   ctx.tools.register(wsJobTool());
   ctx.tools.register(wsComicTool());
+  ctx.tools.register(wsScriptTool());
 }

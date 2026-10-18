@@ -1972,10 +1972,10 @@ function createProject(input) {
   if (fs20.existsSync(path19.join(dir, "comic.json"))) {
     throw new SpecError2(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
   }
-  const panelCount = Math.max(1, Math.min(64, Math.floor(input.panelCount)));
+  const panelCount2 = Math.max(1, Math.min(64, Math.floor(input.panelCount)));
   const seed = input.seed ?? 20260214;
   const panels = [];
-  for (let i = 0; i < panelCount; i++) {
+  for (let i = 0; i < panelCount2; i++) {
     const id = `p${String(i + 1).padStart(2, "0")}`;
     const given = input.scenes?.[i]?.trim();
     panels.push({
@@ -4277,7 +4277,7 @@ function comicJobStream(request, id) {
           return false;
         }
       };
-      const send = (event, data) => enqueue(`event: ${event}
+      const send2 = (event, data) => enqueue(`event: ${event}
 data: ${JSON.stringify(data)}
 
 `);
@@ -4290,7 +4290,7 @@ data: ${JSON.stringify(data)}
       const finish = (job) => {
         if (finished) return;
         stopTimer();
-        send("end", { job });
+        send2("end", { job });
         setTimeout(() => {
           finished = true;
           close();
@@ -4305,7 +4305,7 @@ data: ${JSON.stringify(data)}
         const signature = `${job.status}|${job.events.length}|${job.progress.done}/${job.progress.total}`;
         if (signature !== lastSignature) {
           lastSignature = signature;
-          if (!send("job", job)) return;
+          if (!send2("job", job)) return;
         }
         if (job.status !== "running") finish(job);
       };
@@ -4554,26 +4554,26 @@ async function writeWebResponse(req, res, response) {
   res.setHeader("content-length", bytes.length);
   res.end(bytes);
 }
-async function handleComic(req, res, path23) {
-  if (path23 !== "/comic" && !path23.startsWith("/comic/")) return false;
+async function handleComic(req, res, path24) {
+  if (path24 !== "/comic" && !path24.startsWith("/comic/")) return false;
   const request = await nodeToRequest(req);
   const method = String(req.method ?? "GET");
   let response;
-  if (path23 === "/comic" && method === "GET") response = await comicCollectionGet();
-  else if (path23 === "/comic" && method === "POST") response = await comicCollectionPost(request);
-  else if (path23 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
-  else if (path23 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
+  if (path24 === "/comic" && method === "GET") response = await comicCollectionGet();
+  else if (path24 === "/comic" && method === "POST") response = await comicCollectionPost(request);
+  else if (path24 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
+  else if (path24 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
   else {
-    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path23);
-    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path23);
-    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path23);
-    const run = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path23);
-    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path23);
-    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path23);
-    const exp = /^\/comic\/([^/]+)\/export$/.exec(path23);
-    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path23);
-    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path23);
-    const project = /^\/comic\/([^/]+)$/.exec(path23);
+    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path24);
+    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path24);
+    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path24);
+    const run = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path24);
+    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path24);
+    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path24);
+    const exp = /^\/comic\/([^/]+)\/export$/.exec(path24);
+    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path24);
+    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path24);
+    const project = /^\/comic\/([^/]+)$/.exec(path24);
     if (stream && method === "GET") response = comicJobStream(request, stream[1]);
     else if (job && method === "GET") response = comicJobGet(job[1]);
     else if (job && method === "DELETE") response = comicJobDelete(job[1]);
@@ -4592,16 +4592,658 @@ async function handleComic(req, res, path23) {
     else if (project && method === "PUT") response = await comicProjectPut(request, project[1]);
     else if (project && method === "DELETE") response = await comicProjectDelete(project[1]);
     else if (project && method === "HEAD") response = await comicProjectHead(project[1]);
-    else response = Response.json({ ok: false, error: "not found", path: path23 }, { status: 404 });
+    else response = Response.json({ ok: false, error: "not found", path: path24 }, { status: 404 });
   }
   await writeWebResponse(req, res, response);
   return true;
+}
+
+// packages/core/src/script/logic.ts
+var ScriptError = class extends Error {
+  /** 稿已经写入 script.json，但这一步确认没有通过。 */
+  saved = false;
+};
+var DEFAULT_SEED = 20260214;
+var STEPS = ["theme", "outline", "plot", "prompts"];
+var BANNED_SCENE_TERMS2 = [
+  "panel 1",
+  "panel 2",
+  "2x2",
+  "four panels",
+  "comic page",
+  "grid",
+  "split screen"
+];
+var STEP_NAME = {
+  theme: "\u4E3B\u9898",
+  outline: "\u5927\u7EB2",
+  plot: "\u6BCF\u9875\u5267\u60C5",
+  prompts: "\u6BCF\u683C\u63D0\u793A\u8BCD"
+};
+function stepName(step) {
+  return STEP_NAME[step];
+}
+function previousStep(step) {
+  const index = STEPS.indexOf(step);
+  return index <= 0 ? null : STEPS[index - 1];
+}
+function confirmLabel(confirmed) {
+  if (confirmed.prompts) return "\u63D0\u793A\u8BCD\u5DF2\u786E\u8BA4";
+  if (confirmed.plot) return "\u5267\u60C5\u5DF2\u786E\u8BA4";
+  if (confirmed.outline) return "\u5927\u7EB2\u5DF2\u786E\u8BA4";
+  if (confirmed.theme) return "\u4E3B\u9898\u5DF2\u786E\u8BA4";
+  return "\u8FD8\u6CA1\u786E\u8BA4";
+}
+function formatPanelId(n) {
+  return `p${String(n).padStart(2, "0")}`;
+}
+function panelNumber(id) {
+  const matched = /^p(\d+)$/.exec(id);
+  return matched ? Number(matched[1]) : 0;
+}
+function blankConfirmed() {
+  return { theme: false, outline: false, plot: false, prompts: false };
+}
+function asRecord(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new ScriptError("\u7A3F\u7684\u683C\u5F0F\u4E0D\u5BF9");
+  }
+  return raw;
+}
+function parseScript(raw) {
+  const body = asRecord(raw);
+  const script = parseDraft(body);
+  const flags = asRecord(body.confirmed ?? {});
+  script.confirmed = {
+    theme: flags.theme === true,
+    outline: flags.outline === true,
+    plot: flags.plot === true,
+    prompts: flags.prompts === true
+  };
+  if (!script.confirmed.theme) script.confirmed.outline = false;
+  if (!script.confirmed.outline) script.confirmed.plot = false;
+  if (!script.confirmed.plot) script.confirmed.prompts = false;
+  return script;
+}
+function parseDraft(raw) {
+  const body = asRecord(raw);
+  if (!Array.isArray(body.pages)) throw new ScriptError("\u7A3F\u91CC\u6CA1\u6709 pages");
+  const seenTags = /* @__PURE__ */ new Set();
+  const characterTags = [];
+  for (const tag of Array.isArray(body.characterTags) ? body.characterTags : []) {
+    const name2 = String(tag).trim();
+    if (!name2 || seenTags.has(name2)) continue;
+    seenTags.add(name2);
+    characterTags.push(name2);
+  }
+  return {
+    theme: String(body.theme ?? ""),
+    characterTags,
+    styleTag: String(body.styleTag ?? "").trim(),
+    negativeTag: String(body.negativeTag ?? "").trim(),
+    title: String(body.title ?? ""),
+    confirmed: blankConfirmed(),
+    pages: body.pages.map(parsePage)
+  };
+}
+function parsePage(raw) {
+  const body = asRecord(raw);
+  if (!Array.isArray(body.panels)) throw new ScriptError("\u6709\u4E00\u9875\u6CA1\u6709 panels");
+  return {
+    beat: String(body.beat ?? ""),
+    plot: String(body.plot ?? ""),
+    panels: body.panels.map(parsePanel)
+  };
+}
+function parsePanel(raw) {
+  const body = asRecord(raw);
+  return { id: String(body.id ?? "").trim(), scene: String(body.scene ?? "") };
+}
+function pageIds(pages) {
+  return pages.map((page) => page.panels.map((panel) => panel.id));
+}
+function panelCount(pages) {
+  return pages.reduce((sum, page) => sum + page.panels.length, 0);
+}
+function pageShapeProblem(pages) {
+  if (pages.length < 1) return "\u81F3\u5C11\u7559\u4E00\u9875";
+  const total = panelCount(pages);
+  if (total > 64) return "\u6392\u8FDB\u9875\u7684\u683C\u6700\u591A 64";
+  for (const page of pages) {
+    if (page.panels.length < 1 || page.panels.length > 2) return "\u6BCF\u9875\u53EA\u80FD\u6709 1 \u683C\u6216 2 \u683C";
+  }
+  return null;
+}
+function sameIds(left, right) {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+function lastPageEdit(oldIds, newIds, oldIdsSet) {
+  if (sameIds(oldIds, newIds)) return true;
+  if (oldIds.length === 2 && newIds.length === 1 && newIds[0] === oldIds[0]) return true;
+  if (oldIds.length === 1 && newIds.length === 2 && newIds[0] === oldIds[0] && (!newIds[1] || !oldIdsSet.has(newIds[1]))) {
+    return true;
+  }
+  return false;
+}
+function structureProblem(oldPages, newPages) {
+  const oldIds = new Set(oldPages.flat());
+  const freshPage = (ids) => ids.every((id) => !id || !oldIds.has(id));
+  if (newPages.length <= oldPages.length && newPages.every((page, index) => sameIds(page, oldPages[index]))) {
+    return null;
+  }
+  if (newPages.length > oldPages.length && oldPages.every((page, index) => sameIds(page, newPages[index])) && newPages.slice(oldPages.length).every(freshPage)) {
+    return null;
+  }
+  if (newPages.length === oldPages.length && newPages.length > 0) {
+    const last = newPages.length - 1;
+    const frontSame = newPages.slice(0, last).every((page, index) => sameIds(page, oldPages[index]));
+    if (frontSame && lastPageEdit(oldPages[last], newPages[last], oldIds)) return null;
+  }
+  return "\u5DF2\u7ECF\u4EA4\u63A5\u4E4B\u540E\uFF0C\u53EA\u80FD\u5728\u672B\u5C3E\u52A0\u51CF\u9875\uFF0C\u6216\u53EA\u6539\u6700\u540E\u4E00\u9875\u7684\u683C\u6570";
+}
+function renumber(pages) {
+  let n = 0;
+  return pages.map((page) => ({
+    ...page,
+    panels: page.panels.map((panel) => {
+      n += 1;
+      return { id: formatPanelId(n), scene: panel.scene };
+    })
+  }));
+}
+function allocateIds(pages, previousIds, reserved) {
+  const reservedSet = new Set(reserved);
+  let max = 0;
+  for (const id of reserved) max = Math.max(max, panelNumber(id));
+  const used = new Set(reserved);
+  return pages.map((page) => ({
+    ...page,
+    panels: page.panels.map((panel) => {
+      if (panel.id && previousIds.has(panel.id)) {
+        used.add(panel.id);
+        return { id: panel.id, scene: panel.scene };
+      }
+      if (panel.id && reservedSet.has(panel.id)) {
+        throw new ScriptError(`\u683C ${panel.id} \u5DF2\u7ECF\u7528\u8FC7\uFF0C\u4E0D\u80FD\u518D\u653E\u56DE\u9875\u91CC`);
+      }
+      do {
+        max += 1;
+      } while (used.has(formatPanelId(max)));
+      const id = formatPanelId(max);
+      used.add(id);
+      return { id, scene: panel.scene };
+    })
+  }));
+}
+function changed(left, right) {
+  return left.trim() !== right.trim();
+}
+function nextConfirmed(prev, next) {
+  const themeChanged = changed(prev.theme, next.theme) || prev.styleTag !== next.styleTag || prev.negativeTag !== next.negativeTag || prev.characterTags.join("\0") !== next.characterTags.join("\0");
+  if (themeChanged) return blankConfirmed();
+  const outlineChanged = changed(prev.title, next.title) || prev.pages.length !== next.pages.length || prev.pages.some((page, index) => {
+    const other = next.pages[index];
+    return changed(page.beat, other.beat) || page.panels.length !== other.panels.length || page.panels.some((panel, panelIndex) => panel.id !== other.panels[panelIndex].id);
+  });
+  if (outlineChanged) return { ...prev.confirmed, outline: false, plot: false, prompts: false };
+  const plotChanged = prev.pages.some((page, index) => changed(page.plot, next.pages[index].plot));
+  if (plotChanged) return { ...prev.confirmed, plot: false, prompts: false };
+  const sceneChanged = prev.pages.some(
+    (page, index) => page.panels.some((panel, panelIndex) => changed(panel.scene, next.pages[index].panels[panelIndex].scene))
+  );
+  if (sceneChanged) return { ...prev.confirmed, prompts: false };
+  return { ...prev.confirmed };
+}
+function reconcile(prev, draft, options) {
+  const shape = pageShapeProblem(draft.pages);
+  if (shape) throw new ScriptError(shape);
+  let pages = draft.pages;
+  if (!options.handedOff) {
+    pages = renumber(pages);
+  } else {
+    const problem = structureProblem(pageIds(prev.pages), pageIds(pages));
+    if (problem) throw new ScriptError(problem);
+    const previousIds = new Set(prev.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
+    pages = allocateIds(pages, previousIds, options.reservedIds);
+  }
+  const next = {
+    theme: draft.theme,
+    characterTags: draft.characterTags,
+    styleTag: draft.styleTag,
+    negativeTag: draft.negativeTag,
+    title: draft.title,
+    confirmed: prev.confirmed,
+    pages
+  };
+  next.confirmed = nextConfirmed(prev, next);
+  return next;
+}
+function themeProblems(script, lib) {
+  const errors = [];
+  if (!script.theme.trim()) errors.push("\u4E3B\u9898\u4E0D\u80FD\u4E3A\u7A7A");
+  if (!script.characterTags.length) errors.push("\u81F3\u5C11\u9009\u4E00\u540D\u89D2\u8272");
+  for (const tag of script.characterTags) {
+    if (!lib.character[tag]) errors.push(`\u89D2\u8272\u300C${tag}\u300D\u4E0D\u5728\u8BCD\u5E93\u91CC`);
+  }
+  if (!script.styleTag || !lib.style[script.styleTag]) errors.push("\u753B\u98CE\u8981\u9009\u8BCD\u5E93\u91CC\u7684\u4E00\u9879");
+  if (!script.negativeTag || !lib.negative[script.negativeTag]) errors.push("\u8D1F\u5411\u8981\u9009\u8BCD\u5E93\u91CC\u7684\u4E00\u9879");
+  return errors;
+}
+function outlineProblems(script) {
+  const errors = [];
+  if (!script.title.trim()) errors.push("\u6807\u9898\u4E0D\u80FD\u4E3A\u7A7A");
+  if (!script.pages.length) errors.push("\u81F3\u5C11\u4E00\u9875");
+  const total = panelCount(script.pages);
+  if (total < 1 || total > 64) errors.push("\u6392\u8FDB\u9875\u7684\u683C\u8981\u5728 1 \u5230 64 \u4E4B\u95F4");
+  script.pages.forEach((page, index) => {
+    if (!page.beat.trim()) errors.push(`\u7B2C ${index + 1} \u9875\u7684\u63D0\u8981\u4E0D\u80FD\u4E3A\u7A7A`);
+    if (page.panels.length < 1 || page.panels.length > 2) errors.push(`\u7B2C ${index + 1} \u9875\u53EA\u80FD\u6709 1 \u683C\u6216 2 \u683C`);
+  });
+  return errors;
+}
+function plotProblems(script) {
+  const errors = [];
+  script.pages.forEach((page, index) => {
+    if (!page.plot.trim()) errors.push(`\u7B2C ${index + 1} \u9875\u7684\u5267\u60C5\u4E0D\u80FD\u4E3A\u7A7A`);
+  });
+  return errors;
+}
+function sceneProblems(script) {
+  const errors = [];
+  const seen = /* @__PURE__ */ new Map();
+  for (const page of script.pages) {
+    for (const panel of page.panels) {
+      const scene = panel.scene.trim();
+      if (!scene) {
+        errors.push(`[${panel.id}] \u753B\u9762\u63CF\u8FF0\u4E0D\u80FD\u4E3A\u7A7A`);
+        continue;
+      }
+      const previous = seen.get(scene);
+      if (previous) errors.push(`[${panel.id}] \u753B\u9762\u63CF\u8FF0\u4E0E ${previous} \u76F8\u540C`);
+      else seen.set(scene, panel.id);
+      const hit = BANNED_SCENE_TERMS2.filter((term) => scene.toLowerCase().includes(term));
+      if (hit.length) errors.push(`[${panel.id}] \u5267\u60C5\u6BB5\u542B\u5206\u683C\u8BCD [${hit.join(", ")}]`);
+    }
+  }
+  return errors;
+}
+function personaOf(tags, character) {
+  return tags.map((tag) => (character[tag] ?? "").trim()).filter(Boolean).join(", ");
+}
+function blankScript(negativeTag = "panel") {
+  return {
+    theme: "",
+    characterTags: [],
+    styleTag: "",
+    negativeTag,
+    title: "",
+    confirmed: blankConfirmed(),
+    pages: [{ beat: "", plot: "", panels: [{ id: "p01", scene: "" }, { id: "p02", scene: "" }] }]
+  };
+}
+function dialogueByPanel(spec) {
+  const found = /* @__PURE__ */ new Map();
+  for (const page of spec?.pages ?? []) {
+    for (const [id, lines] of Object.entries(page.dialogue ?? {})) found.set(id, lines);
+  }
+  return found;
+}
+function buildHandoffSpec(script, existing, persona) {
+  const flat = script.pages.flatMap((page) => page.panels);
+  const previous = new Map((existing?.panels ?? []).map((panel) => [panel.id, panel]));
+  const scriptIds = new Set(flat.map((panel) => panel.id));
+  const panels = flat.map((panel, index) => {
+    const prior = previous.get(panel.id);
+    if (!prior) return { id: panel.id, title: `\u7B2C${index + 1}\u683C`, scene: panel.scene.trim() };
+    const next = { ...prior, scene: panel.scene.trim() };
+    delete next.unfilled;
+    return next;
+  });
+  for (const panel of existing?.panels ?? []) {
+    if (!scriptIds.has(panel.id)) panels.push(panel);
+  }
+  const carried = dialogueByPanel(existing);
+  const pages = script.pages.map((page, index) => {
+    const ids = page.panels.map((panel) => panel.id);
+    const dialogue = {};
+    for (const id of ids) {
+      const lines = carried.get(id);
+      if (lines) dialogue[id] = lines;
+    }
+    const built = { page: index + 1, caption: `\u7B2C${index + 1}\u9875`, panels: ids };
+    if (Object.keys(dialogue).length) built.dialogue = dialogue;
+    const old = existing?.pages?.[index];
+    if (old?.reference && old.panels.length <= ids.length && old.panels.every((id, panelIndex) => id === ids[panelIndex])) {
+      built.reference = old.reference;
+    }
+    return built;
+  });
+  const spec = {
+    ...existing ?? {},
+    title: script.title.trim(),
+    character_tag: script.characterTags[0] ?? "",
+    style_tag: script.styleTag,
+    negative_tag: script.negativeTag,
+    persona,
+    panels,
+    pages
+  };
+  if (!existing) spec.seed = DEFAULT_SEED;
+  return spec;
+}
+function pageDialogueProblems(spec) {
+  const errors = [];
+  for (const page of spec.pages) {
+    for (const [id, lines] of Object.entries(page.dialogue ?? {})) {
+      lines.forEach((line, index) => {
+        if (!(line.text ?? "").trim()) {
+          errors.push(`[${id}] \u7B2C ${page.page} \u9875\u4E0A\u7B2C ${index + 1} \u6761\u5BF9\u767D\u662F\u7A7A\u7684\uFF08\u5230\u6F2B\u753B\u6784\u5EFA\u91CC\u586B\u4E0A\u6216\u5220\u6389\uFF09`);
+        }
+      });
+    }
+  }
+  return errors;
+}
+function stripFixScenes(fixes, ids) {
+  const drop = new Set(ids);
+  const next = {};
+  let changed2 = false;
+  for (const [id, fix] of Object.entries(fixes)) {
+    if (!drop.has(id) || fix.scene === void 0) {
+      next[id] = fix;
+      continue;
+    }
+    changed2 = true;
+    if (fix.seed !== void 0) next[id] = { seed: fix.seed };
+  }
+  return { fixes: next, changed: changed2 };
+}
+
+// packages/core/src/script/disk.ts
+init_comic();
+init_paths2();
+import fs24 from "node:fs";
+import os2 from "node:os";
+import path23 from "node:path";
+function scriptFile(name2) {
+  return path23.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "script.json");
+}
+function comicFile(name2) {
+  return path23.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "comic.json");
+}
+function scriptOptions() {
+  const lib = loadPromptLib();
+  const usable = (key) => !key.startsWith("_");
+  return {
+    characters: Object.entries(lib.character).filter(([key]) => usable(key)).map(([tag, text]) => ({ tag, text })),
+    styles: Object.keys(lib.style).filter(usable),
+    negatives: Object.keys(lib.negative).filter(usable)
+  };
+}
+function handedOff(name2) {
+  return fs24.existsSync(comicFile(name2));
+}
+function reservedIds(name2, script) {
+  const ids = new Set(script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
+  if (handedOff(name2)) {
+    for (const panel of loadSpec(name2).spec.panels) ids.add(panel.id);
+  }
+  return [...ids];
+}
+function readScript(name2) {
+  const file = scriptFile(name2);
+  if (!fs24.existsSync(file)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
+  try {
+    return parseScript(JSON.parse(fs24.readFileSync(file, "utf8")));
+  } catch (err) {
+    if (err instanceof ScriptError) throw err;
+    throw new ScriptError(`script.json \u4E0D\u662F\u5408\u6CD5 JSON: ${err instanceof Error ? err.message : err}`);
+  }
+}
+function writeScript(name2, script) {
+  const file = scriptFile(name2);
+  fs24.mkdirSync(path23.dirname(file), { recursive: true });
+  fs24.writeFileSync(file, `${JSON.stringify(script, null, 1)}
+`, "utf8");
+}
+function listScripts() {
+  const root = COMIC_PATHS.projects;
+  if (!fs24.existsSync(root)) return [];
+  const out = [];
+  for (const entry of fs24.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const file = path23.join(root, entry.name, "script.json");
+    if (!fs24.existsSync(file)) continue;
+    try {
+      const script = parseScript(JSON.parse(fs24.readFileSync(file, "utf8")));
+      out.push({
+        name: entry.name,
+        title: script.title.trim() || entry.name,
+        theme: script.theme.trim(),
+        pageCount: script.pages.length,
+        panelCount: panelCount(script.pages),
+        confirmed: script.confirmed,
+        label: confirmLabel(script.confirmed),
+        handedOff: fs24.existsSync(path23.join(root, entry.name, "comic.json")),
+        updatedAt: fs24.statSync(file).mtime.toISOString()
+      });
+    } catch {
+    }
+  }
+  return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+function loadScript(name2) {
+  return { script: readScript(name2), handedOff: handedOff(name2) };
+}
+function createScript(name2) {
+  const safe = assertSafeName(name2, "\u9879\u76EE\u540D");
+  const file = scriptFile(safe);
+  if (fs24.existsSync(file)) return { name: safe, existed: true };
+  if (fs24.existsSync(comicFile(safe))) {
+    throw new ScriptError(`\u5DF2\u6709\u6F2B\u753B\u9879\u76EE\u300C${safe}\u300D\uFF0C\u8FD9\u4E2A\u5DE5\u5177\u4E0D\u63A5\u624B\u624B\u5EFA\u7684\u7A3F`);
+  }
+  const options = scriptOptions();
+  const negative = options.negatives.includes("panel") ? "panel" : options.negatives[0] ?? "panel";
+  writeScript(safe, blankScript(negative));
+  return { name: safe, existed: false };
+}
+function saveDraft(name2, draft) {
+  const prev = readScript(name2);
+  const next = reconcile(prev, parseDraft(draft), {
+    handedOff: handedOff(name2),
+    reservedIds: reservedIds(name2, prev)
+  });
+  writeScript(name2, next);
+  return next;
+}
+function confirmStep(name2, step, draft) {
+  const saved = saveDraft(name2, draft);
+  try {
+    const prior = previousStep(step);
+    if (prior && !saved.confirmed[prior]) {
+      throw new ScriptError(`\u5148\u786E\u8BA4${stepName(prior)}`);
+    }
+    const lib = loadPromptLib();
+    const problems = step === "theme" ? themeProblems(saved, lib) : step === "outline" ? outlineProblems(saved) : step === "plot" ? plotProblems(saved) : sceneProblems(saved);
+    if (problems.length) throw new ScriptError(problems.join("\n"));
+    if (step === "prompts") handoff(name2, saved);
+    const next = { ...saved, confirmed: { ...saved.confirmed, [step]: true } };
+    writeScript(name2, next);
+    return next;
+  } catch (err) {
+    if (err instanceof ScriptError) err.saved = true;
+    else {
+      const wrapped = new ScriptError(err instanceof Error ? err.message : String(err));
+      wrapped.saved = true;
+      throw wrapped;
+    }
+    throw err;
+  }
+}
+function validateInTemp(spec, fixes) {
+  const dir = fs24.mkdtempSync(path23.join(os2.tmpdir(), "comic-script-"));
+  try {
+    const specPath = path23.join(dir, "comic.json");
+    fs24.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
+`, "utf8");
+    fs24.writeFileSync(path23.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
+`, "utf8");
+    return validate({ specPath }).errors;
+  } finally {
+    fs24.rmSync(dir, { recursive: true, force: true });
+  }
+}
+function handoff(name2, script) {
+  const existing = handedOff(name2) ? loadSpec(name2).spec : null;
+  const lib = loadPromptLib();
+  const persona = personaOf(script.characterTags, lib.character);
+  const spec = buildHandoffSpec(script, existing, persona);
+  const specPath = comicFile(name2);
+  const fixes = existing ? loadFixes(specPath) : {};
+  const stripped = stripFixScenes(fixes, script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
+  const errors = [...pageDialogueProblems(spec), ...validateInTemp(spec, stripped.fixes)];
+  if (errors.length) throw new ScriptError(errors.join("\n"));
+  const dir = path23.dirname(specPath);
+  fs24.mkdirSync(panelsDir(specPath), { recursive: true });
+  fs24.mkdirSync(pagesDir(specPath), { recursive: true });
+  writeSpecFile(specPath, spec);
+  const layout = path23.join(dir, "layout.json");
+  if (!fs24.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
+  if (existing && stripped.changed) saveFixes(specPath, stripped.fixes);
+}
+
+// packages/core/src/script/http.ts
+var STEPS2 = /* @__PURE__ */ new Set(["theme", "outline", "plot", "prompts"]);
+function json(body, status = 200) {
+  return Response.json(body, { status });
+}
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function statusOf(error, fallback) {
+  return error instanceof ScriptError ? fallback : 500;
+}
+function scriptCollectionGet() {
+  try {
+    return json({ scripts: listScripts(), options: scriptOptions() });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 500);
+  }
+}
+async function scriptCollectionPost(request) {
+  try {
+    const body = await request.json();
+    if (body.action !== "create") return json({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
+    const created = createScript(String(body.name ?? ""));
+    return json({ ...created, scripts: listScripts() });
+  } catch (error) {
+    return json({ error: messageOf(error) }, statusOf(error, 400));
+  }
+}
+function scriptDetailGet(name2) {
+  try {
+    return json(loadScript(name2));
+  } catch (error) {
+    return json({ error: messageOf(error) }, statusOf(error, 404));
+  }
+}
+async function scriptDetailPost(request, name2) {
+  try {
+    const body = await request.json();
+    const action = String(body.action ?? "");
+    if (action === "save") {
+      const script = saveDraft(name2, body.draft);
+      return json({ script, handedOff: loadScript(name2).handedOff });
+    }
+    if (action === "confirm") {
+      const step = String(body.step ?? "");
+      if (!STEPS2.has(step)) throw new ScriptError("\u672A\u77E5\u7684\u786E\u8BA4\u6B65\u9AA4");
+      const script = confirmStep(name2, step, body.draft);
+      return json({ script, handedOff: loadScript(name2).handedOff });
+    }
+    throw new ScriptError("\u672A\u77E5\u64CD\u4F5C");
+  } catch (error) {
+    const saved = error instanceof ScriptError && error.saved;
+    let script = null;
+    let handedOff2 = false;
+    if (saved) {
+      try {
+        const loaded = loadScript(name2);
+        script = loaded.script;
+        handedOff2 = loaded.handedOff;
+      } catch {
+        script = null;
+      }
+    }
+    return json({ error: messageOf(error), script, handedOff: handedOff2 }, statusOf(error, 400));
+  }
+}
+
+// packages/plugin/src/host/script-route.ts
+function send(res, response) {
+  res.statusCode = response.status;
+  response.headers.forEach((value, key) => {
+    if (key === "transfer-encoding") return;
+    res.setHeader(key, value);
+  });
+  void response.text().then((text) => res.end(text));
+}
+async function handleScript(req, res, path24) {
+  if (path24 !== "/script" && !path24.startsWith("/script/")) return false;
+  const method = String(req.method ?? "GET");
+  if (path24 === "/script" && method === "GET") {
+    send(res, scriptCollectionGet());
+    return true;
+  }
+  if (path24 === "/script" && method === "POST") {
+    send(res, await scriptCollectionPost(await nodeRequest(req)));
+    return true;
+  }
+  const detail = /^\/script\/([^/]+)$/.exec(path24);
+  if (!detail) {
+    send(res, Response.json({ error: "not found", path: path24 }, { status: 404 }));
+    return true;
+  }
+  const name2 = decodeURIComponent(detail[1]);
+  if (method === "GET") {
+    send(res, scriptDetailGet(name2));
+    return true;
+  }
+  if (method === "POST") {
+    send(res, await scriptDetailPost(await nodeRequest(req), name2));
+    return true;
+  }
+  send(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+  return true;
+}
+async function nodeRequest(req) {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers ?? {})) {
+    if (value == null) continue;
+    headers.set(key, Array.isArray(value) ? value.join(", ") : String(value));
+  }
+  let text = "";
+  if (typeof req.body === "string") text = req.body;
+  else if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
+    text = JSON.stringify(req.body);
+    if (!headers.get("content-type")) headers.set("content-type", "application/json");
+  } else if (typeof req[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    text = Buffer.concat(chunks).toString("utf8");
+  }
+  return new Request(new URL(req.url ?? "/", "http://127.0.0.1").href, {
+    method: String(req.method ?? "GET"),
+    headers,
+    body: text || void 0
+  });
 }
 
 // packages/plugin/src/host/tools.ts
 var SERVICE_ACTIONS = /* @__PURE__ */ new Set(["list", "start", "stop", "open"]);
 var JOB_ACTIONS = /* @__PURE__ */ new Set(["start", "status", "cancel", "log", "continue"]);
 var COMIC_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "gen", "compose", "validate", "export"]);
+var SCRIPT_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "create", "save", "confirm"]);
 var ASSET_BASE2 = "/dsh-local/ws/comic";
 function textResult(value) {
   return [{ type: "text", text: JSON.stringify(value, null, 2) }];
@@ -4780,6 +5422,60 @@ function wsComicTool() {
     }
   };
 }
+function wsScriptTool() {
+  return {
+    name: "ws_script",
+    description: "\u64CD\u4F5C\u6F2B\u753B\u811A\u672C\uFF08\u5199\u7A3F\u9636\u6BB5\u7684 script.json\uFF09\u3002action=list \u5217\u811A\u672C\uFF1Bdetail \u8BFB\u4E00\u4EFD\uFF1Bcreate \u65B0\u5EFA\uFF1Bsave \u5B58\u8349\u7A3F\uFF1Bconfirm \u786E\u8BA4\u67D0\u4E00\u6B65\uFF08theme / outline / plot / prompts\uFF09\u3002\u4E0D\u51FA\u56FE\uFF0C\u4E5F\u4E0D\u5199\u6F2B\u753B\u5BF9\u767D\u2014\u2014\u90A3\u662F ws_comic \u7684\u4E8B\u3002",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action"],
+      properties: {
+        action: { type: "string", enum: ["list", "detail", "create", "save", "confirm"] },
+        name: { type: "string", description: "\u811A\u672C\u76EE\u5F55\u540D\uFF1B\u9664 list \u5916\u5FC5\u586B" },
+        step: { type: "string", enum: ["theme", "outline", "plot", "prompts"], description: "confirm \u5FC5\u586B" },
+        draft: { type: "object", additionalProperties: true, description: "save / confirm \u7684\u8349\u7A3F\u5BF9\u8C61" }
+      }
+    },
+    output: {
+      schema: { type: "object", additionalProperties: true },
+      render: (_args, value) => textResult(value)
+    },
+    async execute(args) {
+      const action = String(args?.action ?? "");
+      if (!SCRIPT_ACTIONS.has(action)) return reject("action \u5FC5\u987B\u662F list\u3001detail\u3001create\u3001save \u6216 confirm");
+      if (action === "list") return (await scriptCollectionGet()).json();
+      const name2 = String(args.name ?? "");
+      if (!name2) return reject(`${action} \u9700\u8981 name`);
+      if (action === "detail") return (await scriptDetailGet(name2)).json();
+      const headers = { "content-type": "application/json" };
+      if (action === "create") {
+        const response2 = await scriptCollectionPost(
+          new Request("http://127.0.0.1/script", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ action: "create", name: name2 })
+          })
+        );
+        const payload2 = await response2.json();
+        return response2.ok ? payload2 : { ok: false, ...payload2 };
+      }
+      const step = String(args.step ?? "");
+      if (action === "confirm" && !step) return reject("confirm \u9700\u8981 step");
+      const body = action === "save" ? { action: "save", draft: args.draft ?? {} } : { action: "confirm", step, draft: args.draft ?? {} };
+      const response = await scriptDetailPost(
+        new Request(`http://127.0.0.1/script/${encodeURIComponent(name2)}`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(body)
+        }),
+        name2
+      );
+      const payload = await response.json();
+      return response.ok ? payload : { ok: false, ...payload };
+    }
+  };
+}
 
 // packages/plugin/src/host/index.ts
 var name = "@local/local-ai-workstation";
@@ -4816,9 +5512,10 @@ async function readJson2(req) {
 }
 async function route(req, res) {
   const url2 = new URL(req.url ?? "/", "http://localhost");
-  const path23 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
-  if (await handleComic(req, res, path23)) return;
-  if (req.method === "GET" && (path23 === "/" || path23 === "/ping")) {
+  const path24 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
+  if (await handleComic(req, res, path24)) return;
+  if (await handleScript(req, res, path24)) return;
+  if (req.method === "GET" && (path24 === "/" || path24 === "/ping")) {
     sendJson(res, 200, {
       ok: true,
       plugin: name,
@@ -4830,23 +5527,23 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "GET" && path23 === "/services") {
+  if (req.method === "GET" && path24 === "/services") {
     sendJson(res, 200, { ok: true, root: localAiRoot(), services: await serviceViews() });
     return;
   }
-  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path23);
+  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path24);
   if (req.method === "POST" && serviceWrite && SERVICE_ACTIONS2.has(serviceWrite[2])) {
     const result = await runServiceAction(serviceWrite[1], serviceWrite[2]);
     sendJson(res, result.status, result.body);
     return;
   }
-  if (req.method === "GET" && path23 === "/jobs") {
+  if (req.method === "GET" && path24 === "/jobs") {
     const limit = Math.min(Number.parseInt(url2.searchParams.get("limit") ?? "20", 10) || 20, 100);
     const jobs = listJobs().slice(0, limit);
     sendJson(res, 200, { ok: true, total: jobs.length, jobs });
     return;
   }
-  if (req.method === "POST" && path23 === "/jobs") {
+  if (req.method === "POST" && path24 === "/jobs") {
     let body;
     try {
       body = await readJson2(req);
@@ -4862,13 +5559,13 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path23);
+  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path24);
   if (req.method === "POST" && jobCancel) {
     const result = await cancelJobAction(jobCancel[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path23);
+  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path24);
   if (req.method === "POST" && jobContinue) {
     let body = {};
     try {
@@ -4886,13 +5583,13 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path23);
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path24);
   if (req.method === "GET" && jobDetail) {
     const result = jobStatus(jobDetail[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  sendJson(res, 404, { ok: false, error: "not found", path: path23 });
+  sendJson(res, 404, { ok: false, error: "not found", path: path24 });
 }
 async function handler(req, res) {
   res.on("error", () => {
@@ -4937,6 +5634,7 @@ function apply(ctx, config) {
   ctx.tools.register(wsServiceTool());
   ctx.tools.register(wsJobTool());
   ctx.tools.register(wsComicTool());
+  ctx.tools.register(wsScriptTool());
 }
 export {
   apply,

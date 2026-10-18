@@ -139,6 +139,28 @@ await route.handler(
 );
 check('未知作业返回 404', missingRes.statusCode === 404, String(missingRes.statusCode));
 
+/* ------------------------------------------------ 漫画脚本（M3 第一步） */
+
+const scriptsRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/script', socket: { remoteAddress: '127.0.0.1' } }, scriptsRes);
+let scriptsBody = null;
+try {
+  scriptsBody = JSON.parse(scriptsRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/script 返回 200', scriptsRes.statusCode === 200, `${scriptsRes.statusCode} ${scriptsRes.body.slice(0, 160)}`);
+check('/script 返回 scripts 数组', Array.isArray(scriptsBody?.scripts), typeof scriptsBody?.scripts);
+check('/script 带上 options', Boolean(scriptsBody?.options && typeof scriptsBody.options === 'object'), typeof scriptsBody?.options);
+
+const missingScript = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/script/no-such-script', socket: { remoteAddress: '127.0.0.1' } },
+  missingScript,
+);
+check('未知脚本返回 404', missingScript.statusCode === 404, String(missingScript.statusCode));
+
+
 const notFoundRes = fakeRes();
 await route.handler({ method: 'GET', url: '/dsh-local/ws/nope', socket: { remoteAddress: '127.0.0.1' } }, notFoundRes);
 check('未知路由返回 404', notFoundRes.statusCode === 404, String(notFoundRes.statusCode));
