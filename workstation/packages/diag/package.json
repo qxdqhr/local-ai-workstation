@@ -1,0 +1,20 @@
+{
+  "name": "@local/ws-diag",
+  "version": "0.1.0",
+  "private": true,
+  "description": "临时诊断插件：把 Harness 的客户端构建图和 bundle 内容吐出来，用完即卸。",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json"
+  },
+  "files": ["index.js", "cordis.patch.yml"],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.2.0-rc.2"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

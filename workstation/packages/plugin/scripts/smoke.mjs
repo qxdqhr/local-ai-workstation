@@ -1,0 +1,220 @@
+/**
+ * 两个半身的冒烟测试：不启动 DSH，直接在 Node 里把产物跑一遍。
+ *
+ *   node packages/plugin/scripts/smoke.mjs
+ *
+ * 覆盖：
+ *   host   —— dist/host.js 能 import、导出 apply/inject、注册前缀路由、/ping 返回 JSON
+ *   client —— dist/client.js 能被“模块加载器”接住、factory 能执行、样式只插一次、
+ *             两个槽位注册的参数正确
+ *
+ * 这是每次改完构建都要跑的闸门；它抓不到“渲染出来难看”，但能抓到“装上去是空白”。
+ */
+
+import { readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import vm from 'node:vm';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const pkgDir = resolve(here, '..');
+const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
+
+const failures = [];
+function check(name, condition, detail) {
+  if (condition) {
+    console.log(`  ok    ${name}`);
+    return;
+  }
+  failures.push(`${name}${detail ? ` — ${detail}` : ''}`);
+  console.log(`  FAIL  ${name}${detail ? ` — ${detail}` : ''}`);
+}
+
+/* ------------------------------------------------------------------ host */
+
+console.log('\n[smoke] host half');
+
+const host = await import(pathToFileURL(join(pkgDir, 'dist/host.js')).href);
+check('导出 apply', typeof host.apply === 'function');
+check('导出 inject 且含 webServer', Array.isArray(host.inject) && host.inject.includes('webServer'));
+
+let route = null;
+const hostCtx = {
+  effect: (factory) => {
+    const dispose = factory();
+    return () => dispose?.();
+  },
+  webServer: {
+    register: (registered) => {
+      route = registered;
+      return () => {};
+    },
+  },
+};
+host.apply(hostCtx);
+
+check('注册了 prefix 路由', route?.kind === 'prefix', JSON.stringify(route?.kind));
+check('路由挂在 /dsh-local/ws', route?.path === '/dsh-local/ws', route?.path);
+
+function fakeRes() {
+  return {
+    statusCode: 0,
+    headers: {},
+    body: '',
+    setHeader(name, value) {
+      this.headers[name.toLowerCase()] = value;
+    },
+    end(text) {
+      this.body = text ?? '';
+    },
+    on() {},
+  };
+}
+
+const pingRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/ping', socket: { remoteAddress: '127.0.0.1' } }, pingRes);
+let pingBody = null;
+try {
+  pingBody = JSON.parse(pingRes.body);
+} catch {
+  /* 留给下面的断言报错 */
+}
+check('/ping 返回 200', pingRes.statusCode === 200, String(pingRes.statusCode));
+check('/ping 返回 JSON ok', pingBody?.ok === true, pingRes.body.slice(0, 120));
+check('/ping 带上插件名', pingBody?.plugin === pkg.name, pingBody?.plugin);
+
+const blockedRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/ping', socket: { remoteAddress: '10.0.0.9' } }, blockedRes);
+check('非 loopback 被拒', blockedRes.statusCode === 403, String(blockedRes.statusCode));
+
+/* ---------------------------------------------------------------- client */
+
+console.log('\n[smoke] client half');
+
+const clientSource = readFileSync(join(pkgDir, 'dist/client.js'), 'utf8');
+
+let captured = null;
+const styleTags = [];
+/** 一个够真的 style 标签仓库：querySelector 要能查到已插入的那一个。 */
+const styleRegistry = new Map();
+const documentStub = {
+  querySelector: (selector) => {
+    const match = /data-plugin-css="([^"]+)"/.exec(selector);
+    return match ? styleRegistry.get(match[1]) ?? null : null;
+  },
+  createElement: () => {
+    const tag = {
+      attrs: {},
+      textContent: '',
+      setAttribute(name, value) {
+        this.attrs[name] = value;
+        if (name === 'data-plugin-css') styleRegistry.set(value, this);
+      },
+      remove() {
+        for (const [key, value] of styleRegistry) {
+          if (value === this) styleRegistry.delete(key);
+        }
+      },
+    };
+    return tag;
+  },
+  head: {
+    appendChild: (tag) => {
+      styleTags.push(tag);
+    },
+  },
+};
+
+const sandbox = {
+  window: {
+    __ModuleLoader__: {
+      load: (definition) => {
+        captured = definition;
+      },
+    },
+  },
+  document: documentStub,
+  console,
+  setTimeout,
+  clearTimeout,
+  fetch: () => {
+    throw new Error('冒烟测试不应发请求');
+  },
+};
+vm.createContext(sandbox);
+vm.runInContext(clientSource, sandbox, { filename: 'dist/client.js' });
+
+check('调用了 __ModuleLoader__.load', captured !== null);
+check('模块 id 等于包名', captured?.id === pkg.name, captured?.id);
+check('factory 是函数', typeof captured?.factory === 'function');
+
+const ReactStub = {
+  createElement: (type, props, ...children) => ({ type, props, children }),
+  useState: (initial) => [initial, () => {}],
+  useEffect: () => {},
+  useCallback: (fn) => fn,
+  useMemo: (fn) => fn(),
+  Fragment: 'Fragment',
+};
+const jsxRuntime = {
+  jsx: (type, props) => ({ type, props }),
+  jsxs: (type, props) => ({ type, props }),
+  Fragment: 'Fragment',
+};
+const fakeRequire = (name) => {
+  if (name === 'react') return ReactStub;
+  if (name === 'react/jsx-runtime') return jsxRuntime;
+  throw new Error(`客户端半 require 了不在模块表里的包：${name}`);
+};
+
+const plugin = captured.factory(fakeRequire);
+check('返回插件对象', typeof plugin?.apply === 'function');
+check('声明 slots / locale 依赖', Array.isArray(plugin?.inject) && plugin.inject.includes('slots') && plugin.inject.includes('locale'));
+
+const registrations = [];
+let styleInserts = 0;
+const clientCtx = {
+  effect: (factory) => {
+    const dispose = factory();
+    return () => dispose?.();
+  },
+  locale: {
+    register: () => () => {},
+    bind: () => (key) => key,
+  },
+  slots: {
+    inject: (_key, callback) => {
+      callback();
+      return () => {};
+    },
+    register: (options, component) => {
+      registrations.push({ options, component });
+      return () => {};
+    },
+  },
+};
+
+plugin.apply(clientCtx);
+styleInserts = styleTags.length;
+
+const sidebar = registrations.find((entry) => entry.options.name === 'sidebar.panellist');
+const main = registrations.find((entry) => entry.options.name === 'main');
+check('注册了 sidebar.panellist', Boolean(sidebar), JSON.stringify(registrations.map((r) => r.options.name)));
+check('侧栏 id 与 main key 一致', sidebar?.options.id === main?.options.key, `${sidebar?.options.id} vs ${main?.options.key}`);
+check('侧栏有 order 与本地化 label', typeof sidebar?.options.order === 'number' && typeof sidebar?.options.label === 'function');
+
+check('注入了一次样式表', styleInserts === 1, String(styleInserts));
+check('样式表里带 token', (styleTags[0]?.textContent ?? '').includes('--color-ws-bg'));
+check('样式表没有 preflight 重置', !(styleTags[0]?.textContent ?? '').includes('*,::before,::after'));
+
+/* 再跑一次 apply，样式不应重复插入 */
+plugin.apply(clientCtx);
+check('重复 apply 不重复插入样式', styleTags.length === 1, String(styleTags.length));
+
+/* ---------------------------------------------------------------- result */
+
+if (failures.length > 0) {
+  console.error(`\n[smoke] ${failures.length} 项失败：\n  - ${failures.join('\n  - ')}\n`);
+  process.exit(1);
+}
+console.log('\n[smoke] 全部通过\n');

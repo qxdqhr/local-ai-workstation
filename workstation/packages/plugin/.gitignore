@@ -1,0 +1,4 @@
+# 构建中间产物（Tailwind 原始输出、esbuild 的中间 bundle）
+.build/
+
+# dist/ 要入库：插件是目录链接安装的，profile 直接读这里的产物

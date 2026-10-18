@@ -1,0 +1,283 @@
+# Local_AI 工作站 → DSH 插件：需求与方案
+
+> 版本：v2（拷打定稿）
+> 日期：2026-10-18
+> 决策记录：[decisions-workstation-plugin.md](decisions-workstation-plugin.md)（D-001 ～ D-021）
+> 前作：[AI工作站构建.md](AI工作站构建.md)（原 Next.js 规格）
+
+---
+
+## 0. 一句话
+
+把 `workstation/` 全量搬进 DSH：**一套 Tailwind 化的共享视图层** + **一个零依赖的引擎包** +
+**一个 Cordis bundle**，最终下线独立的 Next.js 服务。
+
+---
+
+## 1. 问题与目标
+
+按优先级：
+
+1. **P0｜Agent 驱动流水线的摩擦。** 出图/拼页要写 `projects/comic/**`，撞工具沙箱写入拒绝，
+   每轮都得用 `danger-full-access` 重试；命令靠 `pwsh` 拼字符串，结果靠人读日志。
+2. **P1｜两套状态各记各的。** CLI 与 Next 进程各自记录服务 PID 与队列，GPU 互斥只在单进程内成立。
+3. **P2｜人机不同屏。** Agent 在 DSH 里，人在浏览器里，改一格格提示词来回切。
+4. **P3｜多一个常驻服务。** :3000 要手动拉起、要 `npm install`、会撞端口、要维护 Next 构建链。
+
+**判断（写下来防止范围漂移）**：整合的理由是「Agent 要能稳当驱动流水线」，
+不是「不想多开一个窗口」。后者撑不起 8–10 周。
+
+---
+
+## 2. 范围
+
+### 做
+
+| 项 | 说明 |
+|---|---|
+| 引擎 | `lib/**` → `@ws/core`，零第三方依赖，CLI 与插件共用 |
+| 路由 | 36 个 `route.ts` → `/dsh-local/ws/*` 一条 prefix 路由 + 内部路由器 |
+| 面板 | 1 个侧栏入口，面板内 5 个工具：漫画脚本 / 漫画构建 / 有声漫画 / Live2D / 服务监听 |
+| 界面 | 10 个页面、20 个组件 1:1 迁移，**全部 Tailwind 化**，`globals.css` 删除 |
+| 工具 | 6 个 Agent 工具，按资源分组（`ws_service` / `ws_job` / `ws_comic` / `ws_dub` / `ws_live2d` / `ws_script`） |
+| 退役 | 删除 Next 依赖与 `start_workstation.ps1` 的服务启动逻辑，保留 CLI |
+
+### 不做
+
+- 独立 daemon / 守护进程（D-007：接受「关 DSH = 作业中断」）
+- 并存期单写者开关（D-013：迁移期不使用旧站）
+- 多用户、远程访问、手机端、账号体系
+- 视觉改版（保留现有设计语言，只换实现方式）
+- 重写漫画绘图层（`scripts/comic/comic.py` 不动）
+
+---
+
+## 3. 目标架构
+
+### 3.1 目录
+
+```
+workstation/                      # 既是 Next 站，也是 npm workspace 根
+  app/                            # Next 壳：页面逐步变薄，最终退役
+  components/                     # 旧组件，逐个迁往 packages/ui
+  lib/                            # 旧引擎，逐个迁往 packages/core
+  packages/
+    core/                         # @ws/core：引擎，零依赖 ESM
+      paths.ts  proc.ts  services.ts  queue.ts  store.ts
+      comic/  dub/  live2d/  script/
+    ui/                           # @ws/ui：共享视图层
+      app.css                     # Tailwind v4 入口（theme + utilities + @layer components）
+      tokens.css                  # --ws-* 语义变量
+      primitives/                 # Button / Input / Card / Tabs / Dialog / Toast ...
+      comic/  dub/  live2d/  script/  hub/
+    plugin/                       # Cordis bundle
+      package.json                # dsh.bundle.patch + dsh.client
+      cordis.patch.yml
+      index.js                    # Host 半：import core，注册路由与工具
+      dist/client.js              # 构建产物：client 半（打包 ui + tailwind css）
+      dist/host.js
+      locale/zh.json  icon.svg
+```
+
+插件 `dist/` **自包含、不声明运行时依赖**——安装到 profile 时不存在 workspace 解析问题（D-020）。
+
+### 3.2 双壳同源（D-008）
+
+- 20 个视图组件改成宿主无关：导航由外壳注入（`Link` / `navigate`），数据由外壳以 props 喂入。
+- Next 壳：服务端直读（`page.tsx` 的数据获取不变），组件照旧渲染。
+- 插件壳：客户端 `fetch('/dsh-local/ws/...')`，同组件渲染。
+- **前置改造**：组件里 43 处硬编码 `/api/...`（`fetch` / `EventSource` / `<img src>` / `<a href>`）
+  必须抽成 `apiBase`，否则插件里全部 404。
+
+### 3.3 样式与主题（D-015 / D-016 / D-018）
+
+- **Tailwind v4**，CSS-first，无 `tailwind.config.js`；token 用 `@theme` 声明。
+- 入口只有三个部分：`@import "tailwindcss/theme.css"`、`@import "tailwindcss/utilities.css"`、
+  `@theme` 与 `@layer components`（`.card` `.pill` `.grid` 等既有词表用 `@apply` 保留）。
+- **禁止 preflight**。它重置全局元素样式，注进 DSH 页面会打坏宿主的按钮、输入、列表。
+  必要重置手工 scoped 到 `.ws-app`。
+- 主题：暗色单主题（沿用现有橄榄配色），组件只用 `--ws-*` 语义变量；
+  Next 壳赋静态值，插件壳由 `--dsw-alias-*` 映射。插件面板内部固定暗色，不随宿主切换。
+- 11 个 primitive：`Button` `IconButton` `Input` `Textarea` `Select` `Checkbox` `Field`
+  `Card` `Tabs` `Dialog` `Toast`。
+
+### 3.4 通道
+
+```
+Client 面板 ──fetch/EventSource──> /dsh-local/ws/*  ──> @ws/core ──> fs / child_process / ComfyUI HTTP
+Agent 工具  ─────────────────────> 同一个 router     ──> 同一个 core
+```
+
+- 路由统一挂 `webServer.register({ kind: 'prefix', path: '/dsh-local/ws' })`，**不用 `/api`**
+  （已被 DSH 自己的 RPC 占用）。
+- 只接受 loopback 来源；对非本机地址直接 403。
+- SSE 保留（漫画进度），`res.write` + 显式 flush。
+
+### 3.5 进程与生命周期（D-007）
+
+- 服务启停沿用现有 `proc.ts` 语义（spawn + 日志文件 + kill by pid + waitForPort）。
+- 子进程 env **显式构造**（拼 conda 路径、清代理），不依赖继承环境——Electron 宿主的 PATH 与终端不同。
+- 插件卸载 / 宿主退出时终止全部托管子进程；启动时把遗留 `running` 作业标为 `failed`，
+  并清理孤儿进程（现有 `boot()` 只有前半段）。
+
+---
+
+## 4. 里程碑
+
+每个 M 结束必须满足：**可安装、可使用、可回退**（留 tag 与安装记录）。
+
+### M0 · 地基（5–7 天）
+
+1. npm workspaces + `packages/{core,ui,plugin}` 骨架 + tsconfig 路径。
+2. `@local/local-ai-workstation` 空 bundle 装进 profile：侧栏一个图标，面板显示 `ping ← host`。
+   → 同时验掉客户端半的构建契约（esbuild → `window.__ModuleLoader__.load` + `factory(require)`）、
+   React 外置、`/dsh-local/ws` 路由可达、明暗下的呈现。
+3. 抽出 `apiBase`（43 处）+ `ShellContext`（`Link` / `navigate`）。
+4. Tailwind v4 入口 + `@theme` + `--ws-*` token + 11 个 primitive。
+5. 首页 hub 与整体布局 Tailwind 化。
+
+**验收**：面板能开、能读盘、能调 core；`Card/Button/Tabs` 在面板里与旧站视觉一致；
+刷新页面不丢；卸载插件后无残留样式。
+
+### M1 · 引擎 + 工具 + 服务台（6–9 天）
+
+1. `lib/**` → `packages/core`；`paths.ts` 的 `process.cwd()` 改为 `Config { root, ffmpegDir, condaEnvRoot }`。
+2. 服务/作业所需路由（约 12–15 条）+ 内部路由器。
+3. 6 个工具，`ws_service` / `ws_job` 先行。
+4. 服务台面板 Tailwind 化（启停、探活、端口、日志尾）。
+
+**验收**：工具跑通「列服务 → 启 ComfyUI → 看到端口在听 → 停」；
+**DSH 退出后无孤儿 python**；服务台与旧站行为一致。
+
+### M2 · 漫画（10–14 天）
+
+1. 漫画 12 条路由全量。
+2. `comic-workspace`（2350 行）与 10 个子组件迁到 `packages/ui` + Tailwind 化。
+   左栏 5 区（风格分组 / 项目设定 / LoRA / 人设提示词 / 操作）、右栏 4 视图
+   （分格 / 成品图 / 联络表 / 风格矩阵）全部保留。
+3. `ws_comic` 工具（list / detail / gen / compose / validate / export）。
+4. SSE 进度流接到面板。
+
+**验收**：面板内完成「新建 → 改分格 → 出图（进度可见）→ 拼页 → 联络表 → 预览」；
+产物与旧站一致；UI 用例（dialogue-drag / view-match / compose-fingerprint）在新壳跑通。
+
+### M3 · 其余工具 + 退役（10–14 天）
+
+1. 漫画脚本、有声漫画、Live2D 三个面板 1:1 迁移。
+2. 首页 hub 的统计卡接真实数据。
+3. **删除 `globals.css`**（此时所有页面已迁完）。
+4. 删除 Next 依赖与构建链；`start_workstation.ps1` 改为提示；保留 `npm run comic` CLI。
+
+**验收**：五个工具全部可用；旧站可安全删除；`npm test` 全绿。
+
+---
+
+## 5. 工作量
+
+| 阶段 | 工日 |
+|---|---|
+| M0 地基 | 5–7 |
+| M1 引擎 + 工具 + 服务台 | 6–9 |
+| M2 漫画 | 10–14 |
+| M3 其余 + 退役 | 10–14 |
+| **合计** | **31–44（约 8–10 周，单人专注）** |
+
+不含：需求变更、DSH 升级导致的适配、视觉反复调整。
+
+---
+
+## 6. 风险
+
+| 风险 | 影响 | 对策 |
+|---|---|---|
+| preflight 打坏 DSH 界面 | 宿主 UI 变形 | 插件壳不加载 preflight；scoped 重置；M0 首个验收项 |
+| Tailwind 重写造成视觉漂移 | 1:1 失败 | `@layer components` 保留既有词表；逐页截图对照（D-014） |
+| 客户端半打不进模块表 | M0 阻塞 | M0 第一件事；退路 = 无面板，只有工具 + 外链 |
+| 43 处 `/api` 漏改 | 插件内 404 | 抽出 `apiBase` 后全局搜索清零，加 lint 规则 |
+| DSH 宿主升版改扩展面 | 面板失效 | core 与插件解耦；锁 `engines.dsh`；面板失效不影响工具 |
+| 孤儿 python 占显存 | 下轮作业永久排队 | 卸载/退出清理 + 启动对账；M1 验收项 |
+| 迁移期无可用的控制台 | 阻塞真实工作 | M1 一结束即可用；旧站仅在截图对拍时拉起（D-013） |
+| 8–10 周中途需求变化 | 返工 | 里程碑可独立回退；M3 才删旧站 |
+
+---
+
+## 7. 决策索引
+
+| # | 决策 |
+|---|---|
+| D-001 | 拷打强度 = 深挖 |
+| D-002 | 保留决策记录 |
+| D-003 | 范围 = 全量 |
+| D-004 | 三个低频工具「都在用」，全部 1:1 |
+| D-005 | 拆 M1/M2/M3 三个可回退里程碑 |
+| D-006 | 漫画工作台 1:1 |
+| D-007 | 接受关 DSH = 作业中断，不做 daemon |
+| D-008 | 双壳同源，组件宿主无关 |
+| D-009 | 单入口「工作站」面板 |
+| D-010 | 无硬期限，按里程碑推进 |
+| D-011 | 回归门禁只卡引擎用例 |
+| D-012 | 双壳统一 Tailwind，删除 `globals.css` |
+| D-013 | 迁移期不使用旧站 |
+| D-014 | 验收 = 对拍清单 + 用户走关键路径 |
+| D-015 | Tailwind v4 + 最小入口 CSS，禁止 preflight |
+| D-016 | 暗色单主题 |
+| D-017 | 接受 8–10 周；`globals.css` 在 M3 才删 |
+| D-018 | 11 个共用 primitive |
+| D-019 | 6 个资源工具，各带 `action` |
+| D-020 | 源码在 `workstation/packages/{core,ui,plugin}` |
+| D-021 | 引擎抽成 `@ws/core`，与宿主解耦 |
+
+---
+
+## 8. 下一步（M0 的第一步）
+
+1. 建 `packages/{core,ui,plugin}` 骨架与 workspace。
+2. 写最小 bundle（Host `ping` + webServer 路由 + 客户端面板），装进 profile 验证四条契约。
+3. 把结论回填到本文档与决策记录。
+
+M0 第 2 步失败（客户端半无法加载）时立即暂停并重新评估：
+退路是「无面板插件 + 浏览器外链」，此时 D-003（全量）需要重议。
+
+---
+
+## 9. M0 实测记录（2026-10-18）
+
+**结论：构建链与「双半身加载」契约成立，可以进入 M1。**
+
+### 9.1 已验证
+
+| 契约 | 证据 |
+|---|---|
+| Host 半在宿主进程里跑 | `/dsh-local/ws/ping` 返回 node v24.21.0、宿主 pid |
+| 宿主可读盘 | `/diag` 返回 cwd 与 `readdir` 结果 |
+| 宿主可起子进程 | 一次性 node 子进程返回 `pong` |
+| 非 loopback 被拒 | 伪造远程地址返回 403 |
+| 客户端半被 `/plugins` 加载 | `sidebar.panellist` 出现 `local-ai-workstation`；`main` 出现同名 key |
+| esbuild → lazy-CJS 工厂可行 | 产物首行 `window.__ModuleLoader__.load({ id, factory(require) })` |
+| Tailwind v4 在插件内可用 | 面板根节点 `class="ws-app …"`，`data-plugin-css` 样式表注入 |
+| preflight 未泄漏 | 产物无 `*,::before,::after`；宿主界面无变化 |
+| 主题变量已隔离 | `@theme` 输出被改写进 `.ws-app`，不写 `:root` |
+| 冒烟闸门 | `scripts/smoke.mjs` 19 项全绿，两个半身不启动 DSH 即可验证 |
+
+### 9.2 踩到的坑（已转为规程）
+
+1. **宿主进程 cwd 是 profile 目录**（`C:\Users\95166\.dsh\profiles\desktop`），且 Host 里**没有 `DSH_PROFILE` 环境变量**。
+   `paths.ts` 用 `process.cwd()` + `..` 推导根目录的做法在插件里全部失效，路径只能来自 Config。
+2. **`packages/` 及子目录在沙箱里不可写**：`D:\Local_AI` 的低完整性标签没有向下继承，`mkdir` / `write` 均 EPERM。
+   ACL 脚本补齐了权限项（有备份与回滚），但**对沙箱令牌无效**；每次构建都要一次提权。
+   M1 开工前二选一：修标签继承，或把构建输出挪到沙箱可写的位置。
+3. **链接安装不能原地升级**：`install_bundle` 第二次报 `already-installed`；升级要 `remove_bundle` → `install_bundle`。
+4. **Host 改动必须重启**（ESM 按 URL 缓存）；**客户端改动走 HMR 热替换，不用重启**
+   （图的 rev 从 `0a0150125d03` 变为 `193dee007b03` 后，页面自动换模块）。
+5. **验收不能靠视觉差异**。这一轮来回三次，根因是让用户「看样式有没有变」，而两版视觉刻意保持一致；
+   同时给出的属性名写错了（实际是 `data-plugin-css="local-ai-workstation:stylesheet"`，没有 `@local/` 前缀）。
+   以后一律用构建戳：面板内 `b2 · tailwind 4.3 · no-preflight`，根节点 `data-ws-build="b2"`。
+6. **槽位注册的归属被记成 `Kb`（外壳）**，而 task-board 记的是自己的包名。原因：我把注册放进了
+   `ctx.effect` 回调。渲染不受影响，但卸载时可能留下孤儿条目 —— M1 改成在 `apply` 里直接注册。
+
+### 9.3 M0 剩余
+
+- `apiBase` 抽取（43 处 `/api/...` 硬编码）
+- `ShellContext`（`Link` / `navigate` 注入）
+- `packages/ui`：11 个 primitive 与 Tailwind 入口共享化
+- 首页 hub 的 Tailwind 化

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Local_AI 工作站",
+    "description": "在 Harness 里启停本机 AI 服务、驱动漫画流水线，并查看作业进度。"
+  }
+}

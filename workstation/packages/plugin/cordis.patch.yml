@@ -1,0 +1,6 @@
+# Local_AI 工作站 bundle：往 web profile 里插一行插件。
+# Node 半（exports "."）跑在宿主进程里，注册 /dsh-local/ws 路由；
+# `dsh.client` 声明让浏览器半（exports "./client"）随 web GUI 一起加载。
+- insert:
+    - id: local-ai-workstation
+      name: '@local/local-ai-workstation'
