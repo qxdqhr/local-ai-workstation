@@ -187,7 +187,7 @@ Agent 工具  ─────────────────────> �
 ### M3 · 其余工具 + 退役（🚧 0/7，两项在途）
 
 - [x] 漫画脚本面板 1:1 迁移（host `/script` + `ws_script` + 客户端「脚本」页签；`/script` 已在实时宿主验证 200）
-- [~] 有声漫画面板 1:1 迁移（host 侧 `/dub` 路由与 `ws_dub` 工具已提交；面板页签待接）
+- [~] 有声漫画面板 1:1 迁移（host `/dub` + `ws_dub` + 客户端「有声」页签；客户端已验收通过，待重启后点一次）
 - [ ] Live2D 面板 1:1 迁移
 - [ ] 首页 hub 统计卡接真实数据（面板版）
 - [ ] 删除 `workstation/app/globals.css`（此时所有页面已迁完）
@@ -206,6 +206,10 @@ Agent 工具  ─────────────────────> �
 - [ ] **`/services` 的 `owned` 标志与 `owned.json` 不一致**：`start` 之后接口报 `owned: false`，
       但 `data/logs/owned.json` 里已写入 `{pid, image}`。影响 `gpuBlocker` 把自家进程判成「外部占用」，
       表现为第二个 GPU 服务会被拒绝。待查 `procs` 与记录文件为何脱节
+- [ ] **服务台根节点没有 `.ws-app`，但仍在用 ws-\* 工具类**：`@theme` 变量被收进 `.ws-app`，
+      所以在服务台里 `bg-ws-bg` / `border-ws-border` 这些声明会落到“变量未定义”。当前靠宿主背景与
+      `currentColor` 兜住，肉眼看不出，但这是 §16 修样式覆盖时留下的隐患。修法二选一：给服务台套一层
+      只含变量的 `.ws-app`（不要带 legacy 规则），或把服务台改成显式 `--dsw-alias-*` 颜色
 
 ---
 
