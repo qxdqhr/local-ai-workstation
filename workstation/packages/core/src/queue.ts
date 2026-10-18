@@ -16,21 +16,25 @@ function bootState() {
   return g;
 }
 
+/** 上次进程死掉时还在跑的作业，标成失败。不启动队列。 */
+export function recoverInterruptedJobs() {
+  for (const job of listJobs()) {
+    if (job.status !== "running") continue;
+    appendLog(job.id, "工作站进程重启，作业已中断");
+    void updateJob(job.id, (current) => ({
+      ...current,
+      status: "failed",
+      error: "工作站进程重启，作业已中断",
+    }));
+  }
+}
+
 export function boot() {
   const state = bootState();
   if (state.__wsBooted) return;
   state.__wsBooted = true;
   ensureCharacterDefaults();
-  for (const job of listJobs()) {
-    if (job.status === "running") {
-      appendLog(job.id, "工作站进程重启，作业已中断");
-      void updateJob(job.id, (current) => ({
-        ...current,
-        status: "failed",
-        error: "工作站进程重启，作业已中断",
-      }));
-    }
-  }
+  recoverInterruptedJobs();
   timer = setInterval(() => {
     void tick();
   }, 1500);

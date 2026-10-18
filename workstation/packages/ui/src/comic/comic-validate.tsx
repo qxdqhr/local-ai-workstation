@@ -12,7 +12,7 @@
  */
 
 import { useState } from "react";
-import type { ValidationReport } from "@/lib/comic";
+import type { ValidationReport } from '@ws/core/comic';
 
 interface Issue {
   raw: string;

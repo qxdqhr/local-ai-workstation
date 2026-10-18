@@ -1,7 +1,7 @@
 "use client";
 
 
-import { api } from '@ws/ui';
+import { api } from '../api';
 import { useState } from "react";
 
 /** 成品图 tab：拼好页的成品页。点缩略图看原图。 */

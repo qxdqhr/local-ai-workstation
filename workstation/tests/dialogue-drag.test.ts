@@ -4,8 +4,8 @@
  * 这些函数决定「拖出来的坐标」是否始终合法，
  * 因为落版脚本 scripts/comic/comic.py 会直接拿 at/size/tail 当比例用。
  */
-import { atFromCenter, clampAt, clampPoint, dragResult, followOrigin, followTransform, normFromLocal, resizeAboutCenter, resizeBox } from "../components/dialogue-drag.ts";
-import type { Point } from "../components/dialogue-drag.ts";
+import { atFromCenter, clampAt, clampPoint, dragResult, followOrigin, followTransform, normFromLocal, resizeAboutCenter, resizeBox } from "../packages/ui/src/comic/dialogue-drag.ts";
+import type { Point } from "../packages/ui/src/comic/dialogue-drag.ts";
 
 let pass = 0;
 let fail = 0;

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ComicWorkspace from "@/components/comic-workspace";
+import { ComicWorkspace } from "@ws/ui";
 
 export const dynamic = "force-dynamic";
 

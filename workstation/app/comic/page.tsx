@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { listProjects } from "@/lib/comic";
-import NewComicProject from "@/components/comic-new-project";
+import { NewComicProject } from "@ws/ui";
 
 export const dynamic = "force-dynamic";
 

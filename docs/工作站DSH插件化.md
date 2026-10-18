@@ -17,11 +17,12 @@
 | 里程碑 | 状态 | 完成度 |
 |---|---|---|
 | M0 地基 | ✅ 已闭合 | 9/9 |
-| M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 8/12 |
-| M2 漫画 | ⬜ 未开始 | 0/9 |
+| M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 8/12（另有 2 项待真实退出确认） |
+| M2 漫画 | 🚧 进行中 | 6/9 |
 | M3 其余工具 + 退役 | ⬜ 未开始 | 0/7 |
 
-已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9`。
+已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2`。
+`99e51f2` 之后的工作区改动还没提交：孤儿进程对账、漫画 HTTP 全量路由、漫画 UI 迁入 `@ws/ui`。
 逐项勾选见 [§4 执行计划](#4-执行计划)。
 
 ---
@@ -166,20 +167,20 @@ Agent 工具  ─────────────────────> �
 - [x] 工具 `ws_job`（start / status / cancel / log / continue）
 - [~] 服务台面板补全：启停按钮、日志查看、GPU 占用提示（等一次重启后点一次）
 - [x] 槽位注册从 `ctx.effect` 挪到 `apply` 直接注册（修 `registrant: Kb`）
-- [ ] 验收：工具跑通「列服务 → 启 ComfyUI → 看到端口在听 → 停」
-- [ ] 验收：**DSH 退出后无孤儿 python**
+- [~] 验收：工具跑通「列服务 → 启 ComfyUI → 看到端口在听 → 停」（list 与 start 已对上正在听的 ComfyUI；没有执行 stop，那个进程不是插件启动的）
+- [~] 验收：**DSH 退出后无孤儿 python**（对账已实现，用独立 node 进程测过；还没在退出 DSH 时看过）
 
-### M2 · 漫画（⬜ 0/9）
+### M2 · 漫画（🚧 6/9）
 
-- [ ] 漫画 12 条路由全量搬到 `/dsh-local/ws/comic/*`
-- [ ] `ws_comic` 工具（list / detail / gen / compose / validate / export）
-- [ ] `comic-workspace`（2350 行）迁到 `packages/ui` 并 Tailwind 化
-- [ ] 10 个漫画子组件同步迁移
-- [ ] 左栏 5 区保留：风格分组 / 项目设定 / LoRA / 人设提示词 / 操作
-- [ ] 右栏 4 视图保留：分格 / 成品图 / 联络表 / 风格矩阵
-- [ ] SSE 进度流接到面板
-- [ ] UI 用例在新壳跑通：dialogue-drag / view-match / compose-fingerprint
-- [ ] 对拍验收：新建 → 改分格 → 出图 → 拼页 → 联络表 → 预览
+- [x] 漫画 12 条路由全量搬到 `/dsh-local/ws/comic/*`
+- [x] `ws_comic` 工具（list / detail / gen / compose / validate / export）
+- [~] `comic-workspace`（2350 行）迁到 `packages/ui` 并 Tailwind 化（已迁入，样式收进 `.ws-app`；类名还没改成 utility）
+- [x] 10 个漫画子组件同步迁移
+- [x] 左栏 5 区保留：风格分组 / 项目设定 / LoRA / 人设提示词 / 操作
+- [x] 右栏 4 视图保留：分格 / 成品图 / 联络表 / 风格矩阵
+- [x] SSE 进度流接到面板（工作台仍用 `EventSource(api(...))`，插件里 `apiBase` 已是 `/dsh-local/ws`）
+- [x] UI 用例在新壳跑通：dialogue-drag / view-match / compose-fingerprint
+- [~] 对拍验收：新建 → 改分格 → 出图 → 拼页 → 联络表 → 预览（出图没跑，见 §16）
 
 ### M3 · 其余工具 + 退役（⬜ 0/7）
 
@@ -409,3 +410,57 @@ ok  未知作业返回 404           ok  未知路由返回 404
 **还没在 DSH 里点过。** Host 改动要重启宿主才进进程（ESM 按 URL 缓存）。重启后面板构建戳应为 `b5 · 服务启停 + 作业`，根节点 `data-ws-build="b5"`。
 
 **下一步**：重启后走验收「列服务 → 启 ComfyUI → 端口在听 → 停」，并确认退出 DSH 后没有孤儿 python。
+
+---
+
+## 13. M1 第四步：托管进程对账（2026-10-18）
+
+**做了什么**：本插件拉起的服务把 `{ pid, image }` 写进 `workstation/data/logs/owned.json`。
+
+- 启动时 `reapOwned()`：映像名仍对得上的 pid 用 `taskkill /T /F` 收掉，然后清空记录。对不上（pid 已被复用）只清记录，不杀。
+- 卸载时 `stopOwnedAll()` 只停内存里 `owned` 的服务，再跑一遍 `reapOwned()`。外部自己开的端口不在这份文件里。
+- `recoverInterruptedJobs()` 把上次留下的 `running` 作业标成失败。插件启动会调用它；`boot()` 也调用它，但**不会**因此把队列跑起来。
+- 冒烟传入 `manageProcesses: false`，避免测试过程改真实作业或已记录的 pid。
+
+`tests/owned-reap.test.ts`：映像名不符的活进程留下来，相符的被杀掉，不存在的 pid 只清记录。6 项通过。
+
+**工具抽查**（ComfyUI 当时已经在听，不是本插件启动的）：`ws_service list` 看到 `listening: true`，`start` 返回 `ok: true` 且没有新起进程，也没有把它标成 owned。**没有调用 stop**，否则会杀掉这个已有进程。
+
+**下一步**：重启 DSH 后看构建戳 `b5`。若要补完「停」这一步，用面板或 `ws_service` 启动一个当前没在听的服务，确认 `owned.json` 有记录，退出 DSH 后该 pid 消失。
+
+---
+
+## 14. M2 第一步：漫画路由与 `ws_comic`（2026-10-18）
+
+DSH 当时没在听 3080，服务台那几项确认做不了，所以先搬漫画接口。
+
+**做了什么**：12 条 `/api/comic/*` 收成 `packages/core/src/comic/http.ts`，插件挂到 `/dsh-local/ws/comic/*`。详情里的图片地址改由 `assetBase` 决定，插件侧是 `/dsh-local/ws/comic/.../assets`，不再写死 `/api`。Next 的详情路由改为调用同一份 `buildComicDetail`。
+
+`ws_comic` 的 action：`list` / `detail` / `validate` / `gen` / `compose` / `export`。冒烟只打了 list、未知项目 404、以及一个已有项目的详情里不再出现 `/api/comic/`。没有调用 gen / compose / export，那些会出图、拼页或写 zip。
+
+**下一步**（当时）：把 `comic-workspace` 和 10 个漫画子组件迁进 `packages/ui` 并 Tailwind 化。这项已在 §15 做完迁入；类名改 utility 与对拍还没做。
+
+---
+
+## 15. M2 第二步：工作台进共享视图层（2026-10-18）
+
+**做了什么**：11 个漫画组件和 3 个纯逻辑模块从 `workstation/components` 挪到 `packages/ui/src/comic`。Next 的列表页和工作台改为从 `@ws/ui` 引入。插件面板顶部加了「服务 / 漫画」：列表走 `GET /comic`，点进项目就地打开 `ComicWorkspace`，不再整页跳进宿主。
+
+样式没有逐个改成 utility。`globals.css` 收进 `comic-legacy.css`，包在 `.ws-app` 里，跟 Tailwind 产物一起注入。类名和左右栏结构保持原样。`dialogue-drag` 53 项、`view-match` 19 项、`compose-fingerprint` 26 项对着新路径通过。
+
+**还没做**：类名改成 Tailwind utility。对拍里除出图以外的步骤见 §16。Host 要重启后，面板里才能看到漫画入口和构建戳 `b6`。
+
+---
+
+## 16. 对拍（不出图）与样式隔离（2026-10-18）
+
+DSH 仍没在听 3080。ComfyUI 在 8188 上返回 200，那是已经在听的进程，没有往里塞出图作业。
+
+用临时项目 `ws_accept_tmp` 跑完就删掉：
+
+- 新建：两格，画面描述已填，校验 `ok: true`（只警告两格还没有出图）
+- 改分格：改了 `p01` 的 scene，并写入一句对白，读回一致
+- 预览：`preview` 画出 600×780、1 条气泡
+- 拼页 / 联络表：格子里放的是 1×1 占位 PNG，不是出图结果。`page` 产出 1 页，联络表 3843 字节。这两步只说明渲染器通路是通的
+
+`.ws-app` 原先包住整个面板，里面的 `button { background: #3a3324 }` 盖过服务台的 `.ws-btn`。现在只包漫画列表和工作台。服务台构建戳改为 `b6 · 漫画样式不再盖住服务台`。

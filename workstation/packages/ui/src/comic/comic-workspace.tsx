@@ -1,8 +1,9 @@
 "use client";
 
-import { api, Link } from '@ws/ui';
+import { api } from '../api';
+import { Link } from '../shell';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ComicSpec, ValidationReport } from "@/lib/comic";
+import type { ComicSpec, ValidationReport } from '@ws/core/comic';
 import { randomSeed } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";
 import ComicActions from "./comic-actions.tsx";

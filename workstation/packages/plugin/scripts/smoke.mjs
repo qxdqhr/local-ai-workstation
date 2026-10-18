@@ -59,7 +59,7 @@ const hostCtx = {
     },
   },
 };
-host.apply(hostCtx);
+host.apply(hostCtx, { manageProcesses: false });
 
 check('注册了 prefix 路由', route?.kind === 'prefix', JSON.stringify(route?.kind));
 check('路由挂在 /dsh-local/ws', route?.path === '/dsh-local/ws', route?.path);
@@ -187,12 +187,65 @@ check('续跑未知作业返回 404', missingContinue.statusCode === 404, String
 
 const serviceTool = registeredTools.find((tool) => tool.name === 'ws_service');
 const jobTool = registeredTools.find((tool) => tool.name === 'ws_job');
+const comicTool = registeredTools.find((tool) => tool.name === 'ws_comic');
 check('注册了 ws_service', Boolean(serviceTool));
 check('注册了 ws_job', Boolean(jobTool));
+check('注册了 ws_comic', Boolean(comicTool));
 const listed = await serviceTool.execute({ action: 'list' });
 check('ws_service list 返回 6 个服务', Array.isArray(listed?.services) && listed.services.length === 6, String(listed?.services?.length));
 const refused = await serviceTool.execute({ action: 'start' });
 check('ws_service start 缺 id 被拒绝', refused?.ok === false);
+
+const comicRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/comic', socket: { remoteAddress: '127.0.0.1' } }, comicRes);
+let comicBody = null;
+try {
+  comicBody = JSON.parse(comicRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/comic 返回 200', comicRes.statusCode === 200, `${comicRes.statusCode} ${comicRes.body.slice(0, 160)}`);
+check('/comic 返回项目数组', Array.isArray(comicBody?.projects), typeof comicBody?.projects);
+
+const comicMissing = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/comic/no-such-project-zz/detail', socket: { remoteAddress: '127.0.0.1' } },
+  comicMissing,
+);
+check('未知漫画项目详情返回 404', comicMissing.statusCode === 404, String(comicMissing.statusCode));
+
+const comicJobs = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/comic/jobs', socket: { remoteAddress: '127.0.0.1' } },
+  comicJobs,
+);
+let comicJobsBody = null;
+try {
+  comicJobsBody = JSON.parse(comicJobs.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/comic/jobs 返回数组', comicJobs.statusCode === 200 && Array.isArray(comicJobsBody?.jobs), comicJobs.body.slice(0, 120));
+
+const firstProject = comicBody?.projects?.[0]?.name;
+if (typeof firstProject === 'string' && firstProject) {
+  const detailRes = fakeRes();
+  await route.handler(
+    {
+      method: 'GET',
+      url: `/dsh-local/ws/comic/${encodeURIComponent(firstProject)}/detail`,
+      socket: { remoteAddress: '127.0.0.1' },
+    },
+    detailRes,
+  );
+  check(
+    '项目详情的图片地址不走 /api/comic',
+    detailRes.statusCode === 200 && !detailRes.body.includes('/api/comic/'),
+    `${detailRes.statusCode} ${detailRes.body.slice(0, 120)}`,
+  );
+}
+const comicListed = await comicTool.execute({ action: 'list' });
+check('ws_comic list 返回项目数组', Array.isArray(comicListed?.projects));
 
 /* ---------------------------------------------------------------- client */
 

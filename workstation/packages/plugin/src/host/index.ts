@@ -8,10 +8,12 @@
  */
 
 import { configureCore, localAiRoot } from '@ws/core';
-import { failureOf, serviceViews } from '@ws/core/services';
+import { recoverInterruptedJobs } from '@ws/core/queue';
+import { failureOf, reapOwned, serviceViews, stopOwnedAll } from '@ws/core/services';
 import { listJobs } from '@ws/core/store';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
-import { wsJobTool, wsServiceTool } from './tools';
+import { handleComic } from './comic-route';
+import { wsComicTool, wsJobTool, wsServiceTool } from './tools';
 
 export const name = '@local/local-ai-workstation';
 export const inject = ['webServer', 'tools'];
@@ -54,6 +56,8 @@ async function readJson(req: any): Promise<unknown> {
 async function route(req: any, res: any): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname.slice(PREFIX.length).replace(/\/+$/, '') || '/';
+
+  if (await handleComic(req, res, path)) return;
 
   if (req.method === 'GET' && (path === '/' || path === '/ping')) {
     sendJson(res, 200, {
@@ -157,15 +161,42 @@ async function handler(req: any, res: any): Promise<void> {
   }
 }
 
+async function startupReconcile(): Promise<void> {
+  try {
+    recoverInterruptedJobs();
+    await reapOwned();
+  } catch (error) {
+    console.error('[local-ai-workstation] 启动对账失败', error);
+  }
+}
+
+async function releaseManaged(): Promise<void> {
+  try {
+    await stopOwnedAll();
+    await reapOwned();
+  } catch (error) {
+    console.error('[local-ai-workstation] 释放托管进程失败', error);
+  }
+}
+
 export function apply(ctx: any, config: any) {
   configureCore({ root: config?.root ?? DEFAULT_ROOT });
+
+  // 冒烟测试传入 manageProcesses: false，避免对真实作业和已记录的 pid 动手。
+  if (config?.manageProcesses !== false) void startupReconcile();
 
   ctx.effect(
     () => ctx.webServer.register({ kind: 'prefix', path: PREFIX, handler }),
     'local-ai-workstation: /dsh-local/ws',
   );
 
+  // 卸载时停掉本插件拉起的进程。effect 只持有 disposer，注册本身不放进回调。
+  ctx.effect(() => () => {
+    void releaseManaged();
+  }, 'local-ai-workstation: release owned');
+
   // 在 apply 里直接注册。放进 effect 回调会把归属记成外壳。
   ctx.tools.register(wsServiceTool());
   ctx.tools.register(wsJobTool());
+  ctx.tools.register(wsComicTool());
 }

@@ -6,6 +6,7 @@ import {
   killPid,
   listeningPid,
   portOpen,
+  processImage,
   resolveUserPython,
   spawnService,
   waitForPort,
@@ -37,6 +38,64 @@ export const SERVICES: ServiceDef[] = [
 ];
 
 const procs = new Map<ServiceId, ProcRec>();
+
+interface OwnedRec {
+  pid: number;
+  image: string;
+}
+
+function ownedFile() {
+  return path.join(PATHS.logsDir, "owned.json");
+}
+
+function readOwned(): Partial<Record<ServiceId, OwnedRec>> {
+  try {
+    const data = JSON.parse(fs.readFileSync(ownedFile(), "utf8")) as Partial<Record<ServiceId, OwnedRec>>;
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeOwned(map: Partial<Record<ServiceId, OwnedRec>>) {
+  fs.mkdirSync(path.dirname(ownedFile()), { recursive: true });
+  const text = `${JSON.stringify(map, null, 2)}\n`;
+  fs.writeFileSync(ownedFile(), text);
+}
+
+function rememberOwned(id: ServiceId, pid: number, image: string) {
+  if (!pid || !image) return;
+  const map = readOwned();
+  map[id] = { pid, image };
+  writeOwned(map);
+}
+
+function forgetOwned(id: ServiceId) {
+  const map = readOwned();
+  if (!(id in map)) return;
+  delete map[id];
+  writeOwned(map);
+}
+
+/**
+ * 上次进程没来得及停掉的托管服务。只杀映像名仍对得上的 pid，
+ * 避免 pid 被系统复用后误伤别的程序。不是我们启动的服务不在这份文件里。
+ */
+export async function reapOwned() {
+  const map = readOwned();
+  for (const rec of Object.values(map)) {
+    if (!rec || typeof rec.pid !== "number" || !rec.image) continue;
+    const image = processImage(rec.pid);
+    if (image && image.toLowerCase() === rec.image.toLowerCase()) await killPid(rec.pid);
+  }
+  writeOwned({});
+}
+
+/** 停掉这一进程自己拉起来的服务。外部占用的端口不动。 */
+export async function stopOwnedAll() {
+  const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
+  for (const [id] of owned) await stopService(id);
+}
 
 function defOf(id: ServiceId) {
   const found = SERVICES.find((item) => item.id === id);
@@ -164,11 +223,13 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
 
   const pid = child.pid ?? 0;
   procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
+  rememberOwned(id, pid, path.basename(child.spawnfile || ""));
   try {
     await waitForPort(svc.port, svc.label, id === "comfyui" ? 180000 : 120000);
   } catch (err) {
     if (pid) await killPid(pid);
     procs.delete(id);
+    forgetOwned(id);
     throw err;
   }
 }
@@ -188,6 +249,7 @@ export async function stopService(id: ServiceId) {
   const pid = rec?.pid || (await listeningPid(defOf(id).port)) || 0;
   if (pid) await killPid(pid);
   procs.delete(id);
+  forgetOwned(id);
   const start = Date.now();
   while (Date.now() - start < 15000) {
     if (!(await portOpen(defOf(id).port))) return;

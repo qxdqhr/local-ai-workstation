@@ -1,7 +1,7 @@
 "use client";
 
 
-import { api } from '@ws/ui';
+import { api } from '../api';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DialogueEditor } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";

@@ -11,6 +11,8 @@
 
 @layer theme, base, components, utilities;
 
+@import "./comic-legacy.css";
+
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
@@ -42,10 +44,23 @@
 
 @layer base {
   /* 只作用于面板内部。宿主样式一律不碰。 */
-  .ws-app {
-    color: var(--color-ws-text);
-    background: var(--color-ws-bg);
-    font-family: var(--font-ws-sans);
+.ws-app {
+  color: var(--color-ws-text);
+  background: var(--color-ws-bg);
+  font-family: var(--font-ws-sans);
+  /* 漫画工作台仍用旧类名，这些变量名和 globals.css 对齐。 */
+  --bg: var(--color-ws-bg);
+  --panel: var(--color-ws-surface);
+  --panel-2: var(--color-ws-raised);
+  --line: var(--color-ws-border);
+  --text: var(--color-ws-text);
+  --muted: var(--color-ws-dim);
+  --accent: var(--color-ws-brand);
+  --ok: var(--color-ws-ok);
+  --warn: var(--color-ws-warn);
+  --bad: var(--color-ws-bad);
+  --font: var(--font-ws-sans);
+  --mono: var(--font-ws-mono);
     -webkit-font-smoothing: antialiased;
   }
 

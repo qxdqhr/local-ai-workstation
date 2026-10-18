@@ -4,7 +4,7 @@
  * 这段逻辑决定「A 组跑完的完成角标会不会挂到 B 组的同名格上」，
  * 错了不会报错、只会显示假状态，所以必须钉住。
  */
-import { sameView, specDirOf } from "../components/view-match.ts";
+import { sameView, specDirOf } from "../packages/ui/src/comic/view-match.ts";
 
 let pass = 0;
 let fail = 0;

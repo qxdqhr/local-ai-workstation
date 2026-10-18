@@ -1,7 +1,7 @@
 "use client";
 
 
-import { api } from '@ws/ui';
+import { api } from '../api';
 import { useState } from "react";
 
 /**

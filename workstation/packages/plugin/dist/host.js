@@ -13,7 +13,7 @@ var __export = (target, all) => {
     __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 
-// ../core/src/config.ts
+// packages/core/src/config.ts
 import path from "node:path";
 function configureCore(next) {
   override = { ...override, ...next };
@@ -33,14 +33,14 @@ function configuredFfmpegDir() {
 }
 var override, DEFAULT_FFMPEG_DIR;
 var init_config = __esm({
-  "../core/src/config.ts"() {
+  "packages/core/src/config.ts"() {
     "use strict";
     override = {};
     DEFAULT_FFMPEG_DIR = "C:\\Users\\95166\\AppData\\Local\\ffmpeg\\ffmpeg-9.0.2-essentials_build\\bin";
   }
 });
 
-// ../core/src/paths.ts
+// packages/core/src/paths.ts
 import path2 from "node:path";
 function compute() {
   const root = localAiRoot();
@@ -77,7 +77,7 @@ function jobWorkDir(id) {
 }
 var cachedKey, cached, PATHS;
 var init_paths = __esm({
-  "../core/src/paths.ts"() {
+  "packages/core/src/paths.ts"() {
     "use strict";
     init_config();
     cachedKey = "";
@@ -96,7 +96,7 @@ var init_paths = __esm({
   }
 });
 
-// ../core/src/store.ts
+// packages/core/src/store.ts
 var store_exports = {};
 __export(store_exports, {
   appendLog: () => appendLog,
@@ -138,9 +138,9 @@ function writeJob(job) {
 }
 function updateJob(id, change) {
   const run = chain.then(() => {
-    const current2 = readJob(id);
-    if (!current2) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
-    const next = change(current2);
+    const current3 = readJob(id);
+    if (!current3) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
+    const next = change(current3);
     next.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
     writeJob(next);
     return next;
@@ -168,457 +168,2167 @@ function readLogTail(id, maxLines = 120) {
   return lines.slice(-maxLines).join("\n");
 }
 function newJobId() {
-  const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
+  const stamp3 = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
   const rand = Math.random().toString(36).slice(2, 6);
-  return `${stamp}-${rand}`;
+  return `${stamp3}-${rand}`;
 }
 var jobsDir, chain;
 var init_store = __esm({
-  "../core/src/store.ts"() {
+  "packages/core/src/store.ts"() {
     init_paths();
     jobsDir = PATHS.jobsDir;
     chain = Promise.resolve();
   }
 });
 
-// ../core/src/index.ts
+// packages/core/src/comic/comfy.ts
+import fs9 from "node:fs";
+import path11 from "node:path";
+function url(opts, suffix) {
+  return `${opts?.baseUrl ?? DEFAULT_URL}${suffix}`;
+}
+async function comfyAlive(opts) {
+  try {
+    const res = await fetch(url(opts, "/system_stats"), { signal: opts?.signal });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+function apiGraph(lib, positive, negative, seed, opts) {
+  const { model, sampling, canvas } = lib;
+  const loras = opts?.loras ?? model.lora ?? [];
+  const img2img = opts?.mode === "img2img";
+  const graph = {
+    "53": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: model.checkpoint } },
+    "45": {
+      class_type: "CLIPLoader",
+      inputs: {
+        clip_name: model.clip_name,
+        type: model.clip_type,
+        device: model.clip_device ?? "default"
+      }
+    },
+    "15": { class_type: "VAELoader", inputs: { vae_name: model.vae } },
+    "11": { class_type: "CLIPTextEncode", inputs: { text: positive, clip: ["45", 0] } },
+    "12": { class_type: "CLIPTextEncode", inputs: { text: negative, clip: ["45", 0] } },
+    "8": { class_type: "VAEDecode", inputs: {} },
+    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: "comic/_tmp" } }
+  };
+  let modelRef = ["53", 0];
+  let clipRef = ["45", 0];
+  loras.forEach((lora, i) => {
+    const id = String(60 + i);
+    if (lora.strength_clip === 0) {
+      graph[id] = {
+        class_type: "LoraLoaderModelOnly",
+        inputs: {
+          model: modelRef,
+          lora_name: lora.name,
+          strength_model: lora.strength_model
+        }
+      };
+      modelRef = [id, 0];
+    } else {
+      graph[id] = {
+        class_type: "LoraLoader",
+        inputs: {
+          model: modelRef,
+          clip: clipRef,
+          lora_name: lora.name,
+          strength_model: lora.strength_model,
+          strength_clip: lora.strength_clip
+        }
+      };
+      modelRef = [id, 0];
+      clipRef = [id, 1];
+    }
+  });
+  graph["11"].inputs.clip = clipRef;
+  graph["12"].inputs.clip = clipRef;
+  if (img2img) {
+    if (!opts?.inputImage) throw new ComfyError("img2img \u9700\u8981\u53C2\u8003\u56FE\uFF0C\u4F46\u6CA1\u7ED9 inputImage");
+    graph["70"] = { class_type: "LoadImage", inputs: { image: opts.inputImage, upload: "image" } };
+    graph["71"] = { class_type: "VAEEncode", inputs: { pixels: ["70", 0], vae: ["15", 0] } };
+  } else {
+    graph["28"] = {
+      class_type: "EmptyLatentImage",
+      inputs: { width: canvas.width, height: canvas.height, batch_size: 1 }
+    };
+  }
+  graph["19"] = {
+    class_type: "KSampler",
+    inputs: {
+      model: modelRef,
+      positive: ["11", 0],
+      negative: ["12", 0],
+      latent_image: img2img ? ["71", 0] : ["28", 0],
+      seed,
+      steps: sampling.steps,
+      cfg: sampling.cfg,
+      sampler_name: sampling.sampler_name,
+      scheduler: sampling.scheduler,
+      // t2i 必须 1：EmptyLatentImage 是纯噪声，降 denoise 只会出噪声图
+      denoise: img2img ? opts?.denoise ?? 0.55 : sampling.denoise
+    }
+  };
+  graph["8"].inputs.samples = ["19", 0];
+  graph["8"].inputs.vae = ["15", 0];
+  return graph;
+}
+async function comfyLoraNames(opts) {
+  const res = await fetch(url(opts, "/object_info/LoraLoader"), { signal: opts?.signal });
+  if (!res.ok) throw new ComfyError(`\u8BFB\u4E0D\u5230 LoraLoader \u8282\u70B9\uFF08HTTP ${res.status}\uFF09`);
+  const data = await res.json();
+  return data.LoraLoader?.input?.required?.lora_name?.[0] ?? [];
+}
+async function comfyUploadImage2(filePath, opts) {
+  const bytes = fs9.readFileSync(filePath);
+  const body = new FormData();
+  body.append("image", new Blob([new Uint8Array(bytes)]), path11.basename(filePath));
+  body.append("overwrite", "true");
+  const res = await fetch(url(opts, "/upload/image"), { method: "POST", body, signal: opts?.signal });
+  const data = await res.json();
+  if (!res.ok || !data.name) throw new ComfyError("\u4E0A\u4F20\u53C2\u8003\u56FE\u5230 ComfyUI \u5931\u8D25");
+  return data.name;
+}
+function collectOutputs2(outputs = {}) {
+  const files = [];
+  for (const node of Object.values(outputs)) {
+    for (const value of Object.values(node)) {
+      if (!Array.isArray(value)) continue;
+      for (const item of value) {
+        if (item && typeof item === "object" && "filename" in item) {
+          files.push(item);
+        }
+      }
+    }
+  }
+  return files;
+}
+async function comfySubmit(lib, positive, negative, seed, opts, graph) {
+  const res = await fetch(url(opts, "/prompt"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      prompt: apiGraph(lib, positive, negative, seed, graph),
+      client_id: "local-ai-comic"
+    }),
+    signal: opts?.signal
+  });
+  const body = await res.json();
+  if (!res.ok || !body.prompt_id) {
+    throw new ComfyError(
+      `ComfyUI \u62D2\u7EDD\u5DE5\u4F5C\u6D41: ${JSON.stringify(body.error ?? body.node_errors ?? body).slice(0, 900)}`
+    );
+  }
+  return body.prompt_id;
+}
+async function comfyWait2(promptId, opts) {
+  const started = Date.now();
+  const timeoutMs = opts?.timeoutMs ?? 60 * 60 * 1e3;
+  const pollMs = opts?.pollMs ?? 2e3;
+  while (Date.now() - started < timeoutMs) {
+    if (opts?.signal?.aborted) throw new ComfyError("\u5DF2\u53D6\u6D88");
+    try {
+      const res = await fetch(url(opts, `/history/${promptId}`), { signal: opts?.signal });
+      const data = await res.json();
+      const item = data[promptId];
+      if (item) {
+        const str = item.status?.status_str;
+        if (str === "error") {
+          throw new ComfyError(
+            `ComfyUI \u6267\u884C\u5931\u8D25: ${JSON.stringify(item.status?.messages).slice(0, 1500)}`
+          );
+        }
+        const files = collectOutputs2(item.outputs);
+        if (files.length) return { files, seconds: (Date.now() - started) / 1e3 };
+      }
+    } catch (err) {
+      if (err instanceof ComfyError) throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollMs));
+  }
+  throw new ComfyError(`\u7B49\u5F85 ComfyUI \u7ED3\u679C\u8D85\u65F6: ${promptId}`);
+}
+async function comfyDownload2(file, dest, opts) {
+  const params = new URLSearchParams({
+    filename: file.filename,
+    subfolder: file.subfolder ?? "",
+    type: file.type ?? "output"
+  });
+  const res = await fetch(url(opts, `/view?${params}`), { signal: opts?.signal });
+  if (!res.ok) throw new ComfyError(`\u4E0B\u8F7D ComfyUI \u6587\u4EF6\u5931\u8D25: ${file.filename}`);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  fs9.mkdirSync(path11.dirname(dest), { recursive: true });
+  fs9.writeFileSync(dest, buffer);
+}
+var ComfyError, DEFAULT_URL;
+var init_comfy = __esm({
+  "packages/core/src/comic/comfy.ts"() {
+    "use strict";
+    ComfyError = class extends Error {
+    };
+    DEFAULT_URL = "http://127.0.0.1:8188";
+  }
+});
+
+// packages/core/src/comic/compile.ts
+function pick(table, tag, what) {
+  const value = table[tag];
+  if (typeof value !== "string" || !value) {
+    throw new SpecError(
+      `${what}="${tag}" \u4E0D\u5728\u63D0\u793A\u8BCD\u5E93\u91CC\uFF08\u53EF\u9009\uFF1A${Object.keys(table).join(", ")}\uFF09`
+    );
+  }
+  return value;
+}
+function resolveSeed(spec, panel, fix, fallback) {
+  const raw = fix?.seed ?? panel.seed ?? spec.seed;
+  if (raw === void 0 || raw === null || raw === "" || raw === "random") {
+    return fallback ? fallback() : "random";
+  }
+  return raw;
+}
+function resolvePersona(lib, spec, panel) {
+  const panelPersona = panel.persona?.trim();
+  if (panelPersona) return { persona: panelPersona, personaSource: "panel" };
+  const specPersona = spec.persona?.trim();
+  if (specPersona) return { persona: specPersona, personaSource: "spec" };
+  const libPersona = lib._persona?.positive?.trim();
+  if (libPersona) return { persona: libPersona, personaSource: "lib" };
+  return {
+    persona: pick(lib.character, spec.character_tag, "character_tag"),
+    personaSource: "character"
+  };
+}
+function resolveLoras(lib, spec, panel) {
+  const configured = spec.loras ?? lib.model?.lora ?? [];
+  const scale = panel.lora_scale ?? 1;
+  const byName = new Map((lib.lora?.available ?? []).map((o) => [o.name, o]));
+  const loras = [];
+  const triggers = [];
+  for (const l of configured) {
+    const opt = byName.get(l.name);
+    loras.push({
+      name: l.name,
+      // 四舍五入到 3 位：滑块给的是 0.05 步进，浮点乘完会留 0.30000000000000004
+      strength_model: Math.round(l.strength_model * scale * 1e3) / 1e3,
+      strength_clip: Math.round(l.strength_clip * scale * 1e3) / 1e3,
+      label: opt?.label,
+      trigger: opt?.trigger
+    });
+    const t = opt?.trigger?.trim();
+    if (t) triggers.push(t);
+  }
+  return { loras, triggers };
+}
+function resolveGeneration(lib, spec, panel) {
+  const mode = panel.mode ?? spec.generation?.mode ?? lib.generation?.mode ?? "t2i";
+  const denoise = panel.denoise ?? spec.generation?.denoise ?? lib.generation?.denoise ?? 0.55;
+  const page = spec.pages?.find((p) => (p.panels ?? []).includes(panel.id));
+  const reference = panel.reference_panel?.trim() || page?.reference?.trim() || void 0;
+  return {
+    mode,
+    denoise: Math.min(1, Math.max(0, denoise)),
+    referencePanel: reference
+  };
+}
+function compilePrompt(lib, spec, panel, fix, fallbackSeed) {
+  const style = pick(lib.style, spec.style_tag, "style_tag");
+  const sceneTag = panel.scene_tag?.trim();
+  const place = sceneTag ? pick(lib.scene ?? {}, sceneTag, "scene_tag") : "";
+  const action = (panel.scene ?? "").trim();
+  const scene = [place, action].filter(Boolean).join(", ");
+  const sceneFinal = (fix?.scene ?? scene)?.trim();
+  if (!sceneFinal) throw new SpecError(`${panel.id} \u7F3A scene`);
+  const { persona: personaRaw, personaSource } = resolvePersona(lib, spec, panel);
+  const { loras, triggers } = resolveLoras(lib, spec, panel);
+  const missing = triggers.filter(
+    (t) => !personaRaw.toLowerCase().includes(t.toLowerCase())
+  );
+  const persona = missing.length ? `${missing.join(", ")}, ${personaRaw}` : personaRaw;
+  const panelNegative = panel.negative?.trim();
+  const specNegative = spec.negative?.trim();
+  const negative = panelNegative || specNegative || lib._persona?.negative?.trim() || pick(lib.negative, spec.negative_tag, "negative_tag");
+  return {
+    persona,
+    personaSource,
+    loras,
+    scene: sceneFinal,
+    style,
+    positive: `${persona}, ${sceneFinal}, ${style}`,
+    negative,
+    seed: resolveSeed(spec, panel, fix, fallbackSeed)
+  };
+}
+function segmentsOf(positive, lib, spec, persona) {
+  const style = pick(lib.style, spec.style_tag, "style_tag");
+  const prefix = `${persona}, `;
+  const suffix = `, ${style}`;
+  if (!positive.startsWith(prefix) || !positive.endsWith(suffix)) return null;
+  const scene = positive.slice(prefix.length, positive.length - suffix.length);
+  if (!scene || scene.includes(`${suffix}, `)) return null;
+  return { persona, scene, style };
+}
+function compileAll(lib, spec, fixes = {}, fallbackSeed) {
+  return spec.panels.map((panel) => ({
+    panel,
+    fix: fixes[panel.id],
+    compiled: compilePrompt(lib, spec, panel, fixes[panel.id], fallbackSeed)
+  }));
+}
+function findDuplicates(compiled) {
+  const groups = /* @__PURE__ */ new Map();
+  for (const { panel, compiled: c } of compiled) {
+    const key = `${c.positive}\0${c.seed}`;
+    const found = groups.get(key);
+    if (found) found.panels.push(panel.id);
+    else groups.set(key, { seed: String(c.seed), positive: c.positive, panels: [panel.id] });
+  }
+  return [...groups.values()].filter((g) => g.panels.length > 1).map((g) => ({ ...g, positive: g.positive.slice(0, 120) }));
+}
+var SEGMENT_ORDER, SpecError;
+var init_compile = __esm({
+  "packages/core/src/comic/compile.ts"() {
+    "use strict";
+    SEGMENT_ORDER = ["persona", "scene", "style"];
+    SpecError = class extends Error {
+    };
+  }
+});
+
+// packages/core/src/comic/types.ts
+var init_types = __esm({
+  "packages/core/src/comic/types.ts"() {
+    "use strict";
+  }
+});
+
+// packages/core/src/comic/paths.ts
+import fs10 from "node:fs";
+import path12 from "node:path";
+function current2() {
+  const root = localAiRoot();
+  if (cached2 === null || cachedKey2 !== root) {
+    cachedKey2 = root;
+    cached2 = {
+      scripts: path12.join(root, "scripts", "comic"),
+      promptLib: path12.join(root, "scripts", "comic", "promptlib.json"),
+      renderer: path12.join(root, "scripts", "comic", "comic.py"),
+      projects: path12.join(root, "projects", "comic")
+    };
+  }
+  return cached2;
+}
+function firstExistingFont() {
+  const found = FONT_CANDIDATES.filter((p) => fs10.existsSync(p));
+  return found.length ? found : FONT_CANDIDATES;
+}
+function pythonCandidates() {
+  const root = localAiRoot();
+  const candidates = [
+    // 项目自带的 venv：仓库内的解释器不会随机器 PATH 变化而失效。
+    // IndexTTS 环境里实测带 Pillow，拼页/联络表够用。
+    path12.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
+    "C:\\Users\\95166\\scoop\\apps\\python\\current\\python.exe",
+    "D:\\anaconda3\\python.exe",
+    "python",
+    "py"
+  ];
+  return candidates.filter((p) => !p.includes(":") || fs10.existsSync(p));
+}
+function comicProjectDir(name2) {
+  if (!/^[A-Za-z0-9_\u4e00-\u9fa5-]+$/.test(name2)) throw new Error(`\u975E\u6CD5\u9879\u76EE\u540D: ${name2}`);
+  return path12.join(COMIC_PATHS.projects, name2);
+}
+function resolveSpecPath(projectOrSpec) {
+  if (projectOrSpec.endsWith(".json")) return path12.resolve(projectOrSpec);
+  return path12.join(comicProjectDir(projectOrSpec), "comic.json");
+}
+function specDir(specPath) {
+  return path12.dirname(path12.resolve(specPath));
+}
+function panelsDir(specPath) {
+  return path12.join(specDir(specPath), "panels");
+}
+function pagesDir(specPath) {
+  return path12.join(specDir(specPath), "pages");
+}
+function fixesPath(specPath) {
+  return path12.join(specDir(specPath), "fixes.json");
+}
+function panelFile(specPath, panelId) {
+  return path12.join(panelsDir(specPath), `${panelId}.png`);
+}
+function takesDir(specPath) {
+  return path12.join(panelsDir(specPath), ".takes");
+}
+function takeDir(specPath, panelId) {
+  return path12.join(takesDir(specPath), panelId);
+}
+function takeFile(specPath, panelId, stamp3, seed) {
+  return path12.join(takeDir(specPath, panelId), `${stamp3}-${panelId}-seed${seed}.png`);
+}
+function promptDumpFile(specPath, panelId) {
+  return path12.join(panelsDir(specPath), `${panelId}.prompt.txt`);
+}
+var cachedKey2, cached2, COMIC_PATHS, FONT_CANDIDATES;
+var init_paths2 = __esm({
+  "packages/core/src/comic/paths.ts"() {
+    "use strict";
+    init_config();
+    cachedKey2 = "";
+    cached2 = null;
+    COMIC_PATHS = new Proxy({}, {
+      get(_target, key) {
+        return current2()[key];
+      },
+      ownKeys() {
+        return Reflect.ownKeys(current2());
+      },
+      getOwnPropertyDescriptor() {
+        return { enumerable: true, configurable: true };
+      }
+    });
+    FONT_CANDIDATES = [
+      "C:\\Windows\\Fonts\\msyhbd.ttc",
+      "C:\\Windows\\Fonts\\msyh.ttc",
+      "C:\\Windows\\Fonts\\simhei.ttf",
+      "C:\\Windows\\Fonts\\simsun.ttc"
+    ];
+  }
+});
+
+// packages/core/src/comic/spec.ts
+var spec_exports = {};
+__export(spec_exports, {
+  FIXES_ABOUT_KEY: () => FIXES_ABOUT_KEY,
+  SpecError: () => SpecError2,
+  loadFixes: () => loadFixes,
+  loadFixesAbout: () => loadFixesAbout,
+  loadLayout: () => loadLayout,
+  loadPromptLib: () => loadPromptLib,
+  loadSpec: () => loadSpec,
+  saveFixes: () => saveFixes,
+  stamp: () => stamp
+});
+import fs11 from "node:fs";
+import path13 from "node:path";
+function readJson(file, what) {
+  if (!fs11.existsSync(file)) throw new SpecError2(`\u627E\u4E0D\u5230${what}: ${file}`);
+  try {
+    return JSON.parse(fs11.readFileSync(file, "utf8"));
+  } catch (err) {
+    throw new SpecError2(`${what} \u4E0D\u662F\u5408\u6CD5 JSON (${file}): ${err instanceof Error ? err.message : err}`);
+  }
+}
+function loadPromptLib(file) {
+  const lib = readJson(file ?? COMIC_PATHS.promptLib, "\u63D0\u793A\u8BCD\u5E93");
+  for (const key of ["model", "sampling", "canvas", "character", "style", "negative"]) {
+    if (!lib[key]) throw new SpecError2(`\u63D0\u793A\u8BCD\u5E93\u7F3A ${key} \u6BB5`);
+  }
+  return lib;
+}
+function loadSpec(projectOrSpec) {
+  const specPath = resolveSpecPath(projectOrSpec);
+  const spec = readJson(specPath, "\u6F2B\u753B\u5B9A\u4E49");
+  if (!Array.isArray(spec.panels) || !spec.panels.length) {
+    throw new SpecError2("\u6F2B\u753B\u5B9A\u4E49\u91CC panels \u4E3A\u7A7A");
+  }
+  if (!Array.isArray(spec.pages) || !spec.pages.length) {
+    throw new SpecError2("\u6F2B\u753B\u5B9A\u4E49\u91CC pages \u4E3A\u7A7A");
+  }
+  return { spec, specPath };
+}
+function loadFixes(specPath) {
+  const file = fixesPath(specPath);
+  if (!fs11.existsSync(file)) return {};
+  const raw = readJson(file, "\u91CD\u8DD1\u8986\u76D6\u8868");
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (k.startsWith("_")) continue;
+    if (v && typeof v === "object") out[k] = v;
+  }
+  return out;
+}
+function loadFixesAbout(specPath) {
+  const file = fixesPath(specPath);
+  if (!fs11.existsSync(file)) return "";
+  try {
+    const raw = JSON.parse(fs11.readFileSync(file, "utf8"));
+    const v = raw[FIXES_ABOUT_KEY];
+    return typeof v === "string" ? v : "";
+  } catch {
+    return "";
+  }
+}
+function saveFixes(specPath, fixes, about) {
+  const file = fixesPath(specPath);
+  fs11.mkdirSync(path13.dirname(file), { recursive: true });
+  const text = about ?? loadFixesAbout(specPath);
+  const body = {};
+  if (text) body[FIXES_ABOUT_KEY] = text;
+  for (const [k, v] of Object.entries(fixes)) {
+    if (k === FIXES_ABOUT_KEY) continue;
+    body[k] = v;
+  }
+  fs11.writeFileSync(file, `${JSON.stringify(body, null, 1)}
+`, "utf8");
+}
+function loadLayout(specPath, override2) {
+  const file = override2 ?? `${specPath.replace(/comic\.json$/, "")}layout.json`;
+  const lay = readJson(file, "\u843D\u7248\u53C2\u6570");
+  if (!Array.isArray(lay.panel_size) || lay.panel_size.length !== 2) {
+    throw new SpecError2("\u843D\u7248\u53C2\u6570\u7F3A panel_size: [\u5BBD, \u9AD8]");
+  }
+  return lay;
+}
+function stamp() {
+  const d = /* @__PURE__ */ new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+var SpecError2, FIXES_ABOUT_KEY;
+var init_spec = __esm({
+  "packages/core/src/comic/spec.ts"() {
+    "use strict";
+    init_paths2();
+    SpecError2 = class extends Error {
+    };
+    FIXES_ABOUT_KEY = "_about";
+  }
+});
+
+// packages/core/src/comic/validate.ts
+import fs12 from "node:fs";
+function splitIssue(raw) {
+  const m = /^\[([^\]]+)\]\s*(.*)$/.exec(raw);
+  if (!m) return { panelId: null, text: raw };
+  return { panelId: m[1], text: m[2] };
+}
+function at(panelId, message) {
+  return panelId ? `[${panelId}] ${message}` : message;
+}
+function validate(options) {
+  const { spec, specPath } = loadSpec(options.specPath);
+  const lib = loadPromptLib(options.libPath);
+  const fixes = loadFixes(specPath);
+  const errors = [];
+  const warnings = [];
+  for (const [key, table, label] of [
+    ["character_tag", lib.character, "\u89D2\u8272"],
+    ["style_tag", lib.style, "\u753B\u98CE"],
+    ["negative_tag", lib.negative, "\u8D1F\u5411"]
+  ]) {
+    const tag = spec[key];
+    if (!tag) errors.push(`\u6F2B\u753B\u5B9A\u4E49\u7F3A\u5B57\u6BB5 ${key}`);
+    else if (!table[tag]) {
+      errors.push(`${key}="${tag}" \u4E0D\u5728\u63D0\u793A\u8BCD\u5E93\u7684\u300C${label}\u300D\u91CC\uFF08\u53EF\u9009\uFF1A${Object.keys(table).join(", ")}\uFF09`);
+    }
+  }
+  const ids = spec.panels.map((p) => p.id);
+  for (const panel of spec.panels) {
+    if (!panel.id) errors.push("\u6709\u4E00\u683C\u7F3A id");
+    if (!panel.scene) errors.push(at(panel.id, "\u7F3A scene"));
+    if (panel.lora_scale != null) {
+      const sc = panel.lora_scale;
+      if (typeof sc !== "number" || Number.isNaN(sc) || sc < 0 || sc > 2) {
+        errors.push(
+          at(panel.id, `lora_scale=${sc} \u8D8A\u754C\uFF0C\u5E94\u5728 0 ~ 2 \u4E4B\u95F4\uFF081 = \u6309\u5E93\u7EA7\u5F3A\u5EA6\u539F\u6837\u7528\uFF09`)
+        );
+      }
+    }
+    const placeTag = panel.scene_tag?.trim();
+    if (placeTag && !(lib.scene ?? {})[placeTag]) {
+      const opts = Object.keys(lib.scene ?? {}).filter((k) => !k.startsWith("_"));
+      errors.push(
+        at(panel.id, `scene_tag="${placeTag}" \u4E0D\u5728\u8BCD\u5E93\u573A\u666F\u8868\u91CC\uFF08\u53EF\u9009\uFF1A${opts.join(", ")}\uFF09`)
+      );
+    }
+    if (panel.unfilled) errors.push(at(panel.id, "\u8FD8\u6CA1\u586B\u753B\u9762\u63CF\u8FF0\uFF08\u5360\u4F4D\u6587\u5B57\u4E0D\u80FD\u51FA\u56FE\uFF09"));
+    (panel.dialogue ?? []).forEach((d, i) => {
+      if (!(d.text ?? "").trim()) {
+        errors.push(at(panel.id, `\u7B2C ${i + 1} \u6761\u5BF9\u767D\u662F\u7A7A\u7684\uFF08\u8981\u4E48\u586B\u5B57\uFF0C\u8981\u4E48\u5220\u6389\u5B83\uFF09`));
+      }
+    });
+  }
+  const seen = /* @__PURE__ */ new Set();
+  for (const id of ids) {
+    if (seen.has(id)) errors.push(at(id, "panel id \u91CD\u590D"));
+    seen.add(id);
+  }
+  const known = new Set(ids);
+  for (const page of spec.pages) {
+    if (!Array.isArray(page.panels) || !page.panels.length) {
+      errors.push(`\u7B2C${page.page}\u9875\u6CA1\u6709\u6307\u5B9A panels`);
+      continue;
+    }
+    for (const pid of page.panels) {
+      if (!known.has(pid)) errors.push(`\u7B2C${page.page}\u9875\u5F15\u7528\u4E86\u4E0D\u5B58\u5728\u7684\u683C ${pid}`);
+    }
+  }
+  let compiled = [];
+  try {
+    compiled = compileAll(lib, spec, fixes);
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+  }
+  const distinct = {
+    persona: new Set(compiled.map((c) => c.compiled.persona)).size,
+    style: new Set(compiled.map((c) => c.compiled.style)).size,
+    scene: new Set(compiled.map((c) => c.compiled.scene)).size,
+    seed: new Set(compiled.map((c) => String(c.compiled.seed))).size
+  };
+  if (compiled.length) {
+    if (distinct.persona !== 1) {
+      errors.push(
+        `\u4EBA\u8BBE\u6BB5\u4E0D\u4E00\u81F4\uFF08${distinct.persona} \u79CD\uFF09\u3002\u4E00\u81F4\u6027\u9760\u9010\u5B57\u76F8\u540C\uFF0C\u4E0D\u662F\u9760\u8BED\u4E49\u76F8\u8FD1 \u2014\u2014 \u68C0\u67E5\u662F\u4E0D\u662F\u67D0\u683C\u586B\u4E86\u300C\u672C\u683C\u4EBA\u8BBE\u300D`
+      );
+    }
+    if (distinct.style !== 1) errors.push(`\u98CE\u683C\u6BB5\u4E0D\u4E00\u81F4\uFF08${distinct.style} \u79CD\uFF09`);
+    const negs = new Set(compiled.map((c) => c.compiled.negative)).size;
+    if (negs !== 1) warnings.push(`\u8D1F\u5411\u6BB5\u6709 ${negs} \u79CD\u3002\u901A\u5E38\u5E94\u7EDF\u4E00\uFF0C\u5C11\u6570\u683C\u53EF\u5355\u72EC\u8986\u76D6`);
+    if (distinct.scene !== compiled.length) {
+      warnings.push(
+        `\u5267\u60C5\u6BB5\u53EA\u6709 ${distinct.scene} \u79CD\uFF08\u5171 ${compiled.length} \u683C\uFF09\uFF0C\u6709\u683C\u5B50\u5199\u4E86\u540C\u6837\u7684\u753B\u9762\u63CF\u8FF0`
+      );
+    }
+  }
+  const duplicates = findDuplicates(compiled);
+  for (const d of duplicates) {
+    errors.push(
+      // 一组重复可能牵涉多格，用第一格当跳转目标，正文里列全
+      at(
+        d.panels[0],
+        `\u8FD9\u4E9B\u683C\u7684\u6B63\u5411\u63D0\u793A\u8BCD\u4E0E\u79CD\u5B50\u5B8C\u5168\u76F8\u540C\uFF0C\u91CD\u8DD1\u4F1A\u51FA\u4E00\u6837\u7684\u56FE\uFF1A${d.panels.join(", ")}\uFF08seed=${d.seed}\uFF09\u3002\u7ED9\u5B83\u4EEC\u5404\u81EA\u4E0D\u540C\u7684\u5267\u60C5\u6BB5\u6216\u79CD\u5B50\u3002`
+      )
+    );
+  }
+  for (const item of compiled) {
+    if (!segmentsOf(item.compiled.positive, lib, spec, item.compiled.persona)) {
+      errors.push(at(item.panel.id, `\u62FC\u88C5\u4E32\u65E0\u6CD5\u53CD\u89E3\uFF0C\u8BF4\u660E\u6BB5\u91CC\u542B\u6B67\u4E49\u7684 ", "`));
+    }
+  }
+  for (const item of compiled) {
+    const low = item.compiled.scene.toLowerCase();
+    const hit = BANNED_SCENE_TERMS.filter((term) => low.includes(term));
+    if (hit.length) {
+      errors.push(
+        at(
+          item.panel.id,
+          `\u5267\u60C5\u6BB5\u542B\u5206\u683C\u8BCD [${hit.join(", ")}] \u2014\u2014 \u6A21\u578B\u4F1A\u81EA\u5DF1\u53BB\u753B\u683C\uFF0C\u7834\u574F\u4E00\u683C\u4E00\u56FE\u7684\u524D\u63D0`
+        )
+      );
+    }
+  }
+  for (const panel of spec.panels) {
+    for (const bubble of panel.dialogue ?? []) {
+      const [gx, gy] = bubble.at ?? [0, 0];
+      const [gw, gh] = bubble.size ?? [1, 1];
+      if (gx < 0 || gy < 0 || gx + gw > 1.001 || gy + gh > 1.001) {
+        warnings.push(
+          at(
+            panel.id,
+            `\u5BF9\u8BDD\u6846\u8D8A\u51FA\u683C\u5B50: at=[${gx}, ${gy}] size=[${gw}, ${gh}]\uFF08\u843D\u7248\u540E\u4F1A\u88AB\u88C1\u6389\uFF09`
+          )
+        );
+      }
+      if (bubble.tail) {
+        const [tx, ty] = bubble.tail;
+        if (tx < 0 || tx > 1 || ty < 0 || ty > 1) {
+          warnings.push(at(panel.id, `\u5C3E\u5DF4\u5C16 [${tx}, ${ty}] \u4E0D\u5728\u683C\u5B50\u5185`));
+        }
+      }
+      if (bubble.tail_from) {
+        const [fx, fy] = bubble.tail_from;
+        if (fx < 0 || fx > 1 || fy < 0 || fy > 1) {
+          warnings.push(at(panel.id, `\u5C3E\u5DF4\u8D77\u70B9 [${fx}, ${fy}] \u4E0D\u5728\u683C\u5B50\u5185`));
+        }
+      }
+      if (bubble.tail_width != null) {
+        const tw = bubble.tail_width;
+        if (!(tw >= 4e-3 && tw <= 0.5)) {
+          warnings.push(at(panel.id, `\u5C3E\u5DF4\u7C97\u7EC6 ${tw} \u8D8A\u754C\uFF0C\u5E94\u5728 0.004 ~ 0.5 \u4E4B\u95F4\uFF08\u5360\u683C\u5B50\u5BBD\u5EA6\u7684\u6BD4\u4F8B\uFF09`));
+        }
+      }
+    }
+  }
+  for (const item of compiled) {
+    if (!fs12.existsSync(panelFile(specPath, item.panel.id))) {
+      warnings.push(at(item.panel.id, "\u8FD8\u6CA1\u6709\u51FA\u56FE"));
+    }
+  }
+  return {
+    spec: specPath,
+    panelCount: spec.panels.length,
+    pageCount: spec.pages.length,
+    distinctSegments: distinct,
+    duplicateGroups: duplicates,
+    errors,
+    warnings,
+    ok: errors.length === 0
+  };
+}
+function formatReport(report) {
+  const lines = [];
+  lines.push(`=== validate ${report.spec} ===`);
+  lines.push(`\u683C\u6570 ${report.panelCount} | \u9875\u6570 ${report.pageCount}`);
+  lines.push(
+    `\u4EBA\u8BBE\u6BB5\u53D6\u503C\u6570 ${report.distinctSegments.persona} | \u98CE\u683C\u6BB5\u53D6\u503C\u6570 ${report.distinctSegments.style} | \u5267\u60C5\u6BB5\u53D6\u503C\u6570 ${report.distinctSegments.scene} | \u79CD\u5B50\u53D6\u503C\u6570 ${report.distinctSegments.seed}`
+  );
+  lines.push("-".repeat(70));
+  const render = (raw) => {
+    const { panelId, text } = splitIssue(raw);
+    return panelId ? `${panelId}: ${text}` : text;
+  };
+  for (const w of report.warnings) lines.push(`  [\u8B66\u544A] ${render(w)}`);
+  for (const e of report.errors) lines.push(`  [\u9519\u8BEF] ${render(e)}`);
+  if (report.ok && !report.warnings.length) lines.push("  \u5168\u90E8\u901A\u8FC7\uFF1A\u4E00\u81F4\u6027\u5951\u7EA6\u6210\u7ACB\u3002");
+  else if (report.ok) lines.push(`  \u65E0\u9519\u8BEF\uFF0C${report.warnings.length} \u6761\u8B66\u544A\u3002`);
+  return lines.join("\n");
+}
+var BANNED_SCENE_TERMS;
+var init_validate = __esm({
+  "packages/core/src/comic/validate.ts"() {
+    "use strict";
+    init_compile();
+    init_paths2();
+    init_spec();
+    BANNED_SCENE_TERMS = [
+      "panel 1",
+      "panel 2",
+      "2x2",
+      "four panels",
+      "comic page",
+      "grid",
+      "split screen"
+    ];
+  }
+});
+
+// packages/core/src/comic/png.ts
+import fs13 from "node:fs";
+import zlib from "node:zlib";
+function channelsFor(colorType) {
+  switch (colorType) {
+    case 0:
+      return 1;
+    // 灰度
+    case 2:
+      return 3;
+    // RGB
+    case 4:
+      return 2;
+    // 灰度 + alpha
+    case 6:
+      return 4;
+    // RGBA
+    default:
+      throw new PngError(`\u4E0D\u652F\u6301\u7684 PNG color type ${colorType}\uFF08\u8C03\u8272\u677F/16-bit \u672A\u5B9E\u73B0\uFF09`);
+  }
+}
+function paeth(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  return pb <= pc ? b : c;
+}
+function decodePng(file) {
+  const raw = fs13.readFileSync(file);
+  if (raw.length < 8 || !raw.subarray(0, 8).equals(SIGNATURE)) {
+    throw new PngError(`\u4E0D\u662F PNG \u6587\u4EF6: ${file}`);
+  }
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let channels = 0;
+  let bitDepth = 0;
+  let interlace = 0;
+  const idat = [];
+  while (offset + 8 <= raw.length) {
+    const length = raw.readUInt32BE(offset);
+    const type = raw.toString("ascii", offset + 4, offset + 8);
+    const body = raw.subarray(offset + 8, offset + 8 + length);
+    if (body.length < length) throw new PngError(`PNG \u5757 ${type} \u88AB\u622A\u65AD`);
+    if (type === "IHDR") {
+      width = body.readUInt32BE(0);
+      height = body.readUInt32BE(4);
+      bitDepth = body[8];
+      channels = channelsFor(body[9]);
+      interlace = body[12];
+    } else if (type === "IDAT") {
+      idat.push(Buffer.from(body));
+    } else if (type === "IEND") {
+      break;
+    }
+    offset += 12 + length;
+  }
+  if (!width || !height) throw new PngError(`PNG \u7F3A IHDR: ${file}`);
+  if (bitDepth !== 8) throw new PngError(`\u53EA\u652F\u6301 8-bit PNG\uFF0C\u5B9E\u9645 ${bitDepth}-bit`);
+  if (interlace !== 0) throw new PngError("\u4E0D\u652F\u6301\u9694\u884C(Adam7) PNG");
+  if (!idat.length) throw new PngError(`PNG \u6CA1\u6709 IDAT: ${file}`);
+  const inflated = zlib.inflateSync(Buffer.concat(idat));
+  const stride = width * channels;
+  if (inflated.length < (stride + 1) * height) {
+    throw new PngError("PNG \u50CF\u7D20\u6570\u636E\u4E0D\u5B8C\u6574");
+  }
+  const pixels = Buffer.alloc(stride * height);
+  let prev = Buffer.alloc(stride);
+  let pos = 0;
+  for (let y = 0; y < height; y++) {
+    const filter = inflated[pos++];
+    const line = pixels.subarray(y * stride, (y + 1) * stride);
+    inflated.copy(line, 0, pos, pos + stride);
+    pos += stride;
+    for (let i = 0; i < stride; i++) {
+      const a = i >= channels ? line[i - channels] : 0;
+      const b = prev[i];
+      const c = i >= channels ? prev[i - channels] : 0;
+      let value = line[i];
+      switch (filter) {
+        case 0:
+          break;
+        case 1:
+          value = value + a & 255;
+          break;
+        case 2:
+          value = value + b & 255;
+          break;
+        case 3:
+          value = value + (a + b >> 1) & 255;
+          break;
+        case 4:
+          value = value + paeth(a, b, c) & 255;
+          break;
+        default:
+          throw new PngError(`\u672A\u77E5 PNG filter type ${filter}\uFF08\u7B2C ${y} \u884C\uFF09`);
+      }
+      line[i] = value;
+    }
+    prev = line;
+  }
+  if (channels === 3) {
+    return { width, height, data: new Uint8Array(pixels) };
+  }
+  const rgb = new Uint8Array(width * height * 3);
+  for (let i = 0, j = 0; i < width * height; i++, j += channels) {
+    if (channels === 1) {
+      rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = pixels[j];
+    } else if (channels === 2) {
+      rgb[i * 3] = rgb[i * 3 + 1] = rgb[i * 3 + 2] = pixels[j];
+    } else {
+      rgb[i * 3] = pixels[j];
+      rgb[i * 3 + 1] = pixels[j + 1];
+      rgb[i * 3 + 2] = pixels[j + 2];
+    }
+  }
+  return { width, height, data: rgb };
+}
+var PngError, SIGNATURE;
+var init_png = __esm({
+  "packages/core/src/comic/png.ts"() {
+    "use strict";
+    PngError = class extends Error {
+    };
+    SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  }
+});
+
+// packages/core/src/comic/drift.ts
+import fs14 from "node:fs";
+function rgbToHsv(r, g, b) {
+  const rn = r / 255;
+  const gn = g / 255;
+  const bn = b / 255;
+  const max = Math.max(rn, gn, bn);
+  const min = Math.min(rn, gn, bn);
+  const d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === rn) h = (gn - bn) / d % 6;
+    else if (max === gn) h = (bn - rn) / d + 2;
+    else h = (rn - gn) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  const s = max === 0 ? 0 : d / max;
+  return [h, s, max];
+}
+function circularStats(degrees) {
+  if (!degrees.length) return { mean: NaN, sd: NaN, R: 0 };
+  let x = 0;
+  let y = 0;
+  for (const d of degrees) {
+    const a = d * Math.PI / 180;
+    x += Math.cos(a);
+    y += Math.sin(a);
+  }
+  x /= degrees.length;
+  y /= degrees.length;
+  const R = Math.hypot(x, y);
+  let mean = Math.atan2(y, x) * 180 / Math.PI;
+  if (mean < 0) mean += 360;
+  const sd = R > 0 ? Math.sqrt(-2 * Math.log(R)) * 180 / Math.PI : NaN;
+  return { mean, sd, R };
+}
+function sampleRgb(img) {
+  const out = [];
+  for (let y = 0; y < SAMPLE_H; y++) {
+    const sy = Math.min(img.height - 1, Math.round(y * img.height / SAMPLE_H));
+    for (let x = 0; x < SAMPLE_W; x++) {
+      const sx = Math.min(img.width - 1, Math.round(x * img.width / SAMPLE_W));
+      const i = (sy * img.width + sx) * 3;
+      out.push(img.data[i], img.data[i + 1], img.data[i + 2]);
+    }
+  }
+  return out;
+}
+function hairHue(file) {
+  const img = decodePng(file);
+  const px = sampleRgb(img);
+  const total = px.length / 3;
+  const hues = [];
+  for (let i = 0; i < px.length; i += 3) {
+    const [h, s, v] = rgbToHsv(px[i], px[i + 1], px[i + 2]);
+    if (s > 0.42 && v > 0.2 && v < 0.8 && (h < 30 || h > 340)) hues.push(h);
+  }
+  if (!hues.length) return { pct: 0, hue: null, concentration: 0 };
+  const stats = circularStats(hues);
+  return {
+    pct: 100 * hues.length / total,
+    hue: stats.mean,
+    concentration: stats.R
+  };
+}
+function drift(specPathOrProject, options = {}) {
+  const minPct = options.minPct ?? 5;
+  const { spec, specPath } = loadSpec(specPathOrProject);
+  const lib = loadPromptLib();
+  const fixes = loadFixes(specPath);
+  const panels = [];
+  for (const panel of spec.panels) {
+    const file = panelFile(specPath, panel.id);
+    if (!fs14.existsSync(file)) continue;
+    const { pct, hue, concentration } = hairHue(file);
+    panels.push({
+      panel: panel.id,
+      seed: String(compilePrompt(lib, spec, panel, fixes[panel.id]).seed),
+      hairPct: Math.round(pct * 100) / 100,
+      hue: pct ? Math.round(hue * 10) / 10 : null,
+      concentration: Math.round(concentration * 1e4) / 1e4
+    });
+  }
+  const eligible = panels.filter((p) => p.hairPct >= minPct && p.hue !== null);
+  const stats = eligible.length >= 2 ? circularStats(eligible.map((p) => p.hue)) : { mean: NaN, sd: NaN, R: NaN };
+  const seeds = new Set(panels.map((p) => p.seed));
+  const hasStats = Number.isFinite(stats.sd);
+  return {
+    spec: specPath,
+    panels,
+    compared: eligible.map((p) => p.panel),
+    hairHueCircularMean: Number.isFinite(stats.mean) ? Math.round(stats.mean * 10) / 10 : null,
+    hairHueCircularSd: hasStats ? Math.round(stats.sd * 10) / 10 : null,
+    concentration: Number.isFinite(stats.R) ? Math.round(stats.R * 1e4) / 1e4 : null,
+    distinctSeeds: seeds.size,
+    verdict: !hasStats ? "\u6837\u672C\u4E0D\u8DB3" : stats.sd <= DRIFT_THRESHOLD_DEG ? "\u4E00\u81F4" : "\u6709\u6F02\u79FB",
+    thresholdDeg: DRIFT_THRESHOLD_DEG
+  };
+}
+function formatDrift(report) {
+  const lines = [];
+  lines.push(`=== drift ${report.spec} ===`);
+  lines.push(`\u53E3\u5F84\uFF1A\u7EA2\u68D5\u53D1\u50CF\u7D20\u7684\u8272\u76F8\u5706\u7EDF\u8BA1\u3002\u53EA\u5BF9\u53D1\u50CF\u7D20\u5360\u6BD4 >= 5% \u7684\u683C\u4E4B\u95F4\u4E0B\u7ED3\u8BBA\u3002`);
+  lines.push("");
+  lines.push("  \u683C    \u79CD\u5B50         \u53D1\u50CF\u7D20%    \u8272\u76F8\u5706\u5747\u503C   \u96C6\u4E2D\u5EA6R");
+  for (const p of report.panels) {
+    const hue = p.hue === null ? "   --  " : `${p.hue.toFixed(1).padStart(6)}\xB0`;
+    lines.push(
+      `  ${p.panel.padEnd(5)} ${p.seed.padEnd(12)} ${p.hairPct.toFixed(2).padStart(7)}   ${hue}   ${p.concentration.toFixed(4)}`
+    );
+  }
+  lines.push("");
+  lines.push(`\u53C2\u4E0E\u6BD4\u8F83\u7684\u683C: ${report.compared.join(", ") || "\uFF08\u65E0\uFF09"}`);
+  if (report.hairHueCircularSd !== null) {
+    lines.push(
+      `\u53D1\u8272\u5706\u5747\u503C ${report.hairHueCircularMean}\xB0  \u5706\u6807\u51C6\u5DEE ${report.hairHueCircularSd}\xB0  \u96C6\u4E2D\u5EA6 R=${report.concentration}`
+    );
+    lines.push(`\u5224\u636E\uFF1A\u5706\u6807\u51C6\u5DEE <= ${report.thresholdDeg}\xB0 \u89C6\u4E3A\u4E00\u81F4\uFF08\u5DEE ${report.thresholdDeg}\xB0 \u4EBA\u773C\u5DF2\u80FD\u770B\u51FA\u504F\u8272\uFF09`);
+  }
+  lines.push(`\u7ED3\u8BBA\uFF1A${report.verdict}`);
+  lines.push("");
+  lines.push(`\u79CD\u5B50\u5206\u7EC4\u6570: ${report.distinctSeeds}`);
+  if (report.distinctSeeds > 1) {
+    const counts = /* @__PURE__ */ new Map();
+    for (const p of report.panels) counts.set(p.seed, (counts.get(p.seed) ?? 0) + 1);
+    const odd = report.panels.filter((p) => counts.get(p.seed) === 1).map((p) => p.panel);
+    if (odd.length) lines.push(`\u72EC\u7ACB\u79CD\u5B50\u7684\u683C: ${odd.join(", ")} \u2014\u2014 \u8FD9\u51E0\u683C\u6700\u53EF\u80FD\u51FA\u73B0\u6BD4\u4F8B/\u53D1\u578B\u6F02\u79FB`);
+  }
+  lines.push("");
+  lines.push("\u63D0\u9192\uFF1A\u8272\u76F8\u7D27\u53EA\u8BF4\u660E**\u914D\u8272**\u4E00\u81F4\u3002\u53D1\u578B\u7ED3\u6784\u3001\u8138\u578B\u3001\u6BD4\u4F8B\u4E0D\u5728\u672C\u6307\u6807\u8986\u76D6\u8303\u56F4\u5185\uFF0C");
+  lines.push("      \u90A3\u90E8\u5206\u53EA\u80FD\u9760\u4EBA\u773C\u8FC7\u8054\u7EDC\u8868\u3002drift \u662F\u7B5B\u5B50\uFF0C\u4E0D\u662F\u5224\u5B98\u3002");
+  return lines.join("\n");
+}
+var DRIFT_THRESHOLD_DEG, SAMPLE_W, SAMPLE_H;
+var init_drift = __esm({
+  "packages/core/src/comic/drift.ts"() {
+    "use strict";
+    init_paths2();
+    init_png();
+    init_spec();
+    init_compile();
+    DRIFT_THRESHOLD_DEG = 12;
+    SAMPLE_W = 224;
+    SAMPLE_H = 288;
+  }
+});
+
+// packages/core/src/comic/archive.ts
+import fs15 from "node:fs";
+import path14 from "node:path";
+function sameBytes(a, b) {
+  try {
+    const sa = fs15.statSync(a);
+    const sb = fs15.statSync(b);
+    if (sa.size !== sb.size) return false;
+    return fs15.readFileSync(a).equals(fs15.readFileSync(b));
+  } catch {
+    return false;
+  }
+}
+function readSeedFromDump(specPath, panelId) {
+  try {
+    const file = promptDumpFile(specPath, panelId);
+    if (!fs15.existsSync(file)) return null;
+    const m = /^seed=(.+)$/m.exec(fs15.readFileSync(file, "utf8"));
+    return m ? m[1].trim() : null;
+  } catch {
+    return null;
+  }
+}
+function pruneTakes(specPath, panelId) {
+  const dir = takeDir(specPath, panelId);
+  if (!fs15.existsSync(dir)) return;
+  const files = fs15.readdirSync(dir).filter((f) => f.endsWith(".png")).sort();
+  for (const f of files.slice(0, Math.max(0, files.length - MAX_TAKES))) {
+    try {
+      fs15.unlinkSync(path14.join(dir, f));
+    } catch {
+    }
+  }
+}
+function archiveCurrent(specPath, panelId, currentFile) {
+  const seed = readSeedFromDump(specPath, panelId) ?? "unknown";
+  const stamp3 = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:.]/g, "").replace("Z", "");
+  const dst = takeFile(specPath, panelId, stamp3, seed);
+  fs15.mkdirSync(path14.dirname(dst), { recursive: true });
+  fs15.copyFileSync(currentFile, dst);
+  pruneTakes(specPath, panelId);
+}
+var MAX_TAKES;
+var init_archive = __esm({
+  "packages/core/src/comic/archive.ts"() {
+    "use strict";
+    init_paths2();
+    MAX_TAKES = 5;
+  }
+});
+
+// packages/core/src/comic/runner.ts
+import fs16 from "node:fs";
+import path15 from "node:path";
+function randomSeed2() {
+  return Math.floor(Math.random() * 2 ** 48);
+}
+function persistSeeds(specPath, spec, seeds) {
+  const next = structuredClone(spec);
+  for (const panel of next.panels) {
+    const s = seeds.get(panel.id);
+    if (s !== void 0) panel.seed = s;
+  }
+  delete next.seed;
+  fs16.writeFileSync(specPath, `${JSON.stringify(next, null, 1)}
+`, "utf8");
+}
+function recordSeedFixes(specPath, seeds, reason) {
+  const fixes = loadFixes(specPath);
+  for (const [panelId, seed] of seeds) {
+    fixes[panelId] = { ...fixes[panelId] ?? {}, seed };
+  }
+  saveFixes(
+    specPath,
+    fixes,
+    `\u7531\u754C\u9762\u7684\u300C\u6362\u65B0\u79CD\u5B50 / \u5355\u683C\u91CD\u8DD1\u300D\u81EA\u52A8\u8BB0\u5F55\uFF08${reason}\uFF09\u3002gen \u65F6\u8BFB\u8FD9\u91CC\u8986\u76D6 comic.json \u7684 seed / scene\uFF1B\u539F\u811A\u672C\u4FDD\u6301\u4E0D\u52A8\uFF0C\u65B9\u4FBF\u56DE\u9000\u3002`
+  );
+}
+function dumpPrompt(specPath, panelId, positive, negative, seed) {
+  const body = `seed=${seed}
+
+[POSITIVE]
+${positive}
+
+[NEGATIVE]
+${negative}
+`;
+  fs16.writeFileSync(promptDumpFile(specPath, panelId), body, "utf8");
+}
+function explainPanelError(err) {
+  const raw = err instanceof Error ? err.message : String(err);
+  const cause = err instanceof Error && err.cause instanceof Error ? err.cause.message : "";
+  const blob = `${raw} ${cause}`;
+  if (/fetch failed|ECONNREFUSED|socket hang up|other side closed|terminated/i.test(blob)) {
+    return "\u8FDE\u4E0D\u4E0A ComfyUI\uFF08127.0.0.1:8188\uFF09\u2014\u2014 \u5B83\u53EF\u80FD\u4E2D\u9014\u9000\u51FA\u4E86\u3002\u53BB\u300C\u670D\u52A1\u76D1\u542C\u300D\u770B\u4E00\u773C\u518D\u91CD\u8DD1\u8FD9\u4E00\u683C\u3002";
+  }
+  if (/超时|timeout/i.test(raw)) {
+    return `${raw}\uFF08ComfyUI \u8FD8\u5728\u8DD1\u4F46\u592A\u4E45\u6CA1\u56DE\u3002\u53EF\u4EE5\u5148\u770B\u5B83\u7684\u63A7\u5236\u53F0\uFF0C\u6216\u91CD\u8DD1\u8FD9\u4E00\u683C\uFF09`;
+  }
+  return raw;
+}
+async function runComic(options) {
+  const started = Date.now();
+  const { spec, specPath } = loadSpec(options.project);
+  const lib = options.lib ?? loadPromptLib();
+  const fixes = loadFixes(specPath);
+  const dir = panelsDir(specPath);
+  fs16.mkdirSync(dir, { recursive: true });
+  const only = options.only?.length ? new Set(options.only) : null;
+  const total = spec.panels.filter((p) => !only || only.has(p.id)).length;
+  const results = [];
+  let index = 0;
+  if (!options.dryRun) {
+    if (!await comfyAlive()) {
+      throw new Error(
+        "ComfyUI \u6CA1\u5728\u542C\uFF08127.0.0.1:8188\uFF09\u3002\u5148\u53BB\u300C\u670D\u52A1\u76D1\u542C\u300D\u628A\u5B83\u542F\u52A8\uFF0C\u518D\u56DE\u6765\u51FA\u56FE\u3002\u672A\u63D0\u4EA4\u4EFB\u4F55\u683C\uFF0C\u79CD\u5B50\u4E5F\u6CA1\u6709\u6539\u52A8\u3002"
+      );
+    }
+  }
+  let effective = spec;
+  if (options.reshuffleSeed && !options.dryRun) {
+    const seeds = /* @__PURE__ */ new Map();
+    for (const panel of spec.panels) {
+      if (only && !only.has(panel.id)) continue;
+      seeds.set(panel.id, randomSeed2());
+    }
+    persistSeeds(specPath, spec, seeds);
+    recordSeedFixes(specPath, seeds, only ? `\u53EA\u91CD\u8DD1 ${[...only].join(", ")}` : "\u5168\u90E8\u91CD\u8DD1");
+    effective = { ...spec, seed: void 0, panels: spec.panels.map((p) => ({ ...p, seed: seeds.get(p.id) ?? p.seed })) };
+  }
+  let loraNames = null;
+  for (const panel of effective.panels) {
+    if (only && !only.has(panel.id)) continue;
+    index += 1;
+    const dest = panelFile(specPath, panel.id);
+    const compiled = compilePrompt(lib, effective, panel, fixes[panel.id], randomSeed2);
+    const seed = compiled.seed;
+    const emit = (event) => options.onProgress?.({ kind: "panel", panelId: panel.id, index, total, ...event });
+    if (options.dryRun) {
+      emit({ phase: "start", seed, message: `[dry-run] ${panel.id}` });
+      results.push({
+        panel: panel.id,
+        seed,
+        positive: compiled.positive,
+        negative: compiled.negative
+      });
+      continue;
+    }
+    if (fs16.existsSync(dest) && !options.force) {
+      emit({ phase: "skipped", dest, seed });
+      results.push({ panel: panel.id, seed, file: dest, skipped: true });
+      continue;
+    }
+    if (options.signal?.aborted) throw new Error("\u5DF2\u53D6\u6D88");
+    emit({ phase: "start", seed, message: `${stamp()} [${panel.id}] ${panel.title ?? ""}` });
+    try {
+      const gen = resolveGeneration(lib, effective, panel);
+      if (compiled.loras?.length && !loraNames) {
+        try {
+          loraNames = await comfyLoraNames({ baseUrl: options.baseUrl, signal: options.signal });
+        } catch {
+          loraNames = [];
+        }
+      }
+      if (compiled.loras?.length && loraNames) {
+        const loadable = loraNames;
+        const missing = compiled.loras.map((l) => l.name).filter((n) => !loadable.includes(n));
+        if (missing.length) {
+          throw new Error(
+            `\u8FD9\u4E9B LoRA \u4E0D\u5728 ComfyUI \u7684\u53EF\u52A0\u8F7D\u6E05\u5355\u91CC\uFF1A${missing.join("\u3001")}\u3002\u6587\u4EF6\u8981\u653E\u5728 models/comfyui/loras/\uFF08\u7531 extra_model_paths.yaml \u51B3\u5B9A\uFF09\uFF0C\u4E14\u6587\u4EF6\u540D\u8981\u9010\u5B57\u4E00\u81F4\u3002\u5F53\u524D\u53EF\u52A0\u8F7D\uFF1A${loadable.length ? loadable.join("\u3001") : "\uFF08\u4E00\u6761\u90FD\u6CA1\u6709\uFF09"}`
+          );
+        }
+      }
+      const graphOpts = {
+        mode: gen.mode,
+        denoise: gen.denoise,
+        // 解析好的 LoRA（含逐格强度缩放与触发词）—— 不传就会退回库级配置，
+        // 于是逐格缩放静默失效
+        loras: compiled.loras
+      };
+      if (gen.mode === "img2img") {
+        const refVal = gen.referencePanel;
+        let refPath;
+        if (refVal?.startsWith("ref:")) {
+          const id = refVal.slice(4);
+          const reg = (effective.references ?? []).find((x) => x.id === id);
+          if (!reg) {
+            throw new Error(
+              `\u627E\u4E0D\u5230\u8BBE\u5B9A\u56FE "${id}"\u3002\u5DF2\u767B\u8BB0\u7684\uFF1A${(effective.references ?? []).map((x) => x.id).join("\u3001") || "\uFF08\u65E0\uFF09"}`
+            );
+          }
+          refPath = path15.join(specDir(specPath), reg.file);
+        } else {
+          refPath = refVal ? panelFile(specPath, refVal) : dest;
+        }
+        if (!fs16.existsSync(refPath)) {
+          throw new Error(
+            refVal ? `\u53C2\u8003 ${refVal} \u8FD8\u6CA1\u6709\u56FE\uFF0C\u5148\u628A\u5B83\u51FA\u4E86\u6216\u6362\u4E00\u5F20\u8BBE\u5B9A\u56FE` : `${panel.id} \u8FD8\u6CA1\u6709\u56FE\uFF0Cimg2img \u9700\u8981\u4E00\u5F20\u53C2\u8003\u56FE\uFF08\u53EF\u6307\u5B9A reference_panel \u6216\u5148\u4E0A\u4F20\u8BBE\u5B9A\u56FE\uFF09`
+          );
+        }
+        graphOpts.inputImage = await comfyUploadImage2(refPath, {
+          baseUrl: options.baseUrl,
+          signal: options.signal
+        });
+      }
+      const promptId = await comfySubmit(
+        lib,
+        compiled.positive,
+        compiled.negative,
+        Number(seed),
+        { baseUrl: options.baseUrl, signal: options.signal },
+        graphOpts
+      );
+      emit({ phase: "submitted", seed, message: promptId });
+      const { files, seconds } = await comfyWait2(promptId, {
+        baseUrl: options.baseUrl,
+        signal: options.signal,
+        pollMs: options.pollMs,
+        timeoutMs: options.timeoutMs
+      });
+      const tmp = `${dest}.new`;
+      await comfyDownload2(files[0], tmp, { baseUrl: options.baseUrl, signal: options.signal });
+      let archived = false;
+      if (fs16.existsSync(dest)) {
+        if (sameBytes(dest, tmp)) {
+          fs16.rmSync(tmp, { force: true });
+        } else {
+          try {
+            archiveCurrent(specPath, panel.id, dest);
+            archived = true;
+          } catch {
+          }
+          fs16.renameSync(tmp, dest);
+        }
+      } else {
+        fs16.renameSync(tmp, dest);
+      }
+      dumpPrompt(specPath, panel.id, compiled.positive, compiled.negative, seed);
+      emit({ phase: "done", seed, dest, archived, seconds: Math.round(seconds * 10) / 10 });
+      results.push({ panel: panel.id, seed, file: dest, archived, seconds: Math.round(seconds * 10) / 10 });
+    } catch (err) {
+      if (options.signal?.aborted) throw new Error("\u5DF2\u53D6\u6D88");
+      emit({ phase: "failed", seed, error: explainPanelError(err) });
+      results.push({ panel: panel.id, seed, error: explainPanelError(err) });
+    }
+  }
+  const summary = {
+    spec: specPath,
+    project: options.project,
+    results,
+    generated: results.filter((r) => !r.skipped && !r.error && !options.dryRun).length,
+    failed: results.filter((r) => r.error).length,
+    seconds: Math.round((Date.now() - started) / 100) / 10
+  };
+  if (!options.dryRun) {
+    fs16.writeFileSync(
+      path15.join(dir, "run_log.json"),
+      JSON.stringify(summary, null, 1),
+      "utf8"
+    );
+  }
+  return summary;
+}
+function readRunLog(specPath) {
+  const file = path15.join(panelsDir(specPath), "run_log.json");
+  if (!fs16.existsSync(file)) return null;
+  try {
+    return JSON.parse(fs16.readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+function missingPanels(specPath, panelIds) {
+  return panelIds.filter((id) => !fs16.existsSync(panelFile(specPath, id)));
+}
+var init_runner = __esm({
+  "packages/core/src/comic/runner.ts"() {
+    "use strict";
+    init_compile();
+    init_comfy();
+    init_paths2();
+    init_archive();
+    init_spec();
+    init_archive();
+  }
+});
+
+// packages/core/src/comic/views.ts
+import fs17 from "node:fs";
+import path16 from "node:path";
+function runsRoot(project) {
+  return path16.join(comicProjectDir(project), "runs");
+}
+function assertRunId(run) {
+  if (!SAFE_RUN_ID.test(run)) throw new SpecError2(`\u975E\u6CD5\u7684\u7EC4\u540D: ${run}`);
+  return run;
+}
+function resolveView(project, run) {
+  const base2 = comicProjectDir(project);
+  if (!fs17.existsSync(path16.join(base2, "comic.json"))) {
+    throw new SpecError2(`\u627E\u4E0D\u5230\u6F2B\u753B\u9879\u76EE: ${project}`);
+  }
+  if (!run) {
+    return {
+      project,
+      run: null,
+      label: project,
+      dir: base2,
+      specPath: path16.join(base2, "comic.json"),
+      layoutPath: path16.join(base2, "layout.json")
+    };
+  }
+  const id = assertRunId(run);
+  const dir = path16.join(runsRoot(project), id);
+  const specPath = path16.join(dir, "comic.json");
+  if (!fs17.existsSync(specPath)) {
+    throw new SpecError2(`\u627E\u4E0D\u5230\u7EC4: ${project} / ${id}`);
+  }
+  return {
+    project,
+    run: id,
+    label: id,
+    dir,
+    specPath,
+    layoutPath: path16.join(dir, "layout.json")
+  };
+}
+function countSpecDir(dir, spec, id) {
+  const panelsDir2 = path16.join(dir, "panels");
+  const pagesDir2 = path16.join(dir, "pages");
+  const exportsDir = path16.join(dir, "exports");
+  const specFile = path16.join(dir, "comic.json");
+  const generatedIds = fs17.existsSync(panelsDir2) ? (spec.panels ?? []).filter((p) => fs17.existsSync(path16.join(panelsDir2, `${p.id}.png`))).map((p) => p.id) : [];
+  const composed = fs17.existsSync(pagesDir2) ? fs17.readdirSync(pagesDir2).filter((n) => /^page_\d+\.png$/.test(n)).length : 0;
+  const exported = fs17.existsSync(exportsDir) ? fs17.readdirSync(exportsDir).filter((n) => n.endsWith(".zip")).length : 0;
+  const stat = fs17.existsSync(specFile) ? fs17.statSync(specFile) : null;
+  return {
+    id,
+    title: spec.title ?? id,
+    styleTag: spec.style_tag,
+    characterTag: spec.character_tag,
+    panelCount: spec.panels?.length ?? 0,
+    pageCount: spec.pages?.length ?? 0,
+    generated: generatedIds.length,
+    generatedIds,
+    composed,
+    exports: exported,
+    createdAt: stat ? stat.birthtime.toISOString() : (/* @__PURE__ */ new Date(0)).toISOString(),
+    updatedAt: stat ? stat.mtime.toISOString() : (/* @__PURE__ */ new Date(0)).toISOString()
+  };
+}
+function listRuns(project) {
+  const root = runsRoot(project);
+  if (!fs17.existsSync(root)) return [];
+  const out = [];
+  for (const entry of fs17.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const dir = path16.join(root, entry.name);
+    const specFile = path16.join(dir, "comic.json");
+    if (!fs17.existsSync(specFile)) continue;
+    try {
+      const spec = JSON.parse(fs17.readFileSync(specFile, "utf8"));
+      out.push(countSpecDir(dir, spec, entry.name));
+    } catch {
+    }
+  }
+  return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+function safeSlug(text) {
+  return text.replace(/[^A-Za-z0-9_\u4e00-\u9fa5-]/g, "-");
+}
+function stamp2() {
+  const d = /* @__PURE__ */ new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+function createRuns(input) {
+  const styles = input.styles.filter(Boolean);
+  if (!styles.length) throw new SpecError2("\u81F3\u5C11\u8981\u9009\u4E00\u79CD\u98CE\u683C");
+  if (styles.length > 12) throw new SpecError2("\u4E00\u6B21\u6700\u591A\u5EFA 12 \u7EC4");
+  const base2 = resolveView(input.project, null);
+  const baseSpec = loadSpec(base2.specPath).spec;
+  const baseLayout = loadLayout(base2.specPath);
+  const createdIds = [];
+  const now = stamp2();
+  for (const style of styles) {
+    let id = `${safeSlug(style)}-${now}`;
+    let n = 2;
+    while (fs17.existsSync(path16.join(runsRoot(input.project), id))) {
+      id = `${safeSlug(style)}-${now}-${n}`;
+      n += 1;
+    }
+    const dir = path16.join(runsRoot(input.project), id);
+    fs17.mkdirSync(path16.join(dir, "panels"), { recursive: true });
+    fs17.mkdirSync(path16.join(dir, "pages"), { recursive: true });
+    fs17.mkdirSync(path16.join(dir, "exports"), { recursive: true });
+    const spec = structuredClone(baseSpec);
+    spec.style_tag = style;
+    if (input.titlePrefix) spec.title = `${input.titlePrefix} \xB7 ${style}`;
+    else spec.title = `${baseSpec.title ?? input.project} \xB7 ${style}`;
+    for (const panel of spec.panels) {
+      if (input.copyScenes === false) {
+        panel.scene = `\uFF08${panel.id}\uFF1A\u628A\u8FD9\u91CC\u6362\u6210\u8FD9\u4E00\u7EC4\u7684\u753B\u9762\u63CF\u8FF0\uFF09`;
+        panel.unfilled = true;
+      }
+      if (!input.copyScenes && panel.dialogue) delete panel.dialogue;
+      if (input.reshuffleSeed) {
+        panel.seed = Math.floor(Math.random() * 2 ** 48);
+      }
+    }
+    if (input.reshuffleSeed) delete spec.seed;
+    fs17.writeFileSync(path16.join(dir, "comic.json"), `${JSON.stringify(spec, null, 1)}
+`, "utf8");
+    const layout = structuredClone(baseLayout);
+    fs17.writeFileSync(path16.join(dir, "layout.json"), `${JSON.stringify(layout, null, 1)}
+`, "utf8");
+    createdIds.push(id);
+  }
+  const all = listRuns(input.project);
+  return all.filter((r) => createdIds.includes(r.id));
+}
+function deleteRun(project, run) {
+  const id = assertRunId(run);
+  const dir = path16.join(runsRoot(project), id);
+  if (!fs17.existsSync(dir)) throw new SpecError2(`\u627E\u4E0D\u5230\u7EC4: ${id}`);
+  fs17.rmSync(dir, { recursive: true, force: true });
+}
+var SAFE_RUN_ID;
+var init_views = __esm({
+  "packages/core/src/comic/views.ts"() {
+    "use strict";
+    init_paths2();
+    init_spec();
+    SAFE_RUN_ID = /^[A-Za-z0-9_\u4e00-\u9fa5-]{1,80}$/;
+  }
+});
+
+// packages/core/src/comic/python.ts
+import { spawnSync } from "node:child_process";
+function hasPillow(exe) {
+  const probe = spawnSync(exe, ["-c", "import PIL, PIL.Image"], {
+    encoding: "utf8",
+    timeout: 3e4,
+    windowsHide: true
+  });
+  return probe.status === 0;
+}
+function resolvePython(force = false) {
+  if (cached3 && !force) return cached3;
+  const tried = [];
+  for (const exe of pythonCandidates()) {
+    tried.push(exe);
+    if (hasPillow(exe)) {
+      cached3 = exe;
+      return exe;
+    }
+  }
+  throw new PythonError(
+    `\u627E\u4E0D\u5230\u5E26 Pillow \u7684 Python\u3002\u8BD5\u8FC7\uFF1A${tried.join(", ")}\u3002
+\u62FC\u9875/\u8054\u7EDC\u8868\u9700\u8981 Pillow\uFF1B\u53EF\u7528 scripts/comic/comic.py \u6240\u5728\u7684\u89E3\u91CA\u5668\uFF0C\u6216\u5148 pip install Pillow\u3002`
+  );
+}
+function pythonStatus() {
+  return pythonCandidates().map((exe) => ({ exe, ok: hasPillow(exe) }));
+}
+var PythonError, cached3;
+var init_python = __esm({
+  "packages/core/src/comic/python.ts"() {
+    "use strict";
+    init_paths2();
+    PythonError = class extends Error {
+    };
+    cached3 = null;
+  }
+});
+
+// packages/core/src/comic/render.ts
+import { spawnSync as spawnSync2, execFile as execFile2 } from "node:child_process";
+import fs18 from "node:fs";
+import os from "node:os";
+import path17 from "node:path";
+import { promisify } from "node:util";
+function runRenderer(args, cwd) {
+  const python = resolvePython();
+  const script = COMIC_PATHS.renderer;
+  if (!fs18.existsSync(script)) throw new RenderError(`\u627E\u4E0D\u5230\u6E32\u67D3\u5668: ${script}`);
+  const res = spawnSync2(python, [script, ...args], {
+    cwd,
+    encoding: "utf8",
+    maxBuffer: 32 * 1024 * 1024,
+    windowsHide: true,
+    env: {
+      ...process.env,
+      // Windows 上子进程默认用 ANSI 代码页输出，中文会变乱码。
+      // 显式钉住 UTF-8，Node 侧才拿得到正确的中文日志。
+      PYTHONIOENCODING: "utf-8",
+      PYTHONUTF8: "1"
+    }
+  });
+  if (res.error) throw new RenderError(`\u8C03\u7528\u6E32\u67D3\u5668\u5931\u8D25: ${res.error.message}`);
+  return { status: res.status, stdout: res.stdout ?? "", stderr: res.stderr ?? "" };
+}
+function collectPages(specPath) {
+  const dir = pagesDir(specPath);
+  if (!fs18.existsSync(dir)) return [];
+  return fs18.readdirSync(dir).filter((name2) => /^page_\d+\.png$/.test(name2)).sort().map((name2) => path17.join(dir, name2));
+}
+function viewOf(project, run) {
+  if (project.endsWith(".json")) {
+    const specPath = path17.resolve(project);
+    return { specPath, dir: specDir(specPath) };
+  }
+  const view = resolveView(project, run);
+  return { specPath: view.specPath, dir: view.dir };
+}
+function composePages(options) {
+  const { specPath, dir } = viewOf(options.project, options.run);
+  const args = [
+    "page",
+    specPath,
+    "--layout",
+    options.layout ?? path17.join(dir, "layout.json"),
+    "--fonts",
+    JSON.stringify(firstExistingFont())
+  ];
+  if (options.out) args.push("--out", options.out);
+  const { status, stdout, stderr } = runRenderer(args, dir);
+  const lines = stdout.split(/\r?\n/).filter(Boolean);
+  if (status !== 0) {
+    throw new RenderError(`\u62FC\u9875\u5931\u8D25\uFF08\u9000\u51FA\u7801 ${status}\uFF09: ${stderr.trim() || lines.join(" / ")}`);
+  }
+  return { ok: true, lines, pages: collectPages(specPath), stderr };
+}
+function contactSheet(options) {
+  const { specPath, dir } = viewOf(options.project, options.run);
+  const { status, stdout, stderr } = runRenderer(
+    ["contact", specPath, "--fonts", JSON.stringify(firstExistingFont())],
+    dir
+  );
+  const lines = stdout.split(/\r?\n/).filter(Boolean);
+  if (status !== 0) {
+    throw new RenderError(`\u51FA\u8054\u7EDC\u8868\u5931\u8D25\uFF08\u9000\u51FA\u7801 ${status}\uFF09: ${stderr.trim() || lines.join(" / ")}`);
+  }
+  return { ok: true, file: path17.join(dir, "contact_sheet.png"), lines };
+}
+function fitDialogue(options) {
+  const { specPath, dir } = viewOf(options.project, options.run);
+  const args = [
+    "fit-dialogue",
+    specPath,
+    "--layout",
+    path17.join(dir, "layout.json"),
+    "--fonts",
+    JSON.stringify(firstExistingFont())
+  ];
+  if (options.apply) args.push("--apply");
+  const { status, stdout, stderr } = runRenderer(args, dir);
+  const lines = stdout.split(/\r?\n/).filter(Boolean);
+  if (status !== 0) {
+    throw new RenderError(`\u6491\u5F00\u5BF9\u767D\u6846\u5931\u8D25\uFF08\u9000\u51FA\u7801 ${status}\uFF09: ${stderr.trim() || lines.join(" / ")}`);
+  }
+  return { lines };
+}
+function pagesStale(project, run) {
+  const { specPath, dir } = viewOf(project, run);
+  const mtimes = (target, keep) => {
+    if (!fs18.existsSync(target)) return [];
+    return fs18.readdirSync(target, { withFileTypes: true }).filter((e) => e.isFile() && keep(e.name)).map((e) => fs18.statSync(path17.join(target, e.name)).mtimeMs);
+  };
+  const pageTimes = mtimes(path17.join(dir, "pages"), (n) => /^page_\d+\.png$/.test(n));
+  const panelTimes = mtimes(path17.join(dir, "panels"), (n) => n.endsWith(".png"));
+  const specStat = fs18.existsSync(specPath) ? fs18.statSync(specPath) : null;
+  const pagesAt = pageTimes.length ? Math.min(...pageTimes) : null;
+  const panelsAt = panelTimes.length ? Math.max(...panelTimes) : null;
+  const specAt = specStat ? specStat.mtimeMs : null;
+  if (pagesAt === null) return { stale: false, reason: null, pagesAt, panelsAt, specAt };
+  if (panelsAt !== null && panelsAt > pagesAt + 1e3) {
+    return { stale: true, reason: "\u6709\u5206\u683C\u56FE\u6BD4\u91CD\u62FC\u4E4B\u540E\u66F4\u65B0\u8FC7", pagesAt, panelsAt, specAt };
+  }
+  if (specAt !== null && specAt > pagesAt + 1e3) {
+    return { stale: true, reason: "comic.json \u6BD4\u91CD\u62FC\u4E4B\u540E\u6539\u8FC7\uFF08\u5BF9\u767D\u6846/\u6807\u9898/\u5206\u9875\uFF09", pagesAt, panelsAt, specAt };
+  }
+  return { stale: false, reason: null, pagesAt, panelsAt, specAt };
+}
+async function previewPanel(options) {
+  const { specPath, dir } = viewOf(options.project, options.run);
+  const tmp = path17.join(os.tmpdir(), `comic-preview-${process.pid}-${Date.now()}.json`);
+  fs18.writeFileSync(tmp, JSON.stringify(options.dialogue ?? []), "utf8");
+  try {
+    const { stdout } = await execFileAsync(
+      resolvePython(),
+      [
+        COMIC_PATHS.renderer,
+        "preview",
+        specPath,
+        "--layout",
+        path17.join(dir, "layout.json"),
+        "--panel",
+        options.panelId,
+        "--dialogue",
+        tmp,
+        "--fonts",
+        JSON.stringify(firstExistingFont())
+      ],
+      {
+        cwd: dir,
+        encoding: "utf8",
+        maxBuffer: 64 * 1024 * 1024,
+        windowsHide: true,
+        env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" }
+      }
+    );
+    const line = stdout.split(/\r?\n/).filter(Boolean).pop() ?? "";
+    const parsed = JSON.parse(line);
+    return {
+      width: parsed.size[0],
+      height: parsed.size[1],
+      shots: (parsed.shots ?? []).map((s) => ({
+        index: s.index,
+        at: s.at,
+        size: s.size,
+        need_h: s.need_h,
+        box_h: s.box_h,
+        clipped: s.clipped,
+        tail: s.tail ?? null,
+        url: `data:image/png;base64,${s.png}`
+      }))
+    };
+  } finally {
+    fs18.rmSync(tmp, { force: true });
+  }
+}
+function exportZip(options) {
+  const { specPath, dir } = viewOf(options.project, options.run);
+  const name2 = path17.basename(dir);
+  let recomposed = false;
+  let lines = [];
+  const stale = pagesStale(options.project, options.run);
+  if (stale.stale) {
+    const composed = composePages({ project: specPath });
+    recomposed = true;
+    lines = composed.lines;
+  }
+  const d = /* @__PURE__ */ new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  const downloadName = `${name2}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.zip`;
+  const dest = path17.join(dir, "exports", downloadName);
+  const args = ["export", specPath, "--out", dest];
+  if (options.includePanels) args.push("--include-panels");
+  if (options.includeSpec) args.push("--include-spec");
+  const { status, stdout, stderr } = runRenderer(args, dir);
+  const outLines = stdout.split(/\r?\n/).filter(Boolean);
+  if (status !== 0) {
+    throw new RenderError(`\u5BFC\u51FA\u5931\u8D25\uFF08\u9000\u51FA\u7801 ${status}\uFF09: ${stderr.trim() || outLines.join(" / ")}`);
+  }
+  if (!fs18.existsSync(dest)) throw new RenderError("\u5BFC\u51FA\u7ED3\u675F\u4F46\u6CA1\u627E\u5230 zip");
+  return {
+    file: dest,
+    downloadName,
+    pages: fs18.readdirSync(path17.join(dir, "pages")).filter((f) => /^page_\d+\.png$/.test(f)).length,
+    bytes: fs18.statSync(dest).size,
+    lines: [...lines, ...outLines],
+    recomposed
+  };
+}
+var execFileAsync, RenderError;
+var init_render = __esm({
+  "packages/core/src/comic/render.ts"() {
+    "use strict";
+    init_paths2();
+    init_views();
+    init_python();
+    execFileAsync = promisify(execFile2);
+    RenderError = class extends Error {
+    };
+  }
+});
+
+// packages/core/src/comic/takes.ts
+import fs19 from "node:fs";
+import path18 from "node:path";
+function parseStamp(stamp3) {
+  const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})$/.exec(stamp3);
+  if (!m) return null;
+  const [, y, mo, d, h, mi, s, ms] = m;
+  const dt = /* @__PURE__ */ new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}.${ms}Z`);
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
+}
+function seedFromName(file) {
+  const m = /-seed(.+)\.png$/i.exec(file);
+  return m ? m[1] : null;
+}
+function listTakes(specPath, panelId) {
+  const dir = takeDir(specPath, panelId);
+  if (!fs19.existsSync(dir)) return [];
+  return fs19.readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".png")).sort().reverse().map((f) => {
+    const full = path18.join(dir, f);
+    let bytes = 0;
+    try {
+      bytes = fs19.statSync(full).size;
+    } catch {
+    }
+    const stamp3 = f.split("-")[0];
+    return { id: f, seed: seedFromName(f), at: parseStamp(stamp3), bytes };
+  });
+}
+function assertTakeId(takeId) {
+  if (!/^[0-9A-Za-z]+-[\w.-]+-seed[\w.-]+\.png$/.test(takeId)) {
+    throw new Error(`\u4E0D\u662F\u5408\u6CD5\u7684\u5386\u53F2\u7248\u672C\u540D: ${takeId}`);
+  }
+  return takeId;
+}
+function promoteTake(specPath, panelId, takeId) {
+  const src = path18.join(takeDir(specPath, panelId), assertTakeId(takeId));
+  if (!fs19.existsSync(src)) throw new Error(`\u627E\u4E0D\u5230\u8FD9\u4E00\u7248: ${takeId}`);
+  const dst = panelFile(specPath, panelId);
+  try {
+    archiveCurrent(specPath, panelId, dst);
+  } catch {
+  }
+  fs19.copyFileSync(src, dst);
+  return dst;
+}
+function removeTake(specPath, panelId, takeId) {
+  const file = path18.join(takeDir(specPath, panelId), assertTakeId(takeId));
+  if (fs19.existsSync(file)) fs19.unlinkSync(file);
+}
+var init_takes = __esm({
+  "packages/core/src/comic/takes.ts"() {
+    "use strict";
+    init_archive();
+    init_paths2();
+  }
+});
+
+// packages/core/src/comic/project.ts
+import fs20 from "node:fs";
+import path19 from "node:path";
+function assertSafeName(name2, what = "\u540D\u79F0") {
+  if (!SAFE_NAME.test(name2)) {
+    throw new SpecError2(`${what} \u53EA\u80FD\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\u3001\u8FDE\u5B57\u7B26\u3001\u4E2D\u6587\uFF0C\u4E14\u4E0D\u8D85\u8FC7 64 \u5B57\uFF1A${name2}`);
+  }
+  return name2;
+}
+function assertProjectDir(name2) {
+  const dir = comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D"));
+  if (!fs20.existsSync(path19.join(dir, "comic.json"))) {
+    throw new SpecError2(`\u627E\u4E0D\u5230\u6F2B\u753B\u9879\u76EE: ${name2}`);
+  }
+  return dir;
+}
+function listProjects() {
+  const root = COMIC_PATHS.projects;
+  if (!fs20.existsSync(root)) return [];
+  const out = [];
+  for (const entry of fs20.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const specFile = path19.join(root, entry.name, "comic.json");
+    if (!fs20.existsSync(specFile)) continue;
+    try {
+      const spec = JSON.parse(fs20.readFileSync(specFile, "utf8"));
+      const pdir = path19.join(root, entry.name, "panels");
+      const pagedir = path19.join(root, entry.name, "pages");
+      const generated = fs20.existsSync(pdir) ? spec.panels.filter((p) => fs20.existsSync(path19.join(pdir, `${p.id}.png`))).length : 0;
+      const composed = fs20.existsSync(pagedir) ? fs20.readdirSync(pagedir).filter((n) => /^page_\d+\.png$/.test(n)).length : 0;
+      out.push({
+        name: entry.name,
+        title: spec.title ?? entry.name,
+        characterTag: spec.character_tag,
+        styleTag: spec.style_tag,
+        panelCount: spec.panels?.length ?? 0,
+        pageCount: spec.pages?.length ?? 0,
+        generated,
+        composed,
+        updatedAt: fs20.statSync(specFile).mtime.toISOString()
+      });
+    } catch {
+    }
+  }
+  return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+}
+function createProject(input) {
+  const name2 = assertSafeName(input.name, "\u9879\u76EE\u540D");
+  const dir = comicProjectDir(name2);
+  if (fs20.existsSync(path19.join(dir, "comic.json"))) {
+    throw new SpecError2(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
+  }
+  const panelCount = Math.max(1, Math.min(64, Math.floor(input.panelCount)));
+  const seed = input.seed ?? 20260214;
+  const panels = [];
+  for (let i = 0; i < panelCount; i++) {
+    const id = `p${String(i + 1).padStart(2, "0")}`;
+    const given = input.scenes?.[i]?.trim();
+    panels.push({
+      id,
+      title: `\u7B2C${i + 1}\u683C`,
+      scene: given || `\uFF08\u7B2C${i + 1}\u683C\uFF1A\u628A\u8FD9\u91CC\u6362\u6210\u82F1\u6587\u753B\u9762\u63CF\u8FF0\uFF0C\u4E00\u683C\u91CC\u53EA\u653E\u4E00\u4E2A\u955C\u5934\uFF09`,
+      unfilled: !given
+    });
+  }
+  const pages = [];
+  for (let i = 0; i < panels.length; i += 2) {
+    pages.push({
+      page: pages.length + 1,
+      caption: `\u7B2C${pages.length + 1}\u9875`,
+      panels: panels.slice(i, i + 2).map((p) => p.id)
+    });
+  }
+  const spec = {
+    title: input.title?.trim() || name2,
+    character_tag: input.characterTag,
+    style_tag: input.styleTag,
+    negative_tag: input.negativeTag,
+    seed,
+    panels,
+    pages
+  };
+  fs20.mkdirSync(panelsDir(path19.join(dir, "comic.json")), { recursive: true });
+  fs20.mkdirSync(pagesDir(path19.join(dir, "comic.json")), { recursive: true });
+  writeSpecFile(path19.join(dir, "comic.json"), spec);
+  writeLayoutFile(path19.join(dir, "layout.json"), DEFAULT_LAYOUT);
+  const found = listProjects().find((p) => p.name === name2);
+  if (!found) throw new SpecError2("\u9879\u76EE\u5DF2\u5199\u5165\u4F46\u8BFB\u4E0D\u56DE\u6765");
+  return found;
+}
+function writeJson(file, value) {
+  fs20.mkdirSync(path19.dirname(file), { recursive: true });
+  fs20.writeFileSync(file, `${JSON.stringify(value, null, 1)}
+`, "utf8");
+}
+function writeSpecFile(file, spec) {
+  writeJson(file, spec);
+}
+function writeLayoutFile(file, layout) {
+  writeJson(file, layout);
+}
+function saveSpec(dir, spec) {
+  writeSpecFile(path19.join(dir, "comic.json"), spec);
+}
+function writeFixes(dir, fixes) {
+  writeJson(path19.join(dir, "fixes.json"), fixes);
+}
+function deleteProject(name2) {
+  const dir = assertProjectDir(name2);
+  fs20.rmSync(dir, { recursive: true, force: true });
+}
+var SAFE_NAME, DEFAULT_LAYOUT;
+var init_project = __esm({
+  "packages/core/src/comic/project.ts"() {
+    "use strict";
+    init_paths2();
+    init_spec();
+    SAFE_NAME = /^[A-Za-z0-9_\u4e00-\u9fa5-]{1,64}$/;
+    DEFAULT_LAYOUT = {
+      panel_size: [600, 780],
+      gap: 16,
+      margin: 28,
+      background: [252, 250, 246],
+      line_gap: 8,
+      caption_size: 30,
+      caption_band: 52,
+      font_sizes: { speech: 31, thought: 29, narration: 28 }
+    };
+  }
+});
+
+// packages/core/src/comic/index.ts
+var comic_exports = {};
+__export(comic_exports, {
+  BusyError: () => BusyError,
+  COMIC_PATHS: () => COMIC_PATHS,
+  ComfyError: () => ComfyError,
+  DEFAULT_LAYOUT: () => DEFAULT_LAYOUT,
+  DRIFT_THRESHOLD_DEG: () => DRIFT_THRESHOLD_DEG,
+  FONT_CANDIDATES: () => FONT_CANDIDATES,
+  PngError: () => PngError,
+  PythonError: () => PythonError,
+  RenderError: () => RenderError,
+  SEGMENT_ORDER: () => SEGMENT_ORDER,
+  SpecError: () => SpecError2,
+  assertProjectDir: () => assertProjectDir,
+  assertRunId: () => assertRunId,
+  assertSafeName: () => assertSafeName,
+  assertTakeId: () => assertTakeId,
+  cancelJob: () => cancelJob2,
+  circularStats: () => circularStats,
+  comfyAlive: () => comfyAlive,
+  comicProjectDir: () => comicProjectDir,
+  compileAll: () => compileAll,
+  compilePrompt: () => compilePrompt,
+  composePages: () => composePages,
+  contactSheet: () => contactSheet,
+  countSpecDir: () => countSpecDir,
+  createProject: () => createProject,
+  createRuns: () => createRuns,
+  decodePng: () => decodePng,
+  deleteProject: () => deleteProject,
+  deleteRun: () => deleteRun,
+  drift: () => drift,
+  exportZip: () => exportZip,
+  findDuplicates: () => findDuplicates,
+  fitDialogue: () => fitDialogue,
+  formatDrift: () => formatDrift,
+  formatReport: () => formatReport,
+  getJob: () => getJob,
+  hairHue: () => hairHue,
+  listJobs: () => listJobs2,
+  listProjects: () => listProjects,
+  listRuns: () => listRuns,
+  listTakes: () => listTakes,
+  loadFixes: () => loadFixes,
+  loadFixesAbout: () => loadFixesAbout,
+  loadLayout: () => loadLayout,
+  loadPromptLib: () => loadPromptLib,
+  loadSpec: () => loadSpec,
+  localAiRoot: () => localAiRoot,
+  missingPanels: () => missingPanels,
+  pagesDir: () => pagesDir,
+  pagesStale: () => pagesStale,
+  panelFile: () => panelFile,
+  panelsDir: () => panelsDir,
+  parseStamp: () => parseStamp,
+  previewPanel: () => previewPanel,
+  promoteTake: () => promoteTake,
+  pythonStatus: () => pythonStatus,
+  readRunLog: () => readRunLog,
+  removeTake: () => removeTake,
+  resolveGeneration: () => resolveGeneration,
+  resolveLoras: () => resolveLoras,
+  resolvePersona: () => resolvePersona,
+  resolvePython: () => resolvePython,
+  resolveSeed: () => resolveSeed,
+  resolveSpecPath: () => resolveSpecPath,
+  resolveView: () => resolveView,
+  rgbToHsv: () => rgbToHsv,
+  runComic: () => runComic,
+  runningJob: () => runningJob,
+  saveFixes: () => saveFixes,
+  saveSpec: () => saveSpec,
+  seedFromName: () => seedFromName,
+  segmentsOf: () => segmentsOf,
+  specDir: () => specDir,
+  splitIssue: () => splitIssue,
+  startJob: () => startJob2,
+  validate: () => validate,
+  writeFixes: () => writeFixes,
+  writeLayoutFile: () => writeLayoutFile,
+  writeSpecFile: () => writeSpecFile
+});
+var init_comic = __esm({
+  "packages/core/src/comic/index.ts"() {
+    "use strict";
+    init_types();
+    init_compile();
+    init_compile();
+    init_validate();
+    init_drift();
+    init_runner();
+    init_render();
+    init_comfy();
+    init_takes();
+    init_png();
+    init_python();
+    init_paths2();
+    init_spec();
+    init_views();
+    init_project();
+    init_jobs();
+  }
+});
+
+// packages/core/src/comic/jobs.ts
+function registry() {
+  const g = globalThis;
+  if (!g.__comicJobs) {
+    g.__comicJobs = { jobs: /* @__PURE__ */ new Map(), controllers: /* @__PURE__ */ new Map() };
+  }
+  return g.__comicJobs;
+}
+function nowIso() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function touch(job, event) {
+  job.events.push(event);
+  if (job.events.length > MAX_EVENTS) job.events.splice(0, job.events.length - MAX_EVENTS);
+  job.updatedAt = event.at;
+}
+function sweep() {
+  const reg = registry();
+  const cutoff = Date.now() - KEEP_FINISHED_MS;
+  for (const [id, job] of reg.jobs) {
+    if (job.status === "running") continue;
+    const ended = job.finishedAt ? Date.parse(job.finishedAt) : Date.parse(job.createdAt);
+    if (Number.isFinite(ended) && ended < cutoff) {
+      reg.jobs.delete(id);
+      reg.controllers.delete(id);
+    }
+  }
+}
+function listJobs2() {
+  sweep();
+  return [...registry().jobs.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+function getJob(id) {
+  sweep();
+  return registry().jobs.get(id) ?? null;
+}
+function runningJob() {
+  return listJobs2().find((job) => job.status === "running") ?? null;
+}
+function cancelJob2(id) {
+  const reg = registry();
+  const job = reg.jobs.get(id);
+  if (!job || job.status !== "running") return false;
+  reg.controllers.get(id)?.abort();
+  job.status = "cancelled";
+  job.finishedAt = nowIso();
+  touch(job, { at: nowIso(), phase: "log", message: "\u5DF2\u8BF7\u6C42\u53D6\u6D88" });
+  return true;
+}
+function newId() {
+  return `c${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`;
+}
+function startJob2(input) {
+  const reg = registry();
+  if (ONE_AT_A_TIME) {
+    const busy = runningJob();
+    if (busy) {
+      throw new BusyError(`\u5DF2\u6709\u6F2B\u753B\u4F5C\u4E1A\u5728\u8DD1\uFF08${busy.action} \xB7 ${busy.project}\uFF09\u3002\u7B49\u5B83\u7ED3\u675F\u6216\u5148\u53D6\u6D88\u3002`);
+    }
+  }
+  const job = {
+    id: newId(),
+    project: input.project,
+    specPath: input.specPath,
+    action: input.action,
+    only: input.only ?? [],
+    force: Boolean(input.force),
+    reshuffleSeed: Boolean(input.reshuffleSeed),
+    status: "running",
+    createdAt: nowIso(),
+    updatedAt: nowIso(),
+    events: [],
+    progress: { done: 0, total: 0 }
+  };
+  reg.jobs.set(job.id, job);
+  const controller = new AbortController();
+  reg.controllers.set(job.id, controller);
+  void runDetached(job, controller.signal).catch(() => void 0);
+  return { ok: true, job };
+}
+async function runDetached(job, signal) {
+  const reg = registry();
+  try {
+    if (job.action === "generate") {
+      const result = await runComic({
+        project: job.specPath,
+        only: job.only.length ? job.only : void 0,
+        force: job.force,
+        reshuffleSeed: job.reshuffleSeed,
+        signal,
+        onProgress: (event) => {
+          job.progress = { done: event.index, total: event.total };
+          touch(job, {
+            at: nowIso(),
+            phase: event.phase,
+            panelId: event.panelId,
+            index: event.index,
+            total: event.total,
+            message: event.message,
+            seconds: event.seconds,
+            error: event.error
+          });
+        }
+      });
+      job.result = {
+        generated: result.generated,
+        failed: result.failed,
+        seconds: result.seconds,
+        // 失败的格单独列出来，界面要能一眼看到哪几格没出成
+        failedPanels: result.results.filter((r) => r.error).map((r) => ({ panel: r.panel, error: r.error }))
+      };
+      job.status = result.failed ? "failed" : "succeeded";
+      if (result.failed) job.error = `${result.failed} \u683C\u751F\u6210\u5931\u8D25`;
+    } else {
+      const { composePages: composePages2, contactSheet: contactSheet2 } = await Promise.resolve().then(() => (init_comic(), comic_exports));
+      if (job.action === "compose") {
+        const result = composePages2({ project: job.specPath });
+        for (const line of result.lines) touch(job, { at: nowIso(), phase: "log", message: line });
+        job.result = { pages: result.pages.length, lines: result.lines };
+        job.status = "succeeded";
+      } else if (job.action === "contact") {
+        const result = contactSheet2({ project: job.specPath });
+        for (const line of result.lines) touch(job, { at: nowIso(), phase: "log", message: line });
+        job.result = { file: result.file };
+        job.status = "succeeded";
+      } else {
+        job.result = {};
+        job.status = "succeeded";
+      }
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (signal.aborted || /已取消/.test(message)) {
+      job.status = "cancelled";
+      touch(job, { at: nowIso(), phase: "log", message: "\u5DF2\u53D6\u6D88" });
+    } else {
+      job.status = "failed";
+      job.error = message;
+      touch(job, { at: nowIso(), phase: "log", message: `\u5931\u8D25: ${message}` });
+    }
+  } finally {
+    job.finishedAt = nowIso();
+    job.updatedAt = job.finishedAt;
+    reg.controllers.delete(job.id);
+  }
+}
+var MAX_EVENTS, KEEP_FINISHED_MS, ONE_AT_A_TIME, BusyError;
+var init_jobs = __esm({
+  "packages/core/src/comic/jobs.ts"() {
+    "use strict";
+    init_comic();
+    MAX_EVENTS = 400;
+    KEEP_FINISHED_MS = 30 * 60 * 1e3;
+    ONE_AT_A_TIME = true;
+    BusyError = class extends Error {
+    };
+  }
+});
+
+// packages/core/src/index.ts
 init_config();
 init_paths();
 
-// ../core/src/services.ts
+// packages/core/src/review.ts
 init_paths();
+init_store();
 import fs3 from "fs";
 import path5 from "path";
 
-// ../core/src/proc.ts
-init_store();
-import { spawn, execFile, execFileSync } from "child_process";
+// packages/core/src/voices.ts
+init_paths();
 import fs2 from "fs";
-import net from "net";
 import path4 from "path";
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-function portOpen(port) {
-  return new Promise((resolve) => {
-    const socket = net.connect({ host: "127.0.0.1", port }, () => {
-      socket.end();
-      resolve(true);
-    });
-    socket.setTimeout(800);
-    socket.on("timeout", () => {
-      socket.destroy();
-      resolve(false);
-    });
-    socket.on("error", () => resolve(false));
-  });
-}
-function listeningPid(port) {
-  return new Promise((resolve) => {
-    execFile("netstat", ["-ano", "-p", "tcp"], { windowsHide: true }, (err, stdout) => {
-      if (err || !stdout) return resolve(null);
-      for (const line of String(stdout).split(/\r?\n/)) {
-        const parts = line.trim().split(/\s+/);
-        if (parts.length < 5) continue;
-        if (parts[3] !== "LISTENING") continue;
-        if (!parts[1].endsWith(`:${port}`)) continue;
-        const pid = Number(parts[4]);
-        if (Number.isFinite(pid) && pid > 0) return resolve(pid);
-      }
-      resolve(null);
-    });
-  });
-}
-function killPid(pid) {
-  if (!pid) return Promise.resolve();
-  return new Promise((resolve) => {
-    execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve());
-  });
-}
-function baseEnv() {
-  const env = { ...process.env };
-  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
-    delete env[key];
-  }
-  env.NO_PROXY = "*";
-  env.no_proxy = "*";
-  env.HF_ENDPOINT = "https://hf-mirror.com";
-  env.PYTHONUTF8 = "1";
-  env.PYTHONIOENCODING = "utf-8";
-  env.PYTHONUNBUFFERED = "1";
-  env.GRADIO_ANALYTICS_ENABLED = "False";
-  return env;
-}
-var Cancelled = class extends Error {
-  constructor() {
-    super("\u5DF2\u53D6\u6D88");
-    this.name = "Cancelled";
-  }
-};
-function runLogged(jobId, command, args, opts, signal) {
-  return new Promise((resolve, reject2) => {
-    const child = spawn(command, args, {
-      cwd: opts.cwd,
-      env: opts.env ?? baseEnv(),
-      windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-    const onAbort = () => {
-      if (child.pid) void killPid(child.pid);
-    };
-    if (signal.aborted) {
-      onAbort();
-      reject2(new Cancelled());
-      return;
-    }
-    signal.addEventListener("abort", onAbort, { once: true });
-    const write = (chunk) => appendLog(jobId, chunk.toString("utf8"));
-    child.stdout?.on("data", write);
-    child.stderr?.on("data", write);
-    child.on("error", (err) => {
-      signal.removeEventListener("abort", onAbort);
-      reject2(err);
-    });
-    child.on("close", (code) => {
-      signal.removeEventListener("abort", onAbort);
-      if (signal.aborted) {
-        reject2(new Cancelled());
-        return;
-      }
-      if (code === 0) resolve();
-      else reject2(new Error(`${command} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}`));
-    });
-  });
-}
-function spawnService(command, args, opts) {
-  fs2.mkdirSync(path4.dirname(opts.logFile), { recursive: true });
-  const fd = fs2.openSync(opts.logFile, "a");
-  return spawn(command, args, {
-    cwd: opts.cwd,
-    env: opts.env ?? baseEnv(),
-    windowsHide: true,
-    stdio: ["ignore", fd, fd]
-  });
-}
-function resolveUserPython() {
-  const candidates = [];
-  for (const name2 of ["python", "py"]) {
-    try {
-      const out = execFileSync("where", [name2], { encoding: "utf8", windowsHide: true });
-      for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
-        if (/WindowsApps/i.test(line)) continue;
-        if (/\\py\.exe$/i.test(line)) continue;
-        if (!candidates.includes(line)) candidates.push(line);
-      }
-    } catch {
-    }
-  }
-  for (const exe of candidates) {
-    try {
-      execFileSync(exe, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 6e4 });
-      return exe;
-    } catch {
-    }
-  }
-  throw new Error("\u627E\u4E0D\u5230\u5E26 torch \u7684 Python\u3002ComfyUI \u9700\u8981\u5B83\uFF0C\u7A7A\u7684 py \u542F\u52A8\u5668\u4E0D\u80FD\u7528\u3002");
-}
-async function waitForPort(port, label, ms = 12e4) {
-  const start = Date.now();
-  while (Date.now() - start < ms) {
-    if (await portOpen(port)) return;
-    await sleep(1e3);
-  }
-  throw new Error(`${label} \u542F\u52A8\u8D85\u65F6\uFF08127.0.0.1:${port}\uFF09`);
-}
-
-// ../core/src/services.ts
-var SERVICES = [
-  { id: "comfyui", label: "ComfyUI", port: 8188, url: "http://127.0.0.1:8188", gpu: true },
-  { id: "indextts", label: "IndexTTS \u9875\u9762", port: 7860, url: "http://127.0.0.1:7860", gpu: true },
-  { id: "indextts-worker", label: "IndexTTS \u5FF5\u7A3F", port: 7861, url: null, gpu: true },
-  { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
-  { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
-  { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true }
-];
-var procs = /* @__PURE__ */ new Map();
-function defOf(id) {
-  const found = SERVICES.find((item) => item.id === id);
-  if (!found) throw new Error(`\u672A\u77E5\u670D\u52A1 ${id}`);
-  return found;
-}
-async function syncServices() {
-  for (const svc of SERVICES) {
-    const open = await portOpen(svc.port);
-    if (!open) {
-      procs.delete(svc.id);
-      continue;
-    }
-    if (!procs.has(svc.id)) {
-      const pid = await listeningPid(svc.port) ?? 0;
-      procs.set(svc.id, { pid, owned: false, pinned: false });
-    }
-  }
-}
-async function serviceViews() {
-  await syncServices();
-  return SERVICES.map((svc) => {
-    const rec = procs.get(svc.id);
-    return {
-      id: svc.id,
-      label: svc.label,
-      port: svc.port,
-      url: svc.url,
-      gpu: svc.gpu,
-      listening: Boolean(rec),
-      owned: Boolean(rec?.owned),
-      pinned: Boolean(rec?.pinned)
-    };
-  });
-}
-function ffmpegDir() {
-  return fs3.existsSync(path5.join(PATHS.ffmpegDir, "ffmpeg.exe")) ? PATHS.ffmpegDir : "";
-}
-function prependPath(env, parts) {
-  env.PATH = [...parts.filter(Boolean), env.PATH ?? ""].join(";");
-  return env;
-}
-async function startProcess(id, opts) {
-  const svc = defOf(id);
-  if (await portOpen(svc.port)) {
-    const rec = procs.get(id) ?? {
-      pid: await listeningPid(svc.port) ?? 0,
-      owned: false,
-      pinned: false
-    };
-    if (opts?.pin) rec.pinned = true;
-    if (opts?.lang) rec.lang = opts.lang;
-    procs.set(id, rec);
-    return;
-  }
-  const env = baseEnv();
-  const logFile = path5.join(PATHS.logsDir, `${id}.log`);
-  let child;
-  if (id === "comfyui") {
-    const python = resolveUserPython();
-    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"], {
-      cwd: PATHS.comfy,
-      env,
-      logFile
-    });
-  } else if (id === "indextts") {
-    if (!fs3.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
-    const modelDir = path5.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
-    child = spawnService(
-      PATHS.indexPython,
-      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", "7860", "--fp16"],
-      { cwd: PATHS.indexTts, env, logFile }
-    );
-  } else if (id === "indextts-worker") {
-    if (!fs3.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
-    const lang = opts?.lang ?? "ZH";
-    child = spawnService(
-      PATHS.indexPython,
-      [path5.join(PATHS.pythonDir, "tts_worker.py"), "--port", "7861", "--lang", lang],
-      { cwd: PATHS.indexTts, env, logFile }
-    );
-  } else if (id === "rvc") {
-    ensureRvcFfmpeg();
-    const conda = "D:\\anaconda3\\envs\\rvc";
-    prependPath(env, [PATHS.rvc, ffmpegDir(), conda, path5.join(conda, "Scripts"), path5.join(conda, "Library", "bin")]);
-    env.is_half = "True";
-    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", "7865", "--noautoopen"], {
-      cwd: PATHS.rvc,
-      env,
-      logFile
-    });
-  } else if (id === "uvr") {
-    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
-    prependPath(env, [
-      PATHS.gptsovits,
-      ffmpegDir(),
-      conda,
-      path5.join(conda, "Library", "bin"),
-      path5.join(conda, "Scripts")
-    ]);
-    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", "cuda:0", "True", "9873", "False"], {
-      cwd: PATHS.gptsovits,
-      env,
-      logFile
-    });
-  } else if (id === "gptsovits") {
-    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
-    prependPath(env, [PATHS.gptsovits, conda, path5.join(conda, "Library", "bin"), path5.join(conda, "Scripts")]);
-    env.is_half = "True";
-    child = spawnService(PATHS.gptsovitsPython, ["webui.py", "zh_CN"], {
-      cwd: PATHS.gptsovits,
-      env,
-      logFile
-    });
-  } else {
-    throw new Error(`\u4E0D\u80FD\u542F\u52A8 ${id}`);
-  }
-  const pid = child.pid ?? 0;
-  procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
-  try {
-    await waitForPort(svc.port, svc.label, id === "comfyui" ? 18e4 : 12e4);
-  } catch (err) {
-    if (pid) await killPid(pid);
-    procs.delete(id);
-    throw err;
-  }
-}
-function ensureRvcFfmpeg() {
-  const bin = ffmpegDir();
-  if (!bin) return;
-  for (const exe of ["ffmpeg.exe", "ffprobe.exe"]) {
-    const dst = path5.join(PATHS.rvc, exe);
-    if (!fs3.existsSync(dst)) fs3.copyFileSync(path5.join(bin, exe), dst);
-  }
-}
-async function stopService(id) {
-  await syncServices();
-  const rec = procs.get(id);
-  const pid = rec?.pid || await listeningPid(defOf(id).port) || 0;
-  if (pid) await killPid(pid);
-  procs.delete(id);
-  const start = Date.now();
-  while (Date.now() - start < 15e3) {
-    if (!await portOpen(defOf(id).port)) return;
-    await new Promise((resolve) => setTimeout(resolve, 400));
-  }
-}
-async function openService(id) {
-  if (id === "indextts-worker") throw new Error("\u5FF5\u7A3F\u8FDB\u7A0B\u6CA1\u6709\u9875\u9762");
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: true });
-  const url = defOf(id).url;
-  if (!url) throw new Error("\u8BE5\u670D\u52A1\u6CA1\u6709\u9875\u9762");
-  return url;
-}
-async function startService(id) {
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: false });
-}
-async function stopOwnedExcept(keep) {
-  await syncServices();
-  for (const svc of SERVICES) {
-    if (svc.id === keep) continue;
-    const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
-  }
-}
-var GpuBusyError = class extends Error {
-  blocker;
-  constructor(blocker) {
-    super(blocker.message);
-    this.name = "GpuBusyError";
-    this.blocker = blocker;
-  }
-};
-async function gpuBlockerDetail(need) {
-  await syncServices();
-  for (const svc of SERVICES) {
-    if (need !== "subprocess" && svc.id === need) continue;
-    const rec = procs.get(svc.id);
-    if (!rec) continue;
-    if (rec.pinned) {
-      return {
-        serviceId: svc.id,
-        label: svc.label,
-        kind: "pinned",
-        message: `${svc.label} \u6B63\u7531\u300C\u6253\u5F00\u539F\u9875\u9762\u300D\u5360\u7528 GPU\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
-      };
-    }
-    if (!rec.owned) {
-      return {
-        serviceId: svc.id,
-        label: svc.label,
-        kind: "external",
-        message: `${svc.label} \u5DF2\u5728\u8FD0\u884C\uFF0C\u4F46\u4E0D\u662F\u5DE5\u4F5C\u7AD9\u542F\u52A8\u7684\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
-      };
-    }
-  }
-  return null;
-}
-async function gpuBlocker(need) {
-  return (await gpuBlockerDetail(need))?.message ?? null;
-}
-function failureOf(err) {
-  if (err instanceof GpuBusyError) {
-    return {
-      status: 409,
-      body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker }
-    };
-  }
-  return {
-    status: 400,
-    body: { ok: false, error: err instanceof Error ? err.message : String(err) }
-  };
-}
-async function ensureExclusive() {
-  const blocker = await gpuBlockerDetail("subprocess");
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept();
-}
-async function ensureService(id, opts) {
-  await syncServices();
-  const blocker = await gpuBlocker(id);
-  if (blocker) throw new Error(blocker);
-  const rec = procs.get(id);
-  if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
-    await stopService(id);
-  }
-  await stopOwnedExcept(id);
-  await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
-}
-async function releaseIdle() {
-  const { listJobs: listJobs2 } = await Promise.resolve().then(() => (init_store(), store_exports));
-  const active = listJobs2().some((job) => job.status === "queued" || job.status === "running");
-  if (active) return;
-  await syncServices();
-  for (const svc of SERVICES) {
-    const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
-  }
-}
-function ffmpegExe() {
-  const known = path5.join(PATHS.ffmpegDir, "ffmpeg.exe");
-  return fs3.existsSync(known) ? known : "ffmpeg";
-}
-function childEnvFor(kind) {
-  const env = baseEnv();
-  const conda = kind === "rvc" ? "D:\\anaconda3\\envs\\rvc" : "D:\\anaconda3\\envs\\GPTSoVits";
-  const head = kind === "rvc" ? PATHS.rvc : PATHS.gptsovits;
-  prependPath(env, [head, ffmpegDir(), conda, path5.join(conda, "Scripts"), path5.join(conda, "Library", "bin")]);
-  if (kind === "rvc") {
-    env.PYTHONPATH = PATHS.rvc;
-    env.is_half = "True";
-    env.PIP_CACHE_DIR = path5.join(localAiRoot(), "cache", "pip");
-  }
-  return env;
-}
-
-// src/host/index.ts
-init_store();
-
-// ../core/src/create-job.ts
-import fs8 from "fs";
-import path10 from "path";
-
-// ../core/src/review.ts
-init_paths();
-init_store();
-import fs5 from "fs";
-import path7 from "path";
-
-// ../core/src/voices.ts
-init_paths();
-import fs4 from "fs";
-import path6 from "path";
 var NAME_RE = /^[\p{L}\p{N}_-]+$/u;
 function assertCharacterName(name2) {
   if (!NAME_RE.test(name2) || name2.startsWith("_") || name2.includes("..")) {
@@ -627,7 +2337,7 @@ function assertCharacterName(name2) {
 }
 function voiceDir(name2) {
   assertCharacterName(name2);
-  return path6.join(PATHS.voices, name2);
+  return path4.join(PATHS.voices, name2);
 }
 function parseBuild(text) {
   const map = {};
@@ -653,31 +2363,31 @@ lang=${config.lang}
 `;
 }
 function readBuild(name2) {
-  const file = path6.join(voiceDir(name2), "build.txt");
-  if (!fs4.existsSync(file)) return { f0Lo: null, f0Hi: null, lang: "ZH" };
-  return parseBuild(fs4.readFileSync(file, "utf8"));
+  const file = path4.join(voiceDir(name2), "build.txt");
+  if (!fs2.existsSync(file)) return { f0Lo: null, f0Hi: null, lang: "ZH" };
+  return parseBuild(fs2.readFileSync(file, "utf8"));
 }
 function writeBuild(name2, config) {
   const dir = voiceDir(name2);
-  fs4.mkdirSync(dir, { recursive: true });
-  fs4.writeFileSync(path6.join(dir, "build.txt"), formatBuild(config), "utf8");
+  fs2.mkdirSync(dir, { recursive: true });
+  fs2.writeFileSync(path4.join(dir, "build.txt"), formatBuild(config), "utf8");
 }
 function ensureCharacterDefaults() {
-  const saki = path6.join(PATHS.voices, "saki");
-  if (!fs4.existsSync(saki)) return;
-  const build = path6.join(saki, "build.txt");
-  if (!fs4.existsSync(build)) {
+  const saki = path4.join(PATHS.voices, "saki");
+  if (!fs2.existsSync(saki)) return;
+  const build = path4.join(saki, "build.txt");
+  if (!fs2.existsSync(build)) {
     writeBuild("saki", { f0Lo: 165, f0Hi: 420, lang: "ZH" });
   }
-  const persona = path6.join(saki, "persona.txt");
-  if (!fs4.existsSync(persona)) fs4.writeFileSync(persona, "", "utf8");
+  const persona = path4.join(saki, "persona.txt");
+  if (!fs2.existsSync(persona)) fs2.writeFileSync(persona, "", "utf8");
 }
 function ensureCharacterDir(name2, build) {
   const dir = voiceDir(name2);
-  fs4.mkdirSync(path6.join(dir, "train_raw"), { recursive: true });
-  const persona = path6.join(dir, "persona.txt");
-  if (!fs4.existsSync(persona)) fs4.writeFileSync(persona, "", "utf8");
-  const existing = fs4.existsSync(path6.join(dir, "build.txt")) ? readBuild(name2) : { f0Lo: null, f0Hi: null, lang: "ZH" };
+  fs2.mkdirSync(path4.join(dir, "train_raw"), { recursive: true });
+  const persona = path4.join(dir, "persona.txt");
+  if (!fs2.existsSync(persona)) fs2.writeFileSync(persona, "", "utf8");
+  const existing = fs2.existsSync(path4.join(dir, "build.txt")) ? readBuild(name2) : { f0Lo: null, f0Hi: null, lang: "ZH" };
   writeBuild(name2, {
     f0Lo: build.f0Lo,
     f0Hi: build.f0Hi,
@@ -686,23 +2396,23 @@ function ensureCharacterDir(name2, build) {
   return dir;
 }
 
-// ../core/src/review.ts
+// packages/core/src/review.ts
 function safeName(name2) {
-  if (!name2 || name2 !== path7.basename(name2) || name2.includes("..")) throw new Error("\u975E\u6CD5\u7247\u6BB5\u540D");
+  if (!name2 || name2 !== path5.basename(name2) || name2.includes("..")) throw new Error("\u975E\u6CD5\u7247\u6BB5\u540D");
   return name2;
 }
 function copyClip(batchDir, bucket, name2, destDir) {
-  const src = path7.join(batchDir, "slices", bucket, safeName(name2));
-  if (!fs5.existsSync(src)) throw new Error(`\u627E\u4E0D\u5230\u7247\u6BB5 ${name2}`);
+  const src = path5.join(batchDir, "slices", bucket, safeName(name2));
+  if (!fs3.existsSync(src)) throw new Error(`\u627E\u4E0D\u5230\u7247\u6BB5 ${name2}`);
   let destName = name2;
-  if (fs5.existsSync(path7.join(destDir, destName))) {
-    destName = `${path7.basename(batchDir)}_${name2}`;
+  if (fs3.existsSync(path5.join(destDir, destName))) {
+    destName = `${path5.basename(batchDir)}_${name2}`;
   }
-  fs5.copyFileSync(src, path7.join(destDir, destName));
-  return { src, dest: path7.join(destDir, destName) };
+  fs3.copyFileSync(src, path5.join(destDir, destName));
+  return { src, dest: path5.join(destDir, destName) };
 }
 function pickAuto(files) {
-  const ranked = files.map((file) => ({ file, size: fs5.statSync(file).size })).sort((a, b) => b.size - a.size);
+  const ranked = files.map((file) => ({ file, size: fs3.statSync(file).size })).sort((a, b) => b.size - a.size);
   return ranked.length > 5 ? ranked[5].file : null;
 }
 async function continueCharacter(id, body) {
@@ -713,8 +2423,8 @@ async function continueCharacter(id, body) {
   if (!manifest) throw new Error("\u6CA1\u6709\u5207\u7247\u6E05\u5355");
   const character = String(job.input.character);
   const batchDir = String(job.input.batchDir);
-  const trainRaw = path7.join(voiceDir(character), "train_raw");
-  fs5.mkdirSync(trainRaw, { recursive: true });
+  const trainRaw = path5.join(voiceDir(character), "train_raw");
+  fs3.mkdirSync(trainRaw, { recursive: true });
   const passed = new Map(manifest.passed.map((clip) => [clip.name, clip]));
   const rejected = new Map(manifest.rejectedPitch.map((clip) => [clip.name, clip]));
   const selected = [];
@@ -732,28 +2442,28 @@ async function continueCharacter(id, body) {
   for (const item of selected) {
     copied.push(copyClip(batchDir, item.bucket, item.clip.name, trainRaw).dest);
   }
-  const refPath = path7.join(voiceDir(character), "ref.wav");
-  const hadRef = fs5.existsSync(refPath) && fs5.statSync(refPath).size > 0;
+  const refPath = path5.join(voiceDir(character), "ref.wav");
+  const hadRef = fs3.existsSync(refPath) && fs3.statSync(refPath).size > 0;
   if (body.ref) {
     const match = selected.find((item) => item.clip.name === body.ref);
     if (!match) throw new Error("\u53C2\u8003\u97F3\u5FC5\u987B\u662F\u8FD9\u6B21\u7559\u4E0B\u7684\u7247\u6BB5");
-    const src = path7.join(batchDir, "slices", match.bucket, safeName(body.ref));
-    fs5.copyFileSync(src, refPath);
+    const src = path5.join(batchDir, "slices", match.bucket, safeName(body.ref));
+    fs3.copyFileSync(src, refPath);
   } else if (!hadRef) {
     const auto = pickAuto(copied);
     if (!auto) throw new Error("\u7559\u4E0B\u7684\u65B0\u7247\u6BB5\u5C11\u4E8E 6 \u6761\uFF0C\u8BF7\u6307\u5B9A\u4E00\u6761\u53C2\u8003\u97F3");
-    fs5.copyFileSync(auto, refPath);
+    fs3.copyFileSync(auto, refPath);
   }
-  const existingWavs = fs5.readdirSync(trainRaw).filter((name2) => name2.toLowerCase().endsWith(".wav"));
+  const existingWavs = fs3.readdirSync(trainRaw).filter((name2) => name2.toLowerCase().endsWith(".wav"));
   if (!existingWavs.length) throw new Error("\u6CA1\u6709\u53EF\u8BAD\u7EC3\u7684\u5E72\u58F0");
   const seconds = (manifest.existingSec || 0) + selected.reduce((sum, item) => sum + item.clip.seconds, 0);
-  await updateJob(id, (current2) => ({
-    ...current2,
+  await updateJob(id, (current3) => ({
+    ...current3,
     status: "queued",
     phase: "train",
     waitReason: void 0,
     output: {
-      ...current2.output ?? {},
+      ...current3.output ?? {},
       added: selected.map((item) => item.clip.name),
       trainSeconds: seconds,
       short: seconds < 300
@@ -762,13 +2472,13 @@ async function continueCharacter(id, body) {
   return { seconds, short: seconds < 300, count: existingWavs.length };
 }
 
-// ../core/src/runners.ts
+// packages/core/src/runners.ts
 import fs7 from "fs";
 import path9 from "path";
 
-// ../core/src/comfy.ts
-import fs6 from "fs";
-import path8 from "path";
+// packages/core/src/comfy.ts
+import fs4 from "fs";
+import path6 from "path";
 var COMFY = "http://127.0.0.1:8188";
 async function comfyPrompt(prompt, signal) {
   const res = await fetch(`${COMFY}/prompt`, {
@@ -818,13 +2528,13 @@ async function comfyDownload(file, dest) {
   const res = await fetch(`${COMFY}/view?${params}`);
   if (!res.ok) throw new Error(`\u4E0B\u8F7D ComfyUI \u6587\u4EF6\u5931\u8D25: ${file.filename}`);
   const buf = Buffer.from(await res.arrayBuffer());
-  fs6.mkdirSync(path8.dirname(dest), { recursive: true });
-  fs6.writeFileSync(dest, buf);
+  fs4.mkdirSync(path6.dirname(dest), { recursive: true });
+  fs4.writeFileSync(dest, buf);
 }
 async function comfyUploadImage(filePath, signal) {
-  const bytes = fs6.readFileSync(filePath);
+  const bytes = fs4.readFileSync(filePath);
   const body = new FormData();
-  body.append("image", new Blob([new Uint8Array(bytes)]), path8.basename(filePath));
+  body.append("image", new Blob([new Uint8Array(bytes)]), path6.basename(filePath));
   body.append("overwrite", "true");
   const res = await fetch(`${COMFY}/upload/image`, { method: "POST", body, signal });
   const data = await res.json();
@@ -919,8 +2629,484 @@ function collectOutputs(outputs) {
   return files;
 }
 
-// ../core/src/runners.ts
+// packages/core/src/runners.ts
 init_paths();
+
+// packages/core/src/proc.ts
+init_store();
+import { spawn, execFile, execFileSync } from "child_process";
+import fs5 from "fs";
+import net from "net";
+import path7 from "path";
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+function portOpen(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port }, () => {
+      socket.end();
+      resolve(true);
+    });
+    socket.setTimeout(800);
+    socket.on("timeout", () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.on("error", () => resolve(false));
+  });
+}
+function listeningPid(port) {
+  return new Promise((resolve) => {
+    execFile("netstat", ["-ano", "-p", "tcp"], { windowsHide: true }, (err, stdout) => {
+      if (err || !stdout) return resolve(null);
+      for (const line of String(stdout).split(/\r?\n/)) {
+        const parts = line.trim().split(/\s+/);
+        if (parts.length < 5) continue;
+        if (parts[3] !== "LISTENING") continue;
+        if (!parts[1].endsWith(`:${port}`)) continue;
+        const pid = Number(parts[4]);
+        if (Number.isFinite(pid) && pid > 0) return resolve(pid);
+      }
+      resolve(null);
+    });
+  });
+}
+function processImage(pid) {
+  if (!pid) return null;
+  try {
+    const out = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+      windowsHide: true
+    });
+    const line = String(out).split(/\r?\n/).map((item) => item.trim()).find((item) => item.startsWith('"'));
+    const match = line ? /^"([^"]+)"/.exec(line) : null;
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+function killPid(pid) {
+  if (!pid) return Promise.resolve();
+  return new Promise((resolve) => {
+    execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve());
+  });
+}
+function baseEnv() {
+  const env = { ...process.env };
+  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
+    delete env[key];
+  }
+  env.NO_PROXY = "*";
+  env.no_proxy = "*";
+  env.HF_ENDPOINT = "https://hf-mirror.com";
+  env.PYTHONUTF8 = "1";
+  env.PYTHONIOENCODING = "utf-8";
+  env.PYTHONUNBUFFERED = "1";
+  env.GRADIO_ANALYTICS_ENABLED = "False";
+  return env;
+}
+var Cancelled = class extends Error {
+  constructor() {
+    super("\u5DF2\u53D6\u6D88");
+    this.name = "Cancelled";
+  }
+};
+function runLogged(jobId, command, args, opts, signal) {
+  return new Promise((resolve, reject2) => {
+    const child = spawn(command, args, {
+      cwd: opts.cwd,
+      env: opts.env ?? baseEnv(),
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    const onAbort = () => {
+      if (child.pid) void killPid(child.pid);
+    };
+    if (signal.aborted) {
+      onAbort();
+      reject2(new Cancelled());
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    const write = (chunk) => appendLog(jobId, chunk.toString("utf8"));
+    child.stdout?.on("data", write);
+    child.stderr?.on("data", write);
+    child.on("error", (err) => {
+      signal.removeEventListener("abort", onAbort);
+      reject2(err);
+    });
+    child.on("close", (code) => {
+      signal.removeEventListener("abort", onAbort);
+      if (signal.aborted) {
+        reject2(new Cancelled());
+        return;
+      }
+      if (code === 0) resolve();
+      else reject2(new Error(`${command} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}`));
+    });
+  });
+}
+function spawnService(command, args, opts) {
+  fs5.mkdirSync(path7.dirname(opts.logFile), { recursive: true });
+  const fd = fs5.openSync(opts.logFile, "a");
+  return spawn(command, args, {
+    cwd: opts.cwd,
+    env: opts.env ?? baseEnv(),
+    windowsHide: true,
+    stdio: ["ignore", fd, fd]
+  });
+}
+function resolveUserPython() {
+  const candidates = [];
+  for (const name2 of ["python", "py"]) {
+    try {
+      const out = execFileSync("where", [name2], { encoding: "utf8", windowsHide: true });
+      for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
+        if (/WindowsApps/i.test(line)) continue;
+        if (/\\py\.exe$/i.test(line)) continue;
+        if (!candidates.includes(line)) candidates.push(line);
+      }
+    } catch {
+    }
+  }
+  for (const exe of candidates) {
+    try {
+      execFileSync(exe, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 6e4 });
+      return exe;
+    } catch {
+    }
+  }
+  throw new Error("\u627E\u4E0D\u5230\u5E26 torch \u7684 Python\u3002ComfyUI \u9700\u8981\u5B83\uFF0C\u7A7A\u7684 py \u542F\u52A8\u5668\u4E0D\u80FD\u7528\u3002");
+}
+async function waitForPort(port, label, ms = 12e4) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    if (await portOpen(port)) return;
+    await sleep(1e3);
+  }
+  throw new Error(`${label} \u542F\u52A8\u8D85\u65F6\uFF08127.0.0.1:${port}\uFF09`);
+}
+
+// packages/core/src/services.ts
+init_paths();
+import fs6 from "fs";
+import path8 from "path";
+var SERVICES = [
+  { id: "comfyui", label: "ComfyUI", port: 8188, url: "http://127.0.0.1:8188", gpu: true },
+  { id: "indextts", label: "IndexTTS \u9875\u9762", port: 7860, url: "http://127.0.0.1:7860", gpu: true },
+  { id: "indextts-worker", label: "IndexTTS \u5FF5\u7A3F", port: 7861, url: null, gpu: true },
+  { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
+  { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
+  { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true }
+];
+var procs = /* @__PURE__ */ new Map();
+function ownedFile() {
+  return path8.join(PATHS.logsDir, "owned.json");
+}
+function readOwned() {
+  try {
+    const data = JSON.parse(fs6.readFileSync(ownedFile(), "utf8"));
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
+function writeOwned(map) {
+  fs6.mkdirSync(path8.dirname(ownedFile()), { recursive: true });
+  const text = `${JSON.stringify(map, null, 2)}
+`;
+  fs6.writeFileSync(ownedFile(), text);
+}
+function rememberOwned(id, pid, image) {
+  if (!pid || !image) return;
+  const map = readOwned();
+  map[id] = { pid, image };
+  writeOwned(map);
+}
+function forgetOwned(id) {
+  const map = readOwned();
+  if (!(id in map)) return;
+  delete map[id];
+  writeOwned(map);
+}
+async function reapOwned() {
+  const map = readOwned();
+  for (const rec of Object.values(map)) {
+    if (!rec || typeof rec.pid !== "number" || !rec.image) continue;
+    const image = processImage(rec.pid);
+    if (image && image.toLowerCase() === rec.image.toLowerCase()) await killPid(rec.pid);
+  }
+  writeOwned({});
+}
+async function stopOwnedAll() {
+  const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
+  for (const [id] of owned) await stopService(id);
+}
+function defOf(id) {
+  const found = SERVICES.find((item) => item.id === id);
+  if (!found) throw new Error(`\u672A\u77E5\u670D\u52A1 ${id}`);
+  return found;
+}
+async function syncServices() {
+  for (const svc of SERVICES) {
+    const open = await portOpen(svc.port);
+    if (!open) {
+      procs.delete(svc.id);
+      continue;
+    }
+    if (!procs.has(svc.id)) {
+      const pid = await listeningPid(svc.port) ?? 0;
+      procs.set(svc.id, { pid, owned: false, pinned: false });
+    }
+  }
+}
+async function serviceViews() {
+  await syncServices();
+  return SERVICES.map((svc) => {
+    const rec = procs.get(svc.id);
+    return {
+      id: svc.id,
+      label: svc.label,
+      port: svc.port,
+      url: svc.url,
+      gpu: svc.gpu,
+      listening: Boolean(rec),
+      owned: Boolean(rec?.owned),
+      pinned: Boolean(rec?.pinned)
+    };
+  });
+}
+function ffmpegDir() {
+  return fs6.existsSync(path8.join(PATHS.ffmpegDir, "ffmpeg.exe")) ? PATHS.ffmpegDir : "";
+}
+function prependPath(env, parts) {
+  env.PATH = [...parts.filter(Boolean), env.PATH ?? ""].join(";");
+  return env;
+}
+async function startProcess(id, opts) {
+  const svc = defOf(id);
+  if (await portOpen(svc.port)) {
+    const rec = procs.get(id) ?? {
+      pid: await listeningPid(svc.port) ?? 0,
+      owned: false,
+      pinned: false
+    };
+    if (opts?.pin) rec.pinned = true;
+    if (opts?.lang) rec.lang = opts.lang;
+    procs.set(id, rec);
+    return;
+  }
+  const env = baseEnv();
+  const logFile = path8.join(PATHS.logsDir, `${id}.log`);
+  let child;
+  if (id === "comfyui") {
+    const python = resolveUserPython();
+    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"], {
+      cwd: PATHS.comfy,
+      env,
+      logFile
+    });
+  } else if (id === "indextts") {
+    if (!fs6.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
+    const modelDir = path8.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
+    child = spawnService(
+      PATHS.indexPython,
+      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", "7860", "--fp16"],
+      { cwd: PATHS.indexTts, env, logFile }
+    );
+  } else if (id === "indextts-worker") {
+    if (!fs6.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
+    const lang = opts?.lang ?? "ZH";
+    child = spawnService(
+      PATHS.indexPython,
+      [path8.join(PATHS.pythonDir, "tts_worker.py"), "--port", "7861", "--lang", lang],
+      { cwd: PATHS.indexTts, env, logFile }
+    );
+  } else if (id === "rvc") {
+    ensureRvcFfmpeg();
+    const conda = "D:\\anaconda3\\envs\\rvc";
+    prependPath(env, [PATHS.rvc, ffmpegDir(), conda, path8.join(conda, "Scripts"), path8.join(conda, "Library", "bin")]);
+    env.is_half = "True";
+    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", "7865", "--noautoopen"], {
+      cwd: PATHS.rvc,
+      env,
+      logFile
+    });
+  } else if (id === "uvr") {
+    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+    prependPath(env, [
+      PATHS.gptsovits,
+      ffmpegDir(),
+      conda,
+      path8.join(conda, "Library", "bin"),
+      path8.join(conda, "Scripts")
+    ]);
+    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", "cuda:0", "True", "9873", "False"], {
+      cwd: PATHS.gptsovits,
+      env,
+      logFile
+    });
+  } else if (id === "gptsovits") {
+    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+    prependPath(env, [PATHS.gptsovits, conda, path8.join(conda, "Library", "bin"), path8.join(conda, "Scripts")]);
+    env.is_half = "True";
+    child = spawnService(PATHS.gptsovitsPython, ["webui.py", "zh_CN"], {
+      cwd: PATHS.gptsovits,
+      env,
+      logFile
+    });
+  } else {
+    throw new Error(`\u4E0D\u80FD\u542F\u52A8 ${id}`);
+  }
+  const pid = child.pid ?? 0;
+  procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
+  rememberOwned(id, pid, path8.basename(child.spawnfile || ""));
+  try {
+    await waitForPort(svc.port, svc.label, id === "comfyui" ? 18e4 : 12e4);
+  } catch (err) {
+    if (pid) await killPid(pid);
+    procs.delete(id);
+    forgetOwned(id);
+    throw err;
+  }
+}
+function ensureRvcFfmpeg() {
+  const bin = ffmpegDir();
+  if (!bin) return;
+  for (const exe of ["ffmpeg.exe", "ffprobe.exe"]) {
+    const dst = path8.join(PATHS.rvc, exe);
+    if (!fs6.existsSync(dst)) fs6.copyFileSync(path8.join(bin, exe), dst);
+  }
+}
+async function stopService(id) {
+  await syncServices();
+  const rec = procs.get(id);
+  const pid = rec?.pid || await listeningPid(defOf(id).port) || 0;
+  if (pid) await killPid(pid);
+  procs.delete(id);
+  forgetOwned(id);
+  const start = Date.now();
+  while (Date.now() - start < 15e3) {
+    if (!await portOpen(defOf(id).port)) return;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+}
+async function openService(id) {
+  if (id === "indextts-worker") throw new Error("\u5FF5\u7A3F\u8FDB\u7A0B\u6CA1\u6709\u9875\u9762");
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
+  await stopOwnedExcept(id);
+  await startProcess(id, { pin: true });
+  const url2 = defOf(id).url;
+  if (!url2) throw new Error("\u8BE5\u670D\u52A1\u6CA1\u6709\u9875\u9762");
+  return url2;
+}
+async function startService(id) {
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
+  await stopOwnedExcept(id);
+  await startProcess(id, { pin: false });
+}
+async function stopOwnedExcept(keep) {
+  await syncServices();
+  for (const svc of SERVICES) {
+    if (svc.id === keep) continue;
+    const rec = procs.get(svc.id);
+    if (rec?.owned && !rec.pinned) await stopService(svc.id);
+  }
+}
+var GpuBusyError = class extends Error {
+  blocker;
+  constructor(blocker) {
+    super(blocker.message);
+    this.name = "GpuBusyError";
+    this.blocker = blocker;
+  }
+};
+async function gpuBlockerDetail(need) {
+  await syncServices();
+  for (const svc of SERVICES) {
+    if (need !== "subprocess" && svc.id === need) continue;
+    const rec = procs.get(svc.id);
+    if (!rec) continue;
+    if (rec.pinned) {
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "pinned",
+        message: `${svc.label} \u6B63\u7531\u300C\u6253\u5F00\u539F\u9875\u9762\u300D\u5360\u7528 GPU\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
+      };
+    }
+    if (!rec.owned) {
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "external",
+        message: `${svc.label} \u5DF2\u5728\u8FD0\u884C\uFF0C\u4F46\u4E0D\u662F\u5DE5\u4F5C\u7AD9\u542F\u52A8\u7684\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
+      };
+    }
+  }
+  return null;
+}
+async function gpuBlocker(need) {
+  return (await gpuBlockerDetail(need))?.message ?? null;
+}
+function failureOf(err) {
+  if (err instanceof GpuBusyError) {
+    return {
+      status: 409,
+      body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker }
+    };
+  }
+  return {
+    status: 400,
+    body: { ok: false, error: err instanceof Error ? err.message : String(err) }
+  };
+}
+async function ensureExclusive() {
+  const blocker = await gpuBlockerDetail("subprocess");
+  if (blocker) throw new GpuBusyError(blocker);
+  await stopOwnedExcept();
+}
+async function ensureService(id, opts) {
+  await syncServices();
+  const blocker = await gpuBlocker(id);
+  if (blocker) throw new Error(blocker);
+  const rec = procs.get(id);
+  if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
+    await stopService(id);
+  }
+  await stopOwnedExcept(id);
+  await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
+}
+async function releaseIdle() {
+  const { listJobs: listJobs3 } = await Promise.resolve().then(() => (init_store(), store_exports));
+  const active = listJobs3().some((job) => job.status === "queued" || job.status === "running");
+  if (active) return;
+  await syncServices();
+  for (const svc of SERVICES) {
+    const rec = procs.get(svc.id);
+    if (rec?.owned && !rec.pinned) await stopService(svc.id);
+  }
+}
+function ffmpegExe() {
+  const known = path8.join(PATHS.ffmpegDir, "ffmpeg.exe");
+  return fs6.existsSync(known) ? known : "ffmpeg";
+}
+function childEnvFor(kind) {
+  const env = baseEnv();
+  const conda = kind === "rvc" ? "D:\\anaconda3\\envs\\rvc" : "D:\\anaconda3\\envs\\GPTSoVits";
+  const head = kind === "rvc" ? PATHS.rvc : PATHS.gptsovits;
+  prependPath(env, [head, ffmpegDir(), conda, path8.join(conda, "Scripts"), path8.join(conda, "Library", "bin")]);
+  if (kind === "rvc") {
+    env.PYTHONPATH = PATHS.rvc;
+    env.is_half = "True";
+    env.PIP_CACHE_DIR = path8.join(localAiRoot(), "cache", "pip");
+  }
+  return env;
+}
+
+// packages/core/src/runners.ts
 init_store();
 function num(value, fallback) {
   const parsed = Number(value);
@@ -960,8 +3146,8 @@ async function runImage(job, signal) {
     await comfyDownload(file, path9.join(dir, name2));
     saved.push(name2);
   }
-  await updateJob(job.id, (current2) => ({
-    ...current2,
+  await updateJob(job.id, (current3) => ({
+    ...current3,
     status: "succeeded",
     output: { files: saved, seed, width, height }
   }));
@@ -983,8 +3169,8 @@ async function runModel(job, signal) {
   const dest = path9.join(jobWorkDir(job.id), "output", "model.glb");
   await comfyDownload(picked, dest);
   if (!fs7.existsSync(dest)) throw new Error("GLB \u4E0B\u8F7D\u5931\u8D25");
-  await updateJob(job.id, (current2) => ({
-    ...current2,
+  await updateJob(job.id, (current3) => ({
+    ...current3,
     status: "succeeded",
     output: { files: ["model.glb"], seed, faces }
   }));
@@ -1012,8 +3198,8 @@ async function runTts(job, signal) {
   appendLog(job.id, body);
   if (!res.ok) throw new Error(body || "IndexTTS \u5408\u6210\u5931\u8D25");
   if (!fs7.existsSync(out)) throw new Error("\u6CA1\u6709\u751F\u6210 wav");
-  await updateJob(job.id, (current2) => ({
-    ...current2,
+  await updateJob(job.id, (current3) => ({
+    ...current3,
     status: "succeeded",
     output: { files: ["speech.wav"], character, lang }
   }));
@@ -1098,8 +3284,8 @@ async function runCharacterPrepare(job, signal) {
     `\u5207\u7247\u5B8C\u6210 \u901A\u8FC7 ${manifest.passed.length}\uFF0C\u97F3\u9AD8\u4E0D\u7B26 ${manifest.rejectedPitch.length}\uFF0C\u5DF2\u6709\u5E72\u58F0 ${manifest.existingSec.toFixed(1)} \u79D2`
   );
   void build;
-  await updateJob(job.id, (current2) => ({
-    ...current2,
+  await updateJob(job.id, (current3) => ({
+    ...current3,
     status: "awaiting_review",
     phase: "review",
     output: { manifest }
@@ -1133,19 +3319,19 @@ async function runCharacterTrain(job, signal) {
   const weight = path9.join(PATHS.rvcWeights, `${character}.pth`);
   const index = path9.join(PATHS.rvcIndexes, `${character}.index`);
   if (!fs7.existsSync(weight)) throw new Error("\u8BAD\u7EC3\u7ED3\u675F\u4F46\u6CA1\u6709\u627E\u5230 pth");
-  await updateJob(job.id, (current2) => ({
-    ...current2,
+  await updateJob(job.id, (current3) => ({
+    ...current3,
     status: "succeeded",
     phase: "train",
     output: {
-      ...current2.output ?? {},
+      ...current3.output ?? {},
       weight,
       index: fs7.existsSync(index) ? index : null
     }
   }));
 }
 
-// ../core/src/queue.ts
+// packages/core/src/queue.ts
 init_store();
 var controllers = /* @__PURE__ */ new Map();
 var timer = null;
@@ -1155,21 +3341,23 @@ function bootState() {
   const g = globalThis;
   return g;
 }
+function recoverInterruptedJobs() {
+  for (const job of listJobs()) {
+    if (job.status !== "running") continue;
+    appendLog(job.id, "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD");
+    void updateJob(job.id, (current3) => ({
+      ...current3,
+      status: "failed",
+      error: "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD"
+    }));
+  }
+}
 function boot() {
   const state = bootState();
   if (state.__wsBooted) return;
   state.__wsBooted = true;
   ensureCharacterDefaults();
-  for (const job of listJobs()) {
-    if (job.status === "running") {
-      appendLog(job.id, "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD");
-      void updateJob(job.id, (current2) => ({
-        ...current2,
-        status: "failed",
-        error: "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD"
-      }));
-    }
-  }
+  recoverInterruptedJobs();
   timer = setInterval(() => {
     void tick();
   }, 1500);
@@ -1194,8 +3382,8 @@ async function tick() {
 async function startJob(job) {
   const blocker = await gpuBlocker(needOf(job));
   if (blocker) {
-    await updateJob(job.id, (current2) => ({
-      ...current2,
+    await updateJob(job.id, (current3) => ({
+      ...current3,
       status: "queued",
       waitReason: blocker
     }));
@@ -1204,8 +3392,8 @@ async function startJob(job) {
   }
   const controller = new AbortController();
   controllers.set(job.id, controller);
-  await updateJob(job.id, (current2) => ({
-    ...current2,
+  await updateJob(job.id, (current3) => ({
+    ...current3,
     status: "running",
     waitReason: void 0,
     error: void 0
@@ -1220,8 +3408,8 @@ async function startJob(job) {
     const cancelled = err instanceof Cancelled || controller.signal.aborted;
     const message = err instanceof Error ? err.message : String(err);
     appendLog(job.id, cancelled ? "\u5DF2\u53D6\u6D88" : message);
-    await updateJob(job.id, (current2) => ({
-      ...current2,
+    await updateJob(job.id, (current3) => ({
+      ...current3,
       status: cancelled ? "cancelled" : "failed",
       error: cancelled ? void 0 : message
     }));
@@ -1241,7 +3429,7 @@ async function cancelJob(id) {
   const job = readJob(id);
   if (!job) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
   if (job.status === "queued" || job.status === "awaiting_review") {
-    await updateJob(id, (current2) => ({ ...current2, status: "cancelled", waitReason: void 0 }));
+    await updateJob(id, (current3) => ({ ...current3, status: "cancelled", waitReason: void 0 }));
     return;
   }
   if (job.status !== "running") throw new Error("\u8FD9\u4E2A\u4F5C\u4E1A\u4E0D\u80FD\u53D6\u6D88");
@@ -1251,7 +3439,12 @@ function queueReady() {
   boot();
 }
 
-// ../core/src/create-job.ts
+// packages/plugin/src/host/index.ts
+init_store();
+
+// packages/core/src/create-job.ts
+import fs8 from "fs";
+import path10 from "path";
 init_paths();
 init_store();
 function clean(text) {
@@ -1381,7 +3574,7 @@ function base(type, title, input, id = newJobId()) {
   return { id, type, title, status: "queued", createdAt: now, updatedAt: now, input };
 }
 
-// src/host/actions.ts
+// packages/plugin/src/host/actions.ts
 init_store();
 function isServiceId(id) {
   return SERVICES.some((item) => item.id === id);
@@ -1396,8 +3589,8 @@ async function runServiceAction(id, action) {
       return { status: 200, body: { ok: true, services: await serviceViews() } };
     }
     if (action === "open") {
-      const url = await openService(id);
-      return { status: 200, body: { ok: true, url, services: await serviceViews() } };
+      const url2 = await openService(id);
+      return { status: 200, body: { ok: true, url: url2, services: await serviceViews() } };
     }
     await startService(id);
     return { status: 200, body: { ok: true, services: await serviceViews() } };
@@ -1456,9 +3649,960 @@ function jobStatus(id) {
   return { status: 200, body: { ok: true, job, log: readLogTail(id, 40) } };
 }
 
-// src/host/tools.ts
+// packages/core/src/comic/http.ts
+init_comfy();
+import fs23 from "node:fs";
+import path22 from "node:path";
+
+// packages/core/src/comic/detail.ts
+init_compile();
+init_comfy();
+init_jobs();
+init_paths2();
+init_render();
+init_spec();
+init_takes();
+init_validate();
+init_views();
+import fs21 from "node:fs";
+import path20 from "node:path";
+var THUMB_W = 420;
+async function buildComicDetail(project, run, assetBase = "/api/comic") {
+  assetBase = assetBase.replace(/\/+$/, "");
+  const view = resolveView(project, run);
+  const dir = view.dir;
+  const specPath = view.specPath;
+  const { spec } = loadSpec(specPath);
+  const layout = loadLayout(specPath);
+  const fixes = loadFixes(specPath);
+  const lib = loadPromptLib();
+  const report = validate({ specPath });
+  const runQuery = view.run ? `&run=${encodeURIComponent(view.run)}` : "";
+  const asset = (rel, mtimeMs, variants = "") => `${assetBase}/${encodeURIComponent(project)}/assets?name=${encodeURIComponent(rel)}&v=${Math.round(mtimeMs)}${runQuery}${variants}`;
+  const statOf = (file) => fs21.existsSync(file) ? fs21.statSync(file) : null;
+  const panels = spec.panels.map((panel) => {
+    const file = panelFile(specPath, panel.id);
+    const stat = statOf(file);
+    const gen = resolveGeneration(lib, spec, panel);
+    return {
+      id: panel.id,
+      title: panel.title ?? "",
+      scene: panel.scene,
+      unfilled: Boolean(panel.unfilled),
+      /*
+       * 只回「这一格自己的种子」，不回继承来的全篇种子。
+       * 回了继承值，界面就会把它当成「本格已有独立种子」显示出来，
+       * 按保存时又会写死进 spec —— 继承关系就丢了。
+       * 真正生效的种子在 compiled 里给。
+       */
+      seed: panel.seed ?? null,
+      dialogue: panel.dialogue ?? [],
+      persona: panel.persona ?? "",
+      negative: panel.negative ?? "",
+      /*
+       * 生成方式：只回「这一格自己的覆盖」，继承来的值放在 resolved* 里。
+       * 与上面的 seed 同一个理由 —— 回了继承值，界面会当成本格已有设置，
+       * 保存时写死进 spec，「留空 = 继承」的语义就丢了。
+       */
+      mode: panel.mode ?? null,
+      reference_panel: panel.reference_panel ?? "",
+      denoise: panel.denoise ?? null,
+      resolvedMode: gen.mode,
+      resolvedDenoise: gen.denoise,
+      generated: Boolean(stat),
+      bytes: stat?.size ?? 0,
+      mtime: stat ? stat.mtime.toISOString() : null,
+      /* 数值型 mtime：界面要拿它跟成品页比「谁更新」，
+         用来判断重跑分格后成品页是不是已经过期。字符串不便于比较大小。 */
+      mtimeMs: stat ? stat.mtimeMs : null,
+      image: stat ? asset(`panels/${panel.id}.png`, stat.mtimeMs) : null,
+      thumb: stat ? asset(`panels/${panel.id}.png`, stat.mtimeMs, `&w=${THUMB_W}`) : null,
+      fixed: fixes[panel.id] ?? null,
+      /*
+       * 历史版本（重跑前的旧图）。走同一个 assets 接口取图，
+       * 相对路径就在项目目录内，assets 已有 resolve+startsWith 复核。
+       */
+      takes: listTakes(specPath, panel.id).map((t) => ({
+        id: t.id,
+        seed: t.seed,
+        at: t.at,
+        bytes: t.bytes,
+        full: asset(`panels/.takes/${panel.id}/${t.id}`, 0),
+        thumb: asset(`panels/.takes/${panel.id}/${t.id}`, 0, `&w=${THUMB_W}`)
+      }))
+    };
+  });
+  let compiled = [];
+  try {
+    compiled = compileAll(lib, spec, fixes).map(({ panel, compiled: c }) => ({
+      id: panel.id,
+      persona: c.persona,
+      personaSource: c.personaSource,
+      loras: c.loras ?? [],
+      scene: c.scene,
+      style: c.style,
+      positive: c.positive,
+      negative: c.negative,
+      seed: c.seed
+    }));
+  } catch {
+    compiled = [];
+  }
+  const pages = spec.pages.map((page) => {
+    const rel = `pages/page_${String(page.page).padStart(2, "0")}.png`;
+    const stat = statOf(path20.join(dir, rel));
+    return {
+      page: page.page,
+      caption: page.caption ?? "",
+      panels: page.panels,
+      image: stat ? asset(rel, stat.mtimeMs) : null,
+      thumb: stat ? asset(rel, stat.mtimeMs, `&w=${THUMB_W}`) : null,
+      mtime: stat ? stat.mtime.toISOString() : null,
+      mtimeMs: stat ? stat.mtimeMs : null
+    };
+  });
+  const contactRel = "contact_sheet.png";
+  const contactStat = statOf(path20.join(dir, contactRel));
+  const alive = await comfyAlive();
+  const stale = pagesStale(specPath);
+  const baseDir = resolveView(project, null).dir;
+  const coverFor = (runId, panelIds2) => {
+    try {
+      const runDir = path20.join(baseDir, "runs", runId);
+      for (const pid of panelIds2) {
+        const file = path20.join(runDir, "panels", `${pid}.png`);
+        if (!fs21.existsSync(file)) continue;
+        const st = fs21.statSync(file);
+        const q = `?name=${encodeURIComponent(`panels/${pid}.png`)}&v=${Math.round(st.mtimeMs)}&run=${encodeURIComponent(runId)}`;
+        return {
+          image: `${assetBase}/${encodeURIComponent(project)}/assets${q}`,
+          thumb: `${assetBase}/${encodeURIComponent(project)}/assets${q}&w=${THUMB_W}`
+        };
+      }
+    } catch {
+    }
+    return null;
+  };
+  const panelIds = spec.panels.map((p) => p.id);
+  const allRuns = listRuns(project);
+  const matrix = [];
+  const collect = (runId, root) => {
+    for (const pid of panelIds) {
+      const file = path20.join(root, "panels", `${pid}.png`);
+      if (!fs21.existsSync(file)) continue;
+      const st = fs21.statSync(file);
+      const q = `?name=${encodeURIComponent(`panels/${pid}.png`)}&v=${Math.round(st.mtimeMs)}` + (runId ? `&run=${encodeURIComponent(runId)}` : "");
+      matrix.push({
+        panelId: pid,
+        runId,
+        image: `${assetBase}/${encodeURIComponent(project)}/assets${q}`,
+        thumb: `${assetBase}/${encodeURIComponent(project)}/assets${q}&w=${THUMB_W}`,
+        mtimeMs: st.mtimeMs
+      });
+    }
+  };
+  collect("", baseDir);
+  for (const r of allRuns) collect(r.id, path20.join(baseDir, "runs", r.id));
+  const baseCover = (() => {
+    for (const pid of panelIds) {
+      const file = path20.join(baseDir, "panels", `${pid}.png`);
+      if (!fs21.existsSync(file)) continue;
+      const st = fs21.statSync(file);
+      const q = `?name=${encodeURIComponent(`panels/${pid}.png`)}&v=${Math.round(st.mtimeMs)}`;
+      return {
+        image: `${assetBase}/${encodeURIComponent(project)}/assets${q}`,
+        thumb: `${assetBase}/${encodeURIComponent(project)}/assets${q}&w=${THUMB_W}`
+      };
+    }
+    return null;
+  })();
+  const runs = allRuns.map((r) => ({
+    ...r,
+    cover: coverFor(r.id, panelIds)
+  }));
+  const baseSpec = JSON.parse(fs21.readFileSync(path20.join(baseDir, "comic.json"), "utf8"));
+  const base2 = {
+    ...countSpecDir(baseDir, baseSpec, ""),
+    cover: baseCover
+  };
+  return {
+    project,
+    /** 当前视图：run=null 表示基准项目 */
+    view: { project, run: view.run, label: view.label, dir },
+    /** 这个项目的所有变体（含基准之外的组），供界面做切换 */
+    runs,
+    /** 基准项目的真实计数与封面（不随 ?run= 变化） */
+    base: base2,
+    /** 跨组矩阵：每格在每组里的图（只含有图的）。界面用来做「行=格、列=组」的视图。 */
+    matrix,
+    /** 基准确认用的封面（基准不在 runs 里，单独给） */
+    baseCover,
+    dir,
+    spec,
+    layout,
+    fixes,
+    validation: report,
+    compiled,
+    options: {
+      characters: Object.keys(lib.character),
+      styles: Object.keys(lib.style),
+      /*
+       * 风格串原文表。界面需要它才能在**保存之前**把「当前风格串」显示对 ——
+       * 只给键名的话，界面只能去读服务端编译结果，而那是按已保存的
+       * style_tag 算的，于是改下拉框时那个串不动，看起来像坏了。
+       */
+      styleStrings: lib.style,
+      negatives: Object.keys(lib.negative),
+      canvas: lib.canvas,
+      sampling: lib.sampling,
+      /** 人设提示词的默认原文：界面在 spec 未覆盖时把它显示在输入框里 */
+      persona: {
+        positive: lib._persona?.positive ?? "",
+        negative: lib._persona?.negative ?? "",
+        source: lib._persona?._source ?? ""
+      },
+      /**
+       * LoRA：available = 库里声明「有哪些可选」；active = 当前实际生效的那组。
+       * 界面照 available 列勾选项，并用 active 回显强度。
+       */
+      lora: {
+        available: lib.lora?.available ?? [],
+        // 本项目生效的那组（界面勾选后存进 comic.json）
+        active: spec.loras ?? lib.model.lora ?? []
+      }
+    },
+    panels,
+    pages,
+    /**
+     * 成品页是否过期，以及是不是「因为改了 comic.json（对白框/标题/分页）」。
+     * 界面用它决定提示语，别再自己比 mtime —— 两处判据必然分叉。
+     */
+    pagesStale: stale.stale,
+    pagesStaleReason: stale.reason,
+    pagesStaleKind: stale.stale ? stale.panelsAt !== null && stale.pagesAt !== null && stale.panelsAt > stale.pagesAt + 1e3 ? "panels" : "spec" : null,
+    contactSheet: contactStat ? asset(contactRel, contactStat.mtimeMs) : null,
+    contactSheetThumb: contactStat ? asset(contactRel, contactStat.mtimeMs, `&w=760`) : null,
+    env: { comfyOnline: alive },
+    runningJob: runningJob()
+  };
+}
+
+// packages/core/src/comic/http.ts
+init_drift();
+init_jobs();
+init_paths2();
+init_project();
+init_render();
+init_spec();
+init_takes();
+init_validate();
+init_views();
+
+// packages/core/src/comic/thumb.ts
+init_python();
+import fs22 from "node:fs";
+import path21 from "node:path";
+import { spawnSync as spawnSync3 } from "node:child_process";
+var THUMB_DIR = ".thumbs";
+function ensureThumbnail(source, width) {
+  const stat = fs22.statSync(source);
+  const dir = path21.join(path21.dirname(source), "..", THUMB_DIR);
+  fs22.mkdirSync(dir, { recursive: true });
+  const base2 = path21.basename(source, path21.extname(source));
+  const key = `${base2}-w${width}-${Math.round(stat.mtimeMs)}`;
+  const dest = path21.join(dir, `${key}.png`);
+  if (fs22.existsSync(dest)) {
+    return { file: dest, width, height: 0 };
+  }
+  const python = resolvePython();
+  const code = [
+    "import sys",
+    "from PIL import Image",
+    "src, dst, w = sys.argv[1], sys.argv[2], int(sys.argv[3])",
+    "im = Image.open(src).convert('RGB')",
+    "h = max(1, round(im.height * w / im.width))",
+    "im.resize((w, h), Image.LANCZOS).save(dst, optimize=True)",
+    "print(im.width, im.height)"
+  ].join("\n");
+  const res = spawnSync3(python, ["-c", code, source, dest, String(width)], {
+    encoding: "utf8",
+    timeout: 6e4,
+    windowsHide: true,
+    env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" }
+  });
+  if (res.status !== 0 || !fs22.existsSync(dest)) {
+    throw new Error(`\u751F\u6210\u7F29\u7565\u56FE\u5931\u8D25: ${res.stderr?.trim() || res.error?.message || "\u672A\u77E5\u9519\u8BEF"}`);
+  }
+  return { file: dest, width, height: 0 };
+}
+
+// packages/core/src/comic/http.ts
+var ASSET_TYPES = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp"
+};
+function fail(error, status = 400) {
+  const message = error instanceof Error ? error.message : String(error);
+  return Response.json({ error: message }, { status });
+}
+async function comicCollectionGet() {
+  try {
+    const lib = loadPromptLib();
+    return Response.json({
+      projects: listProjects(),
+      options: {
+        characters: Object.keys(lib.character),
+        styles: Object.keys(lib.style),
+        styleStrings: lib.style,
+        negatives: Object.keys(lib.negative),
+        canvas: lib.canvas
+      }
+    });
+  } catch (error) {
+    return fail(error, 500);
+  }
+}
+async function comicCollectionPost(request) {
+  try {
+    const body = await request.json();
+    if (String(body.action ?? "") !== "create") return Response.json({ error: "\u672A\u77E5\u64CD\u4F5C" }, { status: 400 });
+    const project = createProject({
+      name: String(body.name ?? ""),
+      title: body.title == null ? void 0 : String(body.title),
+      characterTag: String(body.characterTag ?? ""),
+      styleTag: String(body.styleTag ?? ""),
+      negativeTag: String(body.negativeTag ?? "panel"),
+      panelCount: Number(body.panelCount ?? 8),
+      seed: body.seed == null || body.seed === "" ? void 0 : Number(body.seed)
+    });
+    return Response.json({ project, projects: listProjects() });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicProjectDelete(name2) {
+  try {
+    deleteProject(decodeURIComponent(name2));
+    return Response.json({ ok: true });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicProjectHead(name2) {
+  try {
+    const dir = assertProjectDir(decodeURIComponent(name2));
+    return new Response(null, { status: fs23.existsSync(path22.join(dir, "comic.json")) ? 200 : 404 });
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+}
+async function comicProjectPut(request, name2) {
+  try {
+    const url2 = new URL(request.url);
+    const view = resolveView(decodeURIComponent(name2), url2.searchParams.get("run"));
+    const clearFix = url2.searchParams.get("clearFix");
+    if (clearFix) {
+      const { loadFixes: loadFixes2, saveFixes: saveFixes2 } = await Promise.resolve().then(() => (init_spec(), spec_exports));
+      const fixes = loadFixes2(view.specPath);
+      if (fixes[clearFix]) {
+        delete fixes[clearFix];
+        saveFixes2(view.specPath, fixes);
+      }
+      return Response.json({ ok: true, cleared: clearFix, file: view.specPath });
+    }
+    const body = await request.json();
+    if (body.action === "promoteTake" || body.action === "removeTake") {
+      const panelId = String(body.panelId ?? "");
+      const takeId = String(body.takeId ?? "");
+      if (!panelId) return Response.json({ error: "\u7F3A\u5C11 panelId" }, { status: 400 });
+      const known = new Set(loadSpec(view.specPath).spec.panels.map((panel) => panel.id));
+      if (!known.has(panelId)) return Response.json({ error: `\u6CA1\u6709\u8FD9\u4E00\u683C: ${panelId}` }, { status: 400 });
+      if (body.action === "promoteTake") {
+        const file = promoteTake(view.specPath, panelId, takeId);
+        return Response.json({ ok: true, adopted: takeId, panelId, file });
+      }
+      removeTake(view.specPath, panelId, takeId);
+      return Response.json({ ok: true, removed: takeId, panelId });
+    }
+    if (!body.spec || !Array.isArray(body.spec.panels)) {
+      return Response.json({ error: "\u7F3A\u5C11 spec.panels" }, { status: 400 });
+    }
+    saveSpec(view.dir, body.spec);
+    return Response.json({ ok: true, file: view.specPath, savedAt: (/* @__PURE__ */ new Date()).toISOString() });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicDetailGet(request, name2, assetBase = "/api/comic") {
+  try {
+    const project = decodeURIComponent(name2);
+    const run = new URL(request.url).searchParams.get("run");
+    return Response.json(await buildComicDetail(project, run, assetBase));
+  } catch (error) {
+    return fail(error, 404);
+  }
+}
+async function comicPreviewPost(request, name2) {
+  try {
+    const project = decodeURIComponent(name2);
+    const run = new URL(request.url).searchParams.get("run");
+    const view = resolveView(project, run);
+    const body = await request.json();
+    const panelId = String(body.panelId ?? "");
+    const { spec } = loadSpec(view.specPath);
+    if (!panelId || !spec.panels.some((panel) => panel.id === panelId)) {
+      return Response.json({ error: `\u6CA1\u6709\u8FD9\u4E00\u683C: ${panelId}` }, { status: 400 });
+    }
+    const result = await previewPanel({
+      project,
+      run: view.run,
+      panelId,
+      dialogue: sanitizeDialogue(body.dialogue)
+    });
+    return Response.json(result, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicExportGet(request, name2) {
+  try {
+    const project = decodeURIComponent(name2);
+    const params = new URL(request.url).searchParams;
+    const view = resolveView(project, params.get("run"));
+    const result = exportZip({
+      project,
+      run: view.run,
+      includePanels: params.get("panels") === "1",
+      includeSpec: params.get("spec") === "1"
+    });
+    const data = fs23.readFileSync(result.file);
+    return new Response(new Uint8Array(data), {
+      headers: {
+        "Content-Type": "application/zip",
+        "Content-Length": String(data.length),
+        "Cache-Control": "no-store",
+        "Content-Disposition": `attachment; filename="${result.downloadName}"`,
+        "X-Export-Pages": String(result.pages),
+        "X-Export-Bytes": String(result.bytes),
+        "X-Export-Recomposed": result.recomposed ? "1" : "0"
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const status = message.includes("\u8FD8\u6CA1\u6709\u6210\u54C1\u9875") ? 409 : 400;
+    return Response.json({ error: message }, { status });
+  }
+}
+async function comicExportHead(request, name2) {
+  try {
+    const run = new URL(request.url).searchParams.get("run");
+    const view = resolveView(decodeURIComponent(name2), run);
+    const exportsDir = path22.join(view.dir, "exports");
+    const files = fs23.existsSync(exportsDir) ? fs23.readdirSync(exportsDir).filter((file) => file.endsWith(".zip")) : [];
+    return new Response(null, { status: 200, headers: { "X-Export-Count": String(files.length) } });
+  } catch {
+    return new Response(null, { status: 404 });
+  }
+}
+async function comicAssetsGet(request, name2) {
+  try {
+    const params = new URL(request.url).searchParams;
+    const view = resolveView(decodeURIComponent(name2), params.get("run"));
+    const rel = params.get("name") ?? "";
+    const ext = path22.extname(rel).toLowerCase();
+    if (!ASSET_TYPES[ext]) return new Response("\u4E0D\u652F\u6301\u7684\u56FE\u7247\u7C7B\u578B", { status: 400 });
+    const abs = path22.resolve(view.dir, rel);
+    const root = path22.resolve(view.dir);
+    if (abs !== root && !abs.startsWith(root + path22.sep)) return new Response("\u8DEF\u5F84\u8D8A\u754C", { status: 400 });
+    if (!fs23.existsSync(abs) || !fs23.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u56FE\u7247", { status: 404 });
+    let served = abs;
+    const want = Number(params.get("w") ?? 0);
+    if (Number.isFinite(want) && want >= 64 && want <= 1024) {
+      try {
+        served = ensureThumbnail(abs, Math.round(want)).file;
+      } catch {
+        served = abs;
+      }
+    }
+    const data = fs23.readFileSync(served);
+    const stat = fs23.statSync(served);
+    return new Response(new Uint8Array(data), {
+      headers: {
+        "Content-Type": "image/png",
+        "Content-Length": String(data.length),
+        "Cache-Control": "no-cache",
+        ETag: `"${stat.mtimeMs.toString(36)}-${data.length.toString(36)}"`
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return new Response(message, { status: 400 });
+  }
+}
+async function comicRunsGet(name2) {
+  try {
+    const project = decodeURIComponent(name2);
+    assertProjectDir(project);
+    return Response.json({ runs: listRuns(project) });
+  } catch (error) {
+    return fail(error, 404);
+  }
+}
+async function comicRunsPost(request, name2) {
+  try {
+    const project = decodeURIComponent(name2);
+    assertProjectDir(project);
+    const body = await request.json();
+    const styles = Array.isArray(body.styles) ? body.styles.map((item) => String(item)).filter(Boolean) : [];
+    const runs = createRuns({
+      project,
+      styles,
+      copyScenes: body.copyScenes === void 0 ? true : Boolean(body.copyScenes),
+      reshuffleSeed: Boolean(body.reshuffleSeed),
+      titlePrefix: body.titlePrefix == null ? void 0 : String(body.titlePrefix)
+    });
+    return Response.json({ runs, all: listRuns(project) });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicRunGet(name2, run) {
+  try {
+    const view = resolveView(decodeURIComponent(name2), decodeURIComponent(run));
+    const layout = JSON.parse(fs23.readFileSync(path22.join(view.dir, "layout.json"), "utf8"));
+    return Response.json({ run: view.run, dir: view.dir, layout });
+  } catch (error) {
+    return fail(error, 404);
+  }
+}
+async function comicRunPut(request, name2, run) {
+  try {
+    const view = resolveView(decodeURIComponent(name2), decodeURIComponent(run));
+    const body = await request.json();
+    if (!body.spec || !Array.isArray(body.spec.panels)) {
+      return Response.json({ error: "\u7F3A\u5C11 spec.panels" }, { status: 400 });
+    }
+    saveSpec(view.dir, body.spec);
+    return Response.json({ ok: true, file: view.specPath, savedAt: (/* @__PURE__ */ new Date()).toISOString() });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicRunDelete(name2, run) {
+  try {
+    deleteRun(decodeURIComponent(name2), decodeURIComponent(run));
+    return Response.json({ ok: true });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicJobsGet(request) {
+  const project = new URL(request.url).searchParams.get("project");
+  const jobs = listJobs2().filter((job) => !project || job.project === project);
+  return Response.json({ jobs });
+}
+var ASYNC_ACTIONS = ["generate", "compose", "contact"];
+async function comicJobsPost(request) {
+  try {
+    const body = await request.json();
+    const project = String(body.project ?? "");
+    const action = String(body.action ?? "");
+    const view = resolveView(project, body.run == null || body.run === "" ? null : String(body.run));
+    if (action === "validate") return Response.json({ sync: true, validation: validate({ specPath: view.specPath }) });
+    if (action === "drift") {
+      const minPct = body.minPct == null ? 5 : Number(body.minPct);
+      return Response.json({ sync: true, drift: drift(view.specPath, { minPct }) });
+    }
+    if (!ASYNC_ACTIONS.includes(action)) return Response.json({ error: `\u672A\u77E5\u52A8\u4F5C: ${action}` }, { status: 400 });
+    if (action === "generate") {
+      const report = validate({ specPath: view.specPath });
+      if (!report.ok) {
+        return Response.json(
+          { error: `\u6821\u9A8C\u672A\u901A\u8FC7\uFF0C\u5148\u4FEE\u597D\u518D\u51FA\u56FE\uFF1A
+${report.errors.join("\n")}`, validation: report },
+          { status: 400 }
+        );
+      }
+    }
+    const { spec } = loadSpec(view.specPath);
+    const only = Array.isArray(body.only) ? body.only.map((item) => String(item)).filter((id) => spec.panels.some((panel) => panel.id === id)) : [];
+    const { job } = startJob2({
+      project: view.run ? `${project} / ${view.run}` : project,
+      specPath: view.specPath,
+      action,
+      only,
+      force: Boolean(body.force),
+      reshuffleSeed: Boolean(body.reshuffleSeed)
+    });
+    return Response.json({ job });
+  } catch (error) {
+    const status = error instanceof BusyError ? 409 : 400;
+    return fail(error, status);
+  }
+}
+function comicJobGet(id) {
+  const job = getJob(id);
+  if (!job) return Response.json({ error: "\u627E\u4E0D\u5230\u4F5C\u4E1A" }, { status: 404 });
+  return Response.json({ job });
+}
+function comicJobDelete(id) {
+  const ok = cancelJob2(id);
+  const job = getJob(id);
+  if (!job) return Response.json({ error: "\u627E\u4E0D\u5230\u4F5C\u4E1A" }, { status: 404 });
+  return Response.json({ ok, job });
+}
+function comicJobStream(request, id) {
+  const initial = getJob(id);
+  if (!initial) return Response.json({ error: "\u627E\u4E0D\u5230\u4F5C\u4E1A" }, { status: 404 });
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    start(controller) {
+      let finished = false;
+      let timer2 = null;
+      let lastSignature = "";
+      const stopTimer = () => {
+        if (timer2) clearInterval(timer2);
+        timer2 = null;
+      };
+      const enqueue = (chunk) => {
+        if (finished) return false;
+        try {
+          controller.enqueue(encoder.encode(chunk));
+          return true;
+        } catch {
+          finished = true;
+          stopTimer();
+          return false;
+        }
+      };
+      const send = (event, data) => enqueue(`event: ${event}
+data: ${JSON.stringify(data)}
+
+`);
+      const close = () => {
+        try {
+          controller.close();
+        } catch {
+        }
+      };
+      const finish = (job) => {
+        if (finished) return;
+        stopTimer();
+        send("end", { job });
+        setTimeout(() => {
+          finished = true;
+          close();
+        }, 0);
+      };
+      const tick2 = () => {
+        const job = getJob(id);
+        if (!job) {
+          finish({ ...initial, status: "failed", error: "\u4F5C\u4E1A\u8BB0\u5F55\u5DF2\u88AB\u56DE\u6536" });
+          return;
+        }
+        const signature = `${job.status}|${job.events.length}|${job.progress.done}/${job.progress.total}`;
+        if (signature !== lastSignature) {
+          lastSignature = signature;
+          if (!send("job", job)) return;
+        }
+        if (job.status !== "running") finish(job);
+      };
+      timer2 = setInterval(tick2, 1e3);
+      tick2();
+      request.signal.addEventListener("abort", () => {
+        if (finished) return;
+        finished = true;
+        stopTimer();
+        close();
+      });
+    }
+  });
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+      "X-Accel-Buffering": "no"
+    }
+  });
+}
+var ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+var EXT_OK = /* @__PURE__ */ new Set([".png", ".jpg", ".jpeg", ".webp"]);
+var MAX_BYTES = 32 * 1024 * 1024;
+function deriveId(filename) {
+  const stem = path22.basename(filename, path22.extname(filename));
+  const cleaned = stem.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
+  return cleaned || `ref_${Date.now().toString(36)}`;
+}
+async function comicReferencePost(request, name2) {
+  try {
+    const view = resolveView(decodeURIComponent(name2), null);
+    const { spec } = loadSpec(view.specPath);
+    const ctype = request.headers.get("content-type") ?? "";
+    let bytes;
+    let ext;
+    let rawName = "";
+    let idWanted = "";
+    let label = "";
+    if (ctype.includes("multipart/form-data")) {
+      let form;
+      try {
+        form = await request.formData();
+      } catch {
+        return Response.json({ error: "\u8868\u5355\u89E3\u6790\u5931\u8D25" }, { status: 400 });
+      }
+      const file = form.get("image");
+      if (!(file instanceof File)) return Response.json({ error: "\u7F3A\u5C11 image \u6587\u4EF6" }, { status: 400 });
+      if (file.size === 0) return Response.json({ error: "\u6587\u4EF6\u662F\u7A7A\u7684" }, { status: 400 });
+      if (file.size > MAX_BYTES) {
+        return Response.json(
+          { error: `\u6587\u4EF6 ${(file.size / 1024 / 1024).toFixed(1)} MB \u8D85\u8FC7 ${MAX_BYTES / 1024 / 1024} MB \u4E0A\u9650` },
+          { status: 400 }
+        );
+      }
+      rawName = file.name || "upload";
+      ext = path22.extname(rawName).toLowerCase();
+      if (!ext) {
+        const mime = file.type;
+        ext = mime === "image/jpeg" ? ".jpg" : mime === "image/webp" ? ".webp" : ".png";
+      }
+      idWanted = String(form.get("id") ?? "").trim();
+      label = String(form.get("label") ?? "").trim();
+      bytes = Buffer.from(await file.arrayBuffer());
+    } else {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return Response.json({ error: "\u8BF7\u6C42\u4F53\u65E2\u4E0D\u662F multipart \u4E5F\u4E0D\u662F\u5408\u6CD5 JSON" }, { status: 400 });
+      }
+      const src = String(body.path ?? "").trim();
+      if (!src) return Response.json({ error: "\u7F3A\u5C11 path\uFF08\u672C\u673A\u56FE\u7247\u8DEF\u5F84\uFF09" }, { status: 400 });
+      if (!fs23.existsSync(src) || !fs23.statSync(src).isFile()) {
+        return Response.json({ error: `\u627E\u4E0D\u5230\u8FD9\u4E2A\u6587\u4EF6\uFF1A${src}` }, { status: 400 });
+      }
+      ext = path22.extname(src).toLowerCase();
+      rawName = path22.basename(src);
+      idWanted = String(body.id ?? "").trim();
+      label = String(body.label ?? "").trim();
+      bytes = fs23.readFileSync(src);
+    }
+    if (!EXT_OK.has(ext)) {
+      return Response.json({ error: `\u4E0D\u652F\u6301\u7684\u683C\u5F0F ${ext || "\uFF08\u672A\u77E5\uFF09"}\uFF0C\u53EA\u63A5\u53D7 ${[...EXT_OK].join(" / ")}` }, { status: 400 });
+    }
+    const head8 = bytes.subarray(0, 8);
+    const isPng = head8.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && bytes.length > 33 && bytes.subarray(12, 16).toString("ascii") === "IHDR";
+    const isJpg = bytes[0] === 255 && bytes[1] === 216 && bytes.length > 128 && bytes[bytes.length - 2] === 255 && bytes[bytes.length - 1] === 217;
+    const isWebp = bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WEBP" && bytes.length > 30;
+    if (!isPng && !isJpg && !isWebp) {
+      return Response.json(
+        { error: "\u8FD9\u4E2A\u6587\u4EF6\u7684\u5185\u5BB9\u4E0D\u50CF\u662F\u5B8C\u6574\u7684 PNG / JPEG / WebP\uFF08\u53EF\u80FD\u662F\u622A\u65AD\u7684\u3001\u6216\u6269\u5C55\u540D\u4E0D\u5BF9\uFF09" },
+        { status: 400 }
+      );
+    }
+    const id = idWanted || deriveId(rawName);
+    if (!ID_RE.test(id)) {
+      return Response.json({ error: `\u5F15\u7528\u540D "${id}" \u4E0D\u5408\u6CD5\uFF0C\u53EA\u80FD\u7528\u5B57\u6BCD\u6570\u5B57\u4E0B\u5212\u7EBF\u77ED\u6A2A\uFF08\u226432 \u5B57\uFF09` }, { status: 400 });
+    }
+    if ((spec.references ?? []).some((item) => item.id === id)) {
+      return Response.json({ error: `\u5F15\u7528\u540D "${id}" \u5DF2\u5B58\u5728\uFF0C\u6362\u4E00\u4E2A\u6216\u5148\u5220\u6389` }, { status: 409 });
+    }
+    const dir = path22.join(specDir(view.specPath), "references");
+    fs23.mkdirSync(dir, { recursive: true });
+    const rel = `references/${id}${ext}`;
+    const dest = path22.join(specDir(view.specPath), rel);
+    fs23.writeFileSync(dest, bytes);
+    let staged = false;
+    let stageError = "";
+    try {
+      await comfyUploadImage2(dest);
+      staged = true;
+    } catch (error) {
+      stageError = error instanceof Error ? error.message : String(error);
+    }
+    try {
+      saveSpec(view.dir, {
+        ...spec,
+        references: [...spec.references ?? [], { id, file: rel, label: label || id }]
+      });
+    } catch (error) {
+      fs23.rmSync(dest, { force: true });
+      throw error;
+    }
+    return Response.json({
+      reference: { id, file: rel, label: label || id },
+      staged,
+      stageError,
+      bytes: bytes.length,
+      references: loadSpec(view.specPath).spec.references ?? []
+    });
+  } catch (error) {
+    return fail(error);
+  }
+}
+async function comicReferenceDelete(request, name2) {
+  try {
+    const id = new URL(request.url).searchParams.get("id") ?? "";
+    const view = resolveView(decodeURIComponent(name2), null);
+    const { spec } = loadSpec(view.specPath);
+    const hit = (spec.references ?? []).find((item) => item.id === id);
+    if (!hit) return Response.json({ error: `\u6CA1\u6709\u767B\u8BB0\u8FC7 "${id}"` }, { status: 404 });
+    const file = path22.join(specDir(view.specPath), hit.file);
+    if (fs23.existsSync(file)) fs23.rmSync(file, { force: true });
+    const next = { ...spec, references: (spec.references ?? []).filter((item) => item.id !== id) };
+    saveSpec(view.dir, next);
+    return Response.json({ removed: id, references: next.references });
+  } catch (error) {
+    return fail(error);
+  }
+}
+var DIALOGUE_KEYS = ["kind", "at", "size", "tail", "tail_from", "tail_width", "no_tail", "no_fill", "text", "zh", "lead"];
+var KINDS = /* @__PURE__ */ new Set(["speech", "thought", "narration"]);
+function pair(value) {
+  if (!Array.isArray(value) || value.length !== 2) return void 0;
+  const out = value.map(Number);
+  if (!out.every((item) => Number.isFinite(item))) return void 0;
+  return [Math.min(1, Math.max(0, out[0])), Math.min(1, Math.max(0, out[1]))];
+}
+function sanitizeDialogue(input) {
+  if (!Array.isArray(input)) return [];
+  return input.slice(0, 12).map((raw) => {
+    const src = raw ?? {};
+    const out = {};
+    for (const key of DIALOGUE_KEYS) {
+      if (!(key in src)) continue;
+      const value = src[key];
+      if (key === "text" || key === "zh") out[key] = String(value ?? "").slice(0, 500);
+      else if (key === "at" || key === "size" || key === "tail" || key === "tail_from") {
+        const point = pair(value);
+        if (point) out[key] = point;
+      } else if (key === "no_tail" || key === "no_fill") out[key] = Boolean(value);
+      else if (key === "tail_width") {
+        const n = Number(value);
+        if (Number.isFinite(n) && n > 0) out[key] = Math.min(0.5, Math.max(4e-3, n));
+      } else if (key === "kind") out[key] = KINDS.has(String(value)) ? String(value) : "speech";
+      else if (key === "lead") {
+        const n = Number(value);
+        if (Number.isFinite(n)) out[key] = n;
+      }
+    }
+    if (typeof out.text !== "string") out.text = "";
+    return out;
+  });
+}
+
+// packages/plugin/src/host/comic-route.ts
+var ASSET_BASE = "/dsh-local/ws/comic";
+async function nodeToRequest(req) {
+  const method = String(req.method ?? "GET");
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers ?? {})) {
+    if (value == null) continue;
+    headers.set(key, Array.isArray(value) ? value.join(", ") : String(value));
+  }
+  const href = new URL(req.url ?? "/", "http://127.0.0.1").href;
+  if (method === "GET" || method === "HEAD") return new Request(href, { method, headers });
+  let body;
+  if (typeof req.body === "string") body = Buffer.from(req.body);
+  else if (Buffer.isBuffer(req.body)) body = req.body;
+  else if (req.body && typeof req.body === "object") {
+    if (!headers.get("content-type")) headers.set("content-type", "application/json");
+    body = Buffer.from(JSON.stringify(req.body));
+  } else if (typeof req[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    body = Buffer.concat(chunks);
+  } else {
+    body = Buffer.alloc(0);
+  }
+  return new Request(href, { method, headers, body });
+}
+async function writeWebResponse(req, res, response) {
+  res.statusCode = response.status;
+  response.headers.forEach((value, key) => {
+    if (key === "transfer-encoding") return;
+    res.setHeader(key, value);
+  });
+  if (!response.body) {
+    res.end();
+    return;
+  }
+  const type = response.headers.get("content-type") ?? "";
+  if (type.includes("text/event-stream")) {
+    if (typeof res.flushHeaders === "function") res.flushHeaders();
+    const reader = response.body.getReader();
+    const abort = () => {
+      void reader.cancel();
+    };
+    req.on?.("close", abort);
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        res.write(Buffer.from(value));
+        if (typeof res.flush === "function") res.flush();
+      }
+    } finally {
+      req.off?.("close", abort);
+      res.end();
+    }
+    return;
+  }
+  const bytes = Buffer.from(await response.arrayBuffer());
+  res.setHeader("content-length", bytes.length);
+  res.end(bytes);
+}
+async function handleComic(req, res, path23) {
+  if (path23 !== "/comic" && !path23.startsWith("/comic/")) return false;
+  const request = await nodeToRequest(req);
+  const method = String(req.method ?? "GET");
+  let response;
+  if (path23 === "/comic" && method === "GET") response = await comicCollectionGet();
+  else if (path23 === "/comic" && method === "POST") response = await comicCollectionPost(request);
+  else if (path23 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
+  else if (path23 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
+  else {
+    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path23);
+    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path23);
+    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path23);
+    const run = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path23);
+    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path23);
+    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path23);
+    const exp = /^\/comic\/([^/]+)\/export$/.exec(path23);
+    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path23);
+    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path23);
+    const project = /^\/comic\/([^/]+)$/.exec(path23);
+    if (stream && method === "GET") response = comicJobStream(request, stream[1]);
+    else if (job && method === "GET") response = comicJobGet(job[1]);
+    else if (job && method === "DELETE") response = comicJobDelete(job[1]);
+    else if (runs && method === "GET") response = await comicRunsGet(runs[1]);
+    else if (runs && method === "POST") response = await comicRunsPost(request, runs[1]);
+    else if (run && method === "GET") response = await comicRunGet(run[1], run[2]);
+    else if (run && method === "PUT") response = await comicRunPut(request, run[1], run[2]);
+    else if (run && method === "DELETE") response = await comicRunDelete(run[1], run[2]);
+    else if (detail && method === "GET") response = await comicDetailGet(request, detail[1], ASSET_BASE);
+    else if (preview && method === "POST") response = await comicPreviewPost(request, preview[1]);
+    else if (exp && method === "GET") response = await comicExportGet(request, exp[1]);
+    else if (exp && method === "HEAD") response = await comicExportHead(request, exp[1]);
+    else if (reference && method === "POST") response = await comicReferencePost(request, reference[1]);
+    else if (reference && method === "DELETE") response = await comicReferenceDelete(request, reference[1]);
+    else if (assets && method === "GET") response = await comicAssetsGet(request, assets[1]);
+    else if (project && method === "PUT") response = await comicProjectPut(request, project[1]);
+    else if (project && method === "DELETE") response = await comicProjectDelete(project[1]);
+    else if (project && method === "HEAD") response = await comicProjectHead(project[1]);
+    else response = Response.json({ ok: false, error: "not found", path: path23 }, { status: 404 });
+  }
+  await writeWebResponse(req, res, response);
+  return true;
+}
+
+// packages/plugin/src/host/tools.ts
 var SERVICE_ACTIONS = /* @__PURE__ */ new Set(["list", "start", "stop", "open"]);
 var JOB_ACTIONS = /* @__PURE__ */ new Set(["start", "status", "cancel", "log", "continue"]);
+var COMIC_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "gen", "compose", "validate", "export"]);
+var ASSET_BASE2 = "/dsh-local/ws/comic";
 function textResult(value) {
   return [{ type: "text", text: JSON.stringify(value, null, 2) }];
 }
@@ -1570,8 +4714,74 @@ function wsJobTool() {
     }
   };
 }
+function wsComicTool() {
+  return {
+    name: "ws_comic",
+    description: "\u64CD\u4F5C\u6F2B\u753B\u9879\u76EE\u3002action=list \u5217\u9879\u76EE\uFF1Bdetail \u8BFB\u4E00\u90E8\u7684\u5206\u683C\u4E0E\u6210\u54C1\uFF1Bvalidate \u505A\u5951\u7EA6\u6821\u9A8C\uFF1Bgen \u9010\u683C\u51FA\u56FE\uFF1Bcompose \u62FC\u9875\uFF1Bexport \u5BFC\u51FA\u6210\u54C1 zip \u5E76\u8FD4\u56DE\u843D\u76D8\u8DEF\u5F84\u3002gen / compose \u4F1A\u5360 GPU\uFF0C\u8C03\u7528\u524D\u5148 validate\u3002",
+    parameters: {
+      type: "object",
+      additionalProperties: false,
+      required: ["action"],
+      properties: {
+        action: { type: "string", enum: ["list", "detail", "gen", "compose", "validate", "export"] },
+        project: { type: "string", description: "\u9879\u76EE\u76EE\u5F55\u540D\u3002\u9664 list \u5916\u5FC5\u586B" },
+        run: { type: "string", description: "\u53D8\u4F53\u7EC4\u540D\u3002\u7701\u7565\u8868\u793A\u57FA\u51C6\u9879\u76EE" },
+        only: { type: "array", items: { type: "string" }, description: "gen \u65F6\u53EA\u51FA\u8FD9\u4E9B\u683C" },
+        force: { type: "boolean" },
+        panels: { type: "boolean", description: "export \u65F6\u8FDE\u5206\u683C\u539F\u56FE" },
+        spec: { type: "boolean", description: "export \u65F6\u8FDE comic.json \u7B49\u89C4\u683C\u6587\u4EF6" }
+      }
+    },
+    output: {
+      schema: { type: "object", additionalProperties: true },
+      render: (_args, value) => textResult(value)
+    },
+    async execute(args) {
+      const action = String(args?.action ?? "");
+      if (!COMIC_ACTIONS.has(action)) return reject("action \u5FC5\u987B\u662F list\u3001detail\u3001gen\u3001compose\u3001validate \u6216 export");
+      if (action === "list") return (await comicCollectionGet()).json();
+      const project = String(args.project ?? "");
+      if (!project) return reject(`${action} \u9700\u8981 project`);
+      const run = args.run == null || args.run === "" ? null : String(args.run);
+      const query = run ? `?run=${encodeURIComponent(run)}` : "";
+      if (action === "detail") {
+        const response2 = await comicDetailGet(new Request(`http://127.0.0.1/comic/${encodeURIComponent(project)}/detail${query}`), project, ASSET_BASE2);
+        return response2.json();
+      }
+      if (action === "validate" || action === "gen" || action === "compose") {
+        const response2 = await comicJobsPost(
+          new Request("http://127.0.0.1/comic/jobs", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              project,
+              run,
+              action: action === "gen" ? "generate" : action === "compose" ? "compose" : "validate",
+              only: Array.isArray(args.only) ? args.only : [],
+              force: Boolean(args.force)
+            })
+          })
+        );
+        const body = await response2.json();
+        return response2.ok ? body : { ok: false, ...body };
+      }
+      const exportQuery = `${query}${query ? "&" : "?"}${args.panels ? "panels=1&" : ""}${args.spec ? "spec=1" : ""}`;
+      const response = await comicExportGet(
+        new Request(`http://127.0.0.1/comic/${encodeURIComponent(project)}/export${exportQuery}`),
+        project
+      );
+      if (!response.ok) return { ok: false, ...await response.json() };
+      return {
+        ok: true,
+        pages: Number(response.headers.get("x-export-pages") ?? 0),
+        bytes: Number(response.headers.get("x-export-bytes") ?? 0),
+        recomposed: response.headers.get("x-export-recomposed") === "1"
+      };
+    }
+  };
+}
 
-// src/host/index.ts
+// packages/plugin/src/host/index.ts
 var name = "@local/local-ai-workstation";
 var inject = ["webServer", "tools"];
 var VERSION = "0.1.0";
@@ -1591,7 +4801,7 @@ function sendJson(res, status, body) {
   res.setHeader("content-length", Buffer.byteLength(text));
   res.end(text);
 }
-async function readJson(req) {
+async function readJson2(req) {
   if (req.body != null && typeof req.body === "object" && !Buffer.isBuffer(req.body)) return req.body;
   let text = "";
   if (typeof req.body === "string") text = req.body;
@@ -1605,9 +4815,10 @@ async function readJson(req) {
   return JSON.parse(trimmed);
 }
 async function route(req, res) {
-  const url = new URL(req.url ?? "/", "http://localhost");
-  const path11 = url.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
-  if (req.method === "GET" && (path11 === "/" || path11 === "/ping")) {
+  const url2 = new URL(req.url ?? "/", "http://localhost");
+  const path23 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
+  if (await handleComic(req, res, path23)) return;
+  if (req.method === "GET" && (path23 === "/" || path23 === "/ping")) {
     sendJson(res, 200, {
       ok: true,
       plugin: name,
@@ -1619,26 +4830,26 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "GET" && path11 === "/services") {
+  if (req.method === "GET" && path23 === "/services") {
     sendJson(res, 200, { ok: true, root: localAiRoot(), services: await serviceViews() });
     return;
   }
-  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path11);
+  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path23);
   if (req.method === "POST" && serviceWrite && SERVICE_ACTIONS2.has(serviceWrite[2])) {
     const result = await runServiceAction(serviceWrite[1], serviceWrite[2]);
     sendJson(res, result.status, result.body);
     return;
   }
-  if (req.method === "GET" && path11 === "/jobs") {
-    const limit = Math.min(Number.parseInt(url.searchParams.get("limit") ?? "20", 10) || 20, 100);
+  if (req.method === "GET" && path23 === "/jobs") {
+    const limit = Math.min(Number.parseInt(url2.searchParams.get("limit") ?? "20", 10) || 20, 100);
     const jobs = listJobs().slice(0, limit);
     sendJson(res, 200, { ok: true, total: jobs.length, jobs });
     return;
   }
-  if (req.method === "POST" && path11 === "/jobs") {
+  if (req.method === "POST" && path23 === "/jobs") {
     let body;
     try {
-      body = await readJson(req);
+      body = await readJson2(req);
     } catch {
       sendJson(res, 400, { ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON" });
       return;
@@ -1651,17 +4862,17 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path11);
+  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path23);
   if (req.method === "POST" && jobCancel) {
     const result = await cancelJobAction(jobCancel[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path11);
+  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path23);
   if (req.method === "POST" && jobContinue) {
     let body = {};
     try {
-      body = await readJson(req);
+      body = await readJson2(req);
     } catch {
       sendJson(res, 400, { ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON" });
       return;
@@ -1675,13 +4886,13 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path11);
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path23);
   if (req.method === "GET" && jobDetail) {
     const result = jobStatus(jobDetail[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  sendJson(res, 404, { ok: false, error: "not found", path: path11 });
+  sendJson(res, 404, { ok: false, error: "not found", path: path23 });
 }
 async function handler(req, res) {
   res.on("error", () => {
@@ -1697,14 +4908,35 @@ async function handler(req, res) {
     sendJson(res, failure.status, failure.body);
   }
 }
+async function startupReconcile() {
+  try {
+    recoverInterruptedJobs();
+    await reapOwned();
+  } catch (error) {
+    console.error("[local-ai-workstation] \u542F\u52A8\u5BF9\u8D26\u5931\u8D25", error);
+  }
+}
+async function releaseManaged() {
+  try {
+    await stopOwnedAll();
+    await reapOwned();
+  } catch (error) {
+    console.error("[local-ai-workstation] \u91CA\u653E\u6258\u7BA1\u8FDB\u7A0B\u5931\u8D25", error);
+  }
+}
 function apply(ctx, config) {
   configureCore({ root: config?.root ?? DEFAULT_ROOT });
+  if (config?.manageProcesses !== false) void startupReconcile();
   ctx.effect(
     () => ctx.webServer.register({ kind: "prefix", path: PREFIX, handler }),
     "local-ai-workstation: /dsh-local/ws"
   );
+  ctx.effect(() => () => {
+    void releaseManaged();
+  }, "local-ai-workstation: release owned");
   ctx.tools.register(wsServiceTool());
   ctx.tools.register(wsJobTool());
+  ctx.tools.register(wsComicTool());
 }
 export {
   apply,

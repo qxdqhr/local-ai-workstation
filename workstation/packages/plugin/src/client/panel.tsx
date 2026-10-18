@@ -6,7 +6,7 @@ const API = '/dsh-local/ws';
 /**
  * 构建戳。目的只有一个：让「页面到底跑的是哪一版」一眼可判，不靠猜样式。
  */
-export const BUILD_STAMP = 'b5 · 服务启停 + 作业';
+export const BUILD_STAMP = 'b6 · 漫画样式不再盖住服务台';
 
 export interface Translate {
   (key: string): string;
@@ -218,8 +218,8 @@ export function Panel({ t }: { t: Translate }) {
 
   return (
     <div
-      data-ws-build="b5"
-      className="ws-app box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
+      data-ws-build="b6"
+      className="box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
     >
       <header className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">

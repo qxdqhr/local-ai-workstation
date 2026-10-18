@@ -7,11 +7,19 @@
  * 这样模型拿到的是可继续操作的结构，而不是一句被包进 isError 的文本。
  */
 
+import {
+  comicCollectionGet,
+  comicDetailGet,
+  comicExportGet,
+  comicJobsPost,
+} from '@ws/core/comic/http';
 import { serviceViews } from '@ws/core/services';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
 
 const SERVICE_ACTIONS = new Set(['list', 'start', 'stop', 'open']);
 const JOB_ACTIONS = new Set(['start', 'status', 'cancel', 'log', 'continue']);
+const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export']);
+const ASSET_BASE = '/dsh-local/ws/comic';
 
 function textResult(value: unknown) {
   return [{ type: 'text', text: JSON.stringify(value, null, 2) }];
@@ -126,6 +134,74 @@ export function wsJobTool() {
         if (args[key] !== undefined) body[key] = args[key];
       }
       return (await submitJob(body)).body;
+    },
+  };
+}
+
+export function wsComicTool() {
+  return {
+    name: 'ws_comic',
+    description:
+      '操作漫画项目。action=list 列项目；detail 读一部的分格与成品；validate 做契约校验；gen 逐格出图；compose 拼页；export 导出成品 zip 并返回落盘路径。gen / compose 会占 GPU，调用前先 validate。',
+    parameters: {
+      type: 'object',
+      additionalProperties: false,
+      required: ['action'],
+      properties: {
+        action: { type: 'string', enum: ['list', 'detail', 'gen', 'compose', 'validate', 'export'] },
+        project: { type: 'string', description: '项目目录名。除 list 外必填' },
+        run: { type: 'string', description: '变体组名。省略表示基准项目' },
+        only: { type: 'array', items: { type: 'string' }, description: 'gen 时只出这些格' },
+        force: { type: 'boolean' },
+        panels: { type: 'boolean', description: 'export 时连分格原图' },
+        spec: { type: 'boolean', description: 'export 时连 comic.json 等规格文件' },
+      },
+    },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_args: unknown, value: unknown) => textResult(value),
+    },
+    async execute(args: Record<string, unknown>) {
+      const action = String(args?.action ?? '');
+      if (!COMIC_ACTIONS.has(action)) return reject('action 必须是 list、detail、gen、compose、validate 或 export');
+      if (action === 'list') return (await comicCollectionGet()).json();
+      const project = String(args.project ?? '');
+      if (!project) return reject(`${action} 需要 project`);
+      const run = args.run == null || args.run === '' ? null : String(args.run);
+      const query = run ? `?run=${encodeURIComponent(run)}` : '';
+      if (action === 'detail') {
+        const response = await comicDetailGet(new Request(`http://127.0.0.1/comic/${encodeURIComponent(project)}/detail${query}`), project, ASSET_BASE);
+        return response.json();
+      }
+      if (action === 'validate' || action === 'gen' || action === 'compose') {
+        const response = await comicJobsPost(
+          new Request('http://127.0.0.1/comic/jobs', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              project,
+              run,
+              action: action === 'gen' ? 'generate' : action === 'compose' ? 'compose' : 'validate',
+              only: Array.isArray(args.only) ? args.only : [],
+              force: Boolean(args.force),
+            }),
+          }),
+        );
+        const body = await response.json();
+        return response.ok ? body : { ok: false, ...body };
+      }
+      const exportQuery = `${query}${query ? '&' : '?'}${args.panels ? 'panels=1&' : ''}${args.spec ? 'spec=1' : ''}`;
+      const response = await comicExportGet(
+        new Request(`http://127.0.0.1/comic/${encodeURIComponent(project)}/export${exportQuery}`),
+        project,
+      );
+      if (!response.ok) return { ok: false, ...(await response.json()) };
+      return {
+        ok: true,
+        pages: Number(response.headers.get('x-export-pages') ?? 0),
+        bytes: Number(response.headers.get('x-export-bytes') ?? 0),
+        recomposed: response.headers.get('x-export-recomposed') === '1',
+      };
     },
   };
 }

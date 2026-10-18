@@ -6,8 +6,8 @@
  *   多字段 → 改个剧情提示词也整页重写，成品页 mtime 乱跳。
  * 所以两个方向都要有断言。
  */
-import { composeFingerprint } from "../components/compose-fingerprint.ts";
-import type { SpecLike } from "../components/compose-fingerprint.ts";
+import { composeFingerprint } from "../packages/ui/src/comic/compose-fingerprint.ts";
+import type { SpecLike } from "../packages/ui/src/comic/compose-fingerprint.ts";
 
 let pass = 0;
 let fail = 0;

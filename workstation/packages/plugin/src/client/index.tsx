@@ -1,22 +1,12 @@
-import { setApiBase, ShellProvider } from '@ws/ui';
+import { setApiBase } from '@ws/ui';
 import { STYLESHEET } from '../../.build/styles';
-import { Panel, PanelIcon, type Translate } from './panel';
+import { PanelIcon, type Translate } from './panel';
+import { WorkstationRoot } from './workstation-root';
 
 const NS = 'local-ai-workstation';
 const PANEL_ID = 'local-ai-workstation';
 const STYLE_ID = `${PANEL_ID}:stylesheet`;
 const API_PREFIX = '/dsh-local/ws';
-
-/**
- * 面板内的跳转。
- *
- * M0 只有一块面板，还没有视图栈；先把调用记下来，等 M1 接上「列表 ↔ 详情」后
- * 换成就地切换。写成函数而不是空实现，是因为 `Link` 在插件壳里必须拿到
- * preventDefault 之后的去处，否则会整页跳到宿主路由上。
- */
-function navigateInPanel(href: string): void {
-  console.info('[local-ai-workstation] navigate', href);
-}
 
 const zh: Record<string, string> = {
   'entry.label': '工作站',
@@ -102,11 +92,7 @@ function registerPanels(ctx: any): () => void {
   );
   disposers.push(
     slots.inject('main', () =>
-      slots.register({ name: 'main', key: PANEL_ID }, () => (
-        <ShellProvider navigate={navigateInPanel}>
-          <Panel t={t} />
-        </ShellProvider>
-      )),
+      slots.register({ name: 'main', key: PANEL_ID }, () => <WorkstationRoot t={t} />),
     ),
   );
   return () => {

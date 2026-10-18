@@ -40,6 +40,25 @@ export function listeningPid(port: number): Promise<number | null> {
   });
 }
 
+/** tasklist 里的映像名，例如 `python.exe`。进程不存在时返回 null。 */
+export function processImage(pid: number): string | null {
+  if (!pid) return null;
+  try {
+    const out = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+      windowsHide: true,
+    });
+    const line = String(out)
+      .split(/\r?\n/)
+      .map((item) => item.trim())
+      .find((item) => item.startsWith('"'));
+    const match = line ? /^"([^"]+)"/.exec(line) : null;
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
 export function killPid(pid: number): Promise<void> {
   if (!pid) return Promise.resolve();
   return new Promise((resolve) => {

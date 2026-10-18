@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { ValidationReport } from "@/lib/comic";
+import type { ValidationReport } from '@ws/core/comic';
 
 /**
  * 操作区 —— 右侧悬浮窗（高 z-index，可折叠）
