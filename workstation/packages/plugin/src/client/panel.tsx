@@ -6,7 +6,7 @@ const API = '/dsh-local/ws';
 /**
  * 构建戳。目的只有一个：让「页面到底跑的是哪一版」一眼可判，不靠猜样式。
  */
-export const BUILD_STAMP = 'b4 · services/jobs 只读';
+export const BUILD_STAMP = 'b5 · 服务启停 + 作业';
 
 export interface Translate {
   (key: string): string;
@@ -43,6 +43,15 @@ interface JobsPayload {
   jobs: JobRow[];
 }
 
+interface GpuBlocker {
+  serviceId: string;
+  label: string;
+  kind: 'pinned' | 'external';
+  message: string;
+}
+
+type ServiceAction = 'start' | 'stop' | 'open';
+
 /** 侧栏图标：只画字形，按钮、标签、选中态由外壳负责。 */
 export function PanelIcon({ size }: { size: number }) {
   return (
@@ -71,19 +80,49 @@ function Row({ children }: { children: React.ReactNode }) {
   );
 }
 
-function ServiceLine({ service }: { service: ServiceView }) {
+function occupancy(service: ServiceView): string | null {
+  if (!service.listening) return null;
+  if (service.pinned) return '打开原页面占用 GPU，别的服务要等它停下';
+  if (!service.owned) return '外部进程在听，启动别的 GPU 服务前要先停掉它';
+  return null;
+}
+
+function ServiceLine({
+  service,
+  pending,
+  onAct,
+}: {
+  service: ServiceView;
+  pending: boolean;
+  onAct: (id: string, action: ServiceAction) => void;
+}) {
   const state = service.listening ? (service.pinned ? '占用中' : '在听') : '停止';
+  const hint = occupancy(service);
   return (
-    <Row>
-      <span className="w-[140px] flex-none truncate text-ws-text">{service.label}</span>
-      <span className="w-[54px] flex-none font-ws-mono text-[11.5px] text-ws-dim">{service.port}</span>
-      <Pill state={service.listening ? 'on' : 'off'}>{state}</Pill>
-      {service.owned ? <span className="text-[11px] text-ws-dim">本插件启动</span> : null}
-    </Row>
+    <div className="border-b border-ws-border py-1.5 last:border-b-0">
+      <div className="flex items-baseline gap-3 text-[12.5px]">
+        <span className="w-[140px] flex-none truncate text-ws-text">{service.label}</span>
+        <span className="w-[54px] flex-none font-ws-mono text-[11.5px] text-ws-dim">{service.port}</span>
+        <Pill state={service.listening ? 'on' : 'off'}>{state}</Pill>
+        {service.owned ? <span className="text-[11px] text-ws-dim">本插件启动</span> : null}
+      </div>
+      {hint ? <p className="mt-1 mb-0 text-[11.5px] text-ws-warn">{hint}</p> : null}
+      <div className="mt-1.5 flex gap-2">
+        <Button disabled={service.listening || pending} onClick={() => onAct(service.id, 'start')}>
+          {pending ? '进行中' : '启动'}
+        </Button>
+        <Button disabled={!service.listening || pending} onClick={() => onAct(service.id, 'stop')}>
+          停止
+        </Button>
+        <Button disabled={!service.url || pending} onClick={() => onAct(service.id, 'open')}>
+          打开
+        </Button>
+      </div>
+    </div>
   );
 }
 
-function JobLine({ job }: { job: JobRow }) {
+function JobLine({ job, onLog }: { job: JobRow; onLog: (id: string) => void }) {
   const tone = job.status === 'failed' ? 'off' : job.status === 'running' ? 'on' : undefined;
   return (
     <Row>
@@ -92,6 +131,9 @@ function JobLine({ job }: { job: JobRow }) {
       </span>
       <span className="w-[60px] flex-none text-[11.5px] text-ws-dim">{job.type}</span>
       <Pill state={tone}>{job.status}</Pill>
+      <button type="button" className="flex-none text-[11.5px] text-ws-brand" onClick={() => onLog(job.id)}>
+        日志
+      </button>
     </Row>
   );
 }
@@ -100,6 +142,9 @@ export function Panel({ t }: { t: Translate }) {
   const [services, setServices] = useState<ServicesPayload | null>(null);
   const [jobs, setJobs] = useState<JobsPayload | null>(null);
   const [error, setError] = useState('');
+  const [blocker, setBlocker] = useState<GpuBlocker | null>(null);
+  const [pendingId, setPendingId] = useState('');
+  const [log, setLog] = useState<{ id: string; text: string } | null>(null);
   const [busy, setBusy] = useState(true);
 
   const load = useCallback(async () => {
@@ -125,11 +170,55 @@ export function Panel({ t }: { t: Translate }) {
     void load();
   }, [load]);
 
+  const act = useCallback(async (id: string, action: ServiceAction) => {
+    setPendingId(id);
+    setError('');
+    setBlocker(null);
+    try {
+      const response = await fetch(`${API}/services/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+      const data = (await response.json()) as {
+        ok?: boolean;
+        error?: string;
+        code?: string;
+        url?: string;
+        blocker?: GpuBlocker;
+        services?: ServiceView[];
+      };
+      if (!response.ok || data.ok === false) {
+        setError(data.error || `HTTP ${response.status}`);
+        if (data.code === 'gpu_busy' && data.blocker) setBlocker(data.blocker);
+        return;
+      }
+      if (action === 'open' && data.url) window.open(data.url, '_blank', 'noopener');
+      if (data.services && services) setServices({ ...services, services: data.services });
+      else await load();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setPendingId('');
+    }
+  }, [load, services]);
+
+  const openLog = useCallback(async (id: string) => {
+    setError('');
+    try {
+      const response = await fetch(`${API}/jobs/${encodeURIComponent(id)}`, { cache: 'no-store' });
+      const data = (await response.json()) as { error?: string; log?: string };
+      if (!response.ok) {
+        setError(data.error || `HTTP ${response.status}`);
+        return;
+      }
+      setLog({ id, text: data.log?.trim() ? data.log : '（这份作业还没有日志）' });
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    }
+  }, []);
+
   const running = services?.services.filter((item) => item.listening).length ?? 0;
 
   return (
     <div
-      data-ws-build="b4"
+      data-ws-build="b5"
       className="ws-app box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
     >
       <header className="mb-4 flex items-start justify-between gap-4">
@@ -151,15 +240,27 @@ export function Panel({ t }: { t: Translate }) {
       </header>
 
       {error ? (
-        <p className="mb-4 rounded-lg border border-ws-bad px-3 py-2.5 text-[12.5px] text-ws-bad">
+        <div className="mb-4 rounded-lg border border-ws-bad px-3 py-2.5 text-[12.5px] text-ws-bad">
           {t('panel.error')}: {error}
-        </p>
+          {blocker ? (
+            <Button className="mt-2" onClick={() => void act(blocker.serviceId, 'stop')}>
+              停掉 {blocker.label}
+            </Button>
+          ) : null}
+        </div>
       ) : null}
 
       <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
         <Card title="服务" status={running > 0}>
           {services?.services.length ? (
-            services.services.map((service) => <ServiceLine key={service.id} service={service} />)
+            services.services.map((service) => (
+              <ServiceLine
+                key={service.id}
+                service={service}
+                pending={pendingId === service.id}
+                onAct={(id, action) => void act(id, action)}
+              />
+            ))
           ) : (
             <p className="m-0 text-[12.5px] text-ws-dim">{busy ? '读取中…' : '没有服务记录。'}</p>
           )}
@@ -167,15 +268,22 @@ export function Panel({ t }: { t: Translate }) {
 
         <Card title="作业">
           {jobs?.jobs.length ? (
-            jobs.jobs.map((job) => <JobLine key={job.id} job={job} />)
+            jobs.jobs.map((job) => <JobLine key={job.id} job={job} onLog={(id) => void openLog(id)} />)
           ) : (
             <p className="m-0 text-[12.5px] text-ws-dim">{busy ? '读取中…' : '还没有作业。'}</p>
           )}
+          {log ? (
+            <pre className="mt-2 mb-0 max-h-48 overflow-auto whitespace-pre-wrap font-ws-mono text-[11px] text-ws-dim">
+              {log.id}
+              {'\n'}
+              {log.text}
+            </pre>
+          ) : null}
         </Card>
       </div>
 
       <p className="mt-4 mb-0 text-[11.5px] text-ws-dim">
-        {t('fact.route')}: GET {API}/services · GET {API}/jobs · GET {API}/jobs/&lt;id&gt;
+        {t('fact.route')}: POST {API}/services/&lt;id&gt;/start|stop|open · POST {API}/jobs · POST {API}/jobs/&lt;id&gt;/cancel
       </p>
     </div>
   );

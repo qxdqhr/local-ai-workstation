@@ -17,7 +17,7 @@
 | 里程碑 | 状态 | 完成度 |
 |---|---|---|
 | M0 地基 | ✅ 已闭合 | 9/9 |
-| M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 4/12 |
+| M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 8/12 |
 | M2 漫画 | ⬜ 未开始 | 0/9 |
 | M3 其余工具 + 退役 | ⬜ 未开始 | 0/7 |
 
@@ -154,18 +154,18 @@ Agent 工具  ─────────────────────> �
 **验收**：面板能开 ✅ · 能读盘 ✅ · 能调 core ✅ · 宿主界面无污染 ✅ ·
 卸载后无残留样式 ⬜（未单独验证）
 
-### M1 · 引擎 + 工具 + 服务台（🚧 4/12）
+### M1 · 引擎 + 工具 + 服务台（🚧 8/12）
 
 - [x] `lib/**` → `packages/core/src`（`@ws/core`）—— `6316173`
 - [x] 根目录从 `process.cwd()` 改成 `configureCore({ root })`，`PATHS` 惰性求值 —— `6316173`
 - [x] 只读路由：`/services`、`/jobs`、`/jobs/<id>` —— `8886db9`
 - [~] 面板显示真实服务与作业清单（等一次重启确认）—— `8886db9`
-- [ ] 写路由：`POST /services/<id>/start|stop|open`，含 `GpuBusyError` 的结构化映射
-- [ ] 作业路由：4 类作业的提交 / 取消 / 续跑（约 12–15 条中的其余部分）
-- [ ] 工具 `ws_service`（list / start / stop / open）
-- [ ] 工具 `ws_job`（start / status / cancel / log）
-- [ ] 服务台面板补全：启停按钮、日志查看、GPU 占用提示
-- [ ] 槽位注册从 `ctx.effect` 挪到 `apply` 直接注册（修 `registrant: Kb`）
+- [x] 写路由：`POST /services/<id>/start|stop|open`，含 `GpuBusyError` 的结构化映射
+- [x] 作业路由：image / tts / character 的提交、取消、续跑（建模仍要上传图片，留在 Next 路由）
+- [x] 工具 `ws_service`（list / start / stop / open）
+- [x] 工具 `ws_job`（start / status / cancel / log / continue）
+- [~] 服务台面板补全：启停按钮、日志查看、GPU 占用提示（等一次重启后点一次）
+- [x] 槽位注册从 `ctx.effect` 挪到 `apply` 直接注册（修 `registrant: Kb`）
 - [ ] 验收：工具跑通「列服务 → 启 ComfyUI → 看到端口在听 → 停」
 - [ ] 验收：**DSH 退出后无孤儿 python**
 
@@ -387,3 +387,25 @@ ok  未知作业返回 404           ok  未知路由返回 404
 ```
 
 `dist/host.js` 因为打进了 core 的 services/store/paths/proc，从 3.4 KB 涨到 9.1 KB。
+
+---
+
+## 12. M1 第三步：写路由、工具、服务台按钮（2026-10-18）
+
+**做了什么**：只读清单补上写操作。HTTP 和两个 Agent 工具共用 `packages/plugin/src/host/actions.ts`。
+
+| 入口 | 行为 |
+|---|---|
+| `POST /dsh-local/ws/services/<id>/start\|stop\|open` | 调 `startService` / `stopService` / `openService` |
+| 显卡被占 | **409**，`code: "gpu_busy"`，带上完整 `blocker`（`failureOf`） |
+| `POST /jobs` | JSON 提交 image / tts / character。character 可读 `sources` 路径。model 明确拒绝 |
+| `POST /jobs/<id>/cancel` · `/continue` | 未知 id 先 404，**不** `boot()` 队列 |
+| `ws_service` · `ws_job` | `apply` 里 `ctx.tools.register`。显卡被占返回结构体，不抛成 isError |
+| 面板 b5 | 每行启动 / 停止 / 打开；外部或钉住的服务给出占用提示；409 时出现「停掉某服务」；作业行可看日志尾 |
+| 槽位 | `slots.inject` 在 `apply` 里直接调用，`ctx.effect` 只持有卸载用的 disposer |
+
+冒烟闸门 39 项（原先 30）。写路径只断言拒绝分支：真正的 start 会拉起 ComfyUI，未知类型若先 `boot()` 会把磁盘上排队的作业跑起来。
+
+**还没在 DSH 里点过。** Host 改动要重启宿主才进进程（ESM 按 URL 缓存）。重启后面板构建戳应为 `b5 · 服务启停 + 作业`，根节点 `data-ws-build="b5"`。
+
+**下一步**：重启后走验收「列服务 → 启 ComfyUI → 端口在听 → 停」，并确认退出 DSH 后没有孤儿 python。

@@ -286,6 +286,26 @@ export function blockerOfError(err: unknown): { id: ServiceId; label: string } |
   return { id: err.blocker.serviceId, label: err.blocker.label };
 }
 
+/**
+ * 把引擎错误收成 HTTP 体。显卡被占必须带结构化 blocker，
+ * 界面和 Agent 工具才能给出「停掉它再试」，而不是只剩一句 error。
+ */
+export function failureOf(err: unknown): {
+  status: number;
+  body: { ok: false; error: string; code?: "gpu_busy"; blocker?: GpuBlockerInfo };
+} {
+  if (err instanceof GpuBusyError) {
+    return {
+      status: 409,
+      body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker },
+    };
+  }
+  return {
+    status: 400,
+    body: { ok: false, error: err instanceof Error ? err.message : String(err) },
+  };
+}
+
 export async function ensureExclusive() {
   const blocker = await gpuBlockerDetail("subprocess");
   if (blocker) throw new GpuBusyError(blocker);

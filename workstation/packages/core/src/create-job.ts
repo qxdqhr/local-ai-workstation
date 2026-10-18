@@ -18,7 +18,10 @@ export async function createJob(request: Request): Promise<Job> {
   const kind = String(body.type ?? "");
   if (kind === "image") return createImage(body);
   if (kind === "tts") return createTts(body);
-  if (kind === "character") return createCharacter(body, []);
+  if (kind === "character") {
+    const listed = Array.isArray(body.sources) ? body.sources : Array.isArray(body.paths) ? body.paths : [];
+    return createCharacter(body, listed.map((item) => String(item)));
+  }
   throw new Error("未知作业类型");
 }
 

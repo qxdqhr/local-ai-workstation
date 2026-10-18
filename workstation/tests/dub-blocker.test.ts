@@ -8,7 +8,7 @@
  * 这里钉住两件事：GpuBusyError 能被识别出来（连服务 id 和显示名），以及
  * **别的错误不会被误认成显卡被占**（那会给用户一个莫名其妙的「停掉 X」按钮）。
  */
-import { GpuBusyError, blockerOfError } from "../packages/core/src/services.ts";
+import { GpuBusyError, blockerOfError, failureOf } from "../packages/core/src/services.ts";
 
 let pass = 0;
 let fail = 0;
@@ -55,6 +55,22 @@ const pinned = new GpuBusyError({
   message: "IndexTTS 页面 正由「打开原页面」占用 GPU。请先在服务台停止它。",
 });
 check("依旧给出 id 与名字", blockerOfError(pinned), { id: "indextts", label: "IndexTTS 页面" });
+
+console.log("\nHTTP 映射：显卡被占是 409，别的错误是 400");
+check("显卡被占 → 409", failureOf(busy).status, 409);
+check("409 带上 code 与完整 blocker", failureOf(busy).body, {
+  ok: false,
+  error: busy.message,
+  code: "gpu_busy",
+  blocker: {
+    serviceId: "comfyui",
+    label: "ComfyUI",
+    kind: "external",
+    message: busy.message,
+  },
+});
+check("普通错误 → 400", failureOf(new Error("端口没起来")).status, 400);
+check("普通错误不带 blocker", failureOf(new Error("端口没起来")).body, { ok: false, error: "端口没起来" });
 
 console.log(`\n通过 ${pass}，失败 ${fail}`);
 process.exit(fail ? 1 : 0);

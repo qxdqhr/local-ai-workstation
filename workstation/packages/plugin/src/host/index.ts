@@ -1,25 +1,27 @@
 /**
- * Host half of `@local/local-ai-workstation`（M1 第一步）。
+ * Host half of `@local/local-ai-workstation`（M1：读 + 写）。
  *
- * 这一版只做**读**：服务清单与作业清单。写操作（启停、提交作业）下一步再接，
- * 因为写操作要先想清楚 GPU 互斥与取消语义，不能顺手加。
+ * 引擎来自 `@ws/core`。根目录必须显式配置：插件跑在 DSH 宿主进程里，
+ * cwd 是 profile 目录，推导不出 `D:\Local_AI`。
  *
- * 引擎来自 `@ws/core`（`workstation/packages/core`）——与 Next 站、CLI 是同一份实现。
- * 根目录必须显式配置：插件跑在 DSH 宿主进程里，cwd 是 profile 目录，推导不出 `D:\Local_AI`。
+ * 写操作与 Agent 工具共用 `actions.ts`。启停会真的拉起本机进程，冒烟测试只打拒绝路径。
  */
 
 import { configureCore, localAiRoot } from '@ws/core';
-import { listJobs, readJob, readLogTail } from '@ws/core/store';
-import { serviceViews } from '@ws/core/services';
+import { failureOf, serviceViews } from '@ws/core/services';
+import { listJobs } from '@ws/core/store';
+import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
+import { wsJobTool, wsServiceTool } from './tools';
 
 export const name = '@local/local-ai-workstation';
-export const inject = ['webServer'];
+export const inject = ['webServer', 'tools'];
 
 const VERSION = '0.1.0';
 const PREFIX = '/dsh-local/ws';
 const DEFAULT_ROOT = 'D:\\Local_AI';
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const SERVICE_ACTIONS = new Set<ServiceAction>(['start', 'stop', 'open']);
 
 function isLoopback(req: any): boolean {
   const address = req?.socket?.remoteAddress;
@@ -33,6 +35,20 @@ function sendJson(res: any, status: number, body: unknown): void {
   res.setHeader('cache-control', 'no-store');
   res.setHeader('content-length', Buffer.byteLength(text));
   res.end(text);
+}
+
+async function readJson(req: any): Promise<unknown> {
+  if (req.body != null && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+  let text = '';
+  if (typeof req.body === 'string') text = req.body;
+  else if (typeof req[Symbol.asyncIterator] === 'function') {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    text = Buffer.concat(chunks).toString('utf8');
+  }
+  const trimmed = text.trim();
+  if (!trimmed) return {};
+  return JSON.parse(trimmed);
 }
 
 async function route(req: any, res: any): Promise<void> {
@@ -57,6 +73,13 @@ async function route(req: any, res: any): Promise<void> {
     return;
   }
 
+  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path);
+  if (req.method === 'POST' && serviceWrite && SERVICE_ACTIONS.has(serviceWrite[2] as ServiceAction)) {
+    const result = await runServiceAction(serviceWrite[1], serviceWrite[2] as ServiceAction);
+    sendJson(res, result.status, result.body);
+    return;
+  }
+
   if (req.method === 'GET' && path === '/jobs') {
     const limit = Math.min(Number.parseInt(url.searchParams.get('limit') ?? '20', 10) || 20, 100);
     const jobs = listJobs().slice(0, limit);
@@ -64,14 +87,53 @@ async function route(req: any, res: any): Promise<void> {
     return;
   }
 
-  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path);
-  if (req.method === 'GET' && jobDetail) {
-    const job = readJob(jobDetail[1]);
-    if (!job) {
-      sendJson(res, 404, { ok: false, error: '作业不存在', id: jobDetail[1] });
+  if (req.method === 'POST' && path === '/jobs') {
+    let body: unknown;
+    try {
+      body = await readJson(req);
+    } catch {
+      sendJson(res, 400, { ok: false, error: '请求体不是 JSON' });
       return;
     }
-    sendJson(res, 200, { ok: true, job, log: readLogTail(jobDetail[1], 40) });
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      sendJson(res, 400, { ok: false, error: '请求体不是 JSON 对象' });
+      return;
+    }
+    const result = await submitJob(body as Record<string, unknown>);
+    sendJson(res, result.status, result.body);
+    return;
+  }
+
+  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path);
+  if (req.method === 'POST' && jobCancel) {
+    const result = await cancelJobAction(jobCancel[1]);
+    sendJson(res, result.status, result.body);
+    return;
+  }
+
+  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path);
+  if (req.method === 'POST' && jobContinue) {
+    let body: unknown = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      sendJson(res, 400, { ok: false, error: '请求体不是 JSON' });
+      return;
+    }
+    const record = body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+    const result = await continueJobAction(jobContinue[1], {
+      keep: Array.isArray(record.keep) ? record.keep.map(String) : [],
+      restore: Array.isArray(record.restore) ? record.restore.map(String) : [],
+      ref: typeof record.ref === 'string' ? record.ref : null,
+    });
+    sendJson(res, result.status, result.body);
+    return;
+  }
+
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path);
+  if (req.method === 'GET' && jobDetail) {
+    const result = jobStatus(jobDetail[1]);
+    sendJson(res, result.status, result.body);
     return;
   }
 
@@ -90,10 +152,8 @@ async function handler(req: any, res: any): Promise<void> {
   try {
     await route(req, res);
   } catch (error) {
-    sendJson(res, 500, {
-      ok: false,
-      error: error instanceof Error ? error.message : String(error),
-    });
+    const failure = failureOf(error);
+    sendJson(res, failure.status, failure.body);
   }
 }
 
@@ -104,4 +164,8 @@ export function apply(ctx: any, config: any) {
     () => ctx.webServer.register({ kind: 'prefix', path: PREFIX, handler }),
     'local-ai-workstation: /dsh-local/ws',
   );
+
+  // 在 apply 里直接注册。放进 effect 回调会把归属记成外壳。
+  ctx.tools.register(wsServiceTool());
+  ctx.tools.register(wsJobTool());
 }

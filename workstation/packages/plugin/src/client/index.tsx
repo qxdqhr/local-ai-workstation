@@ -134,5 +134,8 @@ export function apply(ctx: any) {
     /* 保留 key 回退 */
   }
 
-  ctx.effect(() => registerPanels(ctx), 'local-ai-workstation: panels');
+  // 注册必须发生在 apply 里。包进 ctx.effect 回调时，槽位归属会被记成外壳（Kb），
+  // 卸载时留下孤儿条目。effect 只负责在卸载时调用已经拿到的 disposer。
+  const disposePanels = registerPanels(ctx);
+  ctx.effect(() => disposePanels, 'local-ai-workstation: panels');
 }

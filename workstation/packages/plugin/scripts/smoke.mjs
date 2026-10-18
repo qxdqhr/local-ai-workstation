@@ -37,8 +37,10 @@ console.log('\n[smoke] host half');
 const host = await import(pathToFileURL(join(pkgDir, 'dist/host.js')).href);
 check('导出 apply', typeof host.apply === 'function');
 check('导出 inject 且含 webServer', Array.isArray(host.inject) && host.inject.includes('webServer'));
+check('导出 inject 且含 tools', Array.isArray(host.inject) && host.inject.includes('tools'));
 
 let route = null;
+const registeredTools = [];
 const hostCtx = {
   effect: (factory) => {
     const dispose = factory();
@@ -47,6 +49,12 @@ const hostCtx = {
   webServer: {
     register: (registered) => {
       route = registered;
+      return () => {};
+    },
+  },
+  tools: {
+    register: (definition) => {
+      registeredTools.push(definition);
       return () => {};
     },
   },
@@ -134,6 +142,57 @@ check('未知作业返回 404', missingRes.statusCode === 404, String(missingRes
 const notFoundRes = fakeRes();
 await route.handler({ method: 'GET', url: '/dsh-local/ws/nope', socket: { remoteAddress: '127.0.0.1' } }, notFoundRes);
 check('未知路由返回 404', notFoundRes.statusCode === 404, String(notFoundRes.statusCode));
+
+/* 写路径只打拒绝分支：start/stop 会动本机进程，未知类型会 boot 队列。 */
+
+const unknownService = fakeRes();
+await route.handler(
+  { method: 'POST', url: '/dsh-local/ws/services/no-such/start', socket: { remoteAddress: '127.0.0.1' } },
+  unknownService,
+);
+check('未知服务启停返回 404', unknownService.statusCode === 404, `${unknownService.statusCode} ${unknownService.body.slice(0, 120)}`);
+
+const badJob = fakeRes();
+await route.handler(
+  { method: 'POST', url: '/dsh-local/ws/jobs', socket: { remoteAddress: '127.0.0.1' }, body: { type: 'nope' } },
+  badJob,
+);
+let badJobBody = null;
+try {
+  badJobBody = JSON.parse(badJob.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('未知作业类型返回 400', badJob.statusCode === 400, `${badJob.statusCode} ${badJob.body.slice(0, 120)}`);
+check('未知作业类型不创建作业', badJobBody?.ok === false && badJobBody?.job == null);
+
+const missingCancel = fakeRes();
+await route.handler(
+  { method: 'POST', url: '/dsh-local/ws/jobs/no-such-job/cancel', socket: { remoteAddress: '127.0.0.1' } },
+  missingCancel,
+);
+check('取消未知作业返回 404', missingCancel.statusCode === 404, String(missingCancel.statusCode));
+
+const missingContinue = fakeRes();
+await route.handler(
+  {
+    method: 'POST',
+    url: '/dsh-local/ws/jobs/no-such-job/continue',
+    socket: { remoteAddress: '127.0.0.1' },
+    body: { keep: [], restore: [], ref: null },
+  },
+  missingContinue,
+);
+check('续跑未知作业返回 404', missingContinue.statusCode === 404, String(missingContinue.statusCode));
+
+const serviceTool = registeredTools.find((tool) => tool.name === 'ws_service');
+const jobTool = registeredTools.find((tool) => tool.name === 'ws_job');
+check('注册了 ws_service', Boolean(serviceTool));
+check('注册了 ws_job', Boolean(jobTool));
+const listed = await serviceTool.execute({ action: 'list' });
+check('ws_service list 返回 6 个服务', Array.isArray(listed?.services) && listed.services.length === 6, String(listed?.services?.length));
+const refused = await serviceTool.execute({ action: 'start' });
+check('ws_service start 缺 id 被拒绝', refused?.ok === false);
 
 /* ---------------------------------------------------------------- client */
 
@@ -224,10 +283,16 @@ check('声明 slots / locale 依赖', Array.isArray(plugin?.inject) && plugin.in
 
 const registrations = [];
 let styleInserts = 0;
+let inEffect = false;
 const clientCtx = {
   effect: (factory) => {
-    const dispose = factory();
-    return () => dispose?.();
+    inEffect = true;
+    try {
+      const dispose = factory();
+      return () => dispose?.();
+    } finally {
+      inEffect = false;
+    }
   },
   locale: {
     register: () => () => {},
@@ -239,7 +304,7 @@ const clientCtx = {
       return () => {};
     },
     register: (options, component) => {
-      registrations.push({ options, component });
+      registrations.push({ options, component, inEffect });
       return () => {};
     },
   },
@@ -253,6 +318,10 @@ const main = registrations.find((entry) => entry.options.name === 'main');
 check('注册了 sidebar.panellist', Boolean(sidebar), JSON.stringify(registrations.map((r) => r.options.name)));
 check('侧栏 id 与 main key 一致', sidebar?.options.id === main?.options.key, `${sidebar?.options.id} vs ${main?.options.key}`);
 check('侧栏有 order 与本地化 label', typeof sidebar?.options.order === 'number' && typeof sidebar?.options.label === 'function');
+check(
+  '槽位注册发生在 apply 里，不在 effect 回调里',
+  registrations.length > 0 && registrations.every((entry) => entry.inEffect === false),
+);
 
 check('注入了一次样式表', styleInserts === 1, String(styleInserts));
 check('样式表里带 token', (styleTags[0]?.textContent ?? '').includes('--color-ws-bg'));
