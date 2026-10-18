@@ -172,7 +172,6 @@ export function PanelOverview({
                  */
               >
                 {panel.thumb ? (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img alt={panel.id} src={panel.thumb} loading="lazy" />
                 ) : (
                   <span className="muted">无图</span>
@@ -328,7 +327,6 @@ function TakesStrip({
         {takes.map((t) => (
           <figure key={t.id} className="take">
             {/* 缩略图走同一套 assets 口，宽度限制住，不拉原图 */}
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={t.thumb} alt={`${panelId} 的历史版本，种子 ${t.seed ?? "未知"}`} loading="lazy" />
             <figcaption>
               <span className="muted">种子 {t.seed ?? "未知"}</span>
@@ -1316,7 +1314,6 @@ function BubblePreview({
       onPointerUp={readOnly ? undefined : endDrag}
       onPointerCancel={readOnly ? undefined : endDrag}
     >
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         ref={imgRef}
         alt={shown ? `${panel.id} 的历史版本` : panel.id}
@@ -1413,7 +1410,6 @@ function BubblePreview({
                       transform,
                     }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img alt="" src={thisShot.url} draggable={false} />
                   </div>
                 ) : null}

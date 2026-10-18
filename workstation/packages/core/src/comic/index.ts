@@ -1,11 +1,11 @@
 /**
  * 漫画模块的公开 API。
  *
- * Next.js 侧只需要 import 这里，不要去碰内部文件——
+ * 页面与插件只需要 import 这里，不要去碰内部文件——
  * 这样将来换绘图层（比如改成 node-canvas）不会波及页面代码。
  *
  * ⚠️ 本文件**不能**被命令行（node 直接执行）import：
- *    jobs.ts 里用了 `@/lib/comic` 这种 Next.js 路径别名，node 解析不了。
+ *    jobs.ts 会连带绘图层，node 直接执行解析不了。
  *    所以 cli.ts 一直是从具体模块（compile.ts / spec.ts / runner.ts …）逐个引的，
  *    那些模块只依赖 node 内置模块。
  *    要加新的 CLI 能力时，请从具体模块引，别从这里引。
@@ -16,7 +16,7 @@
  *   render            —— 拼页与联络表（纯 CPU，调 Python）
  *   drift             —— 配色漂移度量（纯 CPU，自己解码 PNG）
  *
- * 只有 Next.js 内部（API 路由）才 import 本文件。
+ * 只有运行在宿主里的调用方才 import 本文件。
  */
 
 export * from "./types.ts";

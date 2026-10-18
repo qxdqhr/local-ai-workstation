@@ -145,7 +145,6 @@ export function ViewSwitcher({
             */}
             <span className="vc-cover">
               {card.cover ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={card.cover.thumb} alt="" loading="lazy" />
               ) : (
                 /* 没出过图的组：虚线占位，明确表示"还没跑"，而不是"跑失败了" */

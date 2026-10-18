@@ -108,7 +108,6 @@ export default function ComicMatrix({
                           }
                           aria-label={`打开 ${col.label} 的 ${pid}`}
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={cell.thumb} alt={`${col.label} 的 ${pid}`} loading="lazy" />
                         </button>
                       ) : (

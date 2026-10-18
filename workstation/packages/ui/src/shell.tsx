@@ -3,13 +3,10 @@
 /**
  * 外壳适配层：导航与刷新是唯一由壳提供的运行时能力。
  *
- * 组件不直接 `import Link from 'next/link'`，也不调 `useRouter`：
- *   - Next 壳：默认实现 —— `Link` 输出普通 `<a href>`，`navigate` 退化为整页跳转，
+ * 组件不使用框架自带的链接组件，也不调路由钩子：
+ *   - 默认实现：`Link` 输出普通 `<a href>`，`navigate` 退化为整页跳转，
  *     `refresh` 退化为整页重载；
  *   - 插件壳：`ShellProvider` 提供 navigate / refresh，换成就地面板切换，不刷新页面。
- *
- * 将来 Next 壳想要客户端导航，只要在一个 client 组件里包一层
- * `<ShellProvider navigate={router.push} refresh={router.refresh}>` 即可，组件不用改。
  */
 
 import {

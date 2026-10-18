@@ -182,7 +182,6 @@ export function PagesTab({
           <figure key={page.page} className="page-fig">
             {page.image ? (
               <a href={page.image} target="_blank" rel="noreferrer" title="点开看原图">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img alt={page.caption || `第${page.page}页`} src={page.thumb ?? page.image} loading="lazy" />
               </a>
             ) : (
@@ -218,7 +217,6 @@ export function ContactTab({ thumb, full }: { thumb: string | null; full: string
         重跑分格后需要重新点「联络表」才会更新。
       </p>
       <a href={full} target="_blank" rel="noreferrer" title="点开看原图">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="contact-img" alt="联络表" src={thumb ?? full} />
       </a>
     </div>

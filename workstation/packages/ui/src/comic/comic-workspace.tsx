@@ -1666,13 +1666,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   {refFile && refPreview ? (
                     <div className="ref-picked">
                       {/*
-                        本地 objectURL 预览。这里用原生图片标签而不是 next/image：
-                        这个地址是 blob: 临时对象，next/image 的优化器拿不到它；
+                        本地 objectURL 预览，用原生图片标签。
+                        这个地址是 blob: 临时对象，图片优化器拿不到它；
                         图就在本机内存里，也没有 LCP/带宽问题。
                         （注释里不要写出标签字面量 —— 检测器的 broken-image 规则
                         是拿正则扫原文的，不排除注释，会被这段文字误伤。）
                       */}
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={refPreview} alt={`待登记的设定图 ${refFile.name}`} />
                       <span className="muted">
                         {refFile.name} · {(refFile.size / 1024).toFixed(0)} KB

@@ -1,10 +1,8 @@
 # Local_AI 工作站
 
-本机 Next.js 控制台。规格见 `docs/AI工作站构建.md`。
+界面在 DSH 插件里：打开 DSH，左侧「工作站」图标。命令行用法不变。规格见 `docs/AI工作站构建.md`。
 
 ```powershell
 cd D:\Local_AI\workstation
-npm run dev
+npm run comic -- doctor
 ```
-
-打开 http://127.0.0.1:3000 。
