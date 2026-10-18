@@ -48,4 +48,5 @@
 | `M3-live2d-panel.md`（Live2D 面板，host + 客户端） | ✅ 已验收（`9b2bccf`），实时接口已验证 |
 | `M3-hub-and-fixes.md`（概览页签 + 三处缺陷） | ✅ 已验收（`ab1be11`） |
 | `M3-retire-next.md`（退役 Next 外壳） | ✅ 已验收（`97d4984`），npm test 全绿 |
-| `M4-media-voices.md`（作业产物 / 角色列表路由 + 面板预览） | 待实现 |
+| `M4-media-voices.md`（作业产物 / 角色列表路由 + 面板预览） | 待实现（**先做这份**） |
+| `M4-config-schema.md`（根目录做成 Config 可配） | 待实现（排在 media/voices 之后） |
