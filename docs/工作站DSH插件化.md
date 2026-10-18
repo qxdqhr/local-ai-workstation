@@ -325,3 +325,34 @@ M0 第 2 步失败（客户端半无法加载）时立即暂停并重新评估�
 
 **下一步**：插件的 Host 半改为 import `@ws/core`，在 `apply` 里 `configureCore({ root })`，
 先接 `/services` 与 `/jobs` 两条真实路由，面板换掉 ping/diag。
+
+---
+
+## 11. M1 第二步：插件接上 `@ws/core`（只读，2026-10-18）
+
+**做了什么**：插件的 Host 半改为消费 `@ws/core`，面板从「ping/diag 自检」换成**真实的
+服务清单与作业清单**。
+
+| 路由 | 内容 |
+|---|---|
+| `GET /dsh-local/ws/ping` | 存活 + `root`（证明 `configureCore` 生效） |
+| `GET /dsh-local/ws/services` | `serviceViews()`：6 个服务的端口、是否在听、是否本插件启动 |
+| `GET /dsh-local/ws/jobs?limit=N` | `listJobs()` 最近 N 条 |
+| `GET /dsh-local/ws/jobs/<id>` | 单条作业 + 日志尾 40 行 |
+
+**打包上的一个坑**：esbuild 读 tsconfig 的 `paths` 时，对「映射到 tsconfig 目录之外」的目标
+处理不稳——`@ws/ui` 能过、`@ws/core` 报 `Could not resolve`。改成在 `build.mjs` 里写一个
+显式解析插件（`@ws/core` / `@ws/core/*` / `@ws/ui` → 工作区源码），规则是「有同名文件用文件，
+否则补 `.ts`，再否则取 `index.ts`」。配置从 `Config` 之前先走 `apply(ctx, config)` 的 `config.root`，
+缺省 `D:\Local_AI`。
+
+**验证**（冒烟闸门扩到 30 项，全部通过）：
+
+```
+ok  /services 返回 200        ok  /services 带上 root
+ok  /services 返回 6 个服务    ok  /services 每条都有 id/port/listening
+ok  /jobs 返回 200            ok  /jobs 返回数组
+ok  未知作业返回 404           ok  未知路由返回 404
+```
+
+`dist/host.js` 因为打进了 core 的 services/store/paths/proc，从 3.4 KB 涨到 9.1 KB。

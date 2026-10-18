@@ -9,7 +9,9 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@ws/ui": ["../ui/src/index.ts"]
+      "@ws/ui": ["../ui/src/index.ts"],
+      "@ws/core": ["../core/src/index.ts"],
+      "@ws/core/*": ["../core/src/*"]
     }
   },
   "include": ["src"]

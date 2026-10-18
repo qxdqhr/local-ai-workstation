@@ -5,27 +5,42 @@ const API = '/dsh-local/ws';
 
 /**
  * 构建戳。目的只有一个：让「页面到底跑的是哪一版」一眼可判，不靠猜样式。
- * 每次改完面板都改一个字符，就能把一个纯视觉的猜测变成一次事实核对。
  */
-export const BUILD_STAMP = 'b3 · ui 0.1 · tailwind 4.3';
+export const BUILD_STAMP = 'b4 · services/jobs 只读';
 
 export interface Translate {
   (key: string): string;
 }
 
-interface PingPayload {
-  ok: boolean;
-  node: string;
-  pid: number;
-  platform: string;
-  arch: string;
-  uptimeSeconds: number;
+interface ServiceView {
+  id: string;
+  label: string;
+  port: number;
+  url: string | null;
+  gpu: boolean;
+  listening: boolean;
+  owned: boolean;
+  pinned: boolean;
 }
 
-interface DiagPayload {
+interface JobRow {
+  id: string;
+  type: string;
+  status: string;
+  createdAt: string;
+  error?: string;
+}
+
+interface ServicesPayload {
   ok: boolean;
-  fs: { cwd: string; isLocalAiRoot: boolean; docs: boolean };
-  spawn: { ok: boolean; code?: number | null; stdout?: string; reason?: string };
+  root: string;
+  services: ServiceView[];
+}
+
+interface JobsPayload {
+  ok: boolean;
+  total: number;
+  jobs: JobRow[];
 }
 
 /** 侧栏图标：只画字形，按钮、标签、选中态由外壳负责。 */
@@ -48,35 +63,57 @@ export function PanelIcon({ size }: { size: number }) {
   );
 }
 
-function Fact({ label, value }: { label: string; value: string | number }) {
+function Row({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-w-0 gap-2.5 py-[3px]">
-      <span className="w-[132px] flex-none text-[12px] text-ws-dim">{label}</span>
-      <span className="min-w-0 truncate font-ws-mono text-[12.5px] text-ws-text" title={String(value)}>
-        {value}
-      </span>
+    <div className="flex items-baseline gap-3 border-b border-ws-border py-1.5 text-[12.5px] last:border-b-0">
+      {children}
     </div>
   );
 }
 
+function ServiceLine({ service }: { service: ServiceView }) {
+  const state = service.listening ? (service.pinned ? '占用中' : '在听') : '停止';
+  return (
+    <Row>
+      <span className="w-[140px] flex-none truncate text-ws-text">{service.label}</span>
+      <span className="w-[54px] flex-none font-ws-mono text-[11.5px] text-ws-dim">{service.port}</span>
+      <Pill state={service.listening ? 'on' : 'off'}>{state}</Pill>
+      {service.owned ? <span className="text-[11px] text-ws-dim">本插件启动</span> : null}
+    </Row>
+  );
+}
+
+function JobLine({ job }: { job: JobRow }) {
+  const tone = job.status === 'failed' ? 'off' : job.status === 'running' ? 'on' : undefined;
+  return (
+    <Row>
+      <span className="min-w-0 flex-1 truncate font-ws-mono text-[11.5px] text-ws-dim" title={job.id}>
+        {job.id}
+      </span>
+      <span className="w-[60px] flex-none text-[11.5px] text-ws-dim">{job.type}</span>
+      <Pill state={tone}>{job.status}</Pill>
+    </Row>
+  );
+}
+
 export function Panel({ t }: { t: Translate }) {
-  const [ping, setPing] = useState<PingPayload | null>(null);
-  const [diag, setDiag] = useState<DiagPayload | null>(null);
+  const [services, setServices] = useState<ServicesPayload | null>(null);
+  const [jobs, setJobs] = useState<JobsPayload | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
 
-  const probe = useCallback(async () => {
+  const load = useCallback(async () => {
     setBusy(true);
     setError('');
     try {
-      const [pingRes, diagRes] = await Promise.all([
-        fetch(`${API}/ping`, { cache: 'no-store' }),
-        fetch(`${API}/diag`, { cache: 'no-store' }),
+      const [servicesRes, jobsRes] = await Promise.all([
+        fetch(`${API}/services`, { cache: 'no-store' }),
+        fetch(`${API}/jobs?limit=10`, { cache: 'no-store' }),
       ]);
-      if (!pingRes.ok) throw new Error(`ping → HTTP ${pingRes.status}`);
-      if (!diagRes.ok) throw new Error(`diag → HTTP ${diagRes.status}`);
-      setPing((await pingRes.json()) as PingPayload);
-      setDiag((await diagRes.json()) as DiagPayload);
+      if (!servicesRes.ok) throw new Error(`services → HTTP ${servicesRes.status}`);
+      if (!jobsRes.ok) throw new Error(`jobs → HTTP ${jobsRes.status}`);
+      setServices((await servicesRes.json()) as ServicesPayload);
+      setJobs((await jobsRes.json()) as JobsPayload);
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -85,24 +122,30 @@ export function Panel({ t }: { t: Translate }) {
   }, []);
 
   useEffect(() => {
-    void probe();
-  }, [probe]);
+    void load();
+  }, [load]);
+
+  const running = services?.services.filter((item) => item.listening).length ?? 0;
 
   return (
     <div
-      data-ws-build="b3"
+      data-ws-build="b4"
       className="ws-app box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
     >
       <header className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 flex items-center gap-2 text-[20px] font-semibold">
             {t('panel.title')}
-            <Pill state={ping?.ok ? 'on' : 'off'}>{ping?.ok ? t('state.live') : t('state.idle')}</Pill>
+            <Pill state={running > 0 ? 'on' : 'off'}>
+              {running > 0 ? `${running} 个在跑` : '全部停止'}
+            </Pill>
           </h1>
           <p className="mt-1.5 mb-0 font-ws-mono text-[11.5px] text-ws-dim">{BUILD_STAMP}</p>
-          <p className="mt-1 mb-0 max-w-[620px] text-[13px] leading-relaxed text-ws-dim">{t('panel.lead')}</p>
+          <p className="mt-1 mb-0 text-[11.5px] text-ws-dim">
+            引擎根目录：<span className="font-ws-mono">{services?.root ?? '—'}</span>
+          </p>
         </div>
-        <Button onClick={() => void probe()} busy={busy} className="flex-none">
+        <Button onClick={() => void load()} busy={busy} className="flex-none">
           {busy ? t('panel.probing') : t('panel.refresh')}
         </Button>
       </header>
@@ -113,30 +156,26 @@ export function Panel({ t }: { t: Translate }) {
         </p>
       ) : null}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
-        <Card title={t('panel.host')} status={Boolean(ping?.ok)}>
-          <Fact label={t('fact.ping')} value={ping ? 'ok' : '—'} />
-          <Fact label={t('fact.node')} value={ping ? ping.node : '—'} />
-          <Fact label={t('fact.pid')} value={ping ? ping.pid : '—'} />
-          <Fact label={t('fact.platform')} value={ping ? `${ping.platform}/${ping.arch}` : '—'} />
-          <Fact label={t('fact.uptime')} value={ping ? `${ping.uptimeSeconds} ${t('unit.seconds')}` : '—'} />
+      <div className="grid gap-3.5 [grid-template-columns:repeat(auto-fit,minmax(320px,1fr))]">
+        <Card title="服务" status={running > 0}>
+          {services?.services.length ? (
+            services.services.map((service) => <ServiceLine key={service.id} service={service} />)
+          ) : (
+            <p className="m-0 text-[12.5px] text-ws-dim">{busy ? '读取中…' : '没有服务记录。'}</p>
+          )}
         </Card>
 
-        <Card title={t('panel.fs')} status={diag ? Boolean(diag.fs) : undefined}>
-          <Fact label={t('fact.cwd')} value={diag ? diag.fs.cwd : '—'} />
-          <Fact label="workstation/" value={diag ? String(diag.fs.isLocalAiRoot) : '—'} />
-          <Fact label="docs/" value={diag ? String(diag.fs.docs) : '—'} />
-        </Card>
-
-        <Card title={t('panel.spawn')} status={diag ? Boolean(diag.spawn?.ok) : undefined}>
-          <Fact label={t('state.ok')} value={diag ? String(diag.spawn.ok) : '—'} />
-          <Fact label="code" value={diag ? String(diag.spawn.code ?? '—') : '—'} />
-          <Fact label="stdout" value={diag ? String(diag.spawn.stdout ?? diag.spawn.reason ?? '—') : '—'} />
+        <Card title="作业">
+          {jobs?.jobs.length ? (
+            jobs.jobs.map((job) => <JobLine key={job.id} job={job} />)
+          ) : (
+            <p className="m-0 text-[12.5px] text-ws-dim">{busy ? '读取中…' : '还没有作业。'}</p>
+          )}
         </Card>
       </div>
 
       <p className="mt-4 mb-0 text-[11.5px] text-ws-dim">
-        {t('fact.route')}: GET {API}/ping · GET {API}/diag
+        {t('fact.route')}: GET {API}/services · GET {API}/jobs · GET {API}/jobs/&lt;id&gt;
       </p>
     </div>
   );

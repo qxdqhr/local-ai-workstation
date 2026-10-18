@@ -1,11 +1,24 @@
-import { spawn } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+/**
+ * Host half of `@local/local-ai-workstation`（M1 第一步）。
+ *
+ * 这一版只做**读**：服务清单与作业清单。写操作（启停、提交作业）下一步再接，
+ * 因为写操作要先想清楚 GPU 互斥与取消语义，不能顺手加。
+ *
+ * 引擎来自 `@ws/core`（`workstation/packages/core`）——与 Next 站、CLI 是同一份实现。
+ * 根目录必须显式配置：插件跑在 DSH 宿主进程里，cwd 是 profile 目录，推导不出 `D:\Local_AI`。
+ */
+
+import { configureCore, localAiRoot } from '@ws/core';
+import { listJobs, readJob, readLogTail } from '@ws/core/store';
+import { serviceViews } from '@ws/core/services';
+
+export const name = '@local/local-ai-workstation';
+export const inject = ['webServer'];
 
 const VERSION = '0.1.0';
 const PREFIX = '/dsh-local/ws';
+const DEFAULT_ROOT = 'D:\\Local_AI';
 
-/** 只接受本机来源；非 loopback 一律 403。 */
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 function isLoopback(req: any): boolean {
@@ -22,61 +35,47 @@ function sendJson(res: any, status: number, body: unknown): void {
   res.end(text);
 }
 
-/** 用宿主自己的 node 跑一个一次性子进程，证明 spawn 通路可用。 */
-function probeSpawn(): Promise<Record<string, unknown>> {
-  return new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
-    let child;
-    try {
-      child = spawn(process.execPath, ['-e', 'process.stdout.write("pong")'], {
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      });
-    } catch (error) {
-      resolve({ ok: false, reason: String(error) });
+async function route(req: any, res: any): Promise<void> {
+  const url = new URL(req.url ?? '/', 'http://localhost');
+  const path = url.pathname.slice(PREFIX.length).replace(/\/+$/, '') || '/';
+
+  if (req.method === 'GET' && (path === '/' || path === '/ping')) {
+    sendJson(res, 200, {
+      ok: true,
+      plugin: name,
+      version: VERSION,
+      node: process.version,
+      pid: process.pid,
+      root: localAiRoot(),
+      now: new Date().toISOString(),
+    });
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/services') {
+    sendJson(res, 200, { ok: true, root: localAiRoot(), services: await serviceViews() });
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/jobs') {
+    const limit = Math.min(Number.parseInt(url.searchParams.get('limit') ?? '20', 10) || 20, 100);
+    const jobs = listJobs().slice(0, limit);
+    sendJson(res, 200, { ok: true, total: jobs.length, jobs });
+    return;
+  }
+
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path);
+  if (req.method === 'GET' && jobDetail) {
+    const job = readJob(jobDetail[1]);
+    if (!job) {
+      sendJson(res, 404, { ok: false, error: '作业不存在', id: jobDetail[1] });
       return;
     }
-    const timer = setTimeout(() => {
-      try {
-        child.kill();
-      } catch {
-        /* 已经退出 */
-      }
-      resolve({ ok: false, reason: 'timeout' });
-    }, 8000);
-    child.stdout?.on('data', (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr?.on('data', (chunk) => {
-      stderr += chunk;
-    });
-    child.on('error', (error) => {
-      clearTimeout(timer);
-      resolve({ ok: false, reason: String(error) });
-    });
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      resolve({ ok: code === 0 && stdout === 'pong', code, stdout, stderr });
-    });
-  });
-}
-
-function probeFs(): Record<string, unknown> {
-  const cwd = process.cwd();
-  let entries: string[];
-  try {
-    entries = fs.readdirSync(cwd).slice(0, 12);
-  } catch (error) {
-    entries = [`readdir 失败: ${String(error)}`];
+    sendJson(res, 200, { ok: true, job, log: readLogTail(jobDetail[1], 40) });
+    return;
   }
-  return {
-    cwd,
-    readable: true,
-    isLocalAiRoot: fs.existsSync(path.join(cwd, 'workstation')),
-    docs: fs.existsSync(path.join(cwd, 'docs')),
-    entries,
-  };
+
+  sendJson(res, 404, { ok: false, error: 'not found', path });
 }
 
 async function handler(req: any, res: any): Promise<void> {
@@ -88,45 +87,19 @@ async function handler(req: any, res: any): Promise<void> {
     return;
   }
 
-  const url = new URL(req.url ?? '/', 'http://localhost');
-  const route = url.pathname.slice(PREFIX.length).replace(/\/+$/, '') || '/';
-
-  if (req.method === 'GET' && (route === '/ping' || route === '/')) {
-    sendJson(res, 200, {
-      ok: true,
-      plugin: '@local/local-ai-workstation',
-      version: VERSION,
-      node: process.version,
-      pid: process.pid,
-      platform: process.platform,
-      arch: process.arch,
-      uptimeSeconds: Math.round(process.uptime()),
-      now: new Date().toISOString(),
+  try {
+    await route(req, res);
+  } catch (error) {
+    sendJson(res, 500, {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
     });
-    return;
   }
-
-  if (req.method === 'GET' && route === '/diag') {
-    sendJson(res, 200, {
-      ok: true,
-      plugin: '@local/local-ai-workstation',
-      fs: probeFs(),
-      spawn: await probeSpawn(),
-      env: {
-        DSH_PROFILE: process.env.DSH_PROFILE ?? null,
-        DSH_PROFILE_DIR: process.env.DSH_PROFILE_DIR ?? null,
-      },
-    });
-    return;
-  }
-
-  sendJson(res, 404, { ok: false, error: 'not found', route });
 }
 
-export const name = '@local/local-ai-workstation';
-export const inject = ['webServer'];
+export function apply(ctx: any, config: any) {
+  configureCore({ root: config?.root ?? DEFAULT_ROOT });
 
-export function apply(ctx: any) {
   ctx.effect(
     () => ctx.webServer.register({ kind: 'prefix', path: PREFIX, handler }),
     'local-ai-workstation: /dsh-local/ws',

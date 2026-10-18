@@ -87,6 +87,54 @@ const blockedRes = fakeRes();
 await route.handler({ method: 'GET', url: '/dsh-local/ws/ping', socket: { remoteAddress: '10.0.0.9' } }, blockedRes);
 check('非 loopback 被拒', blockedRes.statusCode === 403, String(blockedRes.statusCode));
 
+/* ------------------------------- 真实引擎路由（@ws/core 已打进 dist/host.js） */
+
+const servicesRes = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/services', socket: { remoteAddress: '127.0.0.1' } },
+  servicesRes,
+);
+let servicesBody = null;
+try {
+  servicesBody = JSON.parse(servicesRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/services 返回 200', servicesRes.statusCode === 200, `${servicesRes.statusCode} ${servicesRes.body.slice(0, 160)}`);
+check('/services 带上 root', typeof servicesBody?.root === 'string' && servicesBody.root.length > 0, servicesBody?.root);
+check(
+  '/services 返回 6 个服务',
+  Array.isArray(servicesBody?.services) && servicesBody.services.length === 6,
+  String(servicesBody?.services?.length),
+);
+check(
+  '/services 每条都有 id/port/listening',
+  Array.isArray(servicesBody?.services) &&
+    servicesBody.services.every((item) => typeof item.id === 'string' && typeof item.port === 'number' && typeof item.listening === 'boolean'),
+);
+
+const jobsRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/jobs?limit=5', socket: { remoteAddress: '127.0.0.1' } }, jobsRes);
+let jobsBody = null;
+try {
+  jobsBody = JSON.parse(jobsRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/jobs 返回 200', jobsRes.statusCode === 200, `${jobsRes.statusCode} ${jobsRes.body.slice(0, 160)}`);
+check('/jobs 返回数组', Array.isArray(jobsBody?.jobs), typeof jobsBody?.jobs);
+
+const missingRes = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/jobs/no-such-job', socket: { remoteAddress: '127.0.0.1' } },
+  missingRes,
+);
+check('未知作业返回 404', missingRes.statusCode === 404, String(missingRes.statusCode));
+
+const notFoundRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/nope', socket: { remoteAddress: '127.0.0.1' } }, notFoundRes);
+check('未知路由返回 404', notFoundRes.statusCode === 404, String(notFoundRes.statusCode));
+
 /* ---------------------------------------------------------------- client */
 
 console.log('\n[smoke] client half');

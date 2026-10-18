@@ -14,7 +14,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -80,6 +80,36 @@ writeFileSync(join(buildDir, 'styles.ts'), `export const STYLESHEET = ${JSON.str
 
 /* ------------------------------------------------------------------ host */
 
+/**
+ * `@ws/core` / `@ws/ui` 指向工作区里的源码包。
+ *
+ * 不靠 tsconfig 的 paths：esbuild 对「映射到 tsconfig 目录之外」的 paths 处理不稳，
+ * 之前 `@ws/ui` 能过、`@ws/core` 不能过就是这个原因。这里显式解析，规则简单：
+ * 有同名文件用文件，否则补 `.ts`，再否则按目录取 index.ts。
+ */
+const wsWorkspace = {
+  name: 'ws-workspace',
+  setup(esbuild) {
+    esbuild.onResolve({ filter: /^@ws\/(core|ui)(\/.*)?$/ }, (args) => {
+      const match = /^@ws\/(core|ui)(?:\/(.*))?$/.exec(args.path);
+      if (!match) return null;
+      const base = join(pkgDir, '..', match[1], 'src');
+      const rest = match[2];
+      const candidates = rest
+        ? [join(base, rest), join(base, `${rest}.ts`), join(base, rest, 'index.ts')]
+        : [join(base, 'index.ts')];
+      for (const candidate of candidates) {
+        try {
+          if (statSync(candidate).isFile()) return { path: candidate };
+        } catch {
+          /* 试下一个 */
+        }
+      }
+      return { errors: [{ text: `无法解析 ${args.path}（试过 ${candidates.join(', ')}）` }] };
+    });
+  },
+};
+
 await build({
   entryPoints: [join(pkgDir, 'src/host/index.ts')],
   outfile: join(distDir, 'host.js'),
@@ -87,6 +117,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
+  plugins: [wsWorkspace],
   logLevel: 'warning',
 });
 
@@ -101,6 +132,7 @@ await build({
   format: 'cjs',
   target: 'es2022',
   jsx: 'automatic',
+  plugins: [wsWorkspace],
   external: ['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client'],
   logLevel: 'warning',
 });
