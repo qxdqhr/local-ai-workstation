@@ -52,6 +52,7 @@
 | `M3-retire-next.md`（退役 Next 外壳） | ✅ `97d4984`，npm test 15 组全绿 |
 | `M4-media-voices.md`（作业产物 / 角色列表 + 面板预览） | ✅ `ba9787d`，`/voices` 实时 200 |
 | `M4-config-schema.md`（根目录可配） | ✅ `ba9787d`，`/ping` 的 root 可核对 |
+| `M5-model-and-job-forms.md`（恢复建模 + 修类型错 + 面板提交作业） | 待实现 |
 
 ## 项目现状（2026-10-19）
 
