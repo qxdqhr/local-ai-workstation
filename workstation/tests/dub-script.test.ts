@@ -73,13 +73,14 @@ check("缺图", rowStatus(spoken, binding, undefined, false).status, "missing-im
 
 const silent = cues.find((cue) => cue.silent) as Cue;
 const rows = [
-  { ...silent, speaker: "", speakerName: "", status: "silent" as const, reason: "" },
+  { ...silent, speaker: "", speakerName: "", status: "silent" as const, reason: "", tone: "" },
   {
     ...spoken,
     speaker: "",
     speakerName: "",
     status: "unbound" as const,
     reason: "没选说话人",
+    tone: "",
   },
 ];
 check("导出拦住缺绑定，无对白不拦", exportBlockers(rows, []).length, 1);

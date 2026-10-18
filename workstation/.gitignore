@@ -43,4 +43,5 @@ next-env.d.ts
 /data/jobs/*
 !/data/jobs/.gitkeep
 /data/logs/*
+projects/comic/hanami_training_8p/
 

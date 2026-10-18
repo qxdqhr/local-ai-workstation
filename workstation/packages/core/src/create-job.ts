@@ -11,18 +11,52 @@ function clean(text: string) {
 }
 
 export async function createJob(request: Request): Promise<Job> {
-  boot();
   const type = request.headers.get("content-type") ?? "";
-  if (type.includes("multipart/form-data")) return createFromForm(await request.formData());
-  const body = (await request.json()) as Record<string, unknown>;
+  const job = type.includes("multipart/form-data")
+    ? await createFromForm(await request.formData())
+    : createFromJson((await request.json()) as Record<string, unknown>);
+  // 校验失败不能 boot：setInterval 会挂住冒烟进程，也会捞起已经排队的作业。
+  boot();
+  return job;
+}
+
+function createFromJson(body: Record<string, unknown>): Job {
   const kind = String(body.type ?? "");
   if (kind === "image") return createImage(body);
   if (kind === "tts") return createTts(body);
+  if (kind === "model") return createModelFromPath(body);
   if (kind === "character") {
     const listed = Array.isArray(body.sources) ? body.sources : Array.isArray(body.paths) ? body.paths : [];
     return createCharacter(body, listed.map((item) => String(item)));
   }
   throw new Error("未知作业类型");
+}
+
+function createModelFromPath(body: Record<string, unknown>): Job {
+  const image = String(body.image ?? body.imagePath ?? "");
+  if (!image || !path.isAbsolute(image) || !fs.existsSync(image) || !fs.statSync(image).isFile()) {
+    throw new Error("找不到图片");
+  }
+  const faces = Number(body.faces ?? 16000);
+  if (!Number.isFinite(faces) || faces < 500 || faces > 20000) throw new Error("面数需在 500 到 20000 之间");
+  const id = newJobId();
+  const inputDir = path.join(jobWorkDir(id), "input");
+  fs.mkdirSync(inputDir, { recursive: true });
+  const name = path.basename(image).replace(/[\\/:*?"<>|]/g, "_") || "input.png";
+  const dest = path.join(inputDir, name);
+  fs.copyFileSync(image, dest);
+  const job = base(
+    "model",
+    "建模",
+    {
+      imagePath: dest,
+      seed: body.seed == null ? "" : String(body.seed),
+      faces,
+    },
+    id,
+  );
+  writeJob(job);
+  return job;
 }
 
 async function createFromForm(form: FormData) {

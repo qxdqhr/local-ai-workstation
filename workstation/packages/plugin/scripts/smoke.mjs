@@ -11,7 +11,7 @@
  * 这是每次改完构建都要跑的闸门；它抓不到“渲染出来难看”，但能抓到“装上去是空白”。
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
@@ -264,6 +264,67 @@ try {
 }
 check('未知作业类型返回 400', badJob.statusCode === 400, `${badJob.statusCode} ${badJob.body.slice(0, 120)}`);
 check('未知作业类型不创建作业', badJobBody?.ok === false && badJobBody?.job == null);
+
+function jobRecordCount() {
+  try {
+    return readdirSync(join(pkgDir, '..', '..', 'data', 'jobs')).filter((name) => name.endsWith('.json')).length;
+  } catch {
+    return 0;
+  }
+}
+
+const jobsBeforeModel = jobRecordCount();
+const modelForm = new FormData();
+modelForm.set('type', 'model');
+const modelWeb = new Request('http://127.0.0.1/dsh-local/ws/jobs', { method: 'POST', body: modelForm });
+const modelHeaders = {};
+modelWeb.headers.forEach((value, key) => {
+  modelHeaders[key] = value;
+});
+const modelUpload = fakeRes();
+await route.handler(
+  {
+    method: 'POST',
+    url: '/dsh-local/ws/jobs',
+    headers: modelHeaders,
+    body: Buffer.from(await modelWeb.arrayBuffer()),
+    socket: { remoteAddress: '127.0.0.1' },
+  },
+  modelUpload,
+);
+let modelUploadBody = null;
+try {
+  modelUploadBody = JSON.parse(modelUpload.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check(
+  'multipart 建模缺图返回 400',
+  modelUpload.statusCode === 400 && String(modelUploadBody?.error ?? '').includes('请上传图片') && jobRecordCount() === jobsBeforeModel,
+  `${modelUpload.statusCode} ${String(modelUpload.body).slice(0, 160)}`,
+);
+
+const modelMissingPath = fakeRes();
+await route.handler(
+  {
+    method: 'POST',
+    url: '/dsh-local/ws/jobs',
+    socket: { remoteAddress: '127.0.0.1' },
+    body: { type: 'model', image: 'D:\\no-such-model-image.png' },
+  },
+  modelMissingPath,
+);
+let modelMissingBody = null;
+try {
+  modelMissingBody = JSON.parse(modelMissingPath.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check(
+  'JSON 建模路径不存在返回 400 且不落作业',
+  modelMissingPath.statusCode === 400 && String(modelMissingBody?.error ?? '').includes('找不到图片') && jobRecordCount() === jobsBeforeModel,
+  `${modelMissingPath.statusCode} ${String(modelMissingPath.body).slice(0, 160)}`,
+);
 
 const missingCancel = fakeRes();
 await route.handler(

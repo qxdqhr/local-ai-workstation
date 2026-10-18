@@ -10,6 +10,7 @@ import {
   scriptDetailGet,
   scriptDetailPost,
 } from '@ws/core/script/http';
+import { nodeRequest } from './body';
 
 function send(res: any, response: Response): void {
   res.statusCode = response.status;
@@ -51,27 +52,4 @@ export async function handleScript(req: any, res: any, path: string): Promise<bo
 
   send(res, Response.json({ error: 'method not allowed', method }, { status: 405 }));
   return true;
-}
-
-export async function nodeRequest(req: any): Promise<Request> {
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(req.headers ?? {})) {
-    if (value == null) continue;
-    headers.set(key, Array.isArray(value) ? value.join(', ') : String(value));
-  }
-  let text = '';
-  if (typeof req.body === 'string') text = req.body;
-  else if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-    text = JSON.stringify(req.body);
-    if (!headers.get('content-type')) headers.set('content-type', 'application/json');
-  } else if (typeof req[Symbol.asyncIterator] === 'function') {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    text = Buffer.concat(chunks).toString('utf8');
-  }
-  return new Request(new URL(req.url ?? '/', 'http://127.0.0.1').href, {
-    method: String(req.method ?? 'GET'),
-    headers,
-    body: text || undefined,
-  });
 }

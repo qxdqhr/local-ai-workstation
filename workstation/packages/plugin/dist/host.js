@@ -3904,22 +3904,22 @@ __export(paths_exports, {
   projectDir: () => projectDir,
   projectsDir: () => projectsDir
 });
-import path31 from "node:path";
+import path30 from "node:path";
 function current3() {
   const root = localAiRoot();
   if (cached4 === null || cachedKey3 !== root) {
     cachedKey3 = root;
     cached4 = {
-      scripts: path31.join(root, "scripts", "live2d"),
-      presets: path31.join(root, "scripts", "live2d", "presets"),
-      promptLib: path31.join(root, "scripts", "live2d", "promptlib.json"),
-      tool: path31.join(root, "tools", "psd2live")
+      scripts: path30.join(root, "scripts", "live2d"),
+      presets: path30.join(root, "scripts", "live2d", "presets"),
+      promptLib: path30.join(root, "scripts", "live2d", "promptlib.json"),
+      tool: path30.join(root, "tools", "psd2live")
     };
   }
   return cached4;
 }
 function projectsDir() {
-  return process.env.LIVE2D_PROJECTS_DIR || path31.join(localAiRoot(), "projects", "live2d");
+  return process.env.LIVE2D_PROJECTS_DIR || path30.join(localAiRoot(), "projects", "live2d");
 }
 function assertProjectName(name2) {
   const trimmed = name2.trim();
@@ -3929,7 +3929,7 @@ function assertProjectName(name2) {
   return trimmed;
 }
 function projectDir(name2) {
-  return path31.join(projectsDir(), assertProjectName(name2));
+  return path30.join(projectsDir(), assertProjectName(name2));
 }
 var cachedKey3, cached4, LIVE2D_PATHS, NAME_RE2;
 var init_paths3 = __esm({
@@ -3960,13 +3960,13 @@ __export(preset_exports, {
   loadPresets: () => loadPresets,
   requireAvailablePreset: () => requireAvailablePreset
 });
-import fs30 from "node:fs";
-import path32 from "node:path";
+import fs29 from "node:fs";
+import path31 from "node:path";
 function loadPresets() {
   if (cache) return cache;
-  const files = fs30.readdirSync(LIVE2D_PATHS.presets).filter((name2) => name2.endsWith(".json")).sort();
+  const files = fs29.readdirSync(LIVE2D_PATHS.presets).filter((name2) => name2.endsWith(".json")).sort();
   cache = files.map((name2) => {
-    const raw = JSON.parse(fs30.readFileSync(path32.join(LIVE2D_PATHS.presets, name2), "utf8"));
+    const raw = JSON.parse(fs29.readFileSync(path31.join(LIVE2D_PATHS.presets, name2), "utf8"));
     if (!raw.id || !Array.isArray(raw.layers)) throw new Error(`\u9884\u8BBE\u4E0D\u5B8C\u6574: ${name2}`);
     return raw;
   });
@@ -4006,22 +4006,22 @@ __export(project_exports, {
   updateProject: () => updateProject,
   writeProject: () => writeProject
 });
-import fs31 from "node:fs";
-import path33 from "node:path";
+import fs30 from "node:fs";
+import path32 from "node:path";
 function projectFile(name2) {
-  return path33.join(projectDir(name2), "project.json");
+  return path32.join(projectDir(name2), "project.json");
 }
 function layerPath(name2, layerId) {
   if (!/^[a-z0-9_]+$/.test(layerId)) throw new Error(`\u975E\u6CD5\u56FE\u5C42: ${layerId}`);
-  return path33.join(projectDir(name2), "layers", `${layerId}.png`);
+  return path32.join(projectDir(name2), "layers", `${layerId}.png`);
 }
 function referencePath(name2) {
-  return path33.join(projectDir(name2), "reference.png");
+  return path32.join(projectDir(name2), "reference.png");
 }
 function readProject(name2) {
   const file = projectFile(assertProjectName(name2));
-  if (!fs31.existsSync(file)) throw new Error(`\u6CA1\u6709\u8FD9\u4E2A Live2D \u9879\u76EE: ${name2}`);
-  const raw = JSON.parse(fs31.readFileSync(file, "utf8"));
+  if (!fs30.existsSync(file)) throw new Error(`\u6CA1\u6709\u8FD9\u4E2A Live2D \u9879\u76EE: ${name2}`);
+  const raw = JSON.parse(fs30.readFileSync(file, "utf8"));
   raw.denoise ??= {};
   raw.negative ??= "";
   raw.confirmed = Boolean(raw.confirmed);
@@ -4030,10 +4030,10 @@ function readProject(name2) {
 }
 function writeProject(project) {
   const dir = projectDir(project.name);
-  fs31.mkdirSync(dir, { recursive: true });
-  fs31.mkdirSync(path33.join(dir, "layers"), { recursive: true });
+  fs30.mkdirSync(dir, { recursive: true });
+  fs30.mkdirSync(path32.join(dir, "layers"), { recursive: true });
   project.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-  fs31.writeFileSync(projectFile(project.name), JSON.stringify(project, null, 2), "utf8");
+  fs30.writeFileSync(projectFile(project.name), JSON.stringify(project, null, 2), "utf8");
 }
 function createProject2(input) {
   const name2 = assertProjectName(input.name);
@@ -4041,7 +4041,7 @@ function createProject2(input) {
   const prompt = input.prompt.trim();
   if (!prompt) throw new Error("\u5148\u5199\u89D2\u8272\u63D0\u793A\u8BCD");
   if (prompt.length > 2e3) throw new Error("\u89D2\u8272\u63D0\u793A\u8BCD\u8D85\u8FC7 2000 \u5B57");
-  if (fs31.existsSync(projectFile(name2))) throw new Error(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
+  if (fs30.existsSync(projectFile(name2))) throw new Error(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
   const project = {
     name: name2,
     title: input.title?.trim() || name2,
@@ -4093,8 +4093,8 @@ function normalizeSeed(seed) {
 }
 function listProjects2() {
   const root = projectsDir();
-  if (!fs31.existsSync(root)) return [];
-  const names = fs31.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  if (!fs30.existsSync(root)) return [];
+  const names = fs30.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory());
   const items = [];
   for (const entry of names) {
     try {
@@ -4119,11 +4119,11 @@ function listProjects2() {
 function projectView2(name2, jobId = null) {
   const project = readProject(name2);
   const preset = getPreset(project.preset);
-  const referenceReady = fs31.existsSync(referencePath(name2));
+  const referenceReady = fs30.existsSync(referencePath(name2));
   const layers = preset.layers.map((layer) => {
-    const ready = fs31.existsSync(layerPath(name2, layer.id));
+    const ready = fs30.existsSync(layerPath(name2, layer.id));
     const rawName = `layers/_raw/${layer.id}.png`;
-    const rawReady = fs31.existsSync(path33.join(projectDir(name2), rawName));
+    const rawReady = fs30.existsSync(path32.join(projectDir(name2), rawName));
     return {
       id: layer.id,
       name: layer.name,
@@ -4131,13 +4131,13 @@ function projectView2(name2, jobId = null) {
       denoise: layerDenoise(project, preset, layer.id),
       ready,
       url: ready ? `${mediaUrl(name2, `layers/${layer.id}.png`)}&v=${revision(layerPath(name2, layer.id))}` : null,
-      rawUrl: rawReady ? `${mediaUrl(name2, rawName)}&v=${revision(path33.join(projectDir(name2), rawName))}` : null,
+      rawUrl: rawReady ? `${mediaUrl(name2, rawName)}&v=${revision(path32.join(projectDir(name2), rawName))}` : null,
       prompt: layerPrompt(project, preset, layer.id),
       negative: negativePrompt(project, preset, layer.id)
     };
   });
   const missing = layers.filter((layer) => !layer.ready).map((layer) => layer.label);
-  const sized = referenceReady ? referencePath(name2) : layers.map((layer) => layerPath(name2, layer.id)).find((file) => fs31.existsSync(file)) ?? null;
+  const sized = referenceReady ? referencePath(name2) : layers.map((layer) => layerPath(name2, layer.id)).find((file) => fs30.existsSync(file)) ?? null;
   return {
     project,
     preset: { id: preset.id, label: preset.label, note: preset.note },
@@ -4150,7 +4150,7 @@ function projectView2(name2, jobId = null) {
 }
 function revision(file) {
   try {
-    return String(Math.round(fs31.statSync(file).mtimeMs));
+    return String(Math.round(fs30.statSync(file).mtimeMs));
   } catch {
     return "0";
   }
@@ -4159,8 +4159,8 @@ function mediaUrl(name2, file) {
   return `/api/live2d/${encodeURIComponent(name2)}/media?file=${encodeURIComponent(file)}`;
 }
 function imageSize(file) {
-  if (!file || !fs31.existsSync(file)) return { width: 896, height: 1152 };
-  const buf = fs31.readFileSync(file);
+  if (!file || !fs30.existsSync(file)) return { width: 896, height: 1152 };
+  const buf = fs30.readFileSync(file);
   if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return { width: 896, height: 1152 };
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
@@ -4169,10 +4169,10 @@ function resolveMedia(name2, file) {
   if (decoded.includes("..")) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
   const allowed = decoded === "reference.png" || /^layers\/[a-z0-9_]+\.png$/.test(decoded) || /^layers\/_raw\/[a-z0-9_]+\.png$/.test(decoded) || /^output\/(?:[^/]+\/)?[^/]+\.(png|json|mp4|webm|gif|moc3|cmo3|can3)$/.test(decoded);
   if (!allowed) throw new Error("\u8FD9\u4E2A\u6587\u4EF6\u4E0D\u5BF9\u5916\u63D0\u4F9B");
-  const full = path33.resolve(projectDir(name2), decoded);
-  const root = path33.resolve(projectDir(name2));
-  if (!full.startsWith(root + path33.sep) && full !== root) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
-  if (!fs31.existsSync(full)) throw new Error("\u6587\u4EF6\u4E0D\u5728");
+  const full = path32.resolve(projectDir(name2), decoded);
+  const root = path32.resolve(projectDir(name2));
+  if (!full.startsWith(root + path32.sep) && full !== root) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
+  if (!fs30.existsSync(full)) throw new Error("\u6587\u4EF6\u4E0D\u5728");
   return full;
 }
 var init_project2 = __esm({
@@ -4880,75 +4880,56 @@ function queueReady() {
 // packages/plugin/src/host/index.ts
 init_services();
 
-// packages/core/src/media-http.ts
-import fs8 from "node:fs";
-import path10 from "node:path";
-var CONTENT_TYPES = {
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg",
-  ".webp": "image/webp",
-  ".wav": "audio/wav",
-  ".glb": "model/gltf-binary"
-};
-function json(body, status) {
-  return Response.json(body, { status });
-}
-function messageOf(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-function jobMediaGet(request) {
-  const url2 = new URL(request.url);
-  const job = url2.searchParams.get("job") ?? "";
-  const kind = url2.searchParams.get("kind") ?? "";
-  const name2 = url2.searchParams.get("name") ?? "";
-  if (!job || !kind || !name2) return json({ error: "\u7F3A\u5C11 job\u3001kind \u6216 name" }, 400);
-  let file;
-  try {
-    file = mediaFile(job, kind, name2);
-  } catch (error) {
-    return json({ error: messageOf(error) }, 400);
-  }
-  if (!fs8.existsSync(file) || !fs8.statSync(file).isFile()) return json({ error: "\u6587\u4EF6\u4E0D\u5B58\u5728" }, 404);
-  const data = fs8.readFileSync(file);
-  const type = CONTENT_TYPES[path10.extname(file).toLowerCase()] ?? "application/octet-stream";
-  return new Response(new Uint8Array(data), {
-    headers: {
-      "Content-Type": type,
-      "Cache-Control": "no-store"
-    }
-  });
-}
-
-// packages/plugin/src/host/index.ts
-init_store();
-
-// packages/core/src/voices-http.ts
-function voicesGet() {
-  return Response.json({ voices: listVoices() });
-}
-
 // packages/core/src/create-job.ts
-import fs9 from "fs";
-import path11 from "path";
+import fs8 from "fs";
+import path10 from "path";
 init_paths();
 init_store();
 function clean(text) {
   return text.replace(/\0/g, "").trim();
 }
 async function createJob(request) {
-  boot();
   const type = request.headers.get("content-type") ?? "";
-  if (type.includes("multipart/form-data")) return createFromForm(await request.formData());
-  const body = await request.json();
+  const job = type.includes("multipart/form-data") ? await createFromForm(await request.formData()) : createFromJson(await request.json());
+  boot();
+  return job;
+}
+function createFromJson(body) {
   const kind = String(body.type ?? "");
   if (kind === "image") return createImage(body);
   if (kind === "tts") return createTts(body);
+  if (kind === "model") return createModelFromPath(body);
   if (kind === "character") {
     const listed = Array.isArray(body.sources) ? body.sources : Array.isArray(body.paths) ? body.paths : [];
     return createCharacter(body, listed.map((item) => String(item)));
   }
   throw new Error("\u672A\u77E5\u4F5C\u4E1A\u7C7B\u578B");
+}
+function createModelFromPath(body) {
+  const image = String(body.image ?? body.imagePath ?? "");
+  if (!image || !path10.isAbsolute(image) || !fs8.existsSync(image) || !fs8.statSync(image).isFile()) {
+    throw new Error("\u627E\u4E0D\u5230\u56FE\u7247");
+  }
+  const faces = Number(body.faces ?? 16e3);
+  if (!Number.isFinite(faces) || faces < 500 || faces > 2e4) throw new Error("\u9762\u6570\u9700\u5728 500 \u5230 20000 \u4E4B\u95F4");
+  const id = newJobId();
+  const inputDir = path10.join(jobWorkDir(id), "input");
+  fs8.mkdirSync(inputDir, { recursive: true });
+  const name2 = path10.basename(image).replace(/[\\/:*?"<>|]/g, "_") || "input.png";
+  const dest = path10.join(inputDir, name2);
+  fs8.copyFileSync(image, dest);
+  const job = base(
+    "model",
+    "\u5EFA\u6A21",
+    {
+      imagePath: dest,
+      seed: body.seed == null ? "" : String(body.seed),
+      faces
+    },
+    id
+  );
+  writeJob(job);
+  return job;
 }
 async function createFromForm(form) {
   const kind = String(form.get("type") ?? "");
@@ -4957,12 +4938,12 @@ async function createFromForm(form) {
     const files = form.getAll("files").filter((item) => item instanceof File && item.size > 0);
     const saved = [];
     const id = newJobId();
-    const inputDir = path11.join(jobWorkDir(id), "input");
-    fs9.mkdirSync(inputDir, { recursive: true });
+    const inputDir = path10.join(jobWorkDir(id), "input");
+    fs8.mkdirSync(inputDir, { recursive: true });
     for (const file of files) {
-      const name2 = path11.basename(file.name).replace(/[\\/:*?"<>|]/g, "_");
-      const dest = path11.join(inputDir, name2);
-      fs9.writeFileSync(dest, Buffer.from(await file.arrayBuffer()));
+      const name2 = path10.basename(file.name).replace(/[\\/:*?"<>|]/g, "_");
+      const dest = path10.join(inputDir, name2);
+      fs8.writeFileSync(dest, Buffer.from(await file.arrayBuffer()));
       saved.push(dest);
     }
     const paths = String(form.get("paths") ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -4999,11 +4980,11 @@ async function createModel(form) {
   const file = form.get("image");
   if (!(file instanceof File) || file.size <= 0) throw new Error("\u8BF7\u4E0A\u4F20\u56FE\u7247");
   const id = newJobId();
-  const inputDir = path11.join(jobWorkDir(id), "input");
-  fs9.mkdirSync(inputDir, { recursive: true });
-  const name2 = path11.basename(file.name).replace(/[\\/:*?"<>|]/g, "_") || "input.png";
-  const dest = path11.join(inputDir, name2);
-  fs9.writeFileSync(dest, Buffer.from(await file.arrayBuffer()));
+  const inputDir = path10.join(jobWorkDir(id), "input");
+  fs8.mkdirSync(inputDir, { recursive: true });
+  const name2 = path10.basename(file.name).replace(/[\\/:*?"<>|]/g, "_") || "input.png";
+  const dest = path10.join(inputDir, name2);
+  fs8.writeFileSync(dest, Buffer.from(await file.arrayBuffer()));
   const faces = Number(form.get("faces") ?? 16e3);
   if (faces < 500 || faces > 2e4) throw new Error("\u9762\u6570\u9700\u5728 500 \u5230 20000 \u4E4B\u95F4");
   const job = base(
@@ -5024,8 +5005,8 @@ function createTts(body) {
   assertCharacterName(character);
   const text = clean(String(body.text ?? ""));
   if (!text) throw new Error("\u8BF7\u586B\u5199\u6587\u7A3F");
-  const ref = path11.join(voiceDir(character), "ref.wav");
-  if (!fs9.existsSync(ref)) throw new Error("\u8FD9\u4E2A\u89D2\u8272\u8FD8\u6CA1\u6709 ref.wav");
+  const ref = path10.join(voiceDir(character), "ref.wav");
+  if (!fs8.existsSync(ref)) throw new Error("\u8FD9\u4E2A\u89D2\u8272\u8FD8\u6CA1\u6709 ref.wav");
   const lang = body.lang === "JA" ? "JA" : "ZH";
   const job = base("tts", `\u5FF5\u7A3F ${character}`, { character, text, lang });
   writeJob(job);
@@ -5035,7 +5016,7 @@ function createCharacter(body, sources, presetId) {
   const character = String(body.character ?? "").trim();
   assertCharacterName(character);
   const existing = sources.filter((item) => {
-    if (!fs9.existsSync(item) || !fs9.statSync(item).isFile()) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6: ${item}`);
+    if (!fs8.existsSync(item) || !fs8.statSync(item).isFile()) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6: ${item}`);
     return true;
   });
   if (!existing.length) throw new Error("\u8BF7\u63D0\u4F9B\u81F3\u5C11\u4E00\u6BB5\u89C6\u9891\u6216\u97F3\u9891");
@@ -5046,18 +5027,66 @@ function createCharacter(body, sources, presetId) {
     throw new Error("\u97F3\u9AD8\u4E0A\u4E0B\u9650\u9700\u8981\u540C\u65F6\u586B\u5199\uFF0C\u6216\u540C\u65F6\u7559\u7A7A");
   }
   const id = presetId ?? newJobId();
-  const batchDir = path11.join(voiceDir(character), "_work", id);
+  const batchDir = path10.join(voiceDir(character), "_work", id);
   ensureCharacterDir(character, { f0Lo, f0Hi, lang: "ZH" });
-  fs9.mkdirSync(batchDir, { recursive: true });
+  fs8.mkdirSync(batchDir, { recursive: true });
   const job = base("character", `\u6784\u5EFA ${character}`, { character, uvr, f0Lo, f0Hi, batchDir, sources: existing }, id);
   job.phase = "prepare";
   writeJob(job);
   return job;
 }
 function base(type, title, input, id = newJobId()) {
-  fs9.mkdirSync(jobWorkDir(id), { recursive: true });
+  fs8.mkdirSync(jobWorkDir(id), { recursive: true });
   const now = (/* @__PURE__ */ new Date()).toISOString();
   return { id, type, title, status: "queued", createdAt: now, updatedAt: now, input };
+}
+
+// packages/core/src/media-http.ts
+import fs9 from "node:fs";
+import path11 from "node:path";
+var CONTENT_TYPES = {
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".wav": "audio/wav",
+  ".glb": "model/gltf-binary"
+};
+function json(body, status) {
+  return Response.json(body, { status });
+}
+function messageOf(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function jobMediaGet(request) {
+  const url2 = new URL(request.url);
+  const job = url2.searchParams.get("job") ?? "";
+  const kind = url2.searchParams.get("kind") ?? "";
+  const name2 = url2.searchParams.get("name") ?? "";
+  if (!job || !kind || !name2) return json({ error: "\u7F3A\u5C11 job\u3001kind \u6216 name" }, 400);
+  let file;
+  try {
+    file = mediaFile(job, kind, name2);
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+  if (!fs9.existsSync(file) || !fs9.statSync(file).isFile()) return json({ error: "\u6587\u4EF6\u4E0D\u5B58\u5728" }, 404);
+  const data = fs9.readFileSync(file);
+  const type = CONTENT_TYPES[path11.extname(file).toLowerCase()] ?? "application/octet-stream";
+  return new Response(new Uint8Array(data), {
+    headers: {
+      "Content-Type": type,
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+// packages/plugin/src/host/index.ts
+init_store();
+
+// packages/core/src/voices-http.ts
+function voicesGet() {
+  return Response.json({ voices: listVoices() });
 }
 
 // packages/plugin/src/host/actions.ts
@@ -5086,12 +5115,9 @@ async function runServiceAction(id, action) {
     return { status: failure.status, body: failure.body };
   }
 }
-var JSON_JOB_TYPES = /* @__PURE__ */ new Set(["image", "tts", "character"]);
+var JSON_JOB_TYPES = /* @__PURE__ */ new Set(["image", "tts", "character", "model"]);
 async function submitJob(body) {
   const kind = String(body.type ?? "");
-  if (kind === "model") {
-    return { status: 400, body: { ok: false, error: "\u5EFA\u6A21\u4F5C\u4E1A\u9700\u8981\u4E0A\u4F20\u56FE\u7247\uFF0C\u8FD9\u4E00\u7248\u8DEF\u7531\u53EA\u63A5\u53D7 JSON" } };
-  }
   if (!JSON_JOB_TYPES.has(kind)) {
     return { status: 400, body: { ok: false, error: "\u672A\u77E5\u4F5C\u4E1A\u7C7B\u578B" } };
   }
@@ -5134,6 +5160,53 @@ function jobStatus(id) {
   const job = readJob(id);
   if (!job) return { status: 404, body: { ok: false, error: "\u4F5C\u4E1A\u4E0D\u5B58\u5728", id } };
   return { status: 200, body: { ok: true, job, log: readLogTail(id, 40) } };
+}
+
+// packages/plugin/src/host/body.ts
+async function nodeRequest(req) {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers ?? {})) {
+    if (value == null) continue;
+    headers.set(key, Array.isArray(value) ? value.join(", ") : String(value));
+  }
+  let text = "";
+  if (typeof req.body === "string") text = req.body;
+  else if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
+    text = JSON.stringify(req.body);
+    if (!headers.get("content-type")) headers.set("content-type", "application/json");
+  } else if (typeof req[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    text = Buffer.concat(chunks).toString("utf8");
+  }
+  return new Request(new URL(req.url ?? "/", "http://127.0.0.1").href, {
+    method: String(req.method ?? "GET"),
+    headers,
+    body: text || void 0
+  });
+}
+async function rawRequest(req) {
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers ?? {})) {
+    if (value == null) continue;
+    headers.set(key, Array.isArray(value) ? value.join(", ") : String(value));
+  }
+  let body;
+  if (Buffer.isBuffer(req.body)) body = req.body;
+  else if (typeof req.body === "string") body = Buffer.from(req.body);
+  else if (req.body && typeof req.body === "object") {
+    body = Buffer.from(JSON.stringify(req.body));
+    if (!headers.get("content-type")) headers.set("content-type", "application/json");
+  } else if (typeof req[Symbol.asyncIterator] === "function") {
+    const chunks = [];
+    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    if (chunks.length) body = Buffer.concat(chunks);
+  }
+  return new Request(new URL(req.url ?? "/", "http://127.0.0.1").href, {
+    method: String(req.method ?? "GET"),
+    headers,
+    body: body && body.length ? body : void 0
+  });
 }
 
 // packages/core/src/comic/http.ts
@@ -7245,6 +7318,690 @@ function dubJobGet(id) {
   return json2({ job });
 }
 
+// packages/plugin/src/host/dub-route.ts
+function send(res, response) {
+  res.statusCode = response.status;
+  response.headers.forEach((value, key) => {
+    if (key === "transfer-encoding") return;
+    res.setHeader(key, value);
+  });
+  void response.text().then((text) => res.end(text));
+  return true;
+}
+function notAllowed(res, method) {
+  return send(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+}
+async function handleDub(req, res, path39) {
+  if (path39 !== "/dub" && !path39.startsWith("/dub/")) return false;
+  const method = String(req.method ?? "GET");
+  if (path39 === "/dub") {
+    if (method === "GET") return send(res, dubCollectionGet());
+    if (method === "POST") return send(res, await dubCollectionPost(await nodeRequest(req)));
+    if (method === "DELETE") return send(res, await dubCollectionDelete(await nodeRequest(req)));
+    return notAllowed(res, method);
+  }
+  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path39);
+  if (job) {
+    return method === "GET" ? send(res, dubJobGet(job[1])) : notAllowed(res, method);
+  }
+  const media = /^\/dub\/([^/]+)\/media$/.exec(path39);
+  if (media) {
+    if (method !== "GET") return notAllowed(res, method);
+    await writeWebResponse(req, res, dubMediaGet(await nodeRequest(req), decodeURIComponent(media[1])));
+    return true;
+  }
+  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path39);
+  if (preview) {
+    return method === "POST" ? send(res, await dubPreviewPost(await nodeRequest(req), decodeURIComponent(preview[1]))) : notAllowed(res, method);
+  }
+  const exp = /^\/dub\/([^/]+)\/export$/.exec(path39);
+  if (exp) {
+    return method === "POST" ? send(res, await dubExportPost(await nodeRequest(req), decodeURIComponent(exp[1]))) : notAllowed(res, method);
+  }
+  const project = /^\/dub\/([^/]+)$/.exec(path39);
+  if (project) {
+    const name2 = decodeURIComponent(project[1]);
+    if (method === "GET") return send(res, dubProjectGet(name2));
+    if (method === "POST") return send(res, await dubProjectPost(await nodeRequest(req), name2));
+  }
+  return send(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
+}
+
+// packages/core/src/live2d/http.ts
+import fs35 from "node:fs";
+import os2 from "node:os";
+import path37 from "node:path";
+
+// packages/core/src/live2d/jobs.ts
+import fs34 from "node:fs";
+import path36 from "node:path";
+
+// packages/core/src/live2d/generate.ts
+init_comfy();
+init_logic();
+init_paths3();
+init_preset();
+init_project2();
+import fs32 from "node:fs";
+import path34 from "node:path";
+
+// packages/core/src/live2d/python.ts
+init_python();
+init_paths3();
+import { spawn as spawn3, spawnSync as spawnSync4 } from "node:child_process";
+import fs31 from "node:fs";
+import path33 from "node:path";
+function runPython(args, signal) {
+  const exe = resolvePython();
+  const script = path33.join(LIVE2D_PATHS.scripts, "live2d.py");
+  return new Promise((resolve, reject2) => {
+    const child = spawn3(exe, [script, ...args], {
+      windowsHide: true,
+      env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
+    });
+    let stdout = "";
+    let stderr = "";
+    const onAbort = () => {
+      child.kill();
+      reject2(new Error("\u5DF2\u53D6\u6D88"));
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", (err) => {
+      signal?.removeEventListener("abort", onAbort);
+      reject2(err);
+    });
+    child.on("close", (code) => {
+      signal?.removeEventListener("abort", onAbort);
+      if (signal?.aborted) return;
+      if (code === 0) resolve(stdout.trim());
+      else reject2(new Error((stderr || stdout || `Python \u9000\u51FA ${code}`).trim().slice(0, 2e3)));
+    });
+  });
+}
+async function matteFile(src, dest, signal) {
+  fs31.mkdirSync(path33.dirname(dest), { recursive: true });
+  await runPython(["matte", "--input", src, "--output", dest], signal);
+}
+async function packPsd(name2, signal) {
+  const { getPreset: getPreset2 } = await Promise.resolve().then(() => (init_preset(), preset_exports));
+  const { layerPath: layerPath2, readProject: readProject2 } = await Promise.resolve().then(() => (init_project2(), project_exports));
+  const { projectDir: projectDir2 } = await Promise.resolve().then(() => (init_paths3(), paths_exports));
+  const project = readProject2(name2);
+  const preset = getPreset2(project.preset);
+  const dest = path33.join(projectDir2(name2), "character.psd");
+  const manifest = {
+    layers: preset.layers.map((layer) => ({
+      name: layer.name,
+      file: layerPath2(name2, layer.id)
+    }))
+  };
+  const manifestPath = path33.join(projectDir2(name2), "_pack.json");
+  fs31.writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
+  await runPython(["pack", "--manifest", manifestPath, "--output", dest], signal);
+  return dest;
+}
+
+// packages/core/src/live2d/generate.ts
+function loadLibrary() {
+  return JSON.parse(fs32.readFileSync(LIVE2D_PATHS.promptLib, "utf8"));
+}
+async function generateReference(name2, signal) {
+  const project = readProject(name2);
+  const preset = getPreset(project.preset);
+  const lib = loadLibrary();
+  const promptId = await comfySubmit(
+    lib,
+    referencePrompt(project, preset),
+    negativePrompt(project, preset),
+    project.seed,
+    { signal }
+  );
+  const result = await comfyWait2(promptId, { signal });
+  const file = result.files[0];
+  if (!file) throw new Error("ComfyUI \u6CA1\u6709\u8FD4\u56DE\u53C2\u8003\u56FE");
+  await comfyDownload2(file, referencePath(name2), { signal });
+}
+async function splitFromReference(name2, signal) {
+  const project = readProject(name2);
+  const preset = getPreset(project.preset);
+  const ref = referencePath(name2);
+  if (!fs32.existsSync(ref)) throw new Error("\u8FD8\u6CA1\u6709\u53C2\u8003\u7ACB\u7ED8\uFF0C\u4E0D\u80FD\u5206\u4EF6");
+  const out = path34.join(projectDir(name2), "layers");
+  fs32.mkdirSync(out, { recursive: true });
+  await runPython(
+    ["split", "--input", ref, "--output", out, "--ids", preset.layers.map((layer) => layer.id).join(",")],
+    signal
+  );
+}
+async function runGenerate(options) {
+  const project = readProject(options.name);
+  const preset = getPreset(project.preset);
+  if (!preset.available) throw new Error(`${preset.label}\u662F\u4E0B\u4E00\u671F\u7684\u9884\u8BBE\uFF0C\u8FD9\u4E00\u671F\u8FD8\u4E0D\u80FD\u751F\u6210`);
+  const only = new Set(options.only ?? []);
+  const wantReference = only.size === 0 || only.has("reference");
+  const layerIds = preset.layers.map((layer) => layer.id).filter((id) => only.size === 0 ? true : only.has(id));
+  for (const id of only) {
+    if (id !== "reference" && !preset.layers.some((layer) => layer.id === id)) {
+      throw new Error(`\u9884\u8BBE\u91CC\u6CA1\u6709\u56FE\u5C42 ${id}`);
+    }
+  }
+  const steps = [];
+  if (wantReference && (options.force || !fs32.existsSync(referencePath(options.name)))) {
+    steps.push({ kind: "reference", label: "\u53C2\u8003\u7ACB\u7ED8" });
+  }
+  if (layerIds.some((id) => options.force || !fs32.existsSync(layerPath(options.name, id)))) {
+    steps.push({ kind: "split", label: "\u53C2\u8003\u56FE\u5206\u4EF6" });
+  }
+  if (!steps.length) {
+    options.onProgress?.({ message: "\u53C2\u8003\u56FE\u548C\u90E8\u4EF6\u90FD\u5728\uFF0C\u6CA1\u6709\u8981\u91CD\u8DD1\u7684", done: 0, total: 0 });
+    return;
+  }
+  if (steps.some((step) => step.kind === "reference") && !await comfyAlive()) {
+    throw new Error("ComfyUI \u6CA1\u5728\u542C\uFF08127.0.0.1:8188\uFF09\u3002\u5148\u53BB\u300C\u670D\u52A1\u76D1\u542C\u300D\u628A\u5B83\u542F\u52A8\uFF0C\u518D\u56DE\u6765\u51FA\u56FE\u3002");
+  }
+  let done = 0;
+  for (const step of steps) {
+    if (options.signal?.aborted) throw new Error("\u5DF2\u53D6\u6D88");
+    options.onProgress?.({
+      message: step.kind === "reference" ? "\u6B63\u5728\u751F\u6210\u53C2\u8003\u7ACB\u7ED8" : "\u6B63\u5728\u4ECE\u53C2\u8003\u56FE\u5207\u5F00",
+      done,
+      total: steps.length
+    });
+    if (step.kind === "reference") await generateReference(options.name, options.signal);
+    else await splitFromReference(options.name, options.signal);
+    done += 1;
+    options.onProgress?.({
+      message: step.kind === "reference" ? "\u53C2\u8003\u7ACB\u7ED8\u5DF2\u843D\u76D8" : "\u90E8\u4EF6\u5DF2\u4ECE\u53C2\u8003\u56FE\u5207\u5F00",
+      done,
+      total: steps.length
+    });
+  }
+}
+
+// packages/core/src/live2d/jobs.ts
+init_paths3();
+init_project2();
+
+// packages/core/src/live2d/psd2live.ts
+init_paths3();
+import { spawn as spawn4 } from "node:child_process";
+import fs33 from "node:fs";
+import path35 from "node:path";
+var EXE_NAMES = /* @__PURE__ */ new Set(["psd2live.exe", "psd2live.bat", "psd2live.cmd"]);
+function findPsd2Live(root = LIVE2D_PATHS.tool) {
+  if (!fs33.existsSync(root)) return null;
+  const found = [];
+  walk(root, 0, found);
+  found.sort((a, b) => score(b) - score(a) || a.length - b.length);
+  const hit = found[0];
+  if (!hit) return null;
+  const lower = path35.basename(hit).toLowerCase();
+  if (lower.endsWith(".bat") || lower.endsWith(".cmd")) {
+    return { command: hit, prefixArgs: [], cwd: path35.dirname(hit) };
+  }
+  return { command: hit, prefixArgs: [], cwd: path35.dirname(hit) };
+}
+function score(file) {
+  const base2 = path35.basename(file).toLowerCase();
+  if (base2 === "psd2live.exe") return 3;
+  if (base2 === "psd2live.bat" || base2 === "psd2live.cmd") return 2;
+  return 1;
+}
+function walk(dir, depth, found) {
+  if (depth > 4) return;
+  let entries = [];
+  try {
+    entries = fs33.readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const full = path35.join(dir, entry.name);
+    if (entry.isDirectory()) walk(full, depth + 1, found);
+    else if (EXE_NAMES.has(entry.name.toLowerCase())) found.push(full);
+  }
+}
+function modelExportArgs(psd, outDir) {
+  return ["--input", psd, "--output", outDir, "--lang", "zh"];
+}
+function runPsd2Live(bin, args, signal, onLine) {
+  return new Promise((resolve, reject2) => {
+    const child = spawn4(bin.command, [...bin.prefixArgs, ...args], {
+      cwd: bin.cwd,
+      windowsHide: true,
+      env: { ...process.env, PYTHONUTF8: "1" }
+    });
+    let stdout = "";
+    let stderr = "";
+    let buffer = "";
+    const onAbort = () => {
+      child.kill();
+      reject2(new Error("\u5DF2\u53D6\u6D88"));
+    };
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const take = (chunk, into) => {
+      if (into === "out") stdout += chunk;
+      else stderr += chunk;
+      buffer += chunk;
+      const lines = buffer.split(/\r?\n/);
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const text = line.trim();
+        if (text) onLine?.(text.slice(0, 400));
+      }
+    };
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => take(String(chunk), "out"));
+    child.stderr.on("data", (chunk) => take(String(chunk), "err"));
+    child.on("error", (err) => {
+      signal?.removeEventListener("abort", onAbort);
+      reject2(err);
+    });
+    child.on("close", (code) => {
+      signal?.removeEventListener("abort", onAbort);
+      if (signal?.aborted) return;
+      if (code === 0) resolve({ stdout, stderr });
+      else {
+        const tail = (stderr || stdout).trim().slice(-1500);
+        reject2(new Error(tail || `PSD2Live \u9000\u51FA ${code}`));
+      }
+    });
+  });
+}
+var PREVIEW_EXT = [".mp4", ".webm", ".gif"];
+function listFiles(dir) {
+  const files = [];
+  for (const entry of fs33.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isFile()) files.push(entry.name);
+    else if (entry.isDirectory()) {
+      const nested = path35.join(dir, entry.name);
+      for (const child of fs33.readdirSync(nested)) {
+        if (fs33.statSync(path35.join(nested, child)).isFile()) files.push(`${entry.name}/${child}`);
+      }
+    }
+  }
+  return files.sort();
+}
+function describeOutput(dir) {
+  if (!fs33.existsSync(dir)) return { files: [], preview: null, note: "\u6CA1\u6709\u8F93\u51FA\u76EE\u5F55" };
+  const files = listFiles(dir);
+  const previewName = files.find((name2) => PREVIEW_EXT.some((ext) => name2.toLowerCase().endsWith(ext))) ?? null;
+  const hasModel = files.some((name2) => name2.endsWith(".moc3"));
+  const hasRuntime = files.some((name2) => name2.endsWith(".model3.json"));
+  const hasProject = files.some((name2) => name2.endsWith(".cmo3"));
+  if (!hasModel || !hasRuntime || !hasProject) {
+    throw new Error(
+      `PSD2Live \u6CA1\u6709\u4EA4\u51FA\u5B8C\u6574\u6A21\u578B\u5305\u3002\u76EE\u5F55\u91CC\u6709\uFF1A${files.join(", ") || "\uFF08\u7A7A\uFF09"}`
+    );
+  }
+  const note = previewName ? "\u5F85\u673A\u5FAA\u73AF\u5DF2\u5BFC\u51FA\uFF0C\u53EF\u4EE5\u76F4\u63A5\u64AD\u653E\u3002" : "\u6A21\u578B\u5305\u5DF2\u5BFC\u51FA\u3002\u8FD9\u4E00\u7248\u547D\u4EE4\u884C\u6CA1\u6709\u4EA4\u51FA\u5F85\u673A\u89C6\u9891\uFF0C\u64AD\u653E\u8981\u6253\u5F00 PSD2Live\u3002";
+  return {
+    files: files.map((name2) => `output/${name2}`),
+    preview: previewName ? `output/${previewName}` : null,
+    note
+  };
+}
+
+// packages/core/src/live2d/jobs.ts
+function registry3() {
+  const g = globalThis;
+  if (!g.__live2dJobs) g.__live2dJobs = { jobs: /* @__PURE__ */ new Map(), controllers: /* @__PURE__ */ new Map() };
+  return g.__live2dJobs;
+}
+function nowIso2() {
+  return (/* @__PURE__ */ new Date()).toISOString();
+}
+function touch2(job, message) {
+  job.events.push({ at: nowIso2(), message });
+  if (job.events.length > 400) job.events.splice(0, job.events.length - 400);
+  job.updatedAt = nowIso2();
+}
+var BusyError2 = class extends Error {
+};
+function getJob2(id) {
+  return registry3().jobs.get(id) ?? null;
+}
+function runningJob2(project) {
+  for (const job of registry3().jobs.values()) {
+    if (job.status !== "running") continue;
+    if (project && job.project !== project) continue;
+    return job;
+  }
+  return null;
+}
+function cancelJob3(id) {
+  const reg = registry3();
+  const job = reg.jobs.get(id);
+  if (!job || job.status !== "running") return false;
+  reg.controllers.get(id)?.abort();
+  job.status = "cancelled";
+  job.finishedAt = nowIso2();
+  touch2(job, "\u5DF2\u8BF7\u6C42\u53D6\u6D88");
+  return true;
+}
+function startJob3(input) {
+  const reg = registry3();
+  const busy = runningJob2();
+  if (busy) {
+    throw new BusyError2(`\u5DF2\u6709 Live2D \u4F5C\u4E1A\u5728\u8DD1\uFF08${busy.action} \xB7 ${busy.project}\uFF09\u3002\u7B49\u5B83\u7ED3\u675F\u6216\u5148\u53D6\u6D88\u3002`);
+  }
+  readProject(input.project);
+  const job = {
+    id: `l${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
+    project: input.project,
+    action: input.action,
+    status: "running",
+    createdAt: nowIso2(),
+    updatedAt: nowIso2(),
+    events: [],
+    progress: { done: 0, total: 0 }
+  };
+  reg.jobs.set(job.id, job);
+  const controller = new AbortController();
+  reg.controllers.set(job.id, controller);
+  void runDetached2(job, input.only ?? [], Boolean(input.force), controller.signal).catch(() => void 0);
+  return job;
+}
+async function runDetached2(job, only, force, signal) {
+  try {
+    if (job.action === "generate") {
+      await runGenerate({
+        name: job.project,
+        only,
+        force,
+        signal,
+        onProgress: (event) => {
+          job.progress = { done: event.done, total: event.total };
+          touch2(job, event.message);
+        }
+      });
+    } else {
+      await runExport(job, signal);
+    }
+    if (signal.aborted) return;
+    job.status = "succeeded";
+    job.finishedAt = nowIso2();
+    touch2(job, "\u5B8C\u6210");
+  } catch (err) {
+    if (signal.aborted || job.status === "cancelled") return;
+    job.status = "failed";
+    job.error = err instanceof Error ? err.message : String(err);
+    job.finishedAt = nowIso2();
+    touch2(job, job.error);
+  }
+}
+async function runExport(job, signal) {
+  const { projectView: projectView3 } = await Promise.resolve().then(() => (init_project2(), project_exports));
+  const view = projectView3(job.project);
+  if (view.exportBlocker) throw new Error(view.exportBlocker);
+  const bin = findPsd2Live();
+  if (!bin) {
+    throw new Error("\u8FD8\u6CA1\u88C5 PSD2Live\u3002\u628A\u4FBF\u643A\u5305\u89E3\u538B\u5230 tools/psd2live\uFF0C\u91CC\u9762\u8981\u6709 PSD2Live.exe\u3002");
+  }
+  touch2(job, "\u6B63\u5728\u5408\u6210 PSD");
+  const psd = await packPsd(job.project, signal);
+  const outDir = path36.join(projectDir(job.project), "output");
+  fs34.rmSync(outDir, { recursive: true, force: true });
+  fs34.mkdirSync(outDir, { recursive: true });
+  touch2(job, "\u6B63\u5728\u8C03\u7528 PSD2Live");
+  await runPsd2Live(bin, modelExportArgs(psd, outDir), signal, (line) => touch2(job, line));
+  const described = describeOutput(outDir);
+  setExport(job.project, { at: nowIso2(), ...described });
+  touch2(job, described.note);
+}
+
+// packages/core/src/live2d/http.ts
+init_preset();
+init_project2();
+var TYPES = {
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".json": "application/json"
+};
+function json3(body, status = 200) {
+  return Response.json(body, { status });
+}
+function messageOf3(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+function jsonError(error, status = 400) {
+  return json3({ error: messageOf3(error) }, error instanceof BusyError2 ? 409 : status);
+}
+async function bodyOf2(request) {
+  return await request.json();
+}
+function pngSize(buf) {
+  if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+function live2dCollectionGet() {
+  try {
+    return json3({
+      projects: listProjects2(),
+      presets: loadPresets().map((preset) => ({
+        id: preset.id,
+        label: preset.label,
+        available: preset.available,
+        note: preset.note ?? ""
+      }))
+    });
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 500);
+  }
+}
+async function live2dCollectionPost(request) {
+  try {
+    const body = await bodyOf2(request);
+    if (body.action !== "create") return json3({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
+    const project = createProject2({
+      name: String(body.name ?? ""),
+      title: body.title == null ? void 0 : String(body.title),
+      prompt: String(body.prompt ?? ""),
+      preset: body.preset == null ? void 0 : String(body.preset),
+      seed: body.seed == null || body.seed === "" ? void 0 : Number(body.seed)
+    });
+    return json3({ project, projects: listProjects2() });
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 400);
+  }
+}
+function live2dProjectGet(name2) {
+  try {
+    return json3(projectView2(name2, runningJob2(name2)?.id ?? null));
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+async function live2dProjectPost(request, name2) {
+  try {
+    const body = await bodyOf2(request);
+    const action = String(body.action ?? "");
+    if (action === "update") {
+      const denoise = body.denoise && typeof body.denoise === "object" ? body.denoise : void 0;
+      const view = projectView2(
+        updateProject(name2, {
+          title: body.title == null ? void 0 : String(body.title),
+          prompt: body.prompt == null ? void 0 : String(body.prompt),
+          negative: body.negative == null ? void 0 : String(body.negative),
+          seed: body.seed == null || body.seed === "" ? void 0 : Number(body.seed),
+          confirmed: body.confirmed == null ? void 0 : Boolean(body.confirmed),
+          denoise
+        }).name,
+        runningJob2(name2)?.id ?? null
+      );
+      return json3(view);
+    }
+    if (action === "generate" || action === "export") {
+      const only = Array.isArray(body.only) ? body.only.map((item) => String(item)) : [];
+      const job = startJob3({
+        project: name2,
+        action,
+        only,
+        force: Boolean(body.force)
+      });
+      return json3({ job, view: projectView2(name2, job.id) });
+    }
+    if (action === "cancel") {
+      const id = String(body.jobId ?? "");
+      if (!cancelJob3(id)) return json3({ error: "\u6CA1\u6709\u53EF\u53D6\u6D88\u7684\u4F5C\u4E1A" }, 400);
+      return json3({ view: projectView2(name2, null) });
+    }
+    return json3({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
+  } catch (error) {
+    return jsonError(error);
+  }
+}
+function live2dMediaGet(request, name2) {
+  try {
+    const file = new URL(request.url).searchParams.get("file") ?? "";
+    const full = resolveMedia(name2, file);
+    const ext = path37.extname(full).toLowerCase();
+    const type = TYPES[ext] ?? "application/octet-stream";
+    const download = new URL(request.url).searchParams.get("download") === "1";
+    const body = fs35.readFileSync(full);
+    const headers = {
+      "Content-Type": type,
+      "Cache-Control": "no-store"
+    };
+    if (download || type === "application/octet-stream") {
+      headers["Content-Disposition"] = `attachment; filename="${path37.basename(full)}"`;
+    }
+    return new Response(body, { headers });
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 404);
+  }
+}
+async function live2dReferencePost(request, name2) {
+  try {
+    projectView2(name2);
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return json3({ error: "\u6CA1\u6709\u4E0A\u4F20\u6587\u4EF6" }, 400);
+    const bytes = Buffer.from(await file.arrayBuffer());
+    if (bytes.length < 24 || bytes.toString("ascii", 1, 4) !== "PNG") {
+      return json3({ error: "\u53C2\u8003\u56FE\u8BF7\u4E0A\u4F20 PNG" }, 400);
+    }
+    const dest = referencePath(name2);
+    fs35.mkdirSync(path37.dirname(dest), { recursive: true });
+    fs35.writeFileSync(dest, bytes);
+    writeProject(readProject(name2));
+    return json3(projectView2(name2));
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 400);
+  }
+}
+async function live2dLayerPost(request, name2) {
+  try {
+    const form = await request.formData();
+    const layerId = String(form.get("layer") ?? "");
+    const file = form.get("file");
+    if (!(file instanceof File)) return json3({ error: "\u6CA1\u6709\u4E0A\u4F20\u6587\u4EF6" }, 400);
+    const view = projectView2(name2);
+    const layer = view.layers.find((item) => item.id === layerId);
+    if (!layer) return json3({ error: "\u6CA1\u6709\u8FD9\u4E2A\u56FE\u5C42" }, 400);
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const size = pngSize(bytes);
+    if (!size) return json3({ error: "\u8BF7\u4E0A\u4F20 PNG" }, 400);
+    const anchored = Boolean(view.referenceUrl) || view.layers.some((item) => item.ready && item.id !== layerId);
+    if (anchored && (size.width !== view.canvas.width || size.height !== view.canvas.height)) {
+      return json3(
+        { error: `\u8FD9\u5F20\u56FE\u662F ${size.width}\xD7${size.height}\uFF0C\u8981\u548C\u73B0\u6709\u753B\u5E03 ${view.canvas.width}\xD7${view.canvas.height} \u4E00\u6837\u5927` },
+        400
+      );
+    }
+    const dest = layerPath(name2, layerId);
+    const temp = path37.join(os2.tmpdir(), `live2d-${name2}-${layerId}.png`);
+    fs35.writeFileSync(temp, bytes);
+    await matteFile(temp, dest);
+    fs35.rmSync(temp, { force: true });
+    writeProject(readProject(name2));
+    return json3(projectView2(name2));
+  } catch (error) {
+    return json3({ error: messageOf3(error) }, 400);
+  }
+}
+function live2dJobGet(id) {
+  const job = getJob2(id);
+  if (!job) return json3({ error: "\u6CA1\u6709\u8FD9\u4E2A\u4F5C\u4E1A" }, 404);
+  return json3({ job });
+}
+function live2dJobCancelPost(id) {
+  if (!cancelJob3(id)) return json3({ error: "\u6CA1\u6709\u6B63\u5728\u8DD1\u7684\u4F5C\u4E1A" }, 400);
+  return json3({ job: getJob2(id) });
+}
+
+// packages/plugin/src/host/live2d-route.ts
+function send2(res, response) {
+  res.statusCode = response.status;
+  response.headers.forEach((value, key) => {
+    if (key === "transfer-encoding") return;
+    res.setHeader(key, value);
+  });
+  void response.text().then((text) => res.end(text));
+  return true;
+}
+function notAllowed2(res, method) {
+  return send2(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+}
+async function handleLive2d(req, res, path39) {
+  if (path39 !== "/live2d" && !path39.startsWith("/live2d/")) return false;
+  const method = String(req.method ?? "GET");
+  if (path39 === "/live2d") {
+    if (method === "GET") return send2(res, live2dCollectionGet());
+    if (method === "POST") return send2(res, await live2dCollectionPost(await rawRequest(req)));
+    return notAllowed2(res, method);
+  }
+  const jobCancel = /^\/live2d\/jobs\/([\w-]+)\/cancel$/.exec(path39);
+  if (jobCancel) {
+    return method === "POST" ? send2(res, live2dJobCancelPost(jobCancel[1])) : notAllowed2(res, method);
+  }
+  const job = /^\/live2d\/jobs\/([\w-]+)$/.exec(path39);
+  if (job) {
+    return method === "GET" ? send2(res, live2dJobGet(job[1])) : notAllowed2(res, method);
+  }
+  const media = /^\/live2d\/([^/]+)\/media$/.exec(path39);
+  if (media) {
+    if (method !== "GET") return notAllowed2(res, method);
+    await writeWebResponse(req, res, live2dMediaGet(await rawRequest(req), decodeURIComponent(media[1])));
+    return true;
+  }
+  const reference = /^\/live2d\/([^/]+)\/reference$/.exec(path39);
+  if (reference) {
+    return method === "POST" ? send2(res, await live2dReferencePost(await rawRequest(req), decodeURIComponent(reference[1]))) : notAllowed2(res, method);
+  }
+  const layer = /^\/live2d\/([^/]+)\/layer$/.exec(path39);
+  if (layer) {
+    return method === "POST" ? send2(res, await live2dLayerPost(await rawRequest(req), decodeURIComponent(layer[1]))) : notAllowed2(res, method);
+  }
+  const project = /^\/live2d\/([^/]+)$/.exec(path39);
+  if (project) {
+    const name2 = decodeURIComponent(project[1]);
+    if (method === "GET") return send2(res, live2dProjectGet(name2));
+    if (method === "POST") return send2(res, await live2dProjectPost(await rawRequest(req), name2));
+    return notAllowed2(res, method);
+  }
+  return send2(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
+}
+
 // packages/core/src/script/logic.ts
 var ScriptError = class extends Error {
   /** 稿已经写入 script.json，但这一步确认没有通过。 */
@@ -7609,14 +8366,14 @@ function stripFixScenes(fixes, ids) {
 // packages/core/src/script/disk.ts
 init_comic();
 init_paths2();
-import fs29 from "node:fs";
-import os2 from "node:os";
-import path30 from "node:path";
+import fs36 from "node:fs";
+import os3 from "node:os";
+import path38 from "node:path";
 function scriptFile(name2) {
-  return path30.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "script.json");
+  return path38.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "script.json");
 }
 function comicFile(name2) {
-  return path30.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "comic.json");
+  return path38.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "comic.json");
 }
 function scriptOptions() {
   const lib = loadPromptLib();
@@ -7628,7 +8385,7 @@ function scriptOptions() {
   };
 }
 function handedOff(name2) {
-  return fs29.existsSync(comicFile(name2));
+  return fs36.existsSync(comicFile(name2));
 }
 function reservedIds(name2, script) {
   const ids = new Set(script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
@@ -7639,9 +8396,9 @@ function reservedIds(name2, script) {
 }
 function readScript(name2) {
   const file = scriptFile(name2);
-  if (!fs29.existsSync(file)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
+  if (!fs36.existsSync(file)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
   try {
-    return parseScript(JSON.parse(fs29.readFileSync(file, "utf8")));
+    return parseScript(JSON.parse(fs36.readFileSync(file, "utf8")));
   } catch (err) {
     if (err instanceof ScriptError) throw err;
     throw new ScriptError(`script.json \u4E0D\u662F\u5408\u6CD5 JSON: ${err instanceof Error ? err.message : err}`);
@@ -7649,20 +8406,20 @@ function readScript(name2) {
 }
 function writeScript(name2, script) {
   const file = scriptFile(name2);
-  fs29.mkdirSync(path30.dirname(file), { recursive: true });
-  fs29.writeFileSync(file, `${JSON.stringify(script, null, 1)}
+  fs36.mkdirSync(path38.dirname(file), { recursive: true });
+  fs36.writeFileSync(file, `${JSON.stringify(script, null, 1)}
 `, "utf8");
 }
 function listScripts() {
   const root = COMIC_PATHS.projects;
-  if (!fs29.existsSync(root)) return [];
+  if (!fs36.existsSync(root)) return [];
   const out = [];
-  for (const entry of fs29.readdirSync(root, { withFileTypes: true })) {
+  for (const entry of fs36.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const file = path30.join(root, entry.name, "script.json");
-    if (!fs29.existsSync(file)) continue;
+    const file = path38.join(root, entry.name, "script.json");
+    if (!fs36.existsSync(file)) continue;
     try {
-      const script = parseScript(JSON.parse(fs29.readFileSync(file, "utf8")));
+      const script = parseScript(JSON.parse(fs36.readFileSync(file, "utf8")));
       out.push({
         name: entry.name,
         title: script.title.trim() || entry.name,
@@ -7671,8 +8428,8 @@ function listScripts() {
         panelCount: panelCount(script.pages),
         confirmed: script.confirmed,
         label: confirmLabel(script.confirmed),
-        handedOff: fs29.existsSync(path30.join(root, entry.name, "comic.json")),
-        updatedAt: fs29.statSync(file).mtime.toISOString()
+        handedOff: fs36.existsSync(path38.join(root, entry.name, "comic.json")),
+        updatedAt: fs36.statSync(file).mtime.toISOString()
       });
     } catch {
     }
@@ -7685,8 +8442,8 @@ function loadScript(name2) {
 function createScript(name2) {
   const safe = assertSafeName(name2, "\u9879\u76EE\u540D");
   const file = scriptFile(safe);
-  if (fs29.existsSync(file)) return { name: safe, existed: true };
-  if (fs29.existsSync(comicFile(safe))) {
+  if (fs36.existsSync(file)) return { name: safe, existed: true };
+  if (fs36.existsSync(comicFile(safe))) {
     throw new ScriptError(`\u5DF2\u6709\u6F2B\u753B\u9879\u76EE\u300C${safe}\u300D\uFF0C\u8FD9\u4E2A\u5DE5\u5177\u4E0D\u63A5\u624B\u624B\u5EFA\u7684\u7A3F`);
   }
   const options = scriptOptions();
@@ -7728,16 +8485,16 @@ function confirmStep(name2, step, draft) {
   }
 }
 function validateInTemp(spec, fixes) {
-  const dir = fs29.mkdtempSync(path30.join(os2.tmpdir(), "comic-script-"));
+  const dir = fs36.mkdtempSync(path38.join(os3.tmpdir(), "comic-script-"));
   try {
-    const specPath = path30.join(dir, "comic.json");
-    fs29.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
+    const specPath = path38.join(dir, "comic.json");
+    fs36.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
 `, "utf8");
-    fs29.writeFileSync(path30.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
+    fs36.writeFileSync(path38.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
 `, "utf8");
     return validate({ specPath }).errors;
   } finally {
-    fs29.rmSync(dir, { recursive: true, force: true });
+    fs36.rmSync(dir, { recursive: true, force: true });
   }
 }
 function handoff(name2, script) {
@@ -7750,21 +8507,21 @@ function handoff(name2, script) {
   const stripped = stripFixScenes(fixes, script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
   const errors = [...pageDialogueProblems(spec), ...validateInTemp(spec, stripped.fixes)];
   if (errors.length) throw new ScriptError(errors.join("\n"));
-  const dir = path30.dirname(specPath);
-  fs29.mkdirSync(panelsDir(specPath), { recursive: true });
-  fs29.mkdirSync(pagesDir(specPath), { recursive: true });
+  const dir = path38.dirname(specPath);
+  fs36.mkdirSync(panelsDir(specPath), { recursive: true });
+  fs36.mkdirSync(pagesDir(specPath), { recursive: true });
   writeSpecFile(specPath, spec);
-  const layout = path30.join(dir, "layout.json");
-  if (!fs29.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
+  const layout = path38.join(dir, "layout.json");
+  if (!fs36.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
   if (existing && stripped.changed) saveFixes(specPath, stripped.fixes);
 }
 
 // packages/core/src/script/http.ts
 var STEPS2 = /* @__PURE__ */ new Set(["theme", "outline", "plot", "prompts"]);
-function json3(body, status = 200) {
+function json4(body, status = 200) {
   return Response.json(body, { status });
 }
-function messageOf3(error) {
+function messageOf4(error) {
   return error instanceof Error ? error.message : String(error);
 }
 function statusOf(error, fallback) {
@@ -7772,26 +8529,26 @@ function statusOf(error, fallback) {
 }
 function scriptCollectionGet() {
   try {
-    return json3({ scripts: listScripts(), options: scriptOptions() });
+    return json4({ scripts: listScripts(), options: scriptOptions() });
   } catch (error) {
-    return json3({ error: messageOf3(error) }, 500);
+    return json4({ error: messageOf4(error) }, 500);
   }
 }
 async function scriptCollectionPost(request) {
   try {
     const body = await request.json();
-    if (body.action !== "create") return json3({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
+    if (body.action !== "create") return json4({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
     const created = createScript(String(body.name ?? ""));
-    return json3({ ...created, scripts: listScripts() });
+    return json4({ ...created, scripts: listScripts() });
   } catch (error) {
-    return json3({ error: messageOf3(error) }, statusOf(error, 400));
+    return json4({ error: messageOf4(error) }, statusOf(error, 400));
   }
 }
 function scriptDetailGet(name2) {
   try {
-    return json3(loadScript(name2));
+    return json4(loadScript(name2));
   } catch (error) {
-    return json3({ error: messageOf3(error) }, statusOf(error, 404));
+    return json4({ error: messageOf4(error) }, statusOf(error, 404));
   }
 }
 async function scriptDetailPost(request, name2) {
@@ -7800,13 +8557,13 @@ async function scriptDetailPost(request, name2) {
     const action = String(body.action ?? "");
     if (action === "save") {
       const script = saveDraft(name2, body.draft);
-      return json3({ script, handedOff: loadScript(name2).handedOff });
+      return json4({ script, handedOff: loadScript(name2).handedOff });
     }
     if (action === "confirm") {
       const step = String(body.step ?? "");
       if (!STEPS2.has(step)) throw new ScriptError("\u672A\u77E5\u7684\u786E\u8BA4\u6B65\u9AA4");
       const script = confirmStep(name2, step, body.draft);
-      return json3({ script, handedOff: loadScript(name2).handedOff });
+      return json4({ script, handedOff: loadScript(name2).handedOff });
     }
     throw new ScriptError("\u672A\u77E5\u64CD\u4F5C");
   } catch (error) {
@@ -7822,12 +8579,12 @@ async function scriptDetailPost(request, name2) {
         script = null;
       }
     }
-    return json3({ error: messageOf3(error), script, handedOff: handedOff2 }, statusOf(error, 400));
+    return json4({ error: messageOf4(error), script, handedOff: handedOff2 }, statusOf(error, 400));
   }
 }
 
 // packages/plugin/src/host/script-route.ts
-function send(res, response) {
+function send3(res, response) {
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     if (key === "transfer-encoding") return;
@@ -7839,758 +8596,29 @@ async function handleScript(req, res, path39) {
   if (path39 !== "/script" && !path39.startsWith("/script/")) return false;
   const method = String(req.method ?? "GET");
   if (path39 === "/script" && method === "GET") {
-    send(res, scriptCollectionGet());
+    send3(res, scriptCollectionGet());
     return true;
   }
   if (path39 === "/script" && method === "POST") {
-    send(res, await scriptCollectionPost(await nodeRequest(req)));
+    send3(res, await scriptCollectionPost(await nodeRequest(req)));
     return true;
   }
   const detail = /^\/script\/([^/]+)$/.exec(path39);
   if (!detail) {
-    send(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
+    send3(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
     return true;
   }
   const name2 = decodeURIComponent(detail[1]);
   if (method === "GET") {
-    send(res, scriptDetailGet(name2));
+    send3(res, scriptDetailGet(name2));
     return true;
   }
   if (method === "POST") {
-    send(res, await scriptDetailPost(await nodeRequest(req), name2));
+    send3(res, await scriptDetailPost(await nodeRequest(req), name2));
     return true;
   }
-  send(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+  send3(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
   return true;
-}
-async function nodeRequest(req) {
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(req.headers ?? {})) {
-    if (value == null) continue;
-    headers.set(key, Array.isArray(value) ? value.join(", ") : String(value));
-  }
-  let text = "";
-  if (typeof req.body === "string") text = req.body;
-  else if (req.body && typeof req.body === "object" && !Buffer.isBuffer(req.body)) {
-    text = JSON.stringify(req.body);
-    if (!headers.get("content-type")) headers.set("content-type", "application/json");
-  } else if (typeof req[Symbol.asyncIterator] === "function") {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    text = Buffer.concat(chunks).toString("utf8");
-  }
-  return new Request(new URL(req.url ?? "/", "http://127.0.0.1").href, {
-    method: String(req.method ?? "GET"),
-    headers,
-    body: text || void 0
-  });
-}
-
-// packages/plugin/src/host/dub-route.ts
-function send2(res, response) {
-  res.statusCode = response.status;
-  response.headers.forEach((value, key) => {
-    if (key === "transfer-encoding") return;
-    res.setHeader(key, value);
-  });
-  void response.text().then((text) => res.end(text));
-  return true;
-}
-function notAllowed(res, method) {
-  return send2(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
-}
-async function handleDub(req, res, path39) {
-  if (path39 !== "/dub" && !path39.startsWith("/dub/")) return false;
-  const method = String(req.method ?? "GET");
-  if (path39 === "/dub") {
-    if (method === "GET") return send2(res, dubCollectionGet());
-    if (method === "POST") return send2(res, await dubCollectionPost(await nodeRequest(req)));
-    if (method === "DELETE") return send2(res, await dubCollectionDelete(await nodeRequest(req)));
-    return notAllowed(res, method);
-  }
-  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path39);
-  if (job) {
-    return method === "GET" ? send2(res, dubJobGet(job[1])) : notAllowed(res, method);
-  }
-  const media = /^\/dub\/([^/]+)\/media$/.exec(path39);
-  if (media) {
-    if (method !== "GET") return notAllowed(res, method);
-    await writeWebResponse(req, res, dubMediaGet(await nodeRequest(req), decodeURIComponent(media[1])));
-    return true;
-  }
-  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path39);
-  if (preview) {
-    return method === "POST" ? send2(res, await dubPreviewPost(await nodeRequest(req), decodeURIComponent(preview[1]))) : notAllowed(res, method);
-  }
-  const exp = /^\/dub\/([^/]+)\/export$/.exec(path39);
-  if (exp) {
-    return method === "POST" ? send2(res, await dubExportPost(await nodeRequest(req), decodeURIComponent(exp[1]))) : notAllowed(res, method);
-  }
-  const project = /^\/dub\/([^/]+)$/.exec(path39);
-  if (project) {
-    const name2 = decodeURIComponent(project[1]);
-    if (method === "GET") return send2(res, dubProjectGet(name2));
-    if (method === "POST") return send2(res, await dubProjectPost(await nodeRequest(req), name2));
-  }
-  return send2(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
-}
-
-// packages/core/src/live2d/http.ts
-import fs36 from "node:fs";
-import os3 from "node:os";
-import path38 from "node:path";
-
-// packages/core/src/live2d/jobs.ts
-import fs35 from "node:fs";
-import path37 from "node:path";
-
-// packages/core/src/live2d/generate.ts
-init_comfy();
-init_logic();
-init_paths3();
-init_preset();
-init_project2();
-import fs33 from "node:fs";
-import path35 from "node:path";
-
-// packages/core/src/live2d/python.ts
-init_python();
-init_paths3();
-import { spawn as spawn3, spawnSync as spawnSync4 } from "node:child_process";
-import fs32 from "node:fs";
-import path34 from "node:path";
-function runPython(args, signal) {
-  const exe = resolvePython();
-  const script = path34.join(LIVE2D_PATHS.scripts, "live2d.py");
-  return new Promise((resolve, reject2) => {
-    const child = spawn3(exe, [script, ...args], {
-      windowsHide: true,
-      env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" }
-    });
-    let stdout = "";
-    let stderr = "";
-    const onAbort = () => {
-      child.kill();
-      reject2(new Error("\u5DF2\u53D6\u6D88"));
-    };
-    if (signal?.aborted) {
-      onAbort();
-      return;
-    }
-    signal?.addEventListener("abort", onAbort, { once: true });
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => {
-      stdout += chunk;
-    });
-    child.stderr.on("data", (chunk) => {
-      stderr += chunk;
-    });
-    child.on("error", (err) => {
-      signal?.removeEventListener("abort", onAbort);
-      reject2(err);
-    });
-    child.on("close", (code) => {
-      signal?.removeEventListener("abort", onAbort);
-      if (signal?.aborted) return;
-      if (code === 0) resolve(stdout.trim());
-      else reject2(new Error((stderr || stdout || `Python \u9000\u51FA ${code}`).trim().slice(0, 2e3)));
-    });
-  });
-}
-async function matteFile(src, dest, signal) {
-  fs32.mkdirSync(path34.dirname(dest), { recursive: true });
-  await runPython(["matte", "--input", src, "--output", dest], signal);
-}
-async function packPsd(name2, signal) {
-  const { getPreset: getPreset2 } = await Promise.resolve().then(() => (init_preset(), preset_exports));
-  const { layerPath: layerPath2, readProject: readProject2 } = await Promise.resolve().then(() => (init_project2(), project_exports));
-  const { projectDir: projectDir2 } = await Promise.resolve().then(() => (init_paths3(), paths_exports));
-  const project = readProject2(name2);
-  const preset = getPreset2(project.preset);
-  const dest = path34.join(projectDir2(name2), "character.psd");
-  const manifest = {
-    layers: preset.layers.map((layer) => ({
-      name: layer.name,
-      file: layerPath2(name2, layer.id)
-    }))
-  };
-  const manifestPath = path34.join(projectDir2(name2), "_pack.json");
-  fs32.writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
-  await runPython(["pack", "--manifest", manifestPath, "--output", dest], signal);
-  return dest;
-}
-
-// packages/core/src/live2d/generate.ts
-function loadLibrary() {
-  return JSON.parse(fs33.readFileSync(LIVE2D_PATHS.promptLib, "utf8"));
-}
-async function generateReference(name2, signal) {
-  const project = readProject(name2);
-  const preset = getPreset(project.preset);
-  const lib = loadLibrary();
-  const promptId = await comfySubmit(
-    lib,
-    referencePrompt(project, preset),
-    negativePrompt(project, preset),
-    project.seed,
-    { signal }
-  );
-  const result = await comfyWait2(promptId, { signal });
-  const file = result.files[0];
-  if (!file) throw new Error("ComfyUI \u6CA1\u6709\u8FD4\u56DE\u53C2\u8003\u56FE");
-  await comfyDownload2(file, referencePath(name2), { signal });
-}
-async function splitFromReference(name2, signal) {
-  const project = readProject(name2);
-  const preset = getPreset(project.preset);
-  const ref = referencePath(name2);
-  if (!fs33.existsSync(ref)) throw new Error("\u8FD8\u6CA1\u6709\u53C2\u8003\u7ACB\u7ED8\uFF0C\u4E0D\u80FD\u5206\u4EF6");
-  const out = path35.join(projectDir(name2), "layers");
-  fs33.mkdirSync(out, { recursive: true });
-  await runPython(
-    ["split", "--input", ref, "--output", out, "--ids", preset.layers.map((layer) => layer.id).join(",")],
-    signal
-  );
-}
-async function runGenerate(options) {
-  const project = readProject(options.name);
-  const preset = getPreset(project.preset);
-  if (!preset.available) throw new Error(`${preset.label}\u662F\u4E0B\u4E00\u671F\u7684\u9884\u8BBE\uFF0C\u8FD9\u4E00\u671F\u8FD8\u4E0D\u80FD\u751F\u6210`);
-  const only = new Set(options.only ?? []);
-  const wantReference = only.size === 0 || only.has("reference");
-  const layerIds = preset.layers.map((layer) => layer.id).filter((id) => only.size === 0 ? true : only.has(id));
-  for (const id of only) {
-    if (id !== "reference" && !preset.layers.some((layer) => layer.id === id)) {
-      throw new Error(`\u9884\u8BBE\u91CC\u6CA1\u6709\u56FE\u5C42 ${id}`);
-    }
-  }
-  const steps = [];
-  if (wantReference && (options.force || !fs33.existsSync(referencePath(options.name)))) {
-    steps.push({ kind: "reference", label: "\u53C2\u8003\u7ACB\u7ED8" });
-  }
-  if (layerIds.some((id) => options.force || !fs33.existsSync(layerPath(options.name, id)))) {
-    steps.push({ kind: "split", label: "\u53C2\u8003\u56FE\u5206\u4EF6" });
-  }
-  if (!steps.length) {
-    options.onProgress?.({ message: "\u53C2\u8003\u56FE\u548C\u90E8\u4EF6\u90FD\u5728\uFF0C\u6CA1\u6709\u8981\u91CD\u8DD1\u7684", done: 0, total: 0 });
-    return;
-  }
-  if (steps.some((step) => step.kind === "reference") && !await comfyAlive()) {
-    throw new Error("ComfyUI \u6CA1\u5728\u542C\uFF08127.0.0.1:8188\uFF09\u3002\u5148\u53BB\u300C\u670D\u52A1\u76D1\u542C\u300D\u628A\u5B83\u542F\u52A8\uFF0C\u518D\u56DE\u6765\u51FA\u56FE\u3002");
-  }
-  let done = 0;
-  for (const step of steps) {
-    if (options.signal?.aborted) throw new Error("\u5DF2\u53D6\u6D88");
-    options.onProgress?.({
-      message: step.kind === "reference" ? "\u6B63\u5728\u751F\u6210\u53C2\u8003\u7ACB\u7ED8" : "\u6B63\u5728\u4ECE\u53C2\u8003\u56FE\u5207\u5F00",
-      done,
-      total: steps.length
-    });
-    if (step.kind === "reference") await generateReference(options.name, options.signal);
-    else await splitFromReference(options.name, options.signal);
-    done += 1;
-    options.onProgress?.({
-      message: step.kind === "reference" ? "\u53C2\u8003\u7ACB\u7ED8\u5DF2\u843D\u76D8" : "\u90E8\u4EF6\u5DF2\u4ECE\u53C2\u8003\u56FE\u5207\u5F00",
-      done,
-      total: steps.length
-    });
-  }
-}
-
-// packages/core/src/live2d/jobs.ts
-init_paths3();
-init_project2();
-
-// packages/core/src/live2d/psd2live.ts
-init_paths3();
-import { spawn as spawn4 } from "node:child_process";
-import fs34 from "node:fs";
-import path36 from "node:path";
-var EXE_NAMES = /* @__PURE__ */ new Set(["psd2live.exe", "psd2live.bat", "psd2live.cmd"]);
-function findPsd2Live(root = LIVE2D_PATHS.tool) {
-  if (!fs34.existsSync(root)) return null;
-  const found = [];
-  walk(root, 0, found);
-  found.sort((a, b) => score(b) - score(a) || a.length - b.length);
-  const hit = found[0];
-  if (!hit) return null;
-  const lower = path36.basename(hit).toLowerCase();
-  if (lower.endsWith(".bat") || lower.endsWith(".cmd")) {
-    return { command: hit, prefixArgs: [], cwd: path36.dirname(hit) };
-  }
-  return { command: hit, prefixArgs: [], cwd: path36.dirname(hit) };
-}
-function score(file) {
-  const base2 = path36.basename(file).toLowerCase();
-  if (base2 === "psd2live.exe") return 3;
-  if (base2 === "psd2live.bat" || base2 === "psd2live.cmd") return 2;
-  return 1;
-}
-function walk(dir, depth, found) {
-  if (depth > 4) return;
-  let entries = [];
-  try {
-    entries = fs34.readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return;
-  }
-  for (const entry of entries) {
-    const full = path36.join(dir, entry.name);
-    if (entry.isDirectory()) walk(full, depth + 1, found);
-    else if (EXE_NAMES.has(entry.name.toLowerCase())) found.push(full);
-  }
-}
-function modelExportArgs(psd, outDir) {
-  return ["--input", psd, "--output", outDir, "--lang", "zh"];
-}
-function runPsd2Live(bin, args, signal, onLine) {
-  return new Promise((resolve, reject2) => {
-    const child = spawn4(bin.command, [...bin.prefixArgs, ...args], {
-      cwd: bin.cwd,
-      windowsHide: true,
-      env: { ...process.env, PYTHONUTF8: "1" }
-    });
-    let stdout = "";
-    let stderr = "";
-    let buffer = "";
-    const onAbort = () => {
-      child.kill();
-      reject2(new Error("\u5DF2\u53D6\u6D88"));
-    };
-    if (signal?.aborted) {
-      onAbort();
-      return;
-    }
-    signal?.addEventListener("abort", onAbort, { once: true });
-    const take = (chunk, into) => {
-      if (into === "out") stdout += chunk;
-      else stderr += chunk;
-      buffer += chunk;
-      const lines = buffer.split(/\r?\n/);
-      buffer = lines.pop() ?? "";
-      for (const line of lines) {
-        const text = line.trim();
-        if (text) onLine?.(text.slice(0, 400));
-      }
-    };
-    child.stdout.setEncoding("utf8");
-    child.stderr.setEncoding("utf8");
-    child.stdout.on("data", (chunk) => take(String(chunk), "out"));
-    child.stderr.on("data", (chunk) => take(String(chunk), "err"));
-    child.on("error", (err) => {
-      signal?.removeEventListener("abort", onAbort);
-      reject2(err);
-    });
-    child.on("close", (code) => {
-      signal?.removeEventListener("abort", onAbort);
-      if (signal?.aborted) return;
-      if (code === 0) resolve({ stdout, stderr });
-      else {
-        const tail = (stderr || stdout).trim().slice(-1500);
-        reject2(new Error(tail || `PSD2Live \u9000\u51FA ${code}`));
-      }
-    });
-  });
-}
-var PREVIEW_EXT = [".mp4", ".webm", ".gif"];
-function listFiles(dir) {
-  const files = [];
-  for (const entry of fs34.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isFile()) files.push(entry.name);
-    else if (entry.isDirectory()) {
-      const nested = path36.join(dir, entry.name);
-      for (const child of fs34.readdirSync(nested)) {
-        if (fs34.statSync(path36.join(nested, child)).isFile()) files.push(`${entry.name}/${child}`);
-      }
-    }
-  }
-  return files.sort();
-}
-function describeOutput(dir) {
-  if (!fs34.existsSync(dir)) return { files: [], preview: null, note: "\u6CA1\u6709\u8F93\u51FA\u76EE\u5F55" };
-  const files = listFiles(dir);
-  const previewName = files.find((name2) => PREVIEW_EXT.some((ext) => name2.toLowerCase().endsWith(ext))) ?? null;
-  const hasModel = files.some((name2) => name2.endsWith(".moc3"));
-  const hasRuntime = files.some((name2) => name2.endsWith(".model3.json"));
-  const hasProject = files.some((name2) => name2.endsWith(".cmo3"));
-  if (!hasModel || !hasRuntime || !hasProject) {
-    throw new Error(
-      `PSD2Live \u6CA1\u6709\u4EA4\u51FA\u5B8C\u6574\u6A21\u578B\u5305\u3002\u76EE\u5F55\u91CC\u6709\uFF1A${files.join(", ") || "\uFF08\u7A7A\uFF09"}`
-    );
-  }
-  const note = previewName ? "\u5F85\u673A\u5FAA\u73AF\u5DF2\u5BFC\u51FA\uFF0C\u53EF\u4EE5\u76F4\u63A5\u64AD\u653E\u3002" : "\u6A21\u578B\u5305\u5DF2\u5BFC\u51FA\u3002\u8FD9\u4E00\u7248\u547D\u4EE4\u884C\u6CA1\u6709\u4EA4\u51FA\u5F85\u673A\u89C6\u9891\uFF0C\u64AD\u653E\u8981\u6253\u5F00 PSD2Live\u3002";
-  return {
-    files: files.map((name2) => `output/${name2}`),
-    preview: previewName ? `output/${previewName}` : null,
-    note
-  };
-}
-
-// packages/core/src/live2d/jobs.ts
-function registry3() {
-  const g = globalThis;
-  if (!g.__live2dJobs) g.__live2dJobs = { jobs: /* @__PURE__ */ new Map(), controllers: /* @__PURE__ */ new Map() };
-  return g.__live2dJobs;
-}
-function nowIso2() {
-  return (/* @__PURE__ */ new Date()).toISOString();
-}
-function touch2(job, message) {
-  job.events.push({ at: nowIso2(), message });
-  if (job.events.length > 400) job.events.splice(0, job.events.length - 400);
-  job.updatedAt = nowIso2();
-}
-var BusyError2 = class extends Error {
-};
-function getJob2(id) {
-  return registry3().jobs.get(id) ?? null;
-}
-function runningJob2(project) {
-  for (const job of registry3().jobs.values()) {
-    if (job.status !== "running") continue;
-    if (project && job.project !== project) continue;
-    return job;
-  }
-  return null;
-}
-function cancelJob3(id) {
-  const reg = registry3();
-  const job = reg.jobs.get(id);
-  if (!job || job.status !== "running") return false;
-  reg.controllers.get(id)?.abort();
-  job.status = "cancelled";
-  job.finishedAt = nowIso2();
-  touch2(job, "\u5DF2\u8BF7\u6C42\u53D6\u6D88");
-  return true;
-}
-function startJob3(input) {
-  const reg = registry3();
-  const busy = runningJob2();
-  if (busy) {
-    throw new BusyError2(`\u5DF2\u6709 Live2D \u4F5C\u4E1A\u5728\u8DD1\uFF08${busy.action} \xB7 ${busy.project}\uFF09\u3002\u7B49\u5B83\u7ED3\u675F\u6216\u5148\u53D6\u6D88\u3002`);
-  }
-  readProject(input.project);
-  const job = {
-    id: `l${Date.now().toString(36)}${Math.floor(Math.random() * 1e6).toString(36)}`,
-    project: input.project,
-    action: input.action,
-    status: "running",
-    createdAt: nowIso2(),
-    updatedAt: nowIso2(),
-    events: [],
-    progress: { done: 0, total: 0 }
-  };
-  reg.jobs.set(job.id, job);
-  const controller = new AbortController();
-  reg.controllers.set(job.id, controller);
-  void runDetached2(job, input.only ?? [], Boolean(input.force), controller.signal).catch(() => void 0);
-  return job;
-}
-async function runDetached2(job, only, force, signal) {
-  try {
-    if (job.action === "generate") {
-      await runGenerate({
-        name: job.project,
-        only,
-        force,
-        signal,
-        onProgress: (event) => {
-          job.progress = { done: event.done, total: event.total };
-          touch2(job, event.message);
-        }
-      });
-    } else {
-      await runExport(job, signal);
-    }
-    if (signal.aborted) return;
-    job.status = "succeeded";
-    job.finishedAt = nowIso2();
-    touch2(job, "\u5B8C\u6210");
-  } catch (err) {
-    if (signal.aborted || job.status === "cancelled") return;
-    job.status = "failed";
-    job.error = err instanceof Error ? err.message : String(err);
-    job.finishedAt = nowIso2();
-    touch2(job, job.error);
-  }
-}
-async function runExport(job, signal) {
-  const { projectView: projectView3 } = await Promise.resolve().then(() => (init_project2(), project_exports));
-  const view = projectView3(job.project);
-  if (view.exportBlocker) throw new Error(view.exportBlocker);
-  const bin = findPsd2Live();
-  if (!bin) {
-    throw new Error("\u8FD8\u6CA1\u88C5 PSD2Live\u3002\u628A\u4FBF\u643A\u5305\u89E3\u538B\u5230 tools/psd2live\uFF0C\u91CC\u9762\u8981\u6709 PSD2Live.exe\u3002");
-  }
-  touch2(job, "\u6B63\u5728\u5408\u6210 PSD");
-  const psd = await packPsd(job.project, signal);
-  const outDir = path37.join(projectDir(job.project), "output");
-  fs35.rmSync(outDir, { recursive: true, force: true });
-  fs35.mkdirSync(outDir, { recursive: true });
-  touch2(job, "\u6B63\u5728\u8C03\u7528 PSD2Live");
-  await runPsd2Live(bin, modelExportArgs(psd, outDir), signal, (line) => touch2(job, line));
-  const described = describeOutput(outDir);
-  setExport(job.project, { at: nowIso2(), ...described });
-  touch2(job, described.note);
-}
-
-// packages/core/src/live2d/http.ts
-init_preset();
-init_project2();
-var TYPES = {
-  ".png": "image/png",
-  ".gif": "image/gif",
-  ".mp4": "video/mp4",
-  ".webm": "video/webm",
-  ".json": "application/json"
-};
-function json4(body, status = 200) {
-  return Response.json(body, { status });
-}
-function messageOf4(error) {
-  return error instanceof Error ? error.message : String(error);
-}
-function jsonError(error, status = 400) {
-  return json4({ error: messageOf4(error) }, error instanceof BusyError2 ? 409 : status);
-}
-async function bodyOf2(request) {
-  return await request.json();
-}
-function pngSize(buf) {
-  if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return null;
-  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
-}
-function live2dCollectionGet() {
-  try {
-    return json4({
-      projects: listProjects2(),
-      presets: loadPresets().map((preset) => ({
-        id: preset.id,
-        label: preset.label,
-        available: preset.available,
-        note: preset.note ?? ""
-      }))
-    });
-  } catch (error) {
-    return json4({ error: messageOf4(error) }, 500);
-  }
-}
-async function live2dCollectionPost(request) {
-  try {
-    const body = await bodyOf2(request);
-    if (body.action !== "create") return json4({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
-    const project = createProject2({
-      name: String(body.name ?? ""),
-      title: body.title == null ? void 0 : String(body.title),
-      prompt: String(body.prompt ?? ""),
-      preset: body.preset == null ? void 0 : String(body.preset),
-      seed: body.seed == null || body.seed === "" ? void 0 : Number(body.seed)
-    });
-    return json4({ project, projects: listProjects2() });
-  } catch (error) {
-    return json4({ error: messageOf4(error) }, 400);
-  }
-}
-function live2dProjectGet(name2) {
-  try {
-    return json4(projectView2(name2, runningJob2(name2)?.id ?? null));
-  } catch (error) {
-    return jsonError(error);
-  }
-}
-async function live2dProjectPost(request, name2) {
-  try {
-    const body = await bodyOf2(request);
-    const action = String(body.action ?? "");
-    if (action === "update") {
-      const denoise = body.denoise && typeof body.denoise === "object" ? body.denoise : void 0;
-      const view = projectView2(
-        updateProject(name2, {
-          title: body.title == null ? void 0 : String(body.title),
-          prompt: body.prompt == null ? void 0 : String(body.prompt),
-          negative: body.negative == null ? void 0 : String(body.negative),
-          seed: body.seed == null || body.seed === "" ? void 0 : Number(body.seed),
-          confirmed: body.confirmed == null ? void 0 : Boolean(body.confirmed),
-          denoise
-        }).name,
-        runningJob2(name2)?.id ?? null
-      );
-      return json4(view);
-    }
-    if (action === "generate" || action === "export") {
-      const only = Array.isArray(body.only) ? body.only.map((item) => String(item)) : [];
-      const job = startJob3({
-        project: name2,
-        action,
-        only,
-        force: Boolean(body.force)
-      });
-      return json4({ job, view: projectView2(name2, job.id) });
-    }
-    if (action === "cancel") {
-      const id = String(body.jobId ?? "");
-      if (!cancelJob3(id)) return json4({ error: "\u6CA1\u6709\u53EF\u53D6\u6D88\u7684\u4F5C\u4E1A" }, 400);
-      return json4({ view: projectView2(name2, null) });
-    }
-    return json4({ error: "\u672A\u77E5\u64CD\u4F5C" }, 400);
-  } catch (error) {
-    return jsonError(error);
-  }
-}
-function live2dMediaGet(request, name2) {
-  try {
-    const file = new URL(request.url).searchParams.get("file") ?? "";
-    const full = resolveMedia(name2, file);
-    const ext = path38.extname(full).toLowerCase();
-    const type = TYPES[ext] ?? "application/octet-stream";
-    const download = new URL(request.url).searchParams.get("download") === "1";
-    const body = fs36.readFileSync(full);
-    const headers = {
-      "Content-Type": type,
-      "Cache-Control": "no-store"
-    };
-    if (download || type === "application/octet-stream") {
-      headers["Content-Disposition"] = `attachment; filename="${path38.basename(full)}"`;
-    }
-    return new Response(body, { headers });
-  } catch (error) {
-    return json4({ error: messageOf4(error) }, 404);
-  }
-}
-async function live2dReferencePost(request, name2) {
-  try {
-    projectView2(name2);
-    const form = await request.formData();
-    const file = form.get("file");
-    if (!(file instanceof File)) return json4({ error: "\u6CA1\u6709\u4E0A\u4F20\u6587\u4EF6" }, 400);
-    const bytes = Buffer.from(await file.arrayBuffer());
-    if (bytes.length < 24 || bytes.toString("ascii", 1, 4) !== "PNG") {
-      return json4({ error: "\u53C2\u8003\u56FE\u8BF7\u4E0A\u4F20 PNG" }, 400);
-    }
-    const dest = referencePath(name2);
-    fs36.mkdirSync(path38.dirname(dest), { recursive: true });
-    fs36.writeFileSync(dest, bytes);
-    writeProject(readProject(name2));
-    return json4(projectView2(name2));
-  } catch (error) {
-    return json4({ error: messageOf4(error) }, 400);
-  }
-}
-async function live2dLayerPost(request, name2) {
-  try {
-    const form = await request.formData();
-    const layerId = String(form.get("layer") ?? "");
-    const file = form.get("file");
-    if (!(file instanceof File)) return json4({ error: "\u6CA1\u6709\u4E0A\u4F20\u6587\u4EF6" }, 400);
-    const view = projectView2(name2);
-    const layer = view.layers.find((item) => item.id === layerId);
-    if (!layer) return json4({ error: "\u6CA1\u6709\u8FD9\u4E2A\u56FE\u5C42" }, 400);
-    const bytes = Buffer.from(await file.arrayBuffer());
-    const size = pngSize(bytes);
-    if (!size) return json4({ error: "\u8BF7\u4E0A\u4F20 PNG" }, 400);
-    const anchored = Boolean(view.referenceUrl) || view.layers.some((item) => item.ready && item.id !== layerId);
-    if (anchored && (size.width !== view.canvas.width || size.height !== view.canvas.height)) {
-      return json4(
-        { error: `\u8FD9\u5F20\u56FE\u662F ${size.width}\xD7${size.height}\uFF0C\u8981\u548C\u73B0\u6709\u753B\u5E03 ${view.canvas.width}\xD7${view.canvas.height} \u4E00\u6837\u5927` },
-        400
-      );
-    }
-    const dest = layerPath(name2, layerId);
-    const temp = path38.join(os3.tmpdir(), `live2d-${name2}-${layerId}.png`);
-    fs36.writeFileSync(temp, bytes);
-    await matteFile(temp, dest);
-    fs36.rmSync(temp, { force: true });
-    writeProject(readProject(name2));
-    return json4(projectView2(name2));
-  } catch (error) {
-    return json4({ error: messageOf4(error) }, 400);
-  }
-}
-function live2dJobGet(id) {
-  const job = getJob2(id);
-  if (!job) return json4({ error: "\u6CA1\u6709\u8FD9\u4E2A\u4F5C\u4E1A" }, 404);
-  return json4({ job });
-}
-function live2dJobCancelPost(id) {
-  if (!cancelJob3(id)) return json4({ error: "\u6CA1\u6709\u6B63\u5728\u8DD1\u7684\u4F5C\u4E1A" }, 400);
-  return json4({ job: getJob2(id) });
-}
-
-// packages/plugin/src/host/live2d-route.ts
-function send3(res, response) {
-  res.statusCode = response.status;
-  response.headers.forEach((value, key) => {
-    if (key === "transfer-encoding") return;
-    res.setHeader(key, value);
-  });
-  void response.text().then((text) => res.end(text));
-  return true;
-}
-function notAllowed2(res, method) {
-  return send3(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
-}
-async function rawRequest(req) {
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(req.headers ?? {})) {
-    if (value == null) continue;
-    headers.set(key, Array.isArray(value) ? value.join(", ") : String(value));
-  }
-  let body;
-  if (Buffer.isBuffer(req.body)) body = req.body;
-  else if (typeof req.body === "string") body = Buffer.from(req.body);
-  else if (req.body && typeof req.body === "object") {
-    body = Buffer.from(JSON.stringify(req.body));
-    if (!headers.get("content-type")) headers.set("content-type", "application/json");
-  } else if (typeof req[Symbol.asyncIterator] === "function") {
-    const chunks = [];
-    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    if (chunks.length) body = Buffer.concat(chunks);
-  }
-  return new Request(new URL(req.url ?? "/", "http://127.0.0.1").href, {
-    method: String(req.method ?? "GET"),
-    headers,
-    body: body && body.length ? body : void 0
-  });
-}
-async function handleLive2d(req, res, path39) {
-  if (path39 !== "/live2d" && !path39.startsWith("/live2d/")) return false;
-  const method = String(req.method ?? "GET");
-  if (path39 === "/live2d") {
-    if (method === "GET") return send3(res, live2dCollectionGet());
-    if (method === "POST") return send3(res, await live2dCollectionPost(await rawRequest(req)));
-    return notAllowed2(res, method);
-  }
-  const jobCancel = /^\/live2d\/jobs\/([\w-]+)\/cancel$/.exec(path39);
-  if (jobCancel) {
-    return method === "POST" ? send3(res, live2dJobCancelPost(jobCancel[1])) : notAllowed2(res, method);
-  }
-  const job = /^\/live2d\/jobs\/([\w-]+)$/.exec(path39);
-  if (job) {
-    return method === "GET" ? send3(res, live2dJobGet(job[1])) : notAllowed2(res, method);
-  }
-  const media = /^\/live2d\/([^/]+)\/media$/.exec(path39);
-  if (media) {
-    if (method !== "GET") return notAllowed2(res, method);
-    await writeWebResponse(req, res, live2dMediaGet(await rawRequest(req), decodeURIComponent(media[1])));
-    return true;
-  }
-  const reference = /^\/live2d\/([^/]+)\/reference$/.exec(path39);
-  if (reference) {
-    return method === "POST" ? send3(res, await live2dReferencePost(await rawRequest(req), decodeURIComponent(reference[1]))) : notAllowed2(res, method);
-  }
-  const layer = /^\/live2d\/([^/]+)\/layer$/.exec(path39);
-  if (layer) {
-    return method === "POST" ? send3(res, await live2dLayerPost(await rawRequest(req), decodeURIComponent(layer[1]))) : notAllowed2(res, method);
-  }
-  const project = /^\/live2d\/([^/]+)$/.exec(path39);
-  if (project) {
-    const name2 = decodeURIComponent(project[1]);
-    if (method === "GET") return send3(res, live2dProjectGet(name2));
-    if (method === "POST") return send3(res, await live2dProjectPost(await rawRequest(req), name2));
-    return notAllowed2(res, method);
-  }
-  return send3(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
 }
 
 // packages/plugin/src/host/tools.ts
@@ -8656,7 +8684,9 @@ function wsJobTool() {
           enum: ["start", "status", "cancel", "log", "continue"]
         },
         id: { type: "string", description: "status / log / cancel / continue \u5FC5\u586B" },
-        type: { type: "string", enum: ["image", "tts", "character"], description: "start \u5FC5\u586B" },
+        type: { type: "string", enum: ["image", "tts", "character", "model"], description: "start \u5FC5\u586B" },
+        image: { type: "string", description: "\u5EFA\u6A21\u7528\u7684\u672C\u5730\u56FE\u7247\u7EDD\u5BF9\u8DEF\u5F84" },
+        faces: { type: "number", description: "\u5EFA\u6A21\u9762\u6570\uFF0C\u9ED8\u8BA4 16000\uFF0C\u8303\u56F4 500\u201320000" },
         positive: { type: "string", description: "\u6587\u751F\u56FE\u6B63\u5411\u63D0\u793A\u8BCD" },
         negative: { type: "string" },
         seed: { description: "\u6570\u5B57\uFF0C\u6216\u7A7A\u5B57\u7B26\u4E32\u8868\u793A\u968F\u673A" },
@@ -8706,7 +8736,7 @@ function wsJobTool() {
       const type = String(args.type ?? "");
       if (!type) return reject("start \u9700\u8981 type");
       const body = { type };
-      for (const key of ["positive", "negative", "seed", "width", "height", "character", "text", "lang", "sources", "uvr", "f0Lo", "f0Hi"]) {
+      for (const key of ["positive", "negative", "seed", "width", "height", "character", "text", "lang", "sources", "uvr", "f0Lo", "f0Hi", "image", "faces"]) {
         if (args[key] !== void 0) body[key] = args[key];
       }
       return (await submitJob(body)).body;
@@ -9085,19 +9115,8 @@ async function route(req, res) {
     return;
   }
   if (req.method === "POST" && path39 === "/jobs") {
-    let body;
-    try {
-      body = await readJson3(req);
-    } catch {
-      sendJson(res, 400, { ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON" });
-      return;
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body)) {
-      sendJson(res, 400, { ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON \u5BF9\u8C61" });
-      return;
-    }
-    const result = await submitJob(body);
-    sendJson(res, result.status, result.body);
+    const job = await createJob(await rawRequest(req));
+    sendJson(res, 200, { ok: true, job });
     return;
   }
   const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path39);

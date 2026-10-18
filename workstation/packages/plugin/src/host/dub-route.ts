@@ -16,7 +16,7 @@ import {
   dubProjectPost,
 } from '@ws/core/dub/http';
 import { writeWebResponse } from './comic-route';
-import { nodeRequest } from './script-route';
+import { nodeRequest } from './body';
 
 /** 写回 JSON 响应；返回值让调用处能写成 `return send(...)`。 */
 function send(res: any, response: Response): true {

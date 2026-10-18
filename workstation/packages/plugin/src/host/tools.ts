@@ -104,7 +104,9 @@ export function wsJobTool() {
           enum: ['start', 'status', 'cancel', 'log', 'continue'],
         },
         id: { type: 'string', description: 'status / log / cancel / continue 必填' },
-        type: { type: 'string', enum: ['image', 'tts', 'character'], description: 'start 必填' },
+        type: { type: 'string', enum: ['image', 'tts', 'character', 'model'], description: 'start 必填' },
+        image: { type: 'string', description: '建模用的本地图片绝对路径' },
+        faces: { type: 'number', description: '建模面数，默认 16000，范围 500–20000' },
         positive: { type: 'string', description: '文生图正向提示词' },
         negative: { type: 'string' },
         seed: { description: '数字，或空字符串表示随机' },
@@ -154,7 +156,7 @@ export function wsJobTool() {
       const type = String(args.type ?? '');
       if (!type) return reject('start 需要 type');
       const body: Record<string, unknown> = { type };
-      for (const key of ['positive', 'negative', 'seed', 'width', 'height', 'character', 'text', 'lang', 'sources', 'uvr', 'f0Lo', 'f0Hi']) {
+      for (const key of ['positive', 'negative', 'seed', 'width', 'height', 'character', 'text', 'lang', 'sources', 'uvr', 'f0Lo', 'f0Hi', 'image', 'faces']) {
         if (args[key] !== undefined) body[key] = args[key];
       }
       return (await submitJob(body)).body;

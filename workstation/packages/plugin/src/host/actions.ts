@@ -44,13 +44,10 @@ export async function runServiceAction(id: string, action: ServiceAction): Promi
   }
 }
 
-const JSON_JOB_TYPES = new Set(['image', 'tts', 'character']);
+const JSON_JOB_TYPES = new Set(['image', 'tts', 'character', 'model']);
 
 export async function submitJob(body: Record<string, unknown>): Promise<ActionResult> {
   const kind = String(body.type ?? '');
-  if (kind === 'model') {
-    return { status: 400, body: { ok: false, error: '建模作业需要上传图片，这一版路由只接受 JSON' } };
-  }
   if (!JSON_JOB_TYPES.has(kind)) {
     return { status: 400, body: { ok: false, error: '未知作业类型' } };
   }

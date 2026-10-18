@@ -11,10 +11,12 @@ import z from 'schemastery';
 import { configureCore, localAiRoot } from '@ws/core';
 import { recoverInterruptedJobs } from '@ws/core/queue';
 import { failureOf, reapOwned, serviceViews, stopOwnedAll } from '@ws/core/services';
+import { createJob } from '@ws/core/create-job';
 import { jobMediaGet } from '@ws/core/media-http';
 import { listJobs } from '@ws/core/store';
 import { voicesGet } from '@ws/core/voices-http';
-import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
+import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, type ServiceAction } from './actions';
+import { rawRequest } from './body';
 import { handleComic, writeWebResponse } from './comic-route';
 import { handleDub } from './dub-route';
 import { handleLive2d } from './live2d-route';
@@ -123,19 +125,8 @@ async function route(req: any, res: any): Promise<void> {
   }
 
   if (req.method === 'POST' && path === '/jobs') {
-    let body: unknown;
-    try {
-      body = await readJson(req);
-    } catch {
-      sendJson(res, 400, { ok: false, error: '请求体不是 JSON' });
-      return;
-    }
-    if (!body || typeof body !== 'object' || Array.isArray(body)) {
-      sendJson(res, 400, { ok: false, error: '请求体不是 JSON 对象' });
-      return;
-    }
-    const result = await submitJob(body as Record<string, unknown>);
-    sendJson(res, result.status, result.body);
+    const job = await createJob(await rawRequest(req));
+    sendJson(res, 200, { ok: true, job });
     return;
   }
 

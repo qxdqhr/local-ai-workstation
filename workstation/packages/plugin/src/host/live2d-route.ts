@@ -1,9 +1,7 @@
 /**
  * 把 `/dsh-local/ws/live2d/*` 接到 `@ws/core` 的 Live2D HTTP。
  *
- * 参考图和图层是 multipart。不能用 script-route 的 nodeRequest：
- * 它把 body 读成文本，boundary 一丢 formData() 就失败。
- * 这里按 Buffer 原样拼回去，并保留带 boundary 的 content-type。
+ * 参考图和图层是 multipart。用 body.ts 的 rawRequest 保留字节和 boundary。
  */
 
 import {
@@ -17,6 +15,7 @@ import {
   live2dProjectPost,
   live2dReferencePost,
 } from '@ws/core/live2d/http';
+import { rawRequest } from './body';
 import { writeWebResponse } from './comic-route';
 
 function send(res: any, response: Response): true {
@@ -31,31 +30,6 @@ function send(res: any, response: Response): true {
 
 function notAllowed(res: any, method: string): true {
   return send(res, Response.json({ error: 'method not allowed', method }, { status: 405 }));
-}
-
-/** 保留原始字节和 content-type，JSON 与 multipart 都能重建成 Request。 */
-export async function rawRequest(req: any): Promise<Request> {
-  const headers = new Headers();
-  for (const [key, value] of Object.entries(req.headers ?? {})) {
-    if (value == null) continue;
-    headers.set(key, Array.isArray(value) ? value.join(', ') : String(value));
-  }
-  let body: Buffer | undefined;
-  if (Buffer.isBuffer(req.body)) body = req.body;
-  else if (typeof req.body === 'string') body = Buffer.from(req.body);
-  else if (req.body && typeof req.body === 'object') {
-    body = Buffer.from(JSON.stringify(req.body));
-    if (!headers.get('content-type')) headers.set('content-type', 'application/json');
-  } else if (typeof req[Symbol.asyncIterator] === 'function') {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    if (chunks.length) body = Buffer.concat(chunks);
-  }
-  return new Request(new URL(req.url ?? '/', 'http://127.0.0.1').href, {
-    method: String(req.method ?? 'GET'),
-    headers,
-    body: body && body.length ? (body as unknown as BodyInit) : undefined,
-  });
 }
 
 /** 路径属于 Live2D 时处理并返回 true。 */

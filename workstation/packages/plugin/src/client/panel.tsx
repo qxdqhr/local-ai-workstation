@@ -1,4 +1,4 @@
-import { api, Button, Card, Pill } from '@ws/ui';
+import { api, Button, Card, Field, Input, Pill, Select, Textarea } from '@ws/ui';
 import { useCallback, useEffect, useState } from 'react';
 
 const API = '/dsh-local/ws';
@@ -175,6 +175,140 @@ function JobArtifacts({ job }: { job: JobRow }) {
   );
 }
 
+function SubmitJobCard({ onCreated }: { onCreated: () => Promise<void> }) {
+  const [kind, setKind] = useState<'image' | 'tts'>('image');
+  const [positive, setPositive] = useState('');
+  const [negative, setNegative] = useState('');
+  const [seed, setSeed] = useState('');
+  const [width, setWidth] = useState('896');
+  const [height, setHeight] = useState('1152');
+  const [voices, setVoices] = useState<string[]>([]);
+  const [character, setCharacter] = useState('');
+  const [text, setText] = useState('');
+  const [lang, setLang] = useState('ZH');
+  const [error, setError] = useState('');
+  const [jobId, setJobId] = useState('');
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(`${API}/voices`, { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return;
+        const data = (await response.json()) as { voices?: { name?: string }[] };
+        if (cancelled) return;
+        const names = (data.voices ?? []).map((item) => item.name).filter((name): name is string => Boolean(name));
+        setVoices(names);
+        setCharacter((current) => current || names[0] || '');
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const canSubmit = kind === 'image' ? positive.trim().length > 0 : text.trim().length > 0 && character.length > 0;
+
+  const submit = useCallback(async () => {
+    setPending(true);
+    setError('');
+    const body = kind === 'image'
+      ? { type: 'image', positive, negative, seed, width: Number(width), height: Number(height) }
+      : { type: 'tts', character, text, lang };
+    try {
+      const response = await fetch(`${API}/jobs`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = (await response.json()) as { ok?: boolean; error?: string; job?: { id?: string } };
+      if (!response.ok || data.ok === false) {
+        setError(data.error || `HTTP ${response.status}`);
+        return;
+      }
+      setJobId(data.job?.id ?? '');
+      if (kind === 'image') {
+        setPositive('');
+        setNegative('');
+        setSeed('');
+        setWidth('896');
+        setHeight('1152');
+      } else {
+        setText('');
+        setLang('ZH');
+      }
+      await onCreated();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setPending(false);
+    }
+  }, [character, height, kind, lang, negative, onCreated, positive, seed, text, width]);
+
+  return (
+    <Card title="提交作业">
+      <div className="mb-3 flex gap-2">
+        <Button tone={kind === 'image' ? 'primary' : 'default'} onClick={() => setKind('image')}>
+          文生图
+        </Button>
+        <Button tone={kind === 'tts' ? 'primary' : 'default'} onClick={() => setKind('tts')}>
+          念稿
+        </Button>
+      </div>
+      {kind === 'image' ? (
+        <div className="flex flex-col gap-2.5">
+          <Field label="正向提示词" htmlFor="ws-job-positive">
+            <Textarea id="ws-job-positive" rows={3} value={positive} onChange={(event) => setPositive(event.target.value)} />
+          </Field>
+          <Field label="反向提示词" htmlFor="ws-job-negative">
+            <Input id="ws-job-negative" value={negative} onChange={(event) => setNegative(event.target.value)} />
+          </Field>
+          <Field label="种子" htmlFor="ws-job-seed" hint="留空则随机">
+            <Input id="ws-job-seed" value={seed} onChange={(event) => setSeed(event.target.value)} />
+          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="宽" htmlFor="ws-job-width">
+              <Input id="ws-job-width" type="number" value={width} onChange={(event) => setWidth(event.target.value)} />
+            </Field>
+            <Field label="高" htmlFor="ws-job-height">
+              <Input id="ws-job-height" type="number" value={height} onChange={(event) => setHeight(event.target.value)} />
+            </Field>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2.5">
+          <Field label="角色" htmlFor="ws-job-character">
+            <Select id="ws-job-character" value={character} onChange={(event) => setCharacter(event.target.value)}>
+              {voices.length ? null : <option value="">没有角色</option>}
+              {voices.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="文稿" htmlFor="ws-job-text">
+            <Textarea id="ws-job-text" rows={3} value={text} onChange={(event) => setText(event.target.value)} />
+          </Field>
+          <Field label="语言" htmlFor="ws-job-lang">
+            <Select id="ws-job-lang" value={lang} onChange={(event) => setLang(event.target.value)}>
+              <option value="ZH">ZH</option>
+              <option value="JA">JA</option>
+            </Select>
+          </Field>
+        </div>
+      )}
+      <div className="mt-3">
+        <Button tone="primary" disabled={!canSubmit} busy={pending} onClick={() => void submit()}>
+          {pending ? '提交中' : '提交'}
+        </Button>
+      </div>
+      {jobId ? <p className="mt-2 mb-0 font-ws-mono text-[11.5px] text-ws-dim">作业 {jobId}</p> : null}
+      {error ? <p className="mt-2 mb-0 text-[12.5px] text-ws-bad">{error}</p> : null}
+    </Card>
+  );
+}
+
 function JobLine({ job, onLog }: { job: JobRow; onLog: (id: string) => void }) {
   const tone = job.status === 'failed' ? 'off' : job.status === 'running' ? 'on' : undefined;
   return (
@@ -321,6 +455,8 @@ export function Panel({ t }: { t: Translate }) {
             <p className="m-0 text-[12.5px] text-ws-dim">{busy ? '读取中…' : '没有服务记录。'}</p>
           )}
         </Card>
+
+        <SubmitJobCard onCreated={load} />
 
         <Card title="作业">
           {jobs?.jobs.length ? (
