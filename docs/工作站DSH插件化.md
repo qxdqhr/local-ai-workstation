@@ -19,9 +19,9 @@
 | M0 地基 | ✅ 已闭合 | 9/9 |
 | M1 引擎 + 工具 + 服务台 | 🚧 进行中 | 11/12（只剩退出 DSH 的孤儿对账待验证） |
 | M2 漫画 | ✅ 已闭合 | 9/9（含真出图 + 拼页） |
-| M3 其余工具 + 退役 | ⬜ 未开始 | 0/7 |
+| M3 其余工具 + 退役 | ✅ 已闭合 | 7/7（Next 外壳已删，npm test 全绿） |
 
-已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b`。
+已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b` → `cd05d79` → `c7278a3` → `9b2bccf` → `ab1be11` → `97d4984`。
 逐项勾选见 [§4 执行计划](#4-执行计划)。
 
 ---
@@ -184,15 +184,15 @@ Agent 工具  ─────────────────────> �
   `ws_comic gen ktn_test --only p01 --force`，55 秒产出 716 KB；随后 `compose` 重拼两页，
   `page_01.png` 人眼确认两格画面与中文气泡正常（见 §18）。
 
-### M3 · 其余工具 + 退役（🚧 3/7）
+### M3 · 其余工具 + 退役（✅ 7/7，已闭合）
 
 - [x] 漫画脚本面板 1:1 迁移（host `/script` + `ws_script` + 客户端「脚本」页签；`/script` 实时 200）
 - [x] 有声漫画面板 1:1 迁移（`/dub` 实时 200，返回 13 个说话人 / 26 个权重 / 5 个项目；`ws_dub list` 已验）
 - [x] Live2D 面板 1:1 迁移（`/live2d` 实时 200，返回 1 个项目与 2 个预设；`ws_live2d list` 已验）
-- [ ] 首页 hub 统计卡接真实数据（面板版）—— 任务书 `docs/tasks/M3-hub-and-fixes.md`
-- [ ] 删除 `workstation/app/globals.css`（此时所有页面已迁完）
-- [ ] 删除 Next 依赖与构建链；`start_workstation.ps1` 改为提示；保留 `npm run comic`
-- [ ] `npm test` 全绿（含 `live2d-project` 的环境依赖）
+- [x] 首页 hub 统计卡接真实数据（面板「概览」页签，`ab1be11`）
+- [x] 删除 `workstation/app/globals.css`（随 `app/` 一起删，`97d4984`）
+- [x] 删除 Next 依赖与构建链；`start_workstation.ps1` 改为提示；保留 `npm run comic`
+- [x] `npm test` 全绿（15 组，含 `live2d-project` 与 `owned-reap`）
 
 ### 跨里程碑待办（不阻塞当前阶段）
 
@@ -553,3 +553,35 @@ GET /dsh-local/ws/comic  200  {"projects":[{"name":"hanami_training_8p",…}]}
 
 **下一步**：M3。按「最薄优先」从**漫画脚本**面板开始：它只有一个 `script.json` + 一个编辑器，
 先把「路由 → 组件迁入 `@ws/ui` → 面板页签」这套动作跑顺，再处理有声漫画与 Live2D。
+
+---
+
+## 19. 退役 Next 外壳（2026-10-19）
+
+**做了什么**（`97d4984`，74 个文件、−11,084 行）：
+
+- 删 `workstation/app/`（10 个页面、36 条 API 路由、`globals.css`、`ws-theme.css`、`ws-tailwind.css`）；
+- 删 `workstation/components/` 剩余两个（`job-ui.tsx`、`launcher.tsx`）与 `next.config.ts` / `next-env.d.ts` /
+  `instrumentation.ts` / `eslint.config.mjs` / `packages/ui/scripts/build-css.mjs` / `public/*.svg`；
+- `package.json`：去掉 `next` / `react-dom` / `eslint*` 与 `dev|build|start|lint` 脚本，
+  新增 `build:plugin` / `build:css` / `smoke`；依赖只剩 `react` + 构建三件套；
+- `tsconfig.json`：去掉 Next 插件、`jsx` 改 `react-jsx`、`include` 收敛到 `packages/**` 与 `tests/**`；
+- `start_workstation.ps1` 改成提示「界面在 DSH 插件里」，`npm run comic` 原样保留。
+
+**验收**（独立复跑）：
+
+| 检查 | 结果 |
+|---|---|
+| 引用闸门（`next/`、`@/components`、`@/lib/`、`/media|/voices|/launcher`） | 全部零命中 |
+| `build.mjs` | ok，host 295.9 KB / client 393.7 KB |
+| `smoke.mjs` | 全过 |
+| `tsc` | 仅剩 `tests/dub-script.test.ts(85,39)` 那条既有错误 |
+| `npm run comic -- doctor` | 路径不变（`D:\Local_AI\scripts\comic`、`projects\comic`） |
+| `npm test` | **15 组全绿**（含此前环境受限的 `live2d-project` 与 `owned-reap`） |
+
+**遗留（已开任务）**：退役时把 `/api/media`（作业产物）与 `/api/voices`（角色列表）一起删了，
+插件还没有替代品——`ws_job` 出的图/音频/glb 落盘后界面点不开。
+任务书：`docs/tasks/M4-media-voices.md`。
+
+**下一步**：M1 最后一项（**退出 DSH 后无孤儿 python**）需要一次「真退出」实测；
+其余收尾是补 `/media`、`/voices` 与 `Config` schema（root 目前仍硬编码默认值 `D:\Local_AI`）。

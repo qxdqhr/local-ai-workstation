@@ -47,4 +47,5 @@
 | `M3-dub-panel.md`（有声漫画面板，客户端） | ✅ 已验收（`c7278a3`），实时接口已验证 |
 | `M3-live2d-panel.md`（Live2D 面板，host + 客户端） | ✅ 已验收（`9b2bccf`），实时接口已验证 |
 | `M3-hub-and-fixes.md`（概览页签 + 三处缺陷） | ✅ 已验收（`ab1be11`） |
-| `M3-retire-next.md`（退役 Next 外壳） | 待实现（含第 0 步盘点闸门） |
+| `M3-retire-next.md`（退役 Next 外壳） | ✅ 已验收（`97d4984`），npm test 全绿 |
+| `M4-media-voices.md`（作业产物 / 角色列表路由 + 面板预览） | 待实现 |

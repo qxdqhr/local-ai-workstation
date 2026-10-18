@@ -41,8 +41,8 @@ D:\Local_AI
 │   └── TripoSG\
 ├── cache\                       # pip 等缓存（避免占满 C:）
 ├── projects\comic\<项目>\        # 漫画：comic.json / layout.json / panels\ / pages\
-├── workstation\lib\comic\       # 漫画工具链（TypeScript）。用法见
-│                                #   docs/角色漫画生成流程.md
+├── workstation\                 # 工作站引擎与 DSH 插件。界面在 DSH 里打开；
+│                                #   命令行见 docs/角色漫画生成流程.md
 └── scripts\
     ├── comic\comic.py           # 漫画绘图层（拼页、中文气泡），由 Node 调用
     ├── start_comfyui_anima.ps1
