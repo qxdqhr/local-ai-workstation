@@ -52,7 +52,7 @@ if (css.includes('*, ::before, ::after') || css.includes('*,::before,::after')) 
   fail('产物里出现了 preflight 通配重置');
 }
 if (css.includes('@layer theme{:root,:host{')) {
-  css = css.replace('@layer theme{:root,:host{', '@layer theme{.ws-app{');
+  css = css.replace('@layer theme{:root,:host{', '@layer theme{.ws-app,.ws-scope{');
 }
 if (css.includes(':root,:host')) fail('主题变量没有收进 .ws-app');
 writeFileSync(output, css, 'utf8');

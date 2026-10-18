@@ -7,8 +7,8 @@
  *   - **逐格落盘 + 断点续跑**：已存在的格默认跳过，所以中断后重跑不会白烧 GPU
  *   - **单格失败不拖垮整部**：记进 run_log.json，其余格继续
  *
- * 不做的事：不自己拉服务、不自己排队。GPU 互斥由 lib/services.ts 的 ensureService 管，
- * 队列由 lib/queue.ts 管 —— 这一层只负责「一格一格地出图」。
+ * 不做的事：不自己排队。出图前若 ComfyUI 没在听，由 ensureService 拉起；
+ * 显卡被占时 GpuBusyError 原样上抛。拼页不走这里。
  */
 
 import fs from "node:fs";
@@ -23,6 +23,7 @@ import {
   comfyWait,
 } from "./comfy.ts";
 import { panelsDir, panelFile, promptDumpFile, specDir } from "./paths.ts";
+import { ensureService } from "../services.ts";
 import { archiveCurrent, sameBytes } from "./archive.ts";
 import { loadFixes, loadPromptLib, loadSpec, saveFixes, stamp } from "./spec.ts";
 import type { ComicSpec, PanelProgress, ProgressFn, PromptLibrary } from "./types.ts";
@@ -181,13 +182,9 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
    * 现在**一格都不提交**就失败，并且直接告诉你下一步做什么。
    * 放在换种子之前：探活失败不该顺手把你的种子改掉。
    */
-  if (!options.dryRun) {
-    if (!(await comfyAlive())) {
-      throw new Error(
-        "ComfyUI 没在听（127.0.0.1:8188）。先去「服务监听」把它启动，再回来出图。" +
-          "未提交任何格，种子也没有改动。",
-      );
-    }
+  if (!options.dryRun && !(await comfyAlive())) {
+    // GpuBusyError 不在这里接住，交给调用方映射成 gpu_busy。
+    await ensureService("comfyui");
   }
 
   // 换种子：先算好、落盘，再进主循环。

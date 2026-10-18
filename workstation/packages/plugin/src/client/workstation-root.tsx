@@ -1,9 +1,9 @@
-import { ComicIndex, ComicWorkspace, DubIndex, DubView, Live2dIndex, Live2dView, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
+import { ComicIndex, ComicWorkspace, DubIndex, DubView, HubIndex, Live2dIndex, Live2dView, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
 import { useCallback, useState } from 'react';
 import { Panel, type Translate } from './panel';
 
 /**
- * 面板里的视图。服务台、漫画、脚本、有声、Live2D 五块共用这一片，
+ * 面板里的视图。概览、服务台、漫画、脚本、有声、Live2D 共用这一片，
  * 跳转走外壳的 navigate，不把宿主整页换掉。
  */
 export function WorkstationRoot({ t }: { t: Translate }) {
@@ -18,10 +18,10 @@ export function WorkstationRoot({ t }: { t: Translate }) {
 
   return (
     <ShellProvider navigate={navigate}>
-      <div className="flex h-full min-h-0 flex-col bg-ws-bg font-ws-sans text-ws-text">
+      <div className="ws-scope flex h-full min-h-0 flex-col bg-ws-bg font-ws-sans text-ws-text">
         <nav className="flex flex-none gap-2 border-b border-ws-border px-4 py-2">
           <button type="button" className="ws-btn" onClick={() => navigate('/')}>
-            服务
+            概览
           </button>
           <button type="button" className="ws-btn" onClick={() => navigate('/comic')}>
             漫画
@@ -34,6 +34,9 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           </button>
           <button type="button" className="ws-btn" onClick={() => navigate('/live2d')}>
             Live2D
+          </button>
+          <button type="button" className="ws-btn" onClick={() => navigate('/services')}>
+            服务
           </button>
         </nav>
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -69,8 +72,10 @@ export function WorkstationRoot({ t }: { t: Translate }) {
             <div className="ws-app h-full overflow-auto">
               <Live2dIndex />
             </div>
-          ) : (
+          ) : href === '/services' ? (
             <Panel t={t} />
+          ) : (
+            <HubIndex />
           )}
         </div>
       </div>

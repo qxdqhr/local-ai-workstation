@@ -69,10 +69,11 @@ if (css.includes('*, ::before, ::after') || css.includes('*,::before,::after')) 
 /*
  * Tailwind 把主题变量写在 `:root, :host` 上。那是全局命名空间：`--spacing`、
  * `--radius-lg` 这类通用名一旦覆盖宿主同名变量，宿主组件会跟着变。
- * 面板整块包在 `.ws-app` 里，把这些变量收进去即可。
+ * 变量收进 `.ws-app` 与 `.ws-scope`。服务台只用 `.ws-scope`，不套 `.ws-app`，
+ * 否则 legacy 的 `button {}` 会盖掉 `.ws-btn`。
  */
 if (css.includes('@layer theme{:root,:host{')) {
-  css = css.replace('@layer theme{:root,:host{', '@layer theme{.ws-app{');
+  css = css.replace('@layer theme{:root,:host{', '@layer theme{.ws-app,.ws-scope{');
 }
 if (css.includes(':root,:host')) fail('主题变量没有被收进 .ws-app，仍会污染宿主 :root');
 

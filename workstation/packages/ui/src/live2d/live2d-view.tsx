@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
 import Live2dProject, { type ProjectView } from "./live2d-project";
 
@@ -20,7 +20,7 @@ export default function Live2dView({ name }: { name: string }) {
       try {
         const response = await fetch(api(`/live2d/${encodeURIComponent(name)}`), { cache: "no-store" });
         const body = (await response.json()) as ProjectView & { error?: string };
-        if (!response.ok || !body.project) throw new Error(body.error || `HTTP ${response.status}`);
+        if (!response.ok || !body.project) throw new Error(routeMissingMessage(body) || body.error || `HTTP ${response.status}`);
         if (!cancelled) setView(body);
       } catch (problem) {
         if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));

@@ -6,7 +6,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { comfyUploadImage } from "./comfy.ts";
+import { comfyAlive, comfyUploadImage } from "./comfy.ts";
+import { failureOf, ensureService, GpuBusyError } from "../services.ts";
 import { buildComicDetail } from "./detail.ts";
 import { drift } from "./drift.ts";
 import { BusyError, cancelJob, getJob, listJobs, startJob } from "./jobs.ts";
@@ -333,6 +334,7 @@ export async function comicJobsPost(request: Request): Promise<Response> {
           { status: 400 },
         );
       }
+      if (!(await comfyAlive())) await ensureService("comfyui");
     }
     const { spec } = loadSpec(view.specPath);
     const only = Array.isArray(body.only)
@@ -348,6 +350,10 @@ export async function comicJobsPost(request: Request): Promise<Response> {
     });
     return Response.json({ job });
   } catch (error) {
+    if (error instanceof GpuBusyError) {
+      const failure = failureOf(error);
+      return Response.json(failure.body, { status: failure.status });
+    }
     const status = error instanceof BusyError ? 409 : 400;
     return fail(error, status);
   }

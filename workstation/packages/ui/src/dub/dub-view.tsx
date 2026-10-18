@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
 import DubProject from "./dub-project";
 import type { DubProjectView } from "@ws/core/dub/types";
@@ -21,7 +21,7 @@ export default function DubView({ name }: { name: string }) {
       try {
         const response = await fetch(api(`/dub/${encodeURIComponent(name)}`), { cache: "no-store" });
         const body = (await response.json()) as DubProjectView & { error?: string };
-        if (!response.ok || !body.rows) throw new Error(body.error || `HTTP ${response.status}`);
+        if (!response.ok || !body.rows) throw new Error(routeMissingMessage(body) || body.error || `HTTP ${response.status}`);
         if (!cancelled) setView(body);
       } catch (problem) {
         if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));

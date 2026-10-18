@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
 import ScriptCreate from "./script-create";
 
@@ -31,7 +31,7 @@ export default function ScriptIndex() {
       try {
         const response = await fetch(api("/script"), { cache: "no-store" });
         const data = (await response.json()) as { scripts?: ScriptCard[]; error?: string };
-        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        if (!response.ok) throw new Error(routeMissingMessage(data) || data.error || `HTTP ${response.status}`);
         if (!cancelled) setScripts(data.scripts ?? []);
       } catch (problem) {
         if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));

@@ -181,6 +181,496 @@ var init_store = __esm({
   }
 });
 
+// packages/core/src/proc.ts
+import { spawn, execFile, execFileSync } from "child_process";
+import fs5 from "fs";
+import net from "net";
+import path7 from "path";
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+function portOpen(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect({ host: "127.0.0.1", port }, () => {
+      socket.end();
+      resolve(true);
+    });
+    socket.setTimeout(800);
+    socket.on("timeout", () => {
+      socket.destroy();
+      resolve(false);
+    });
+    socket.on("error", () => resolve(false));
+  });
+}
+function listeningPid(port) {
+  return new Promise((resolve) => {
+    execFile("netstat", ["-ano", "-p", "tcp"], { windowsHide: true }, (err, stdout) => {
+      if (err || !stdout) return resolve(null);
+      for (const line of String(stdout).split(/\r?\n/)) {
+        const parts = line.trim().split(/\s+/);
+        if (parts.length < 5) continue;
+        if (parts[3] !== "LISTENING") continue;
+        if (!parts[1].endsWith(`:${port}`)) continue;
+        const pid = Number(parts[4]);
+        if (Number.isFinite(pid) && pid > 0) return resolve(pid);
+      }
+      resolve(null);
+    });
+  });
+}
+function processImage(pid) {
+  if (!pid) return null;
+  try {
+    const out = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+      windowsHide: true
+    });
+    const line = String(out).split(/\r?\n/).map((item) => item.trim()).find((item) => item.startsWith('"'));
+    const match = line ? /^"([^"]+)"/.exec(line) : null;
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+function killPid(pid) {
+  if (!pid) return Promise.resolve();
+  return new Promise((resolve) => {
+    execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve());
+  });
+}
+function baseEnv() {
+  const env = { ...process.env };
+  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
+    delete env[key];
+  }
+  env.NO_PROXY = "*";
+  env.no_proxy = "*";
+  env.HF_ENDPOINT = "https://hf-mirror.com";
+  env.PYTHONUTF8 = "1";
+  env.PYTHONIOENCODING = "utf-8";
+  env.PYTHONUNBUFFERED = "1";
+  env.GRADIO_ANALYTICS_ENABLED = "False";
+  return env;
+}
+function runLogged(jobId, command, args, opts, signal) {
+  return new Promise((resolve, reject2) => {
+    const child = spawn(command, args, {
+      cwd: opts.cwd,
+      env: opts.env ?? baseEnv(),
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    const onAbort = () => {
+      if (child.pid) void killPid(child.pid);
+    };
+    if (signal.aborted) {
+      onAbort();
+      reject2(new Cancelled());
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    const write = (chunk) => appendLog(jobId, chunk.toString("utf8"));
+    child.stdout?.on("data", write);
+    child.stderr?.on("data", write);
+    child.on("error", (err) => {
+      signal.removeEventListener("abort", onAbort);
+      reject2(err);
+    });
+    child.on("close", (code) => {
+      signal.removeEventListener("abort", onAbort);
+      if (signal.aborted) {
+        reject2(new Cancelled());
+        return;
+      }
+      if (code === 0) resolve();
+      else reject2(new Error(`${command} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}`));
+    });
+  });
+}
+function spawnService(command, args, opts) {
+  fs5.mkdirSync(path7.dirname(opts.logFile), { recursive: true });
+  const fd = fs5.openSync(opts.logFile, "a");
+  return spawn(command, args, {
+    cwd: opts.cwd,
+    env: opts.env ?? baseEnv(),
+    windowsHide: true,
+    stdio: ["ignore", fd, fd]
+  });
+}
+function resolveUserPython() {
+  const candidates = [];
+  for (const name2 of ["python", "py"]) {
+    try {
+      const out = execFileSync("where", [name2], { encoding: "utf8", windowsHide: true });
+      for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
+        if (/WindowsApps/i.test(line)) continue;
+        if (/\\py\.exe$/i.test(line)) continue;
+        if (!candidates.includes(line)) candidates.push(line);
+      }
+    } catch {
+    }
+  }
+  for (const exe of candidates) {
+    try {
+      execFileSync(exe, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 6e4 });
+      return exe;
+    } catch {
+    }
+  }
+  throw new Error("\u627E\u4E0D\u5230\u5E26 torch \u7684 Python\u3002ComfyUI \u9700\u8981\u5B83\uFF0C\u7A7A\u7684 py \u542F\u52A8\u5668\u4E0D\u80FD\u7528\u3002");
+}
+async function waitForPort(port, label, ms = 12e4) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    if (await portOpen(port)) return;
+    await sleep(1e3);
+  }
+  throw new Error(`${label} \u542F\u52A8\u8D85\u65F6\uFF08127.0.0.1:${port}\uFF09`);
+}
+var Cancelled;
+var init_proc = __esm({
+  "packages/core/src/proc.ts"() {
+    "use strict";
+    init_store();
+    Cancelled = class extends Error {
+      constructor() {
+        super("\u5DF2\u53D6\u6D88");
+        this.name = "Cancelled";
+      }
+    };
+  }
+});
+
+// packages/core/src/services.ts
+import fs6 from "fs";
+import path8 from "path";
+function ownedFile() {
+  return path8.join(PATHS.logsDir, "owned.json");
+}
+function readOwned() {
+  try {
+    const data = JSON.parse(fs6.readFileSync(ownedFile(), "utf8"));
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
+function writeOwned(map) {
+  fs6.mkdirSync(path8.dirname(ownedFile()), { recursive: true });
+  const text = `${JSON.stringify(map, null, 2)}
+`;
+  fs6.writeFileSync(ownedFile(), text);
+}
+function rememberOwned(id, pid, image) {
+  if (!pid || !image) return;
+  const map = readOwned();
+  map[id] = { pid, image };
+  writeOwned(map);
+}
+function forgetOwned(id) {
+  const map = readOwned();
+  if (!(id in map)) return;
+  delete map[id];
+  writeOwned(map);
+}
+async function reapOwned() {
+  const map = readOwned();
+  for (const rec of Object.values(map)) {
+    if (!rec || typeof rec.pid !== "number" || !rec.image) continue;
+    const image = processImage(rec.pid);
+    if (image && image.toLowerCase() === rec.image.toLowerCase()) await killPid(rec.pid);
+  }
+  writeOwned({});
+}
+async function stopOwnedAll() {
+  const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
+  for (const [id] of owned) await stopService(id);
+}
+function defOf(id) {
+  const found = SERVICES.find((item) => item.id === id);
+  if (!found) throw new Error(`\u672A\u77E5\u670D\u52A1 ${id}`);
+  return found;
+}
+async function syncServices() {
+  for (const svc of SERVICES) {
+    const open = await portOpen(svc.port);
+    if (!open) {
+      procs.delete(svc.id);
+      continue;
+    }
+    if (!procs.has(svc.id)) {
+      const pid = await listeningPid(svc.port) ?? 0;
+      procs.set(svc.id, { pid, owned: false, pinned: false });
+    }
+  }
+}
+async function serviceViews() {
+  await syncServices();
+  return SERVICES.map((svc) => {
+    const rec = procs.get(svc.id);
+    return {
+      id: svc.id,
+      label: svc.label,
+      port: svc.port,
+      url: svc.url,
+      gpu: svc.gpu,
+      listening: Boolean(rec),
+      owned: Boolean(rec?.owned),
+      pinned: Boolean(rec?.pinned)
+    };
+  });
+}
+function ffmpegDir() {
+  return fs6.existsSync(path8.join(PATHS.ffmpegDir, "ffmpeg.exe")) ? PATHS.ffmpegDir : "";
+}
+function prependPath(env, parts) {
+  env.PATH = [...parts.filter(Boolean), env.PATH ?? ""].join(";");
+  return env;
+}
+async function startProcess(id, opts) {
+  const svc = defOf(id);
+  if (await portOpen(svc.port)) {
+    const rec = procs.get(id) ?? {
+      pid: await listeningPid(svc.port) ?? 0,
+      owned: false,
+      pinned: false
+    };
+    if (opts?.pin) rec.pinned = true;
+    if (opts?.lang) rec.lang = opts.lang;
+    procs.set(id, rec);
+    return;
+  }
+  const env = baseEnv();
+  const logFile = path8.join(PATHS.logsDir, `${id}.log`);
+  let child;
+  if (id === "comfyui") {
+    const python = resolveUserPython();
+    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"], {
+      cwd: PATHS.comfy,
+      env,
+      logFile
+    });
+  } else if (id === "indextts") {
+    if (!fs6.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
+    const modelDir = path8.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
+    child = spawnService(
+      PATHS.indexPython,
+      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", "7860", "--fp16"],
+      { cwd: PATHS.indexTts, env, logFile }
+    );
+  } else if (id === "indextts-worker") {
+    if (!fs6.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
+    const lang = opts?.lang ?? "ZH";
+    child = spawnService(
+      PATHS.indexPython,
+      [path8.join(PATHS.pythonDir, "tts_worker.py"), "--port", "7861", "--lang", lang],
+      { cwd: PATHS.indexTts, env, logFile }
+    );
+  } else if (id === "rvc") {
+    ensureRvcFfmpeg();
+    const conda = "D:\\anaconda3\\envs\\rvc";
+    prependPath(env, [PATHS.rvc, ffmpegDir(), conda, path8.join(conda, "Scripts"), path8.join(conda, "Library", "bin")]);
+    env.is_half = "True";
+    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", "7865", "--noautoopen"], {
+      cwd: PATHS.rvc,
+      env,
+      logFile
+    });
+  } else if (id === "uvr") {
+    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+    prependPath(env, [
+      PATHS.gptsovits,
+      ffmpegDir(),
+      conda,
+      path8.join(conda, "Library", "bin"),
+      path8.join(conda, "Scripts")
+    ]);
+    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", "cuda:0", "True", "9873", "False"], {
+      cwd: PATHS.gptsovits,
+      env,
+      logFile
+    });
+  } else if (id === "gptsovits") {
+    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+    prependPath(env, [PATHS.gptsovits, conda, path8.join(conda, "Library", "bin"), path8.join(conda, "Scripts")]);
+    env.is_half = "True";
+    child = spawnService(PATHS.gptsovitsPython, ["webui.py", "zh_CN"], {
+      cwd: PATHS.gptsovits,
+      env,
+      logFile
+    });
+  } else {
+    throw new Error(`\u4E0D\u80FD\u542F\u52A8 ${id}`);
+  }
+  const pid = child.pid ?? 0;
+  procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
+  rememberOwned(id, pid, path8.basename(child.spawnfile || ""));
+  try {
+    await waitForPort(svc.port, svc.label, id === "comfyui" ? 18e4 : 12e4);
+  } catch (err) {
+    if (pid) await killPid(pid);
+    procs.delete(id);
+    forgetOwned(id);
+    throw err;
+  }
+}
+function ensureRvcFfmpeg() {
+  const bin = ffmpegDir();
+  if (!bin) return;
+  for (const exe of ["ffmpeg.exe", "ffprobe.exe"]) {
+    const dst = path8.join(PATHS.rvc, exe);
+    if (!fs6.existsSync(dst)) fs6.copyFileSync(path8.join(bin, exe), dst);
+  }
+}
+async function stopService(id) {
+  await syncServices();
+  const rec = procs.get(id);
+  const pid = rec?.pid || await listeningPid(defOf(id).port) || 0;
+  if (pid) await killPid(pid);
+  procs.delete(id);
+  forgetOwned(id);
+  const start = Date.now();
+  while (Date.now() - start < 15e3) {
+    if (!await portOpen(defOf(id).port)) return;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+}
+async function openService(id) {
+  if (id === "indextts-worker") throw new Error("\u5FF5\u7A3F\u8FDB\u7A0B\u6CA1\u6709\u9875\u9762");
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
+  await stopOwnedExcept(id);
+  await startProcess(id, { pin: true });
+  const url2 = defOf(id).url;
+  if (!url2) throw new Error("\u8BE5\u670D\u52A1\u6CA1\u6709\u9875\u9762");
+  return url2;
+}
+async function startService(id) {
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
+  await stopOwnedExcept(id);
+  await startProcess(id, { pin: false });
+}
+async function stopOwnedExcept(keep) {
+  await syncServices();
+  for (const svc of SERVICES) {
+    if (svc.id === keep) continue;
+    const rec = procs.get(svc.id);
+    if (rec?.owned && !rec.pinned) await stopService(svc.id);
+  }
+}
+async function gpuBlockerDetail(need) {
+  await syncServices();
+  for (const svc of SERVICES) {
+    if (need !== "subprocess" && svc.id === need) continue;
+    const rec = procs.get(svc.id);
+    if (!rec) continue;
+    if (rec.pinned) {
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "pinned",
+        message: `${svc.label} \u6B63\u7531\u300C\u6253\u5F00\u539F\u9875\u9762\u300D\u5360\u7528 GPU\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
+      };
+    }
+    if (!rec.owned) {
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "external",
+        message: `${svc.label} \u5DF2\u5728\u8FD0\u884C\uFF0C\u4F46\u4E0D\u662F\u5DE5\u4F5C\u7AD9\u542F\u52A8\u7684\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
+      };
+    }
+  }
+  return null;
+}
+async function gpuBlocker(need) {
+  return (await gpuBlockerDetail(need))?.message ?? null;
+}
+function blockerOfError(err) {
+  if (!(err instanceof GpuBusyError)) return null;
+  return { id: err.blocker.serviceId, label: err.blocker.label };
+}
+function failureOf(err) {
+  if (err instanceof GpuBusyError) {
+    return {
+      status: 409,
+      body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker }
+    };
+  }
+  return {
+    status: 400,
+    body: { ok: false, error: err instanceof Error ? err.message : String(err) }
+  };
+}
+async function ensureExclusive() {
+  const blocker = await gpuBlockerDetail("subprocess");
+  if (blocker) throw new GpuBusyError(blocker);
+  await stopOwnedExcept();
+}
+async function ensureService(id, opts) {
+  await syncServices();
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
+  const rec = procs.get(id);
+  if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
+    await stopService(id);
+  }
+  await stopOwnedExcept(id);
+  await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
+}
+async function releaseIdle() {
+  const { listJobs: listJobs3 } = await Promise.resolve().then(() => (init_store(), store_exports));
+  const active = listJobs3().some((job) => job.status === "queued" || job.status === "running");
+  if (active) return;
+  await syncServices();
+  for (const svc of SERVICES) {
+    const rec = procs.get(svc.id);
+    if (rec?.owned && !rec.pinned) await stopService(svc.id);
+  }
+}
+function ffmpegExe() {
+  const known = path8.join(PATHS.ffmpegDir, "ffmpeg.exe");
+  return fs6.existsSync(known) ? known : "ffmpeg";
+}
+function childEnvFor(kind) {
+  const env = baseEnv();
+  const conda = kind === "rvc" ? "D:\\anaconda3\\envs\\rvc" : "D:\\anaconda3\\envs\\GPTSoVits";
+  const head = kind === "rvc" ? PATHS.rvc : PATHS.gptsovits;
+  prependPath(env, [head, ffmpegDir(), conda, path8.join(conda, "Scripts"), path8.join(conda, "Library", "bin")]);
+  if (kind === "rvc") {
+    env.PYTHONPATH = PATHS.rvc;
+    env.is_half = "True";
+    env.PIP_CACHE_DIR = path8.join(localAiRoot(), "cache", "pip");
+  }
+  return env;
+}
+var SERVICES, procs, GpuBusyError;
+var init_services = __esm({
+  "packages/core/src/services.ts"() {
+    init_paths();
+    init_proc();
+    SERVICES = [
+      { id: "comfyui", label: "ComfyUI", port: 8188, url: "http://127.0.0.1:8188", gpu: true },
+      { id: "indextts", label: "IndexTTS \u9875\u9762", port: 7860, url: "http://127.0.0.1:7860", gpu: true },
+      { id: "indextts-worker", label: "IndexTTS \u5FF5\u7A3F", port: 7861, url: null, gpu: true },
+      { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
+      { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
+      { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true }
+    ];
+    procs = /* @__PURE__ */ new Map();
+    GpuBusyError = class extends Error {
+      blocker;
+      constructor(blocker) {
+        super(blocker.message);
+        this.name = "GpuBusyError";
+        this.blocker = blocker;
+      }
+    };
+  }
+});
+
 // packages/core/src/comic/comfy.ts
 import fs9 from "node:fs";
 import path11 from "node:path";
@@ -1297,12 +1787,8 @@ async function runComic(options) {
   const total = spec.panels.filter((p) => !only || only.has(p.id)).length;
   const results = [];
   let index = 0;
-  if (!options.dryRun) {
-    if (!await comfyAlive()) {
-      throw new Error(
-        "ComfyUI \u6CA1\u5728\u542C\uFF08127.0.0.1:8188\uFF09\u3002\u5148\u53BB\u300C\u670D\u52A1\u76D1\u542C\u300D\u628A\u5B83\u542F\u52A8\uFF0C\u518D\u56DE\u6765\u51FA\u56FE\u3002\u672A\u63D0\u4EA4\u4EFB\u4F55\u683C\uFF0C\u79CD\u5B50\u4E5F\u6CA1\u6709\u6539\u52A8\u3002"
-      );
-    }
+  if (!options.dryRun && !await comfyAlive()) {
+    await ensureService("comfyui");
   }
   let effective = spec;
   if (options.reshuffleSeed && !options.dryRun) {
@@ -1466,6 +1952,7 @@ var init_runner = __esm({
     init_compile();
     init_comfy();
     init_paths2();
+    init_services();
     init_archive();
     init_spec();
     init_archive();
@@ -2962,486 +3449,8 @@ function collectOutputs(outputs) {
 
 // packages/core/src/runners.ts
 init_paths();
-
-// packages/core/src/proc.ts
-init_store();
-import { spawn, execFile, execFileSync } from "child_process";
-import fs5 from "fs";
-import net from "net";
-import path7 from "path";
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-function portOpen(port) {
-  return new Promise((resolve) => {
-    const socket = net.connect({ host: "127.0.0.1", port }, () => {
-      socket.end();
-      resolve(true);
-    });
-    socket.setTimeout(800);
-    socket.on("timeout", () => {
-      socket.destroy();
-      resolve(false);
-    });
-    socket.on("error", () => resolve(false));
-  });
-}
-function listeningPid(port) {
-  return new Promise((resolve) => {
-    execFile("netstat", ["-ano", "-p", "tcp"], { windowsHide: true }, (err, stdout) => {
-      if (err || !stdout) return resolve(null);
-      for (const line of String(stdout).split(/\r?\n/)) {
-        const parts = line.trim().split(/\s+/);
-        if (parts.length < 5) continue;
-        if (parts[3] !== "LISTENING") continue;
-        if (!parts[1].endsWith(`:${port}`)) continue;
-        const pid = Number(parts[4]);
-        if (Number.isFinite(pid) && pid > 0) return resolve(pid);
-      }
-      resolve(null);
-    });
-  });
-}
-function processImage(pid) {
-  if (!pid) return null;
-  try {
-    const out = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
-      encoding: "utf8",
-      windowsHide: true
-    });
-    const line = String(out).split(/\r?\n/).map((item) => item.trim()).find((item) => item.startsWith('"'));
-    const match = line ? /^"([^"]+)"/.exec(line) : null;
-    return match ? match[1] : null;
-  } catch {
-    return null;
-  }
-}
-function killPid(pid) {
-  if (!pid) return Promise.resolve();
-  return new Promise((resolve) => {
-    execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve());
-  });
-}
-function baseEnv() {
-  const env = { ...process.env };
-  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
-    delete env[key];
-  }
-  env.NO_PROXY = "*";
-  env.no_proxy = "*";
-  env.HF_ENDPOINT = "https://hf-mirror.com";
-  env.PYTHONUTF8 = "1";
-  env.PYTHONIOENCODING = "utf-8";
-  env.PYTHONUNBUFFERED = "1";
-  env.GRADIO_ANALYTICS_ENABLED = "False";
-  return env;
-}
-var Cancelled = class extends Error {
-  constructor() {
-    super("\u5DF2\u53D6\u6D88");
-    this.name = "Cancelled";
-  }
-};
-function runLogged(jobId, command, args, opts, signal) {
-  return new Promise((resolve, reject2) => {
-    const child = spawn(command, args, {
-      cwd: opts.cwd,
-      env: opts.env ?? baseEnv(),
-      windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-    const onAbort = () => {
-      if (child.pid) void killPid(child.pid);
-    };
-    if (signal.aborted) {
-      onAbort();
-      reject2(new Cancelled());
-      return;
-    }
-    signal.addEventListener("abort", onAbort, { once: true });
-    const write = (chunk) => appendLog(jobId, chunk.toString("utf8"));
-    child.stdout?.on("data", write);
-    child.stderr?.on("data", write);
-    child.on("error", (err) => {
-      signal.removeEventListener("abort", onAbort);
-      reject2(err);
-    });
-    child.on("close", (code) => {
-      signal.removeEventListener("abort", onAbort);
-      if (signal.aborted) {
-        reject2(new Cancelled());
-        return;
-      }
-      if (code === 0) resolve();
-      else reject2(new Error(`${command} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}`));
-    });
-  });
-}
-function spawnService(command, args, opts) {
-  fs5.mkdirSync(path7.dirname(opts.logFile), { recursive: true });
-  const fd = fs5.openSync(opts.logFile, "a");
-  return spawn(command, args, {
-    cwd: opts.cwd,
-    env: opts.env ?? baseEnv(),
-    windowsHide: true,
-    stdio: ["ignore", fd, fd]
-  });
-}
-function resolveUserPython() {
-  const candidates = [];
-  for (const name2 of ["python", "py"]) {
-    try {
-      const out = execFileSync("where", [name2], { encoding: "utf8", windowsHide: true });
-      for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
-        if (/WindowsApps/i.test(line)) continue;
-        if (/\\py\.exe$/i.test(line)) continue;
-        if (!candidates.includes(line)) candidates.push(line);
-      }
-    } catch {
-    }
-  }
-  for (const exe of candidates) {
-    try {
-      execFileSync(exe, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 6e4 });
-      return exe;
-    } catch {
-    }
-  }
-  throw new Error("\u627E\u4E0D\u5230\u5E26 torch \u7684 Python\u3002ComfyUI \u9700\u8981\u5B83\uFF0C\u7A7A\u7684 py \u542F\u52A8\u5668\u4E0D\u80FD\u7528\u3002");
-}
-async function waitForPort(port, label, ms = 12e4) {
-  const start = Date.now();
-  while (Date.now() - start < ms) {
-    if (await portOpen(port)) return;
-    await sleep(1e3);
-  }
-  throw new Error(`${label} \u542F\u52A8\u8D85\u65F6\uFF08127.0.0.1:${port}\uFF09`);
-}
-
-// packages/core/src/services.ts
-init_paths();
-import fs6 from "fs";
-import path8 from "path";
-var SERVICES = [
-  { id: "comfyui", label: "ComfyUI", port: 8188, url: "http://127.0.0.1:8188", gpu: true },
-  { id: "indextts", label: "IndexTTS \u9875\u9762", port: 7860, url: "http://127.0.0.1:7860", gpu: true },
-  { id: "indextts-worker", label: "IndexTTS \u5FF5\u7A3F", port: 7861, url: null, gpu: true },
-  { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
-  { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
-  { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true }
-];
-var procs = /* @__PURE__ */ new Map();
-function ownedFile() {
-  return path8.join(PATHS.logsDir, "owned.json");
-}
-function readOwned() {
-  try {
-    const data = JSON.parse(fs6.readFileSync(ownedFile(), "utf8"));
-    return data && typeof data === "object" ? data : {};
-  } catch {
-    return {};
-  }
-}
-function writeOwned(map) {
-  fs6.mkdirSync(path8.dirname(ownedFile()), { recursive: true });
-  const text = `${JSON.stringify(map, null, 2)}
-`;
-  fs6.writeFileSync(ownedFile(), text);
-}
-function rememberOwned(id, pid, image) {
-  if (!pid || !image) return;
-  const map = readOwned();
-  map[id] = { pid, image };
-  writeOwned(map);
-}
-function forgetOwned(id) {
-  const map = readOwned();
-  if (!(id in map)) return;
-  delete map[id];
-  writeOwned(map);
-}
-async function reapOwned() {
-  const map = readOwned();
-  for (const rec of Object.values(map)) {
-    if (!rec || typeof rec.pid !== "number" || !rec.image) continue;
-    const image = processImage(rec.pid);
-    if (image && image.toLowerCase() === rec.image.toLowerCase()) await killPid(rec.pid);
-  }
-  writeOwned({});
-}
-async function stopOwnedAll() {
-  const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
-  for (const [id] of owned) await stopService(id);
-}
-function defOf(id) {
-  const found = SERVICES.find((item) => item.id === id);
-  if (!found) throw new Error(`\u672A\u77E5\u670D\u52A1 ${id}`);
-  return found;
-}
-async function syncServices() {
-  for (const svc of SERVICES) {
-    const open = await portOpen(svc.port);
-    if (!open) {
-      procs.delete(svc.id);
-      continue;
-    }
-    if (!procs.has(svc.id)) {
-      const pid = await listeningPid(svc.port) ?? 0;
-      procs.set(svc.id, { pid, owned: false, pinned: false });
-    }
-  }
-}
-async function serviceViews() {
-  await syncServices();
-  return SERVICES.map((svc) => {
-    const rec = procs.get(svc.id);
-    return {
-      id: svc.id,
-      label: svc.label,
-      port: svc.port,
-      url: svc.url,
-      gpu: svc.gpu,
-      listening: Boolean(rec),
-      owned: Boolean(rec?.owned),
-      pinned: Boolean(rec?.pinned)
-    };
-  });
-}
-function ffmpegDir() {
-  return fs6.existsSync(path8.join(PATHS.ffmpegDir, "ffmpeg.exe")) ? PATHS.ffmpegDir : "";
-}
-function prependPath(env, parts) {
-  env.PATH = [...parts.filter(Boolean), env.PATH ?? ""].join(";");
-  return env;
-}
-async function startProcess(id, opts) {
-  const svc = defOf(id);
-  if (await portOpen(svc.port)) {
-    const rec = procs.get(id) ?? {
-      pid: await listeningPid(svc.port) ?? 0,
-      owned: false,
-      pinned: false
-    };
-    if (opts?.pin) rec.pinned = true;
-    if (opts?.lang) rec.lang = opts.lang;
-    procs.set(id, rec);
-    return;
-  }
-  const env = baseEnv();
-  const logFile = path8.join(PATHS.logsDir, `${id}.log`);
-  let child;
-  if (id === "comfyui") {
-    const python = resolveUserPython();
-    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"], {
-      cwd: PATHS.comfy,
-      env,
-      logFile
-    });
-  } else if (id === "indextts") {
-    if (!fs6.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
-    const modelDir = path8.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
-    child = spawnService(
-      PATHS.indexPython,
-      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", "7860", "--fp16"],
-      { cwd: PATHS.indexTts, env, logFile }
-    );
-  } else if (id === "indextts-worker") {
-    if (!fs6.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883: ${PATHS.indexPython}`);
-    const lang = opts?.lang ?? "ZH";
-    child = spawnService(
-      PATHS.indexPython,
-      [path8.join(PATHS.pythonDir, "tts_worker.py"), "--port", "7861", "--lang", lang],
-      { cwd: PATHS.indexTts, env, logFile }
-    );
-  } else if (id === "rvc") {
-    ensureRvcFfmpeg();
-    const conda = "D:\\anaconda3\\envs\\rvc";
-    prependPath(env, [PATHS.rvc, ffmpegDir(), conda, path8.join(conda, "Scripts"), path8.join(conda, "Library", "bin")]);
-    env.is_half = "True";
-    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", "7865", "--noautoopen"], {
-      cwd: PATHS.rvc,
-      env,
-      logFile
-    });
-  } else if (id === "uvr") {
-    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
-    prependPath(env, [
-      PATHS.gptsovits,
-      ffmpegDir(),
-      conda,
-      path8.join(conda, "Library", "bin"),
-      path8.join(conda, "Scripts")
-    ]);
-    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", "cuda:0", "True", "9873", "False"], {
-      cwd: PATHS.gptsovits,
-      env,
-      logFile
-    });
-  } else if (id === "gptsovits") {
-    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
-    prependPath(env, [PATHS.gptsovits, conda, path8.join(conda, "Library", "bin"), path8.join(conda, "Scripts")]);
-    env.is_half = "True";
-    child = spawnService(PATHS.gptsovitsPython, ["webui.py", "zh_CN"], {
-      cwd: PATHS.gptsovits,
-      env,
-      logFile
-    });
-  } else {
-    throw new Error(`\u4E0D\u80FD\u542F\u52A8 ${id}`);
-  }
-  const pid = child.pid ?? 0;
-  procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
-  rememberOwned(id, pid, path8.basename(child.spawnfile || ""));
-  try {
-    await waitForPort(svc.port, svc.label, id === "comfyui" ? 18e4 : 12e4);
-  } catch (err) {
-    if (pid) await killPid(pid);
-    procs.delete(id);
-    forgetOwned(id);
-    throw err;
-  }
-}
-function ensureRvcFfmpeg() {
-  const bin = ffmpegDir();
-  if (!bin) return;
-  for (const exe of ["ffmpeg.exe", "ffprobe.exe"]) {
-    const dst = path8.join(PATHS.rvc, exe);
-    if (!fs6.existsSync(dst)) fs6.copyFileSync(path8.join(bin, exe), dst);
-  }
-}
-async function stopService(id) {
-  await syncServices();
-  const rec = procs.get(id);
-  const pid = rec?.pid || await listeningPid(defOf(id).port) || 0;
-  if (pid) await killPid(pid);
-  procs.delete(id);
-  forgetOwned(id);
-  const start = Date.now();
-  while (Date.now() - start < 15e3) {
-    if (!await portOpen(defOf(id).port)) return;
-    await new Promise((resolve) => setTimeout(resolve, 400));
-  }
-}
-async function openService(id) {
-  if (id === "indextts-worker") throw new Error("\u5FF5\u7A3F\u8FDB\u7A0B\u6CA1\u6709\u9875\u9762");
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: true });
-  const url2 = defOf(id).url;
-  if (!url2) throw new Error("\u8BE5\u670D\u52A1\u6CA1\u6709\u9875\u9762");
-  return url2;
-}
-async function startService(id) {
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: false });
-}
-async function stopOwnedExcept(keep) {
-  await syncServices();
-  for (const svc of SERVICES) {
-    if (svc.id === keep) continue;
-    const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
-  }
-}
-var GpuBusyError = class extends Error {
-  blocker;
-  constructor(blocker) {
-    super(blocker.message);
-    this.name = "GpuBusyError";
-    this.blocker = blocker;
-  }
-};
-async function gpuBlockerDetail(need) {
-  await syncServices();
-  for (const svc of SERVICES) {
-    if (need !== "subprocess" && svc.id === need) continue;
-    const rec = procs.get(svc.id);
-    if (!rec) continue;
-    if (rec.pinned) {
-      return {
-        serviceId: svc.id,
-        label: svc.label,
-        kind: "pinned",
-        message: `${svc.label} \u6B63\u7531\u300C\u6253\u5F00\u539F\u9875\u9762\u300D\u5360\u7528 GPU\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
-      };
-    }
-    if (!rec.owned) {
-      return {
-        serviceId: svc.id,
-        label: svc.label,
-        kind: "external",
-        message: `${svc.label} \u5DF2\u5728\u8FD0\u884C\uFF0C\u4F46\u4E0D\u662F\u5DE5\u4F5C\u7AD9\u542F\u52A8\u7684\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
-      };
-    }
-  }
-  return null;
-}
-async function gpuBlocker(need) {
-  return (await gpuBlockerDetail(need))?.message ?? null;
-}
-function blockerOfError(err) {
-  if (!(err instanceof GpuBusyError)) return null;
-  return { id: err.blocker.serviceId, label: err.blocker.label };
-}
-function failureOf(err) {
-  if (err instanceof GpuBusyError) {
-    return {
-      status: 409,
-      body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker }
-    };
-  }
-  return {
-    status: 400,
-    body: { ok: false, error: err instanceof Error ? err.message : String(err) }
-  };
-}
-async function ensureExclusive() {
-  const blocker = await gpuBlockerDetail("subprocess");
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept();
-}
-async function ensureService(id, opts) {
-  await syncServices();
-  const blocker = await gpuBlocker(id);
-  if (blocker) throw new Error(blocker);
-  const rec = procs.get(id);
-  if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
-    await stopService(id);
-  }
-  await stopOwnedExcept(id);
-  await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
-}
-async function releaseIdle() {
-  const { listJobs: listJobs3 } = await Promise.resolve().then(() => (init_store(), store_exports));
-  const active = listJobs3().some((job) => job.status === "queued" || job.status === "running");
-  if (active) return;
-  await syncServices();
-  for (const svc of SERVICES) {
-    const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
-  }
-}
-function ffmpegExe() {
-  const known = path8.join(PATHS.ffmpegDir, "ffmpeg.exe");
-  return fs6.existsSync(known) ? known : "ffmpeg";
-}
-function childEnvFor(kind) {
-  const env = baseEnv();
-  const conda = kind === "rvc" ? "D:\\anaconda3\\envs\\rvc" : "D:\\anaconda3\\envs\\GPTSoVits";
-  const head = kind === "rvc" ? PATHS.rvc : PATHS.gptsovits;
-  prependPath(env, [head, ffmpegDir(), conda, path8.join(conda, "Scripts"), path8.join(conda, "Library", "bin")]);
-  if (kind === "rvc") {
-    env.PYTHONPATH = PATHS.rvc;
-    env.is_half = "True";
-    env.PIP_CACHE_DIR = path8.join(localAiRoot(), "cache", "pip");
-  }
-  return env;
-}
-
-// packages/core/src/runners.ts
+init_proc();
+init_services();
 init_store();
 function num(value, fallback) {
   const parsed = Number(value);
@@ -3667,6 +3676,8 @@ async function runCharacterTrain(job, signal) {
 }
 
 // packages/core/src/queue.ts
+init_services();
+init_proc();
 init_store();
 var controllers = /* @__PURE__ */ new Map();
 var timer = null;
@@ -3775,6 +3786,7 @@ function queueReady() {
 }
 
 // packages/plugin/src/host/index.ts
+init_services();
 init_store();
 
 // packages/core/src/create-job.ts
@@ -3910,6 +3922,7 @@ function base(type, title, input, id = newJobId()) {
 }
 
 // packages/plugin/src/host/actions.ts
+init_services();
 init_store();
 function isServiceId(id) {
   return SERVICES.some((item) => item.id === id);
@@ -3986,6 +3999,7 @@ function jobStatus(id) {
 
 // packages/core/src/comic/http.ts
 init_comfy();
+init_services();
 import fs23 from "node:fs";
 import path22 from "node:path";
 
@@ -4560,6 +4574,7 @@ ${report.errors.join("\n")}`, validation: report },
           { status: 400 }
         );
       }
+      if (!await comfyAlive()) await ensureService("comfyui");
     }
     const { spec } = loadSpec(view.specPath);
     const only = Array.isArray(body.only) ? body.only.map((item) => String(item)).filter((id) => spec.panels.some((panel) => panel.id === id)) : [];
@@ -4573,6 +4588,10 @@ ${report.errors.join("\n")}`, validation: report },
     });
     return Response.json({ job });
   } catch (error) {
+    if (error instanceof GpuBusyError) {
+      const failure = failureOf(error);
+      return Response.json(failure.body, { status: failure.status });
+    }
     const status = error instanceof BusyError ? 409 : 400;
     return fail(error, status);
   }
@@ -5502,6 +5521,8 @@ import path27 from "node:path";
 
 // packages/core/src/dub/engine.ts
 init_paths();
+init_proc();
+init_services();
 import fs25 from "node:fs";
 import path25 from "node:path";
 var DUB_API_PORT = 9880;
@@ -5611,6 +5632,7 @@ function resetLoadedWeights() {
 init_paths2();
 init_paths2();
 init_python();
+init_services();
 import { spawn as spawn2 } from "node:child_process";
 import fs26 from "node:fs";
 import path26 from "node:path";
@@ -5848,6 +5870,7 @@ function sampleRate(file) {
 }
 
 // packages/core/src/dub/jobs.ts
+init_services();
 function registry2() {
   const g = globalThis;
   if (!g.__dubJobs) g.__dubJobs = { jobs: /* @__PURE__ */ new Map(), running: false };
@@ -7432,6 +7455,7 @@ async function handleLive2d(req, res, path38) {
 }
 
 // packages/plugin/src/host/tools.ts
+init_services();
 var SERVICE_ACTIONS = /* @__PURE__ */ new Set(["list", "start", "stop", "open"]);
 var JOB_ACTIONS = /* @__PURE__ */ new Set(["start", "status", "cancel", "log", "continue"]);
 var COMIC_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "gen", "compose", "validate", "export"]);

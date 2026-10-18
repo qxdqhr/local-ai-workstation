@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
 import DubLibrary from "./dub-library";
 import type { Speaker, WeightChoice } from "@ws/core/dub/types";
@@ -29,7 +29,7 @@ export default function DubIndex() {
       try {
         const response = await fetch(api("/dub"), { cache: "no-store" });
         const body = (await response.json()) as DubHome & { error?: string };
-        if (!response.ok) throw new Error(body.error || `HTTP ${response.status}`);
+        if (!response.ok) throw new Error(routeMissingMessage(body) || body.error || `HTTP ${response.status}`);
         if (!cancelled) setData(body);
       } catch (problem) {
         if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));

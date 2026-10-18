@@ -376,8 +376,8 @@ export async function ensureExclusive() {
 
 export async function ensureService(id: ServiceId, opts?: { lang?: Lang }) {
   await syncServices();
-  const blocker = await gpuBlocker(id);
-  if (blocker) throw new Error(blocker);
+  const blocker = await gpuBlockerDetail(id);
+  if (blocker) throw new GpuBusyError(blocker);
   const rec = procs.get(id);
   if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
     await stopService(id);

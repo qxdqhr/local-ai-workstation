@@ -219,7 +219,7 @@ export function Panel({ t }: { t: Translate }) {
   return (
     <div
       data-ws-build="b9"
-      className="box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
+      className="ws-scope box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
     >
       <header className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">

@@ -29,3 +29,11 @@ export function api(path: string): string {
   }
   return `${base}${path}`;
 }
+
+/** 宿主还没挂上这条路由时，接口回的是 `{ error: 'not found' }`。 */
+export function routeMissingMessage(body: unknown): string | null {
+  if (!body || typeof body !== 'object') return null;
+  const error = (body as { error?: unknown }).error;
+  if (error === 'not found') return '宿主还没加载这条路由，重启 DSH 后再试';
+  return null;
+}

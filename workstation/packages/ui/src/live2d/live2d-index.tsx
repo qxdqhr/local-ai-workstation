@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
 import Live2dCreate from "./live2d-create";
 
@@ -43,7 +43,7 @@ export default function Live2dIndex() {
       try {
         const response = await fetch(api("/live2d"), { cache: "no-store" });
         const data = (await response.json()) as { projects?: Live2dCard[]; presets?: PresetCard[]; error?: string };
-        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+        if (!response.ok) throw new Error(routeMissingMessage(data) || data.error || `HTTP ${response.status}`);
         if (cancelled) return;
         setProjects(data.projects ?? []);
         setPresets(data.presets ?? []);

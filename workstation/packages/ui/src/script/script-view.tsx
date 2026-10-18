@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { api } from "../api";
+import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
 import ScriptEditor from "./script-editor";
 import type { ComicScript } from "@ws/core/script/logic";
@@ -31,7 +31,9 @@ export default function ScriptView({ name }: { name: string }) {
         ]);
         const detail = (await detailRes.json()) as { script?: ComicScript; handedOff?: boolean; error?: string };
         const list = (await listRes.json()) as { options?: Options };
-        if (!detailRes.ok || !detail.script) throw new Error(detail.error || `HTTP ${detailRes.status}`);
+        if (!detailRes.ok || !detail.script) {
+          throw new Error(routeMissingMessage(detail) || detail.error || `HTTP ${detailRes.status}`);
+        }
         if (cancelled) return;
         setState({
           script: detail.script,
