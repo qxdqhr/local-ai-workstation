@@ -39,6 +39,28 @@ node packages/plugin/scripts/smoke.mjs    # 19 项断言
 
 > `packages/` 在 DSH 沙箱里不可写（`D:\Local_AI` 的低完整性标签未向下继承），构建需要一次完全访问提权。
 
+## 配置
+
+四个字段都在 host 侧，由 `Config` schema 校验。客户端不读这份配置。
+
+| 字段 | 默认 | 含义 |
+|---|---|---|
+| `root` | `D:\Local_AI` | 根目录，含 `models/`、`tools/`、`projects/` |
+| `workstation` | 空（即 `root/workstation`） | workstation 目录 |
+| `ffmpegDir` | 空（用内置默认目录） | ffmpeg 所在目录 |
+| `manageProcesses` | `true` | 启动时对账、卸载时回收本插件拉起过的进程 |
+
+默认 patch **不写** `config`，避免装到别的机器上时锁死盘符。要改的话，在 `cordis.patch.yml` 的插件条目下加 `config:`（文件顶部有注释掉的示例），然后：
+
+```
+plugin_manager remove_bundle "@local/local-ai-workstation"
+plugin_manager install_bundle target=D:\Local_AI\workstation\packages\plugin
+```
+
+再重启 DSH。Host 半按 URL 缓存，不重启不会读到新配置。
+
+`GET /dsh-local/ws/ping` 返回的 `root` 就是当前生效的根目录，改完配置可以用它核对。
+
 ## 安装与升级
 
 ```

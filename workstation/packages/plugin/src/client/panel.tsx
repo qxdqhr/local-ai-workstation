@@ -1,4 +1,4 @@
-import { Button, Card, Pill } from '@ws/ui';
+import { api, Button, Card, Pill } from '@ws/ui';
 import { useCallback, useEffect, useState } from 'react';
 
 const API = '/dsh-local/ws';
@@ -29,6 +29,7 @@ interface JobRow {
   status: string;
   createdAt: string;
   error?: string;
+  output?: { files?: string[]; file?: string };
 }
 
 interface ServicesPayload {
@@ -122,19 +123,74 @@ function ServiceLine({
   );
 }
 
+function mediaSrc(jobId: string, name: string): string {
+  return api('/media?job=' + jobId + '&kind=output&name=' + encodeURIComponent(name));
+}
+
+function isImageName(name: string): boolean {
+  return /\.(png|jpe?g|webp)$/i.test(name);
+}
+
+function OutputThumb({ jobId, name }: { jobId: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="text-[11px] text-ws-dim">{name}</span>;
+  return (
+    <img
+      src={mediaSrc(jobId, name)}
+      alt={name}
+      width={40}
+      height={40}
+      className="h-10 w-10 rounded-sm object-cover"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+function OutputLink({ jobId, name }: { jobId: string; name: string }) {
+  return (
+    <a className="text-[11.5px] text-ws-brand" href={mediaSrc(jobId, name)} download={name}>
+      {name}
+    </a>
+  );
+}
+
+function JobArtifacts({ job }: { job: JobRow }) {
+  const files = Array.isArray(job.output?.files) ? job.output.files.filter((name) => typeof name === 'string' && name) : [];
+  const single = typeof job.output?.file === 'string' ? job.output.file : '';
+  const showSingle = Boolean(single) && !files.includes(single) && (isImageName(single) || /\.(wav|glb)$/i.test(single));
+  if (!files.length && !showSingle) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-2 pb-1.5">
+      {files.map((name) => (
+        <OutputThumb key={name} jobId={job.id} name={name} />
+      ))}
+      {showSingle && single ? (
+        isImageName(single) ? (
+          <OutputThumb jobId={job.id} name={single} />
+        ) : /\.(wav|glb)$/i.test(single) ? (
+          <OutputLink jobId={job.id} name={single} />
+        ) : null
+      ) : null}
+    </div>
+  );
+}
+
 function JobLine({ job, onLog }: { job: JobRow; onLog: (id: string) => void }) {
   const tone = job.status === 'failed' ? 'off' : job.status === 'running' ? 'on' : undefined;
   return (
-    <Row>
-      <span className="min-w-0 flex-1 truncate font-ws-mono text-[11.5px] text-ws-dim" title={job.id}>
-        {job.id}
-      </span>
-      <span className="w-[60px] flex-none text-[11.5px] text-ws-dim">{job.type}</span>
-      <Pill state={tone}>{job.status}</Pill>
-      <button type="button" className="flex-none text-[11.5px] text-ws-brand" onClick={() => onLog(job.id)}>
-        日志
-      </button>
-    </Row>
+    <>
+      <Row>
+        <span className="min-w-0 flex-1 truncate font-ws-mono text-[11.5px] text-ws-dim" title={job.id}>
+          {job.id}
+        </span>
+        <span className="w-[60px] flex-none text-[11.5px] text-ws-dim">{job.type}</span>
+        <Pill state={tone}>{job.status}</Pill>
+        <button type="button" className="flex-none text-[11.5px] text-ws-brand" onClick={() => onLog(job.id)}>
+          日志
+        </button>
+      </Row>
+      <JobArtifacts job={job} />
+    </>
   );
 }
 

@@ -7,12 +7,15 @@
  * 写操作与 Agent 工具共用 `actions.ts`。启停会真的拉起本机进程，冒烟测试只打拒绝路径。
  */
 
+import z from 'schemastery';
 import { configureCore, localAiRoot } from '@ws/core';
 import { recoverInterruptedJobs } from '@ws/core/queue';
 import { failureOf, reapOwned, serviceViews, stopOwnedAll } from '@ws/core/services';
+import { jobMediaGet } from '@ws/core/media-http';
 import { listJobs } from '@ws/core/store';
+import { voicesGet } from '@ws/core/voices-http';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
-import { handleComic } from './comic-route';
+import { handleComic, writeWebResponse } from './comic-route';
 import { handleDub } from './dub-route';
 import { handleLive2d } from './live2d-route';
 import { handleScript } from './script-route';
@@ -23,7 +26,18 @@ export const inject = ['webServer', 'tools'];
 
 const VERSION = '0.1.0';
 const PREFIX = '/dsh-local/ws';
-const DEFAULT_ROOT = 'D:\\Local_AI';
+
+/** 宿主在 apply 之前用它补默认值。空串留给 apply 转成 undefined。 */
+export const Config = z.object({
+  root: z.string().default('D:\\Local_AI')
+    .description('Local_AI 根目录（含 models/、tools/、projects/）'),
+  workstation: z.string().default('')
+    .description('workstation 目录，留空表示 root/workstation'),
+  ffmpegDir: z.string().default('')
+    .description('ffmpeg 所在目录，留空用内置默认值'),
+  manageProcesses: z.boolean().default(true)
+    .description('是否在启动/卸载时对账并回收本插件拉起过的进程'),
+});
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const SERVICE_ACTIONS = new Set<ServiceAction>(['start', 'stop', 'open']);
@@ -87,6 +101,17 @@ async function route(req: any, res: any): Promise<void> {
   if (req.method === 'POST' && serviceWrite && SERVICE_ACTIONS.has(serviceWrite[2] as ServiceAction)) {
     const result = await runServiceAction(serviceWrite[1], serviceWrite[2] as ServiceAction);
     sendJson(res, result.status, result.body);
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/media') {
+    const href = new URL(req.url ?? '/', 'http://127.0.0.1').href;
+    await writeWebResponse(req, res, jobMediaGet(new Request(href)));
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/voices') {
+    await writeWebResponse(req, res, voicesGet());
     return;
   }
 
@@ -186,10 +211,15 @@ async function releaseManaged(): Promise<void> {
 }
 
 export function apply(ctx: any, config: any) {
-  configureCore({ root: config?.root ?? DEFAULT_ROOT });
+  // configureCore 后写覆盖，空串也算值，会把 workstation / ffmpeg 盖成 ''。
+  configureCore({
+    root: config.root,
+    workstation: config.workstation || undefined,
+    ffmpegDir: config.ffmpegDir || undefined,
+  });
 
   // 冒烟测试传入 manageProcesses: false，避免对真实作业和已记录的 pid 动手。
-  if (config?.manageProcesses !== false) void startupReconcile();
+  if (config.manageProcesses !== false) void startupReconcile();
 
   ctx.effect(
     () => ctx.webServer.register({ kind: 'prefix', path: PREFIX, handler }),

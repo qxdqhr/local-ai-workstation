@@ -38,6 +38,9 @@ const host = await import(pathToFileURL(join(pkgDir, 'dist/host.js')).href);
 check('导出 apply', typeof host.apply === 'function');
 check('导出 inject 且含 webServer', Array.isArray(host.inject) && host.inject.includes('webServer'));
 check('导出 inject 且含 tools', Array.isArray(host.inject) && host.inject.includes('tools'));
+check('导出 Config', typeof host.Config === 'function');
+check('Config 默认 root', host.Config({}).root === 'D:\\Local_AI');
+check('Config 接受覆盖', host.Config({ root: 'D:\\elsewhere' }).root === 'D:\\elsewhere');
 
 let route = null;
 const registeredTools = [];
@@ -203,6 +206,37 @@ await route.handler(
   live2dJobMissing,
 );
 check('/live2d/jobs/nope 返回 404', live2dJobMissing.statusCode === 404, String(live2dJobMissing.statusCode));
+
+const mediaMissingJob = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/media?job=nope&kind=output&name=x', socket: { remoteAddress: '127.0.0.1' } },
+  mediaMissingJob,
+);
+check('缺作业的 /media 返回 400', mediaMissingJob.statusCode === 400, String(mediaMissingJob.statusCode));
+
+const mediaMissingParams = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/media', socket: { remoteAddress: '127.0.0.1' } },
+  mediaMissingParams,
+);
+check('缺参数的 /media 返回 400', mediaMissingParams.statusCode === 400, String(mediaMissingParams.statusCode));
+
+const voicesRes = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/voices', socket: { remoteAddress: '127.0.0.1' } },
+  voicesRes,
+);
+let voicesBody = null;
+try {
+  voicesBody = JSON.parse(voicesRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check(
+  '/voices 返回 200 且 voices 是数组',
+  voicesRes.statusCode === 200 && Array.isArray(voicesBody?.voices),
+  `${voicesRes.statusCode} ${String(voicesRes.body).slice(0, 160)}`,
+);
 
 const notFoundRes = fakeRes();
 await route.handler({ method: 'GET', url: '/dsh-local/ws/nope', socket: { remoteAddress: '127.0.0.1' } }, notFoundRes);
