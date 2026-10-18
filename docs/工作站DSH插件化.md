@@ -21,8 +21,9 @@
 | M2 漫画 | ✅ 已闭合 | 9/9（含真出图 + 拼页） |
 | M3 其余工具 + 退役 | ✅ 已闭合 | 7/7（Next 外壳已删，npm test 全绿） |
 | M4 收尾 | ✅ 已闭合 | 2/2（作业产物 / 角色列表路由 + Config schema） |
+| M5 功能补齐 | ✅ 已闭合 | 3/3（建模入口、最后一条类型错、面板提交作业） |
 
-已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b` → `c7278a3` → `9b2bccf` → `ab1be11` → `97d4984` → `ba9787d`。
+已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b` → `c7278a3` → `9b2bccf` → `ab1be11` → `97d4984` → `ba9787d` → `8926556`。
 逐项勾选见 [§4 执行计划](#4-执行计划)。
 
 ---
@@ -650,3 +651,50 @@ patch 只留注释示例，不在默认配置里写死盘符。
 | 实时 | `/voices` 200（返回 saki 等角色）、`/media` 缺参 400、`/ping` 的 `root=D:\Local_AI` |
 
 **至此 M0–M4 全部闭合。**
+
+---
+
+## 22. M5 功能补齐：建模入口、类型错、面板提交作业（2026-10-19）
+
+**A. 建模恢复**
+
+- `/jobs` 的 POST 不再走 JSON 白名单，改为**把原始 Request 透传** `createJob`：
+  `multipart/form-data` 自动走 `createFromForm`（建模、角色构建的上传），JSON 走 `createFromJson`。
+- `rawRequest()` / `nodeRequest()` 抽到 `packages/plugin/src/host/body.ts`，`live2d-route` / `script-route` /
+  `index` 共用，host 路由之间不再互相 import。
+- core 新增 `createModelFromPath(body)`：`image` / `imagePath` 必须是**存在的绝对路径**，
+  复制进作业目录，`faces` 500–20000、`seed` 可为空。
+- `ws_job` 的 `type` 放开 `model`，参数加 `image` 与 `faces`——Agent 用本地路径就能建模，不必构造 multipart。
+
+**B. 最后一条类型错清掉**
+
+`tests/dub-script.test.ts` 的 `DubRow` 字面量补 `tone: ""`。**改的是测试，不是类型**——
+`DubRow.tone` 仍必填，服务端在未指定语气时给空串，这个约定没被放宽。
+`tsc --noEmit` 现在 **0 错误**。
+
+**C. 面板提交作业**
+
+服务页签新增「提交作业」卡：文生图（positive / negative / seed / width / height）与
+念稿（character / text / lang，角色来自 `GET /voices`），走 `POST /jobs`，
+成功后清空表单并刷新作业列表。不涉及文件上传（建模与角色构建仍走工具或 multipart 客户端）。
+
+**D. 仓库卫生**
+
+根 `.gitignore` 末尾忽略 `projects/comic/hanami_training_8p/`（写在 `projects` 放行规则之后，
+见 D-024）；266 MB 项目保持原地、不入库。
+
+**验收**：
+
+| 检查 | 结果 |
+|---|---|
+| `build` | ok，host 343.3 KB / client 404.2 KB |
+| `smoke` | 全过；新增「multipart 建模缺图 400」与「JSON 建模路径不存在 400 且不落作业」，后者还比对了 `data/jobs` 文件数 |
+| `tsc` | **0 错误**（历史遗留的 `DubRow.tone` 已清） |
+| `doctor` | 路径不变（退出码 1 仅因 ComfyUI 未监听） |
+| `git status` | 只含本任务文件；`projects/` 未进入改动 |
+
+**接受的一处偏离**：`createJob` 把 `boot()` 从函数开头挪到「校验通过并写入之后」。
+理由成立——校验失败时启动队列会让 `setInterval` 挂住冒烟进程，也可能顺手捞起已排队的作业；
+成功路径仍然 boot，行为不变。
+
+**待重启验证**：host 有改动（`/jobs` 分派、`ws_job` 的 model），面板表单与建模入口要重启后才进进程。
