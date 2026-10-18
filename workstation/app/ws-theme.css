@@ -1,0 +1,30 @@
+/*
+ * Next 壳的 token 赋值。
+ *
+ * 插件壳里 `--dsw-alias-*` 由 Harness 提供；Next 站没有宿主，所以在这里给同一批
+ * 变量赋上旧站那套橄榄暗色。组件只认变量名，不关心自己跑在哪个壳里。
+ *
+ * 只挂在 `.ws-app` 上：旧页面继续用 globals.css 的 `--bg/--panel/...`，互不干扰。
+ * 两套变量名会同时存在于本页，这是迁移期的预期状态，M3 之前会一直如此。
+ */
+
+.ws-app {
+  color-scheme: dark;
+
+  --dsw-alias-bg-base: #14160f;
+  --dsw-alias-bg-layer-1: #1d2118;
+  --dsw-alias-bg-layer-2: #262b20;
+
+  /* #6d7a5f 是旧站量出来的最小通过值：panel 3.58:1、panel-2 3.17:1（WCAG 3:1） */
+  --dsw-alias-border-l1: #6d7a5f;
+  --dsw-alias-border-l2: #6d7a5f;
+
+  --dsw-alias-label-primary: #ece7d8;
+  --dsw-alias-label-secondary: #a8a392;
+
+  --dsw-alias-brand-primary: #e0a45a;
+  --dsw-alias-state-success-primary: #8fbf7a;
+  --dsw-alias-state-warn-primary: #e0a45a;
+  --dsw-alias-state-error-primary: #e07a6a;
+  --dsw-alias-state-idle-primary: #a8a392;
+}

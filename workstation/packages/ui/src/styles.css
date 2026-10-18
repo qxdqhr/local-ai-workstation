@@ -14,7 +14,9 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-/* 扫描范围：本包 + 插件壳。Next 站迁到这套组件后，把 app/ 与 components/ 加进来。 */
+/* 扫描范围：Tailwind v4 会按工程根自动扫描（所以 app/ 与 components/ 的类也会被收进来，
+   插件产物因此多约 1.4 KB 的死代码，接受）。下面两行只是把本包与插件壳显式钉住，
+   免得将来换工作目录时漏扫。 */
 @source "./**/*.tsx";
 @source "../../plugin/src/**/*.tsx";
 

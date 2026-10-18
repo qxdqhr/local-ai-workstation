@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./ws-theme.css";
+import "./ws-tailwind.css";
 
 export const metadata: Metadata = {
   title: "Local_AI 工作站",

@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * 共享 primitive。
  *

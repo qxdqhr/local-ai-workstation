@@ -280,7 +280,7 @@ M0 第 2 步失败（客户端半无法加载）时立即暂停并重新评估�
 - ~~`packages/ui`：11 个 primitive 与 Tailwind 入口共享化~~ —— 已完成（`@ws/ui`）
 - ~~`apiBase` 抽取（43 处 `/api/...` 硬编码）~~ —— 已完成（`api()` / `setApiBase()`，实际替换 53 处）
 - ~~`ShellContext`（`Link` / `navigate` 注入）~~ —— 已完成（`shell.tsx`：`Link` / `useShell` / `ShellProvider`）
-- 首页 hub 的 Tailwind 化
+- ~~首页 hub 的 Tailwind 化~~ —— 已完成（`app/page.tsx` 改用 `@ws/ui`，`next build` 通过）
 
 ### 9.4 共享视图层的落地方式（供 M1 复用）
 
@@ -290,3 +290,8 @@ M0 第 2 步失败（客户端半无法加载）时立即暂停并重新评估�
   Next 壳的默认实现退化为整页跳转，插件壳由 `ShellProvider` 提供就地切换。
 - `workstation/tsconfig.json` 与 `packages/plugin/tsconfig.json` 都声明了 `@ws/ui` 的 paths，
   Next 与 esbuild 各自解析同一份源码。
+- 样式有**两份产物、一个源**：插件构建时把 CSS 打成字符串内联进 bundle；Next 走
+  `packages/ui/scripts/build-css.mjs` 生成 `app/ws-tailwind.css`（入库）。两条链共用
+  `packages/ui/src/styles.css`，各自校验「无 preflight + 变量收进 `.ws-app`」。
+- Next 壳的 token 在 `app/ws-theme.css` 里给 `.ws-app` 赋静态橄榄色值；插件壳由宿主提供。
+  两个壳同时存在两套变量名（旧的 `--bg/--panel` 与新的 `--dsw-alias-*`），M3 之前属预期状态。
