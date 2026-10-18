@@ -1,0 +1,277 @@
+/**
+ * 共享 primitive。
+ *
+ * 规则：
+ *   - 只用 `--ws-*`（也就是 `--dsw-alias-*`）着色，不写死颜色；
+ *   - 不引入任何外部依赖，React 由调用方提供；
+ *   - 交互可访问性照宿主习惯：role / aria-* / 键盘路径都要有。
+ */
+
+import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+
+export function cx(...parts: Array<string | false | null | undefined>): string {
+  return parts.filter(Boolean).join(' ');
+}
+
+/* ------------------------------------------------------------------ button */
+
+export type ButtonTone = 'default' | 'primary' | 'danger';
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  tone?: ButtonTone;
+  busy?: boolean;
+}
+
+export function Button({ tone = 'default', busy = false, disabled, className, children, ...rest }: ButtonProps) {
+  const inactive = disabled || busy;
+  return (
+    <button
+      type="button"
+      disabled={inactive}
+      className={cx(
+        'ws-btn',
+        tone === 'primary' && 'ws-btn-primary',
+        tone === 'danger' && 'ws-btn-danger',
+        inactive ? 'cursor-default text-ws-dim' : 'cursor-pointer',
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** 必填：图标按钮没有可见文字，读屏只能靠它。 */
+  label: string;
+}
+
+export function IconButton({ label, className, children, ...rest }: IconButtonProps) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      className={cx('ws-btn cursor-pointer px-2 py-1.5', className)}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ------------------------------------------------------------------- input */
+
+export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={cx('ws-field', className)} {...rest} />;
+}
+
+export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={cx('ws-field font-ws-sans leading-relaxed', className)} {...rest} />;
+}
+
+export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <select className={cx('ws-field cursor-pointer', className)} {...rest}>
+      {children}
+    </select>
+  );
+}
+
+export function Checkbox({
+  label,
+  className,
+  ...rest
+}: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
+  return (
+    <label className={cx('flex cursor-pointer items-center gap-2 text-[12.5px] text-ws-text', className)}>
+      <input type="checkbox" className="size-3.5 accent-[var(--color-ws-brand)]" {...rest} />
+      {label}
+    </label>
+  );
+}
+
+export interface FieldProps {
+  label: ReactNode;
+  htmlFor?: string;
+  hint?: ReactNode;
+  error?: ReactNode;
+  children: ReactNode;
+}
+
+export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="text-[12px] text-ws-dim">
+        {label}
+      </label>
+      {children}
+      {error ? <p className="m-0 text-[11.5px] text-ws-bad">{error}</p> : null}
+      {!error && hint ? <p className="m-0 text-[11.5px] text-ws-dim">{hint}</p> : null}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------- card */
+
+export interface CardProps {
+  title?: ReactNode;
+  actions?: ReactNode;
+  /** 标题左侧的状态点；不给就不画。 */
+  status?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+export function Card({ title, actions, status, className, children }: CardProps) {
+  return (
+    <section className={cx('ws-card min-w-0', className)}>
+      {title ? (
+        <header className="ws-eyebrow justify-between">
+          <span className="flex items-center">
+            {status === undefined ? null : (
+              <span
+                aria-hidden="true"
+                className={cx(
+                  'mr-1.5 inline-block size-[7px] rounded-full',
+                  status ? 'bg-ws-ok' : 'bg-ws-bad',
+                )}
+              />
+            )}
+            {title}
+          </span>
+          {actions ? <span className="normal-case tracking-normal">{actions}</span> : null}
+        </header>
+      ) : null}
+      {children}
+    </section>
+  );
+}
+
+/* -------------------------------------------------------------------- tabs */
+
+export interface TabItem {
+  key: string;
+  label: ReactNode;
+  count?: number;
+}
+
+export interface TabsProps {
+  items: TabItem[];
+  value: string;
+  onChange: (key: string) => void;
+  label: string;
+}
+
+export function Tabs({ items, value, onChange, label }: TabsProps) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-1 border-b border-ws-border">
+      {items.map((item) => {
+        const active = item.key === value;
+        return (
+          <button
+            key={item.key}
+            type="button"
+            role="tab"
+            id={`ws-tab-${item.key}`}
+            aria-selected={active}
+            aria-controls={`ws-tabpanel-${item.key}`}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(item.key)}
+            className={cx(
+              '-mb-px cursor-pointer border-b-2 px-3 py-2 text-[12.5px]',
+              active ? 'border-ws-brand text-ws-text' : 'border-transparent text-ws-dim',
+            )}
+          >
+            {item.label}
+            {typeof item.count === 'number' ? <span className="ml-1.5 text-ws-dim">{item.count}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ dialog */
+
+export interface DialogProps {
+  open: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+}
+
+export function Dialog({ open, title, onClose, children, footer }: DialogProps) {
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    panel.current?.focus();
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-6"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div
+        ref={panel}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="w-full max-w-[560px] rounded-xl border border-ws-border bg-ws-surface p-5 outline-none"
+      >
+        <h2 className="m-0 text-[15px] font-semibold text-ws-text">{title}</h2>
+        <div className="mt-3 text-[12.5px] text-ws-text">{children}</div>
+        {footer ? <div className="mt-4 flex justify-end gap-2">{footer}</div> : null}
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------- toast */
+
+export type ToastTone = 'ok' | 'warn' | 'bad';
+
+export interface ToastProps {
+  tone?: ToastTone;
+  title: ReactNode;
+  description?: ReactNode;
+}
+
+const TOAST_TONE: Record<ToastTone, string> = {
+  ok: 'border-ws-ok',
+  warn: 'border-ws-warn',
+  bad: 'border-ws-bad',
+};
+
+export function Toast({ tone = 'ok', title, description }: ToastProps) {
+  return (
+    <div role="status" className={cx('rounded-[10px] border bg-ws-surface px-3 py-2', TOAST_TONE[tone])}>
+      <p className="m-0 text-[12.5px] text-ws-text">{title}</p>
+      {description ? <p className="mt-0.5 mb-0 text-[11.5px] text-ws-dim">{description}</p> : null}
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------- pill */
+
+export function Pill({ state, children }: { state?: 'on' | 'off'; children: ReactNode }) {
+  return (
+    <span className={cx('ws-pill', state === 'on' && 'ws-pill-on', state === 'off' && 'ws-pill-off')}>
+      {children}
+    </span>
+  );
+}

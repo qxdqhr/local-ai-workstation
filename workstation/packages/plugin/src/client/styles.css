@@ -1,45 +1,7 @@
 /*
- * Tailwind v4 入口。
+ * 插件壳的样式入口：样式本体住在 @ws/ui，两个壳共用同一份。
  *
- * 故意不引 preflight：它重置全局元素样式（margin / border / font / heading），
- * 一旦注进 Harness 页面，宿主的按钮、输入框、列表会一起变形。
- * 需要重置的东西，只在 `.ws-app` 作用域里手写。
+ * 这里不写任何规则，只转发。要加规则请改 packages/ui/src/styles.css。
  */
 
-@layer theme, base, components, utilities;
-
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities);
-
-@source "./*.tsx";
-
-@theme {
-  --color-ws-bg: var(--dsw-alias-bg-base);
-  --color-ws-surface: var(--dsw-alias-bg-layer-1);
-  --color-ws-raised: var(--dsw-alias-bg-layer-2);
-  --color-ws-border: var(--dsw-alias-border-l1);
-  --color-ws-border-strong: var(--dsw-alias-border-l2);
-  --color-ws-text: var(--dsw-alias-label-primary);
-  --color-ws-dim: var(--dsw-alias-label-secondary);
-  --color-ws-ok: var(--dsw-alias-state-success-primary);
-  --color-ws-bad: var(--dsw-alias-state-error-primary);
-  --color-ws-warn: var(--dsw-alias-state-warn-primary);
-  --color-ws-brand: var(--dsw-alias-brand-primary);
-
-  --font-ws-sans: "Segoe UI", "Microsoft YaHei", sans-serif;
-  --font-ws-mono: Consolas, "Cascadia Mono", monospace;
-}
-
-@layer components {
-  .ws-card {
-    @apply rounded-[10px] border border-ws-border bg-ws-surface px-3.5 py-3;
-  }
-
-  .ws-btn {
-    @apply appearance-none rounded-lg border border-ws-border bg-transparent px-3.5 py-[7px] text-[12.5px] text-ws-text;
-  }
-
-  .ws-eyebrow {
-    @apply mb-2 flex items-center text-[11px] font-semibold tracking-[0.08em] text-ws-dim uppercase;
-  }
-}
+@import "../../../ui/src/styles.css";

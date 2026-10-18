@@ -150,10 +150,13 @@ check('factory 是函数', typeof captured?.factory === 'function');
 
 const ReactStub = {
   createElement: (type, props, ...children) => ({ type, props, children }),
+  createContext: (value) => ({ _value: value, Provider: ({ children }) => children }),
+  useContext: (context) => context?._value,
   useState: (initial) => [initial, () => {}],
   useEffect: () => {},
   useCallback: (fn) => fn,
   useMemo: (fn) => fn(),
+  useRef: (initial) => ({ current: initial }),
   Fragment: 'Fragment',
 };
 const jsxRuntime = {

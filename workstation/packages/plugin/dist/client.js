@@ -30,16 +30,98 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
-// packages/plugin/.build/styles.ts
-var STYLESHEET = '/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-border-style:solid;--tw-leading:initial;--tw-font-weight:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-outline-style:solid;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial;--tw-tracking:initial}}}@layer theme{.ws-app{--spacing:.25rem;--font-weight-semibold:600;--leading-relaxed:1.625;--radius-lg:.5rem;--color-ws-bg:var(--dsw-alias-bg-base);--color-ws-surface:var(--dsw-alias-bg-layer-1);--color-ws-border:var(--dsw-alias-border-l1);--color-ws-text:var(--dsw-alias-label-primary);--color-ws-dim:var(--dsw-alias-label-secondary);--color-ws-ok:var(--dsw-alias-state-success-primary);--color-ws-bad:var(--dsw-alias-state-error-primary);--font-ws-sans:"Segoe UI", "Microsoft YaHei", sans-serif;--font-ws-mono:Consolas, "Cascadia Mono", monospace}}@layer base;@layer components{.ws-card{border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);background-color:var(--color-ws-surface);padding-inline:calc(var(--spacing) * 3.5);padding-block:calc(var(--spacing) * 3);border-radius:10px}.ws-btn{appearance:none;border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);padding-inline:calc(var(--spacing) * 3.5);color:var(--color-ws-text);background-color:#0000;padding-block:7px;font-size:12.5px}.ws-eyebrow{margin-bottom:calc(var(--spacing) * 2);--tw-font-weight:var(--font-weight-semibold);font-size:11px;font-weight:var(--font-weight-semibold);--tw-tracking:.08em;letter-spacing:.08em;color:var(--color-ws-dim);text-transform:uppercase;align-items:center;display:flex}}@layer utilities{.collapse{visibility:collapse}.invisible{visibility:hidden}.visible{visibility:visible}.sr-only{clip-path:inset(50%);white-space:nowrap;border-width:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.fixed{position:fixed}.static{position:static}.sticky{position:sticky}.m-0{margin:0}.mt-1{margin-top:var(--spacing)}.mt-1\\.5{margin-top:calc(var(--spacing) * 1.5)}.mt-4{margin-top:calc(var(--spacing) * 4)}.mr-1\\.5{margin-right:calc(var(--spacing) * 1.5)}.mb-0{margin-bottom:0}.mb-4{margin-bottom:calc(var(--spacing) * 4)}.box-border{box-sizing:border-box}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.inline{display:inline}.inline-block{display:inline-block}.table{display:table}.size-\\[7px\\]{width:7px;height:7px}.h-full{height:100%}.w-\\[132px\\]{width:132px}.max-w-\\[620px\\]{max-width:620px}.min-w-0{min-width:0}.flex-none{flex:none}.grow{flex-grow:1}.transform{transform:var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,)}.cursor-default{cursor:default}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-\\[repeat\\(auto-fit\\,minmax\\(280px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}.gap-2\\.5{gap:calc(var(--spacing) * 2.5)}.gap-3\\.5{gap:calc(var(--spacing) * 3.5)}.gap-4{gap:calc(var(--spacing) * 4)}.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.overflow-auto{overflow:auto}.rounded-full{border-radius:3.40282e38px}.rounded-lg{border-radius:var(--radius-lg)}.border{border-style:var(--tw-border-style);border-width:1px}.border-ws-bad{border-color:var(--color-ws-bad)}.bg-ws-bad{background-color:var(--color-ws-bad)}.bg-ws-bg{background-color:var(--color-ws-bg)}.bg-ws-ok{background-color:var(--color-ws-ok)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-8{padding-inline:calc(var(--spacing) * 8)}.py-2\\.5{padding-block:calc(var(--spacing) * 2.5)}.py-\\[3px\\]{padding-block:3px}.pt-7{padding-top:calc(var(--spacing) * 7)}.pb-10{padding-bottom:calc(var(--spacing) * 10)}.font-ws-mono{font-family:var(--font-ws-mono)}.font-ws-sans{font-family:var(--font-ws-sans)}.text-\\[11\\.5px\\]{font-size:11.5px}.text-\\[12\\.5px\\]{font-size:12.5px}.text-\\[12px\\]{font-size:12px}.text-\\[13px\\]{font-size:13px}.text-\\[20px\\]{font-size:20px}.leading-relaxed{--tw-leading:var(--leading-relaxed);line-height:var(--leading-relaxed)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.text-ws-bad{color:var(--color-ws-bad)}.text-ws-dim{color:var(--color-ws-dim)}.text-ws-text{color:var(--color-ws-text)}.ring{--tw-ring-shadow:var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.outline{outline-style:var(--tw-outline-style);outline-width:1px}.filter{filter:var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,)}}@property --tw-rotate-x{syntax:"*";inherits:false}@property --tw-rotate-y{syntax:"*";inherits:false}@property --tw-rotate-z{syntax:"*";inherits:false}@property --tw-skew-x{syntax:"*";inherits:false}@property --tw-skew-y{syntax:"*";inherits:false}@property --tw-border-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-leading{syntax:"*";inherits:false}@property --tw-font-weight{syntax:"*";inherits:false}@property --tw-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:"*";inherits:false}@property --tw-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:"*";inherits:false}@property --tw-inset-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:"*";inherits:false}@property --tw-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:"*";inherits:false}@property --tw-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:"*";inherits:false}@property --tw-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:"*";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-outline-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-blur{syntax:"*";inherits:false}@property --tw-brightness{syntax:"*";inherits:false}@property --tw-contrast{syntax:"*";inherits:false}@property --tw-grayscale{syntax:"*";inherits:false}@property --tw-hue-rotate{syntax:"*";inherits:false}@property --tw-invert{syntax:"*";inherits:false}@property --tw-opacity{syntax:"*";inherits:false}@property --tw-saturate{syntax:"*";inherits:false}@property --tw-sepia{syntax:"*";inherits:false}@property --tw-drop-shadow{syntax:"*";inherits:false}@property --tw-drop-shadow-color{syntax:"*";inherits:false}@property --tw-drop-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:"*";inherits:false}@property --tw-tracking{syntax:"*";inherits:false}';
+// packages/ui/src/api.ts
+var DEFAULT_BASE = "/api";
+var base = DEFAULT_BASE;
+function setApiBase(next) {
+  const trimmed = String(next ?? "").replace(/\/+$/, "");
+  base = trimmed === "" || trimmed === "/" ? DEFAULT_BASE : trimmed;
+}
 
-// packages/plugin/src/client/panel.tsx
+// packages/ui/src/primitives.tsx
 var import_react = require("react");
 var import_jsx_runtime = require("react/jsx-runtime");
+function cx(...parts) {
+  return parts.filter(Boolean).join(" ");
+}
+function Button({ tone = "default", busy = false, disabled, className, children, ...rest }) {
+  const inactive = disabled || busy;
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+    "button",
+    {
+      type: "button",
+      disabled: inactive,
+      className: cx(
+        "ws-btn",
+        tone === "primary" && "ws-btn-primary",
+        tone === "danger" && "ws-btn-danger",
+        inactive ? "cursor-default text-ws-dim" : "cursor-pointer",
+        className
+      ),
+      ...rest,
+      children
+    }
+  );
+}
+function Card({ title, actions, status, className, children }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: cx("ws-card min-w-0", className), children: [
+    title ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "ws-eyebrow justify-between", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { className: "flex items-center", children: [
+        status === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
+          "span",
+          {
+            "aria-hidden": "true",
+            className: cx(
+              "mr-1.5 inline-block size-[7px] rounded-full",
+              status ? "bg-ws-ok" : "bg-ws-bad"
+            )
+          }
+        ),
+        title
+      ] }),
+      actions ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "normal-case tracking-normal", children: actions }) : null
+    ] }) : null,
+    children
+  ] });
+}
+function Pill({ state, children }) {
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: cx("ws-pill", state === "on" && "ws-pill-on", state === "off" && "ws-pill-off"), children });
+}
+
+// packages/ui/src/shell.tsx
+var import_react2 = require("react");
+var import_jsx_runtime2 = require("react/jsx-runtime");
+var defaultNavigate = (href) => {
+  if (typeof window !== "undefined") window.location.assign(href);
+};
+var defaultRefresh = () => {
+  if (typeof window !== "undefined") window.location.reload();
+};
+var ShellContext = (0, import_react2.createContext)({ navigate: defaultNavigate, refresh: defaultRefresh });
+function ShellProvider({
+  navigate,
+  refresh,
+  children
+}) {
+  return /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+    ShellContext.Provider,
+    {
+      value: { navigate: navigate ?? defaultNavigate, refresh: refresh ?? defaultRefresh },
+      children
+    }
+  );
+}
+
+// packages/plugin/.build/styles.ts
+var STYLESHEET = '/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */\n@layer properties{@supports (((-webkit-hyphens:none)) and (not (margin-trim:inline))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*,:before,:after,::backdrop{--tw-rotate-x:initial;--tw-rotate-y:initial;--tw-rotate-z:initial;--tw-skew-x:initial;--tw-skew-y:initial;--tw-border-style:solid;--tw-leading:initial;--tw-font-weight:initial;--tw-tracking:initial;--tw-shadow:0 0 #0000;--tw-shadow-color:initial;--tw-shadow-alpha:100%;--tw-inset-shadow:0 0 #0000;--tw-inset-shadow-color:initial;--tw-inset-shadow-alpha:100%;--tw-ring-color:initial;--tw-ring-shadow:0 0 #0000;--tw-inset-ring-color:initial;--tw-inset-ring-shadow:0 0 #0000;--tw-ring-inset:initial;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-offset-shadow:0 0 #0000;--tw-outline-style:solid;--tw-blur:initial;--tw-brightness:initial;--tw-contrast:initial;--tw-grayscale:initial;--tw-hue-rotate:initial;--tw-invert:initial;--tw-opacity:initial;--tw-saturate:initial;--tw-sepia:initial;--tw-drop-shadow:initial;--tw-drop-shadow-color:initial;--tw-drop-shadow-alpha:100%;--tw-drop-shadow-size:initial}}}@layer theme{.ws-app{--color-black:#000;--spacing:.25rem;--font-weight-semibold:600;--tracking-normal:0em;--leading-relaxed:1.625;--radius-lg:.5rem;--radius-xl:.75rem;--color-ws-bg:var(--dsw-alias-bg-base);--color-ws-surface:var(--dsw-alias-bg-layer-1);--color-ws-border:var(--dsw-alias-border-l1);--color-ws-text:var(--dsw-alias-label-primary);--color-ws-dim:var(--dsw-alias-label-secondary);--color-ws-idle:var(--dsw-alias-state-idle-primary);--color-ws-ok:var(--dsw-alias-state-success-primary);--color-ws-bad:var(--dsw-alias-state-error-primary);--color-ws-warn:var(--dsw-alias-state-warn-primary);--color-ws-brand:var(--dsw-alias-brand-primary);--font-ws-sans:"Segoe UI", "Microsoft YaHei", sans-serif;--font-ws-mono:Consolas, "Cascadia Mono", monospace}}@layer base{.ws-app{color:var(--color-ws-text);background:var(--color-ws-bg);font-family:var(--font-ws-sans);-webkit-font-smoothing:antialiased}.ws-app *,.ws-app :before,.ws-app :after{box-sizing:border-box}.ws-app :focus-visible{outline:2px solid var(--color-ws-brand);outline-offset:2px}}@layer components{.ws-card{border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);background-color:var(--color-ws-surface);padding-inline:calc(var(--spacing) * 3.5);padding-block:calc(var(--spacing) * 3);border-radius:10px}.ws-btn{appearance:none;justify-content:center;align-items:center;gap:calc(var(--spacing) * 1.5);border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);padding-inline:calc(var(--spacing) * 3.5);color:var(--color-ws-text);background-color:#0000;padding-block:7px;font-size:12.5px;display:inline-flex}.ws-btn-primary{border-color:var(--color-ws-brand);color:var(--color-ws-brand)}.ws-btn-danger{border-color:var(--color-ws-bad);color:var(--color-ws-bad)}.ws-field{box-sizing:border-box;appearance:none;border-radius:var(--radius-lg);border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);background-color:var(--color-ws-bg);width:100%;padding-inline:calc(var(--spacing) * 2.5);padding-block:calc(var(--spacing) * 1.5);font-family:var(--font-ws-mono);color:var(--color-ws-text);font-size:12.5px}.ws-eyebrow{margin-bottom:calc(var(--spacing) * 2);--tw-font-weight:var(--font-weight-semibold);font-size:11px;font-weight:var(--font-weight-semibold);--tw-tracking:.08em;letter-spacing:.08em;color:var(--color-ws-dim);text-transform:uppercase;align-items:center;display:flex}.ws-pill{border-style:var(--tw-border-style);border-width:1px;border-color:var(--color-ws-border);padding-inline:calc(var(--spacing) * 2);color:var(--color-ws-dim);border-radius:3.40282e38px;align-items:center;padding-block:1px;font-size:11px;display:inline-flex}.ws-pill-on{border-color:var(--color-ws-ok);color:var(--color-ws-ok)}.ws-pill-off{border-color:var(--color-ws-idle);color:var(--color-ws-idle)}}@layer utilities{.collapse{visibility:collapse}.invisible{visibility:hidden}.visible{visibility:visible}.sr-only{clip-path:inset(50%);white-space:nowrap;border-width:0;width:1px;height:1px;margin:-1px;padding:0;position:absolute;overflow:hidden}.fixed{position:fixed}.relative{position:relative}.static{position:static}.sticky{position:sticky}.inset-0{inset:0}.z-50{z-index:50}.m-0{margin:0}.mt-0\\.5{margin-top:calc(var(--spacing) * .5)}.mt-1{margin-top:var(--spacing)}.mt-1\\.5{margin-top:calc(var(--spacing) * 1.5)}.mt-3{margin-top:calc(var(--spacing) * 3)}.mt-4{margin-top:calc(var(--spacing) * 4)}.mr-1\\.5{margin-right:calc(var(--spacing) * 1.5)}.-mb-px{margin-bottom:-1px}.mb-0{margin-bottom:0}.mb-4{margin-bottom:calc(var(--spacing) * 4)}.ml-1\\.5{margin-left:calc(var(--spacing) * 1.5)}.box-border{box-sizing:border-box}.block{display:block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.inline{display:inline}.inline-block{display:inline-block}.table{display:table}.size-3\\.5{width:calc(var(--spacing) * 3.5);height:calc(var(--spacing) * 3.5)}.size-\\[7px\\]{width:7px;height:7px}.h-full{height:100%}.w-\\[132px\\]{width:132px}.w-full{width:100%}.max-w-\\[560px\\]{max-width:560px}.max-w-\\[620px\\]{max-width:620px}.min-w-0{min-width:0}.flex-none{flex:none}.grow{flex-grow:1}.transform{transform:var(--tw-rotate-x,) var(--tw-rotate-y,) var(--tw-rotate-z,) var(--tw-skew-x,) var(--tw-skew-y,)}.cursor-default{cursor:default}.cursor-pointer{cursor:pointer}.resize{resize:both}.grid-cols-\\[repeat\\(auto-fit\\,minmax\\(280px\\,1fr\\)\\)\\]{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}.flex-col{flex-direction:column}.items-center{align-items:center}.items-start{align-items:flex-start}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.justify-end{justify-content:flex-end}.gap-1{gap:var(--spacing)}.gap-1\\.5{gap:calc(var(--spacing) * 1.5)}.gap-2{gap:calc(var(--spacing) * 2)}.gap-2\\.5{gap:calc(var(--spacing) * 2.5)}.gap-3\\.5{gap:calc(var(--spacing) * 3.5)}.gap-4{gap:calc(var(--spacing) * 4)}.truncate{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.overflow-auto{overflow:auto}.rounded-\\[10px\\]{border-radius:10px}.rounded-full{border-radius:3.40282e38px}.rounded-lg{border-radius:var(--radius-lg)}.rounded-xl{border-radius:var(--radius-xl)}.border{border-style:var(--tw-border-style);border-width:1px}.border-b{border-bottom-style:var(--tw-border-style);border-bottom-width:1px}.border-b-2{border-bottom-style:var(--tw-border-style);border-bottom-width:2px}.border-transparent{border-color:#0000}.border-ws-bad{border-color:var(--color-ws-bad)}.border-ws-border{border-color:var(--color-ws-border)}.border-ws-brand{border-color:var(--color-ws-brand)}.border-ws-ok{border-color:var(--color-ws-ok)}.border-ws-warn{border-color:var(--color-ws-warn)}.bg-black\\/45{background-color:#00000073}@supports (color:color-mix(in lab, red, red)){.bg-black\\/45{background-color:color-mix(in oklab, var(--color-black) 45%, transparent)}}.bg-ws-bad{background-color:var(--color-ws-bad)}.bg-ws-bg{background-color:var(--color-ws-bg)}.bg-ws-ok{background-color:var(--color-ws-ok)}.bg-ws-surface{background-color:var(--color-ws-surface)}.p-5{padding:calc(var(--spacing) * 5)}.p-6{padding:calc(var(--spacing) * 6)}.px-2{padding-inline:calc(var(--spacing) * 2)}.px-3{padding-inline:calc(var(--spacing) * 3)}.px-8{padding-inline:calc(var(--spacing) * 8)}.py-1\\.5{padding-block:calc(var(--spacing) * 1.5)}.py-2{padding-block:calc(var(--spacing) * 2)}.py-2\\.5{padding-block:calc(var(--spacing) * 2.5)}.py-\\[3px\\]{padding-block:3px}.pt-7{padding-top:calc(var(--spacing) * 7)}.pb-10{padding-bottom:calc(var(--spacing) * 10)}.font-ws-mono{font-family:var(--font-ws-mono)}.font-ws-sans{font-family:var(--font-ws-sans)}.text-\\[11\\.5px\\]{font-size:11.5px}.text-\\[12\\.5px\\]{font-size:12.5px}.text-\\[12px\\]{font-size:12px}.text-\\[13px\\]{font-size:13px}.text-\\[15px\\]{font-size:15px}.text-\\[20px\\]{font-size:20px}.leading-relaxed{--tw-leading:var(--leading-relaxed);line-height:var(--leading-relaxed)}.font-semibold{--tw-font-weight:var(--font-weight-semibold);font-weight:var(--font-weight-semibold)}.tracking-normal{--tw-tracking:var(--tracking-normal);letter-spacing:var(--tracking-normal)}.text-ws-bad{color:var(--color-ws-bad)}.text-ws-dim{color:var(--color-ws-dim)}.text-ws-text{color:var(--color-ws-text)}.normal-case{text-transform:none}.accent-\\[var\\(--color-ws-brand\\)\\]{accent-color:var(--color-ws-brand)}.ring{--tw-ring-shadow:var(--tw-ring-inset,) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color,currentcolor);box-shadow:var(--tw-inset-shadow), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow)}.outline{outline-style:var(--tw-outline-style);outline-width:1px}.filter{filter:var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,)}.outline-none{--tw-outline-style:none;outline-style:none}}@property --tw-rotate-x{syntax:"*";inherits:false}@property --tw-rotate-y{syntax:"*";inherits:false}@property --tw-rotate-z{syntax:"*";inherits:false}@property --tw-skew-x{syntax:"*";inherits:false}@property --tw-skew-y{syntax:"*";inherits:false}@property --tw-border-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-leading{syntax:"*";inherits:false}@property --tw-font-weight{syntax:"*";inherits:false}@property --tw-tracking{syntax:"*";inherits:false}@property --tw-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-shadow-color{syntax:"*";inherits:false}@property --tw-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-shadow-color{syntax:"*";inherits:false}@property --tw-inset-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-ring-color{syntax:"*";inherits:false}@property --tw-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-inset-ring-color{syntax:"*";inherits:false}@property --tw-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-ring-inset{syntax:"*";inherits:false}@property --tw-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0}@property --tw-ring-offset-color{syntax:"*";inherits:false;initial-value:#fff}@property --tw-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000}@property --tw-outline-style{syntax:"*";inherits:false;initial-value:solid}@property --tw-blur{syntax:"*";inherits:false}@property --tw-brightness{syntax:"*";inherits:false}@property --tw-contrast{syntax:"*";inherits:false}@property --tw-grayscale{syntax:"*";inherits:false}@property --tw-hue-rotate{syntax:"*";inherits:false}@property --tw-invert{syntax:"*";inherits:false}@property --tw-opacity{syntax:"*";inherits:false}@property --tw-saturate{syntax:"*";inherits:false}@property --tw-sepia{syntax:"*";inherits:false}@property --tw-drop-shadow{syntax:"*";inherits:false}@property --tw-drop-shadow-color{syntax:"*";inherits:false}@property --tw-drop-shadow-alpha{syntax:"<percentage>";inherits:false;initial-value:100%}@property --tw-drop-shadow-size{syntax:"*";inherits:false}';
+
+// packages/plugin/src/client/panel.tsx
+var import_react3 = require("react");
+var import_jsx_runtime3 = require("react/jsx-runtime");
 var API = "/dsh-local/ws";
-var BUILD_STAMP = "b2 \xB7 tailwind 4.3 \xB7 no-preflight";
+var BUILD_STAMP = "b3 \xB7 ui 0.1 \xB7 tailwind 4.3";
 function PanelIcon({ size }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
     "svg",
     {
       viewBox: "0 0 16 16",
@@ -52,36 +134,24 @@ function PanelIcon({ size }) {
       strokeLinejoin: "round",
       "aria-hidden": "true",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", { x: "1.6", y: "2.4", width: "12.8", height: "11.2", rx: "1.8" }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M1.6 5.6h12.8M5.2 8.6l1.9 1.6-1.9 1.6M8.8 11.8h3" })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("rect", { x: "1.6", y: "2.4", width: "12.8", height: "11.2", rx: "1.8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("path", { d: "M1.6 5.6h12.8M5.2 8.6l1.9 1.6-1.9 1.6M8.8 11.8h3" })
       ]
     }
   );
 }
-function Dot({ ok }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: ok ? "mr-1.5 inline-block size-[7px] rounded-full bg-ws-ok" : "mr-1.5 inline-block size-[7px] rounded-full bg-ws-bad" });
-}
 function Fact({ label, value }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "flex min-w-0 gap-2.5 py-[3px]", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-[132px] flex-none text-[12px] text-ws-dim", children: label }),
-    /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "min-w-0 truncate font-ws-mono text-[12.5px] text-ws-text", title: String(value), children: value })
-  ] });
-}
-function Section({ title, ok, children }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", { className: "ws-card min-w-0", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", { className: "ws-eyebrow", children: [
-      ok === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Dot, { ok }),
-      title
-    ] }),
-    children
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "flex min-w-0 gap-2.5 py-[3px]", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "w-[132px] flex-none text-[12px] text-ws-dim", children: label }),
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "min-w-0 truncate font-ws-mono text-[12.5px] text-ws-text", title: String(value), children: value })
   ] });
 }
 function Panel({ t: t2 }) {
-  const [ping, setPing] = (0, import_react.useState)(null);
-  const [diag, setDiag] = (0, import_react.useState)(null);
-  const [error, setError] = (0, import_react.useState)("");
-  const [busy, setBusy] = (0, import_react.useState)(true);
-  const probe = (0, import_react.useCallback)(async () => {
+  const [ping, setPing] = (0, import_react3.useState)(null);
+  const [diag, setDiag] = (0, import_react3.useState)(null);
+  const [error, setError] = (0, import_react3.useState)("");
+  const [busy, setBusy] = (0, import_react3.useState)(true);
+  const probe = (0, import_react3.useCallback)(async () => {
     setBusy(true);
     setError("");
     try {
@@ -99,59 +169,51 @@ function Panel({ t: t2 }) {
       setBusy(false);
     }
   }, []);
-  (0, import_react.useEffect)(() => {
+  (0, import_react3.useEffect)(() => {
     void probe();
   }, [probe]);
-  const fsOk = Boolean(diag?.fs);
-  const spawnOk = Boolean(diag?.spawn?.ok);
-  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
     "div",
     {
-      "data-ws-build": "b2",
+      "data-ws-build": "b3",
       className: "ws-app box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", { className: "mb-4 flex items-start justify-between gap-4", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "min-w-0", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", { className: "m-0 text-[20px] font-semibold", children: t2("panel.title") }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1.5 mb-0 text-[11.5px] font-ws-mono text-ws-dim", children: BUILD_STAMP }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "mt-1 mb-0 max-w-[620px] text-[13px] leading-relaxed text-ws-dim", children: t2("panel.lead") })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("header", { className: "mb-4 flex items-start justify-between gap-4", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("h1", { className: "m-0 flex items-center gap-2 text-[20px] font-semibold", children: [
+              t2("panel.title"),
+              /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Pill, { state: ping?.ok ? "on" : "off", children: ping?.ok ? t2("state.live") : t2("state.idle") })
+            ] }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "mt-1.5 mb-0 font-ws-mono text-[11.5px] text-ws-dim", children: BUILD_STAMP }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("p", { className: "mt-1 mb-0 max-w-[620px] text-[13px] leading-relaxed text-ws-dim", children: t2("panel.lead") })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-            "button",
-            {
-              type: "button",
-              onClick: () => void probe(),
-              disabled: busy,
-              className: busy ? "ws-btn flex-none cursor-default text-ws-dim" : "ws-btn flex-none cursor-pointer",
-              children: busy ? t2("panel.probing") : t2("panel.refresh")
-            }
-          )
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Button, { onClick: () => void probe(), busy, className: "flex-none", children: busy ? t2("panel.probing") : t2("panel.refresh") })
         ] }),
-        error ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "mb-4 rounded-lg border border-ws-bad px-3 py-2.5 text-[12.5px] text-ws-bad", children: [
+        error ? /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "mb-4 rounded-lg border border-ws-bad px-3 py-2.5 text-[12.5px] text-ws-bad", children: [
           t2("panel.error"),
           ": ",
           error
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Section, { title: t2("panel.host"), ok: Boolean(ping?.ok), children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: t2("fact.ping"), value: ping ? "ok" : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: t2("fact.node"), value: ping ? ping.node : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: t2("fact.pid"), value: ping ? ping.pid : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: t2("fact.platform"), value: ping ? `${ping.platform}/${ping.arch}` : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: t2("fact.uptime"), value: ping ? `${ping.uptimeSeconds} ${t2("unit.seconds")}` : "\u2014" })
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("div", { className: "grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Card, { title: t2("panel.host"), status: Boolean(ping?.ok), children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: t2("fact.ping"), value: ping ? "ok" : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: t2("fact.node"), value: ping ? ping.node : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: t2("fact.pid"), value: ping ? ping.pid : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: t2("fact.platform"), value: ping ? `${ping.platform}/${ping.arch}` : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: t2("fact.uptime"), value: ping ? `${ping.uptimeSeconds} ${t2("unit.seconds")}` : "\u2014" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Section, { title: t2("panel.fs"), ok: diag ? fsOk : void 0, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: t2("fact.cwd"), value: diag ? diag.fs.cwd : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: "workstation/", value: diag ? String(diag.fs.isLocalAiRoot) : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: "docs/", value: diag ? String(diag.fs.docs) : "\u2014" })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Card, { title: t2("panel.fs"), status: diag ? Boolean(diag.fs) : void 0, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: t2("fact.cwd"), value: diag ? diag.fs.cwd : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: "workstation/", value: diag ? String(diag.fs.isLocalAiRoot) : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: "docs/", value: diag ? String(diag.fs.docs) : "\u2014" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Section, { title: t2("panel.spawn"), ok: diag ? spawnOk : void 0, children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: t2("state.ok"), value: diag ? String(diag.spawn.ok) : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: "code", value: diag ? String(diag.spawn.code ?? "\u2014") : "\u2014" }),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Fact, { label: "stdout", value: diag ? String(diag.spawn.stdout ?? diag.spawn.reason ?? "\u2014") : "\u2014" })
+          /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(Card, { title: t2("panel.spawn"), status: diag ? Boolean(diag.spawn?.ok) : void 0, children: [
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: t2("state.ok"), value: diag ? String(diag.spawn.ok) : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: "code", value: diag ? String(diag.spawn.code ?? "\u2014") : "\u2014" }),
+            /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(Fact, { label: "stdout", value: diag ? String(diag.spawn.stdout ?? diag.spawn.reason ?? "\u2014") : "\u2014" })
           ] })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { className: "mt-4 mb-0 text-[11.5px] text-ws-dim", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)("p", { className: "mt-4 mb-0 text-[11.5px] text-ws-dim", children: [
           t2("fact.route"),
           ": GET ",
           API,
@@ -165,10 +227,14 @@ function Panel({ t: t2 }) {
 }
 
 // packages/plugin/src/client/index.tsx
-var import_jsx_runtime2 = require("react/jsx-runtime");
+var import_jsx_runtime4 = require("react/jsx-runtime");
 var NS = "local-ai-workstation";
 var PANEL_ID = "local-ai-workstation";
 var STYLE_ID = `${PANEL_ID}:stylesheet`;
+var API_PREFIX = "/dsh-local/ws";
+function navigateInPanel(href) {
+  console.info("[local-ai-workstation] navigate", href);
+}
 var zh = {
   "entry.label": "\u5DE5\u4F5C\u7AD9",
   "panel.title": "Local_AI \u5DE5\u4F5C\u7AD9",
@@ -187,6 +253,8 @@ var zh = {
   "fact.ping": "ping",
   "fact.route": "\u8DEF\u7531",
   "state.ok": "\u53EF\u7528",
+  "state.live": "\u5728\u7EBF",
+  "state.idle": "\u5F85\u547D",
   "unit.seconds": "\u79D2"
 };
 var en = {
@@ -207,6 +275,8 @@ var en = {
   "fact.ping": "ping",
   "fact.route": "Route",
   "state.ok": "available",
+  "state.live": "live",
+  "state.idle": "idle",
   "unit.seconds": "s"
 };
 var translate = (key) => key;
@@ -246,7 +316,7 @@ function registerPanels(ctx) {
   disposers.push(
     slots.inject(
       "main",
-      () => slots.register({ name: "main", key: PANEL_ID }, () => /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(Panel, { t }))
+      () => slots.register({ name: "main", key: PANEL_ID }, () => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(ShellProvider, { navigate: navigateInPanel, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(Panel, { t }) }))
     )
   );
   return () => {
@@ -255,6 +325,7 @@ function registerPanels(ctx) {
 }
 var inject = ["slots", "locale"];
 function apply(ctx) {
+  setApiBase(API_PREFIX);
   ctx.effect(installStyles, "local-ai-workstation: stylesheet");
   ctx.effect(() => {
     try {

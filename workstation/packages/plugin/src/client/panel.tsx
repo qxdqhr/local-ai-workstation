@@ -1,3 +1,4 @@
+import { Button, Card, Pill } from '@ws/ui';
 import { useCallback, useEffect, useState } from 'react';
 
 const API = '/dsh-local/ws';
@@ -6,7 +7,7 @@ const API = '/dsh-local/ws';
  * 构建戳。目的只有一个：让「页面到底跑的是哪一版」一眼可判，不靠猜样式。
  * 每次改完面板都改一个字符，就能把一个纯视觉的猜测变成一次事实核对。
  */
-export const BUILD_STAMP = 'b2 · tailwind 4.3 · no-preflight';
+export const BUILD_STAMP = 'b3 · ui 0.1 · tailwind 4.3';
 
 export interface Translate {
   (key: string): string;
@@ -47,10 +48,6 @@ export function PanelIcon({ size }: { size: number }) {
   );
 }
 
-function Dot({ ok }: { ok: boolean }) {
-  return <span className={ok ? 'mr-1.5 inline-block size-[7px] rounded-full bg-ws-ok' : 'mr-1.5 inline-block size-[7px] rounded-full bg-ws-bad'} />;
-}
-
 function Fact({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex min-w-0 gap-2.5 py-[3px]">
@@ -59,18 +56,6 @@ function Fact({ label, value }: { label: string; value: string | number }) {
         {value}
       </span>
     </div>
-  );
-}
-
-function Section({ title, ok, children }: { title: string; ok?: boolean; children: React.ReactNode }) {
-  return (
-    <section className="ws-card min-w-0">
-      <h3 className="ws-eyebrow">
-        {ok === undefined ? null : <Dot ok={ok} />}
-        {title}
-      </h3>
-      {children}
-    </section>
   );
 }
 
@@ -103,28 +88,23 @@ export function Panel({ t }: { t: Translate }) {
     void probe();
   }, [probe]);
 
-  const fsOk = Boolean(diag?.fs);
-  const spawnOk = Boolean(diag?.spawn?.ok);
-
   return (
     <div
-      data-ws-build="b2"
+      data-ws-build="b3"
       className="ws-app box-border h-full overflow-auto bg-ws-bg px-8 pt-7 pb-10 font-ws-sans text-ws-text"
     >
       <header className="mb-4 flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="m-0 text-[20px] font-semibold">{t('panel.title')}</h1>
-          <p className="mt-1.5 mb-0 text-[11.5px] font-ws-mono text-ws-dim">{BUILD_STAMP}</p>
+          <h1 className="m-0 flex items-center gap-2 text-[20px] font-semibold">
+            {t('panel.title')}
+            <Pill state={ping?.ok ? 'on' : 'off'}>{ping?.ok ? t('state.live') : t('state.idle')}</Pill>
+          </h1>
+          <p className="mt-1.5 mb-0 font-ws-mono text-[11.5px] text-ws-dim">{BUILD_STAMP}</p>
           <p className="mt-1 mb-0 max-w-[620px] text-[13px] leading-relaxed text-ws-dim">{t('panel.lead')}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => void probe()}
-          disabled={busy}
-          className={busy ? 'ws-btn flex-none cursor-default text-ws-dim' : 'ws-btn flex-none cursor-pointer'}
-        >
+        <Button onClick={() => void probe()} busy={busy} className="flex-none">
           {busy ? t('panel.probing') : t('panel.refresh')}
-        </button>
+        </Button>
       </header>
 
       {error ? (
@@ -134,25 +114,25 @@ export function Panel({ t }: { t: Translate }) {
       ) : null}
 
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
-        <Section title={t('panel.host')} ok={Boolean(ping?.ok)}>
+        <Card title={t('panel.host')} status={Boolean(ping?.ok)}>
           <Fact label={t('fact.ping')} value={ping ? 'ok' : '—'} />
           <Fact label={t('fact.node')} value={ping ? ping.node : '—'} />
           <Fact label={t('fact.pid')} value={ping ? ping.pid : '—'} />
           <Fact label={t('fact.platform')} value={ping ? `${ping.platform}/${ping.arch}` : '—'} />
           <Fact label={t('fact.uptime')} value={ping ? `${ping.uptimeSeconds} ${t('unit.seconds')}` : '—'} />
-        </Section>
+        </Card>
 
-        <Section title={t('panel.fs')} ok={diag ? fsOk : undefined}>
+        <Card title={t('panel.fs')} status={diag ? Boolean(diag.fs) : undefined}>
           <Fact label={t('fact.cwd')} value={diag ? diag.fs.cwd : '—'} />
           <Fact label="workstation/" value={diag ? String(diag.fs.isLocalAiRoot) : '—'} />
           <Fact label="docs/" value={diag ? String(diag.fs.docs) : '—'} />
-        </Section>
+        </Card>
 
-        <Section title={t('panel.spawn')} ok={diag ? spawnOk : undefined}>
+        <Card title={t('panel.spawn')} status={diag ? Boolean(diag.spawn?.ok) : undefined}>
           <Fact label={t('state.ok')} value={diag ? String(diag.spawn.ok) : '—'} />
           <Fact label="code" value={diag ? String(diag.spawn.code ?? '—') : '—'} />
           <Fact label="stdout" value={diag ? String(diag.spawn.stdout ?? diag.spawn.reason ?? '—') : '—'} />
-        </Section>
+        </Card>
       </div>
 
       <p className="mt-4 mb-0 text-[11.5px] text-ws-dim">

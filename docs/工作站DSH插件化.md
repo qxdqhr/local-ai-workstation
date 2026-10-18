@@ -277,7 +277,16 @@ M0 第 2 步失败（客户端半无法加载）时立即暂停并重新评估�
 
 ### 9.3 M0 剩余
 
-- `apiBase` 抽取（43 处 `/api/...` 硬编码）
-- `ShellContext`（`Link` / `navigate` 注入）
-- `packages/ui`：11 个 primitive 与 Tailwind 入口共享化
+- ~~`packages/ui`：11 个 primitive 与 Tailwind 入口共享化~~ —— 已完成（`@ws/ui`）
+- ~~`apiBase` 抽取（43 处 `/api/...` 硬编码）~~ —— 已完成（`api()` / `setApiBase()`，实际替换 53 处）
+- ~~`ShellContext`（`Link` / `navigate` 注入）~~ —— 已完成（`shell.tsx`：`Link` / `useShell` / `ShellProvider`）
 - 首页 hub 的 Tailwind 化
+
+### 9.4 共享视图层的落地方式（供 M1 复用）
+
+- 组件里只写相对路径：`fetch(api('/comic/<项目>/detail'))`。Next 壳默认基址 `/api`；
+  插件壳在 `apply` 里 `setApiBase('/dsh-local/ws')`。
+- 组件不 import `next/link`，也不调 `useRouter`：用 `@ws/ui` 的 `Link` / `useShell()`。
+  Next 壳的默认实现退化为整页跳转，插件壳由 `ShellProvider` 提供就地切换。
+- `workstation/tsconfig.json` 与 `packages/plugin/tsconfig.json` 都声明了 `@ws/ui` 的 paths，
+  Next 与 esbuild 各自解析同一份源码。

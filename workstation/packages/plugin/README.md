@@ -11,13 +11,16 @@ Host 半只提供 `/ping` 与 `/diag` 两条自检路由，面板只展示这两
 ```
 src/host/index.ts      Host 半：注册 webServer 路由（M1 起接工具与服务启停）
 src/client/index.tsx   Client 半：apply / 注入样式 / 注册槽位
-src/client/panel.tsx   面板视图（TSX + Tailwind）
-src/client/styles.css  Tailwind v4 入口：只取 theme + utilities，不引 preflight
+src/client/panel.tsx   面板视图（TSX + Tailwind，primitive 来自 @ws/ui）
+src/client/styles.css  样式入口：只转发 @ws/ui 的 styles.css
 scripts/build.mjs      构建：Tailwind → CSS 字符串 → esbuild → ModuleLoader 工厂
 scripts/smoke.mjs      冒烟：两个半身不启动 DSH 就能验
 dist/                  产物，入库（插件是目录链接安装，profile 直接读这里）
 .build/                中间产物，不入库
 ```
+
+样式与 primitive 住在 `../ui`（`@ws/ui`），两个壳共用；`tsconfig.json` 的 `paths`
+让 `import { Button } from '@ws/ui'` 在 esbuild 里可直接解析。
 
 ## 构建
 
