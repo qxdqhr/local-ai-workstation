@@ -279,6 +279,21 @@ CLI 与 skill 一行不动。
 **边界**：只忽略这一个目录。其它漫画项目的 `comic.json` / `layout.json` 仍按现状入库
 （它们是可读的规格与台账，不是大二进制）。
 
+### D-025 · 调本机 Cursor 用社区插件，不自研桥接
+
+**结论**：用社区插件 `dsh-cursor-dev`（`cursor_code` / `cursor_subagent`），
+删除自研的 `workstation/packages/cursor-bridge` 基座。
+
+**理由**：
+1. 自研基座是在「社区没有现成插件」的误判下写的；实际注册表 5,945 个插件里有 3 个 Cursor 集成。
+2. 真正的难点不是 spawn，而是 **Windows 上 Cursor CLI 是 `agent.cmd → cursor-agent.ps1 → 内置 node.exe`**
+   的 shim，没有 `agent.exe`；自研基座直接拒绝这种形态，而 `dsh-cursor-dev` 的 `resolve-agent.js`
+   会解开 shim、找到 `versions/` 里的 `node.exe + index.js` 直接 spawn。
+3. 它还额外提供了本会话真正缺的东西：工具时间线、文件 diff、按任务选模型、跨重启的会话续聊。
+
+**边界**：这条只覆盖「调用本机 Cursor」。它不改变 D-003 的工具集与 D-008 的双壳结构；
+Cursor 是本机另一个子代理，额度走用户的 Cursor 订阅，与本插件自己的工作流无关。
+
 ---
 
 ## 待定

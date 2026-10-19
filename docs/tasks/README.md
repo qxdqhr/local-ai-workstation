@@ -54,7 +54,6 @@
 | `M4-config-schema.md`（根目录可配） | ✅ `ba9787d`，`/ping` 的 root 可核对 |
 | `M5-model-and-job-forms.md`（恢复建模 + 修类型错 + 面板提交作业） | ✅ `8926556`，tsc 0 错误 |
 | `M6-models-loras-boundaries.md`（模型清单多版本 + LoRA 管理 + 边界规则） | 待实现（四个阶段） |
-| `M7-cursor-bridge.md`（Cursor 桥：流式 / 会话 / 面板 / 权限） | 基座已就绪（`cursor_run` 冒烟 15/15），扩展待实现 |
 
 ## 项目现状（2026-10-19）
 
