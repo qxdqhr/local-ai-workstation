@@ -7,7 +7,14 @@
  */
 
 import path from 'node:path';
-import { configuredFfmpegDir, localAiRoot, workstationRoot } from './config.ts';
+import { fileURLToPath } from 'node:url';
+import {
+  configuredFfmpegDir,
+  configuredGptsovitsPython,
+  configuredRvcPython,
+  localAiRoot,
+  workstationRoot,
+} from './config.ts';
 
 export { localAiRoot, workstationRoot };
 
@@ -45,10 +52,10 @@ function compute(): CorePaths {
     indexTts: path.join(root, 'tools', 'IndexTTS'),
     indexPython: path.join(root, 'tools', 'IndexTTS', '.venv', 'Scripts', 'python.exe'),
     rvc: path.join(root, 'tools', 'RVC'),
-    rvcPython: 'D:\\anaconda3\\envs\\rvc\\python.exe',
+    rvcPython: configuredRvcPython(),
     gptsovits: path.join(root, 'tools', 'GPT-SoVITS'),
-    gptsovitsPython: 'D:\\anaconda3\\envs\\GPTSoVits\\python.exe',
-    pythonDir: path.join(ws, 'python'),
+    gptsovitsPython: configuredGptsovitsPython(),
+    pythonDir: fileURLToPath(new URL('../python', import.meta.url)),
     ffmpegDir: configuredFfmpegDir(),
   };
 }
@@ -57,7 +64,7 @@ let cachedKey = '';
 let cached: CorePaths | null = null;
 
 function current(): CorePaths {
-  const key = `${localAiRoot()}|${workstationRoot()}|${configuredFfmpegDir()}`;
+  const key = `${localAiRoot()}|${workstationRoot()}|${configuredFfmpegDir()}|${configuredRvcPython()}|${configuredGptsovitsPython()}`;
   if (cached === null || key !== cachedKey) {
     cached = compute();
     cachedKey = key;

@@ -7,8 +7,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { listLoras } from "./loras.ts";
+import { resolveModel } from "./models.ts";
 import { COMIC_PATHS, fixesPath, resolveSpecPath } from "./paths.ts";
-import type { ComicSpec, Fixes, Layout, PanelFix, PromptLibrary } from "./types.ts";
+import type { CanvasConfig, ComicSpec, Fixes, Layout, LoraOption, PanelFix, PromptLibrary, SamplingConfig } from "./types.ts";
 
 export class SpecError extends Error {}
 
@@ -21,12 +23,65 @@ function readJson<T>(file: string, what: string): T {
   }
 }
 
+function overlaySampling(base: SamplingConfig, over?: Partial<SamplingConfig>): SamplingConfig {
+  if (!over) return base;
+  return {
+    steps: over.steps ?? base.steps,
+    cfg: over.cfg ?? base.cfg,
+    sampler_name: over.sampler_name ?? base.sampler_name,
+    scheduler: over.scheduler ?? base.scheduler,
+    denoise: over.denoise ?? base.denoise,
+  };
+}
+
+function overlayCanvas(base: CanvasConfig, over?: Partial<CanvasConfig>): CanvasConfig {
+  if (!over) return base;
+  return {
+    ...base,
+    width: over.width ?? base.width,
+    height: over.height ?? base.height,
+    note: over.note ?? base.note,
+  };
+}
+
 export function loadPromptLib(file?: string): PromptLibrary {
   const lib = readJson<PromptLibrary>(file ?? COMIC_PATHS.promptLib, "提示词库");
   for (const key of ["model", "sampling", "canvas", "character", "style", "negative"] as const) {
     if (!lib[key]) throw new SpecError(`提示词库缺 ${key} 段`);
   }
+  const resolved = resolveModel(lib);
+  if (resolved.warning) console.warn(resolved.warning);
+  lib.model = {
+    version: resolved.version,
+    checkpoint: resolved.checkpoint,
+    clip_name: resolved.clip_name,
+    clip_type: resolved.clip_type,
+    clip_device: resolved.clip_device,
+    vae: resolved.vae,
+    lora: resolved.lora,
+  };
+  lib.sampling = overlaySampling(lib.sampling, resolved.sampling);
+  lib.canvas = overlayCanvas(lib.canvas, resolved.canvas);
+  const available: LoraOption[] = listLoras()
+    .filter((entry) => entry.catalogued)
+    .map((entry) => ({
+      name: entry.name,
+      label: entry.label,
+      kind: entry.kind,
+      trigger: entry.trigger,
+      note: entry.note,
+    }));
+  lib.lora = { _note: lib.lora?._note, available };
   return lib;
+}
+
+/**
+ * 把词库写回 JSON。缩进 2，键序保持调用方对象的插入顺序，便于 round-trip。
+ * `models use` 传入的是磁盘上的原文对象（只改 model.version），不要把规范化后的 checkpoint 写回去。
+ */
+export function writePromptLib(lib: PromptLibrary | Record<string, unknown>, file?: string): void {
+  const target = file ?? COMIC_PATHS.promptLib;
+  fs.writeFileSync(target, `${JSON.stringify(lib, null, 2)}\n`, "utf8");
 }
 
 export function loadSpec(projectOrSpec: string): { spec: ComicSpec; specPath: string } {

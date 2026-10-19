@@ -1082,17 +1082,30 @@ function workstationRoot() {
 function configuredFfmpegDir() {
   return override.ffmpegDir ?? DEFAULT_FFMPEG_DIR;
 }
-var override, DEFAULT_FFMPEG_DIR;
+function configuredExe(value, fallback) {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : fallback;
+}
+function configuredRvcPython() {
+  return configuredExe(override.rvcPython, DEFAULT_RVC_PYTHON);
+}
+function configuredGptsovitsPython() {
+  return configuredExe(override.gptsovitsPython, DEFAULT_GPTSOVITS_PYTHON);
+}
+var override, DEFAULT_FFMPEG_DIR, DEFAULT_RVC_PYTHON, DEFAULT_GPTSOVITS_PYTHON;
 var init_config = __esm({
   "packages/core/src/config.ts"() {
     "use strict";
     override = {};
     DEFAULT_FFMPEG_DIR = "C:\\Users\\95166\\AppData\\Local\\ffmpeg\\ffmpeg-9.0.2-essentials_build\\bin";
+    DEFAULT_RVC_PYTHON = "D:\\anaconda3\\envs\\rvc\\python.exe";
+    DEFAULT_GPTSOVITS_PYTHON = "D:\\anaconda3\\envs\\GPTSoVits\\python.exe";
   }
 });
 
 // packages/core/src/paths.ts
 import path2 from "node:path";
+import { fileURLToPath } from "node:url";
 function compute() {
   const root = localAiRoot();
   const ws = workstationRoot();
@@ -1108,15 +1121,15 @@ function compute() {
     indexTts: path2.join(root, "tools", "IndexTTS"),
     indexPython: path2.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
     rvc: path2.join(root, "tools", "RVC"),
-    rvcPython: "D:\\anaconda3\\envs\\rvc\\python.exe",
+    rvcPython: configuredRvcPython(),
     gptsovits: path2.join(root, "tools", "GPT-SoVITS"),
-    gptsovitsPython: "D:\\anaconda3\\envs\\GPTSoVits\\python.exe",
-    pythonDir: path2.join(ws, "python"),
+    gptsovitsPython: configuredGptsovitsPython(),
+    pythonDir: fileURLToPath(new URL("../python", import.meta.url)),
     ffmpegDir: configuredFfmpegDir()
   };
 }
 function current() {
-  const key = `${localAiRoot()}|${workstationRoot()}|${configuredFfmpegDir()}`;
+  const key = `${localAiRoot()}|${workstationRoot()}|${configuredFfmpegDir()}|${configuredRvcPython()}|${configuredGptsovitsPython()}`;
   if (cached === null || key !== cachedKey) {
     cached = compute();
     cachedKey = key;
@@ -1722,9 +1735,564 @@ var init_services = __esm({
   }
 });
 
-// packages/core/src/comic/comfy.ts
+// packages/core/src/comic/paths.ts
 import fs10 from "node:fs";
 import path12 from "node:path";
+function current2() {
+  const root = localAiRoot();
+  if (cached2 === null || cachedKey2 !== root) {
+    cachedKey2 = root;
+    cached2 = {
+      scripts: path12.join(root, "scripts", "comic"),
+      promptLib: path12.join(root, "scripts", "comic", "promptlib.json"),
+      renderer: path12.join(root, "scripts", "comic", "comic.py"),
+      projects: path12.join(root, "projects", "comic")
+    };
+  }
+  return cached2;
+}
+function firstExistingFont() {
+  const found = FONT_CANDIDATES.filter((p) => fs10.existsSync(p));
+  return found.length ? found : FONT_CANDIDATES;
+}
+function pythonCandidates() {
+  const root = localAiRoot();
+  const candidates = [
+    // 项目自带的 venv：仓库内的解释器不会随机器 PATH 变化而失效。
+    // IndexTTS 环境里实测带 Pillow，拼页/联络表够用。
+    path12.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
+    "C:\\Users\\95166\\scoop\\apps\\python\\current\\python.exe",
+    "D:\\anaconda3\\python.exe",
+    "python",
+    "py"
+  ];
+  return candidates.filter((p) => !p.includes(":") || fs10.existsSync(p));
+}
+function comicProjectDir(name2) {
+  if (!/^[A-Za-z0-9_\u4e00-\u9fa5-]+$/.test(name2)) throw new Error(`\u975E\u6CD5\u9879\u76EE\u540D: ${name2}`);
+  return path12.join(COMIC_PATHS.projects, name2);
+}
+function resolveSpecPath(projectOrSpec) {
+  if (projectOrSpec.endsWith(".json")) return path12.resolve(projectOrSpec);
+  return path12.join(comicProjectDir(projectOrSpec), "comic.json");
+}
+function specDir(specPath) {
+  return path12.dirname(path12.resolve(specPath));
+}
+function panelsDir(specPath) {
+  return path12.join(specDir(specPath), "panels");
+}
+function pagesDir(specPath) {
+  return path12.join(specDir(specPath), "pages");
+}
+function fixesPath(specPath) {
+  return path12.join(specDir(specPath), "fixes.json");
+}
+function panelFile(specPath, panelId) {
+  return path12.join(panelsDir(specPath), `${panelId}.png`);
+}
+function takesDir(specPath) {
+  return path12.join(panelsDir(specPath), ".takes");
+}
+function takeDir(specPath, panelId) {
+  return path12.join(takesDir(specPath), panelId);
+}
+function takeFile(specPath, panelId, stamp3, seed) {
+  return path12.join(takeDir(specPath, panelId), `${stamp3}-${panelId}-seed${seed}.png`);
+}
+function promptDumpFile(specPath, panelId) {
+  return path12.join(panelsDir(specPath), `${panelId}.prompt.txt`);
+}
+var cachedKey2, cached2, COMIC_PATHS, FONT_CANDIDATES;
+var init_paths2 = __esm({
+  "packages/core/src/comic/paths.ts"() {
+    "use strict";
+    init_config();
+    cachedKey2 = "";
+    cached2 = null;
+    COMIC_PATHS = new Proxy({}, {
+      get(_target, key) {
+        return current2()[key];
+      },
+      ownKeys() {
+        return Reflect.ownKeys(current2());
+      },
+      getOwnPropertyDescriptor() {
+        return { enumerable: true, configurable: true };
+      }
+    });
+    FONT_CANDIDATES = [
+      "C:\\Windows\\Fonts\\msyhbd.ttc",
+      "C:\\Windows\\Fonts\\msyh.ttc",
+      "C:\\Windows\\Fonts\\simhei.ttf",
+      "C:\\Windows\\Fonts\\simsun.ttc"
+    ];
+  }
+});
+
+// packages/core/src/comic/loras.ts
+import fs11 from "node:fs";
+import path13 from "node:path";
+function lorasFile() {
+  return path13.join(COMIC_PATHS.scripts, "loras.json");
+}
+function lorasWeightDir() {
+  return path13.join(localAiRoot(), "models", "comfyui", "loras");
+}
+function readCatalog() {
+  const file = lorasFile();
+  if (!fs11.existsSync(file)) return {};
+  const raw = JSON.parse(fs11.readFileSync(file, "utf8"));
+  return raw.items ?? {};
+}
+function compatibleWith(baseModels, modelId) {
+  const list = baseModels ?? [];
+  return list.includes("*") || list.includes(modelId);
+}
+function specFiles() {
+  const root = COMIC_PATHS.projects;
+  if (!fs11.existsSync(root)) return [];
+  const out = [];
+  for (const entry of fs11.readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const spec = path13.join(root, entry.name, "comic.json");
+    if (fs11.existsSync(spec)) out.push({ project: entry.name, file: spec });
+    const runs = path13.join(root, entry.name, "runs");
+    if (!fs11.existsSync(runs)) continue;
+    for (const run2 of fs11.readdirSync(runs, { withFileTypes: true })) {
+      if (!run2.isDirectory()) continue;
+      const nested = path13.join(runs, run2.name, "comic.json");
+      if (fs11.existsSync(nested)) out.push({ project: `${entry.name}/${run2.name}`, file: nested });
+    }
+  }
+  return out;
+}
+function readSpecRefs() {
+  const refs = [];
+  for (const { project, file } of specFiles()) {
+    try {
+      const raw = JSON.parse(fs11.readFileSync(file, "utf8"));
+      const names = (raw.loras ?? []).map((item) => item?.name).filter((name2) => typeof name2 === "string" && !!name2);
+      refs.push({
+        project,
+        modelVersion: typeof raw.modelVersion === "string" ? raw.modelVersion : void 0,
+        names
+      });
+    } catch {
+    }
+  }
+  return refs;
+}
+function loraProjectRefs() {
+  const entries = listLoras();
+  const byName = new Map(entries.map((entry) => [entry.name, entry]));
+  return readSpecRefs().map((ref) => ({
+    project: ref.project,
+    modelVersion: ref.modelVersion,
+    loras: ref.names.map((name2) => byName.get(name2)).filter((entry) => !!entry)
+  }));
+}
+function listLoras() {
+  const catalog = readCatalog();
+  const refs = readSpecRefs();
+  const used = /* @__PURE__ */ new Map();
+  for (const ref of refs) {
+    for (const name2 of ref.names) {
+      const list = used.get(name2) ?? [];
+      list.push(ref.project);
+      used.set(name2, list);
+    }
+  }
+  const names = /* @__PURE__ */ new Set([...Object.keys(catalog), ...used.keys()]);
+  const dir = lorasWeightDir();
+  if (fs11.existsSync(dir)) {
+    for (const name2 of fs11.readdirSync(dir)) {
+      if (name2.startsWith(".")) continue;
+      const full = path13.join(dir, name2);
+      if (fs11.statSync(full).isFile()) names.add(name2);
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b)).map((name2) => {
+    const meta = catalog[name2];
+    const baseModels = meta ? Array.isArray(meta.baseModels) ? meta.baseModels.map(String) : [] : ["*"];
+    const entry = {
+      name: name2,
+      label: meta?.label,
+      kind: meta?.kind,
+      trigger: meta?.trigger,
+      baseModels,
+      strengthHint: meta?.strengthHint,
+      note: meta?.note ?? (meta ? void 0 : "\u6E05\u5355\u672A\u767B\u8BB0\uFF0C\u6309\u901A\u7528 LoRA \u5904\u7406"),
+      present: fs11.existsSync(path13.join(dir, name2)),
+      catalogued: !!meta,
+      usedBy: used.get(name2) ?? [],
+      compatibleWith(modelId) {
+        return compatibleWith(baseModels, modelId);
+      }
+    };
+    return entry;
+  });
+}
+var init_loras = __esm({
+  "packages/core/src/comic/loras.ts"() {
+    "use strict";
+    init_config();
+    init_paths2();
+  }
+});
+
+// packages/core/src/comic/models.ts
+import fs12 from "node:fs";
+import path14 from "node:path";
+function modelsDir() {
+  return path14.join(localAiRoot(), MODELS_DIR);
+}
+function assertId(id) {
+  if (!id || /[\\/]/.test(id) || id.includes("..")) {
+    throw new Error(`\u627E\u4E0D\u5230\u6A21\u578B\u6E05\u5355: ${id}`);
+  }
+}
+function hasModelManifest(id) {
+  assertId(id);
+  return fs12.existsSync(path14.join(modelsDir(), `${id}.json`));
+}
+function readModelManifest(id) {
+  assertId(id);
+  const file = path14.join(modelsDir(), `${id}.json`);
+  if (!fs12.existsSync(file)) throw new Error(`\u627E\u4E0D\u5230\u6A21\u578B\u6E05\u5355: ${id}`);
+  let raw;
+  try {
+    raw = JSON.parse(fs12.readFileSync(file, "utf8"));
+  } catch (err) {
+    throw new Error(`\u6A21\u578B\u6E05\u5355\u4E0D\u662F\u5408\u6CD5 JSON (${id}): ${err instanceof Error ? err.message : err}`);
+  }
+  if (raw.id !== id) throw new Error(`\u6A21\u578B\u6E05\u5355 id \u4E0E\u6587\u4EF6\u540D\u4E0D\u4E00\u81F4: ${file} \u91CC\u662F ${String(raw.id)}`);
+  for (const key of ["label", "base", "checkpoint", "clip_name", "clip_type", "vae"]) {
+    if (typeof raw[key] !== "string" || !raw[key]) throw new Error(`\u6A21\u578B\u6E05\u5355 ${id} \u7F3A ${key}`);
+  }
+  return raw;
+}
+function listModelManifests() {
+  const dir = modelsDir();
+  if (!fs12.existsSync(dir)) return [];
+  return fs12.readdirSync(dir).filter((name2) => name2.endsWith(".json")).map((name2) => readModelManifest(name2.slice(0, -".json".length))).sort((a, b) => a.id.localeCompare(b.id));
+}
+function currentDefaultModelVersion() {
+  const file = COMIC_PATHS.promptLib;
+  if (!fs12.existsSync(file)) return "";
+  try {
+    const raw = JSON.parse(fs12.readFileSync(file, "utf8"));
+    return typeof raw.model?.version === "string" ? raw.model.version : "";
+  } catch {
+    return "";
+  }
+}
+function versionOf(model) {
+  return model && typeof model.version === "string" ? model.version : "";
+}
+function resolveModel(lib) {
+  const model = lib.model;
+  const version = versionOf(model);
+  if (version) {
+    const manifest = readModelManifest(version);
+    const lora = "lora" in model ? model.lora : void 0;
+    return {
+      from: "manifest",
+      id: manifest.id,
+      label: manifest.label,
+      base: manifest.base,
+      version: manifest.id,
+      checkpoint: manifest.checkpoint,
+      clip_name: manifest.clip_name,
+      clip_type: manifest.clip_type,
+      clip_device: manifest.clip_device,
+      vae: manifest.vae,
+      lora,
+      sampling: manifest.sampling,
+      canvas: manifest.canvas
+    };
+  }
+  if (model && typeof model.checkpoint === "string") {
+    const inline = model;
+    return {
+      from: "inline",
+      id: "",
+      label: inline.checkpoint,
+      base: "",
+      warning: `\u63D0\u793A\u8BCD\u5E93 model \u4ECD\u662F\u65E7\u7684 inline \u5199\u6CD5\uFF08${inline.checkpoint}\uFF09\uFF0C\u672A\u6307\u5411\u6A21\u578B\u6E05\u5355\u7248\u672C`,
+      checkpoint: inline.checkpoint,
+      clip_name: inline.clip_name,
+      clip_type: inline.clip_type,
+      clip_device: inline.clip_device,
+      vae: inline.vae,
+      lora: inline.lora
+    };
+  }
+  throw new Error("\u63D0\u793A\u8BCD\u5E93 model \u6BB5\u65E0\u6CD5\u89E3\u6790");
+}
+function applyModelManifest(lib, id) {
+  const manifest = readModelManifest(id);
+  lib.model = {
+    version: manifest.id,
+    checkpoint: manifest.checkpoint,
+    clip_name: manifest.clip_name,
+    clip_type: manifest.clip_type,
+    clip_device: manifest.clip_device ?? lib.model.clip_device,
+    vae: manifest.vae,
+    lora: lib.model.lora
+  };
+  if (manifest.sampling) {
+    lib.sampling = {
+      steps: manifest.sampling.steps ?? lib.sampling.steps,
+      cfg: manifest.sampling.cfg ?? lib.sampling.cfg,
+      sampler_name: manifest.sampling.sampler_name ?? lib.sampling.sampler_name,
+      scheduler: manifest.sampling.scheduler ?? lib.sampling.scheduler,
+      denoise: manifest.sampling.denoise ?? lib.sampling.denoise
+    };
+  }
+  if (manifest.canvas) {
+    lib.canvas = {
+      ...lib.canvas,
+      width: manifest.canvas.width ?? lib.canvas.width,
+      height: manifest.canvas.height ?? lib.canvas.height,
+      note: manifest.canvas.note ?? lib.canvas.note
+    };
+  }
+}
+function modelFiles(manifest) {
+  const root = path14.join(localAiRoot(), "models", "comfyui");
+  return {
+    checkpoint: fs12.existsSync(path14.join(root, "checkpoints", manifest.checkpoint)),
+    clip: fs12.existsSync(path14.join(root, "text_encoders", manifest.clip_name)),
+    vae: fs12.existsSync(path14.join(root, "vae", manifest.vae))
+  };
+}
+function inRange(value, min, max) {
+  return typeof value === "number" && !Number.isNaN(value) && value >= min && value <= max;
+}
+function checkModels() {
+  const issues = [];
+  let manifests = [];
+  try {
+    manifests = listModelManifests();
+  } catch (err) {
+    issues.push({ level: "error", id: "", message: err instanceof Error ? err.message : String(err) });
+    return issues;
+  }
+  for (const manifest of manifests) {
+    const files = modelFiles(manifest);
+    if (!files.checkpoint) {
+      issues.push({
+        level: "error",
+        id: manifest.id,
+        message: `\u627E\u4E0D\u5230 checkpoint: models/comfyui/checkpoints/${manifest.checkpoint}`
+      });
+    }
+    if (!files.clip) {
+      issues.push({
+        level: "error",
+        id: manifest.id,
+        message: `\u627E\u4E0D\u5230\u6587\u672C\u7F16\u7801\u5668: models/comfyui/text_encoders/${manifest.clip_name}`
+      });
+    }
+    if (!files.vae) {
+      issues.push({
+        level: "error",
+        id: manifest.id,
+        message: `\u627E\u4E0D\u5230 VAE: models/comfyui/vae/${manifest.vae}`
+      });
+    }
+    const sampling = manifest.sampling;
+    if (sampling) {
+      if (sampling.steps != null && !inRange(sampling.steps, 1, 100)) {
+        issues.push({ level: "error", id: manifest.id, message: `sampling.steps=${sampling.steps} \u8D8A\u754C\uFF0C\u5E94\u5728 1 ~ 100` });
+      }
+      if (sampling.cfg != null && !inRange(sampling.cfg, 0, 20)) {
+        issues.push({ level: "error", id: manifest.id, message: `sampling.cfg=${sampling.cfg} \u8D8A\u754C\uFF0C\u5E94\u5728 0 ~ 20` });
+      }
+      if (sampling.denoise != null && !inRange(sampling.denoise, 0, 1)) {
+        issues.push({ level: "error", id: manifest.id, message: `sampling.denoise=${sampling.denoise} \u8D8A\u754C\uFF0C\u5E94\u5728 0 ~ 1` });
+      }
+    }
+  }
+  const known = new Set(manifests.map((item) => item.id));
+  const fallback = currentDefaultModelVersion();
+  for (const ref of loraProjectRefs()) {
+    const version = ref.modelVersion || fallback;
+    if (!version || !known.has(version)) continue;
+    for (const lora of ref.loras) {
+      if (lora.compatibleWith(version)) continue;
+      issues.push({
+        level: "warn",
+        id: version,
+        message: `LoRA ${lora.name} \u88AB ${ref.project} \u5F15\u7528\uFF0C\u4F46 baseModels \u4E0D\u542B ${version}`
+      });
+    }
+  }
+  return issues;
+}
+var MODELS_DIR;
+var init_models = __esm({
+  "packages/core/src/comic/models.ts"() {
+    "use strict";
+    init_config();
+    init_loras();
+    init_paths2();
+    MODELS_DIR = path14.join("scripts", "comic", "models");
+  }
+});
+
+// packages/core/src/comic/spec.ts
+var spec_exports = {};
+__export(spec_exports, {
+  FIXES_ABOUT_KEY: () => FIXES_ABOUT_KEY,
+  SpecError: () => SpecError,
+  loadFixes: () => loadFixes,
+  loadFixesAbout: () => loadFixesAbout,
+  loadLayout: () => loadLayout,
+  loadPromptLib: () => loadPromptLib,
+  loadSpec: () => loadSpec,
+  saveFixes: () => saveFixes,
+  stamp: () => stamp,
+  writePromptLib: () => writePromptLib
+});
+import fs13 from "node:fs";
+import path15 from "node:path";
+function readJson(file, what) {
+  if (!fs13.existsSync(file)) throw new SpecError(`\u627E\u4E0D\u5230${what}: ${file}`);
+  try {
+    return JSON.parse(fs13.readFileSync(file, "utf8"));
+  } catch (err) {
+    throw new SpecError(`${what} \u4E0D\u662F\u5408\u6CD5 JSON (${file}): ${err instanceof Error ? err.message : err}`);
+  }
+}
+function overlaySampling(base2, over) {
+  if (!over) return base2;
+  return {
+    steps: over.steps ?? base2.steps,
+    cfg: over.cfg ?? base2.cfg,
+    sampler_name: over.sampler_name ?? base2.sampler_name,
+    scheduler: over.scheduler ?? base2.scheduler,
+    denoise: over.denoise ?? base2.denoise
+  };
+}
+function overlayCanvas(base2, over) {
+  if (!over) return base2;
+  return {
+    ...base2,
+    width: over.width ?? base2.width,
+    height: over.height ?? base2.height,
+    note: over.note ?? base2.note
+  };
+}
+function loadPromptLib(file) {
+  const lib = readJson(file ?? COMIC_PATHS.promptLib, "\u63D0\u793A\u8BCD\u5E93");
+  for (const key of ["model", "sampling", "canvas", "character", "style", "negative"]) {
+    if (!lib[key]) throw new SpecError(`\u63D0\u793A\u8BCD\u5E93\u7F3A ${key} \u6BB5`);
+  }
+  const resolved = resolveModel(lib);
+  if (resolved.warning) console.warn(resolved.warning);
+  lib.model = {
+    version: resolved.version,
+    checkpoint: resolved.checkpoint,
+    clip_name: resolved.clip_name,
+    clip_type: resolved.clip_type,
+    clip_device: resolved.clip_device,
+    vae: resolved.vae,
+    lora: resolved.lora
+  };
+  lib.sampling = overlaySampling(lib.sampling, resolved.sampling);
+  lib.canvas = overlayCanvas(lib.canvas, resolved.canvas);
+  const available = listLoras().filter((entry) => entry.catalogued).map((entry) => ({
+    name: entry.name,
+    label: entry.label,
+    kind: entry.kind,
+    trigger: entry.trigger,
+    note: entry.note
+  }));
+  lib.lora = { _note: lib.lora?._note, available };
+  return lib;
+}
+function writePromptLib(lib, file) {
+  const target = file ?? COMIC_PATHS.promptLib;
+  fs13.writeFileSync(target, `${JSON.stringify(lib, null, 2)}
+`, "utf8");
+}
+function loadSpec(projectOrSpec) {
+  const specPath = resolveSpecPath(projectOrSpec);
+  const spec = readJson(specPath, "\u6F2B\u753B\u5B9A\u4E49");
+  if (!Array.isArray(spec.panels) || !spec.panels.length) {
+    throw new SpecError("\u6F2B\u753B\u5B9A\u4E49\u91CC panels \u4E3A\u7A7A");
+  }
+  if (!Array.isArray(spec.pages) || !spec.pages.length) {
+    throw new SpecError("\u6F2B\u753B\u5B9A\u4E49\u91CC pages \u4E3A\u7A7A");
+  }
+  return { spec, specPath };
+}
+function loadFixes(specPath) {
+  const file = fixesPath(specPath);
+  if (!fs13.existsSync(file)) return {};
+  const raw = readJson(file, "\u91CD\u8DD1\u8986\u76D6\u8868");
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (k.startsWith("_")) continue;
+    if (v && typeof v === "object") out[k] = v;
+  }
+  return out;
+}
+function loadFixesAbout(specPath) {
+  const file = fixesPath(specPath);
+  if (!fs13.existsSync(file)) return "";
+  try {
+    const raw = JSON.parse(fs13.readFileSync(file, "utf8"));
+    const v = raw[FIXES_ABOUT_KEY];
+    return typeof v === "string" ? v : "";
+  } catch {
+    return "";
+  }
+}
+function saveFixes(specPath, fixes, about) {
+  const file = fixesPath(specPath);
+  fs13.mkdirSync(path15.dirname(file), { recursive: true });
+  const text = about ?? loadFixesAbout(specPath);
+  const body = {};
+  if (text) body[FIXES_ABOUT_KEY] = text;
+  for (const [k, v] of Object.entries(fixes)) {
+    if (k === FIXES_ABOUT_KEY) continue;
+    body[k] = v;
+  }
+  fs13.writeFileSync(file, `${JSON.stringify(body, null, 1)}
+`, "utf8");
+}
+function loadLayout(specPath, override2) {
+  const file = override2 ?? `${specPath.replace(/comic\.json$/, "")}layout.json`;
+  const lay = readJson(file, "\u843D\u7248\u53C2\u6570");
+  if (!Array.isArray(lay.panel_size) || lay.panel_size.length !== 2) {
+    throw new SpecError("\u843D\u7248\u53C2\u6570\u7F3A panel_size: [\u5BBD, \u9AD8]");
+  }
+  return lay;
+}
+function stamp() {
+  const d = /* @__PURE__ */ new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+var SpecError, FIXES_ABOUT_KEY;
+var init_spec = __esm({
+  "packages/core/src/comic/spec.ts"() {
+    "use strict";
+    init_loras();
+    init_models();
+    init_paths2();
+    SpecError = class extends Error {
+    };
+    FIXES_ABOUT_KEY = "_about";
+  }
+});
+
+// packages/core/src/comic/comfy.ts
+import fs15 from "node:fs";
+import path16 from "node:path";
 function url(opts, suffix) {
   return `${opts?.baseUrl ?? DEFAULT_URL}${suffix}`;
 }
@@ -1824,9 +2392,9 @@ async function comfyLoraNames(opts) {
   return data.LoraLoader?.input?.required?.lora_name?.[0] ?? [];
 }
 async function comfyUploadImage2(filePath, opts) {
-  const bytes = fs10.readFileSync(filePath);
+  const bytes = fs15.readFileSync(filePath);
   const body = new FormData();
-  body.append("image", new Blob([new Uint8Array(bytes)]), path12.basename(filePath));
+  body.append("image", new Blob([new Uint8Array(bytes)]), path16.basename(filePath));
   body.append("overwrite", "true");
   const res = await fetch(url(opts, "/upload/image"), { method: "POST", body, signal: opts?.signal });
   const data = await res.json();
@@ -1901,8 +2469,8 @@ async function comfyDownload2(file, dest, opts) {
   const res = await fetch(url(opts, `/view?${params}`), { signal: opts?.signal });
   if (!res.ok) throw new ComfyError(`\u4E0B\u8F7D ComfyUI \u6587\u4EF6\u5931\u8D25: ${file.filename}`);
   const buffer = Buffer.from(await res.arrayBuffer());
-  fs10.mkdirSync(path12.dirname(dest), { recursive: true });
-  fs10.writeFileSync(dest, buffer);
+  fs15.mkdirSync(path16.dirname(dest), { recursive: true });
+  fs15.writeFileSync(dest, buffer);
 }
 var ComfyError, DEFAULT_URL;
 var init_comfy = __esm({
@@ -1918,7 +2486,7 @@ var init_comfy = __esm({
 function pick(table, tag, what) {
   const value = table[tag];
   if (typeof value !== "string" || !value) {
-    throw new SpecError(
+    throw new SpecError2(
       `${what}="${tag}" \u4E0D\u5728\u63D0\u793A\u8BCD\u5E93\u91CC\uFF08\u53EF\u9009\uFF1A${Object.keys(table).join(", ")}\uFF09`
     );
   }
@@ -1943,26 +2511,35 @@ function resolvePersona(lib, spec, panel) {
     personaSource: "character"
   };
 }
-function resolveLoras(lib, spec, panel) {
+function resolveLoras(lib, spec, panel, modelVersion) {
   const configured = spec.loras ?? lib.model?.lora ?? [];
   const scale = panel.lora_scale ?? 1;
-  const byName = new Map((lib.lora?.available ?? []).map((o) => [o.name, o]));
+  const catalog = listLoras();
+  const byName = new Map(catalog.map((o) => [o.name, o]));
+  const version = modelVersion ?? spec.modelVersion ?? lib.model.version ?? "";
   const loras = [];
   const triggers = [];
+  const dropped = [];
   for (const l of configured) {
     const opt = byName.get(l.name);
+    if (version && opt && !opt.compatibleWith(version)) {
+      const bases = opt.baseModels.length ? opt.baseModels.join(", ") : "\u7A7A";
+      dropped.push({ name: l.name, reason: `\u4E0E\u6A21\u578B\u7248\u672C ${version} \u4E0D\u517C\u5BB9\uFF08baseModels: ${bases}\uFF09` });
+      continue;
+    }
+    const trigger = opt?.trigger ?? lib.lora?.available?.find((item) => item.name === l.name)?.trigger;
     loras.push({
       name: l.name,
       // 四舍五入到 3 位：滑块给的是 0.05 步进，浮点乘完会留 0.30000000000000004
       strength_model: Math.round(l.strength_model * scale * 1e3) / 1e3,
       strength_clip: Math.round(l.strength_clip * scale * 1e3) / 1e3,
       label: opt?.label,
-      trigger: opt?.trigger
+      trigger
     });
-    const t = opt?.trigger?.trim();
+    const t = trigger?.trim();
     if (t) triggers.push(t);
   }
-  return { loras, triggers };
+  return { loras, triggers, dropped };
 }
 function resolveGeneration(lib, spec, panel) {
   const mode = panel.mode ?? spec.generation?.mode ?? lib.generation?.mode ?? "t2i";
@@ -1982,9 +2559,10 @@ function compilePrompt(lib, spec, panel, fix, fallbackSeed) {
   const action = (panel.scene ?? "").trim();
   const scene = [place, action].filter(Boolean).join(", ");
   const sceneFinal = (fix?.scene ?? scene)?.trim();
-  if (!sceneFinal) throw new SpecError(`${panel.id} \u7F3A scene`);
+  if (!sceneFinal) throw new SpecError2(`${panel.id} \u7F3A scene`);
   const { persona: personaRaw, personaSource } = resolvePersona(lib, spec, panel);
-  const { loras, triggers } = resolveLoras(lib, spec, panel);
+  const version = spec.modelVersion ?? lib.model.version;
+  const { loras, triggers, dropped } = resolveLoras(lib, spec, panel, version);
   const missing = triggers.filter(
     (t) => !personaRaw.toLowerCase().includes(t.toLowerCase())
   );
@@ -1996,6 +2574,7 @@ function compilePrompt(lib, spec, panel, fix, fallbackSeed) {
     persona,
     personaSource,
     loras,
+    dropped,
     scene: sceneFinal,
     style,
     positive: `${persona}, ${sceneFinal}, ${style}`,
@@ -2029,12 +2608,13 @@ function findDuplicates(compiled) {
   }
   return [...groups.values()].filter((g) => g.panels.length > 1).map((g) => ({ ...g, positive: g.positive.slice(0, 120) }));
 }
-var SEGMENT_ORDER, SpecError;
+var SEGMENT_ORDER, SpecError2;
 var init_compile = __esm({
   "packages/core/src/comic/compile.ts"() {
     "use strict";
+    init_loras();
     SEGMENT_ORDER = ["persona", "scene", "style"];
-    SpecError = class extends Error {
+    SpecError2 = class extends Error {
     };
   }
 });
@@ -2046,203 +2626,8 @@ var init_types = __esm({
   }
 });
 
-// packages/core/src/comic/paths.ts
-import fs11 from "node:fs";
-import path13 from "node:path";
-function current2() {
-  const root = localAiRoot();
-  if (cached2 === null || cachedKey2 !== root) {
-    cachedKey2 = root;
-    cached2 = {
-      scripts: path13.join(root, "scripts", "comic"),
-      promptLib: path13.join(root, "scripts", "comic", "promptlib.json"),
-      renderer: path13.join(root, "scripts", "comic", "comic.py"),
-      projects: path13.join(root, "projects", "comic")
-    };
-  }
-  return cached2;
-}
-function firstExistingFont() {
-  const found = FONT_CANDIDATES.filter((p) => fs11.existsSync(p));
-  return found.length ? found : FONT_CANDIDATES;
-}
-function pythonCandidates() {
-  const root = localAiRoot();
-  const candidates = [
-    // 项目自带的 venv：仓库内的解释器不会随机器 PATH 变化而失效。
-    // IndexTTS 环境里实测带 Pillow，拼页/联络表够用。
-    path13.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
-    "C:\\Users\\95166\\scoop\\apps\\python\\current\\python.exe",
-    "D:\\anaconda3\\python.exe",
-    "python",
-    "py"
-  ];
-  return candidates.filter((p) => !p.includes(":") || fs11.existsSync(p));
-}
-function comicProjectDir(name2) {
-  if (!/^[A-Za-z0-9_\u4e00-\u9fa5-]+$/.test(name2)) throw new Error(`\u975E\u6CD5\u9879\u76EE\u540D: ${name2}`);
-  return path13.join(COMIC_PATHS.projects, name2);
-}
-function resolveSpecPath(projectOrSpec) {
-  if (projectOrSpec.endsWith(".json")) return path13.resolve(projectOrSpec);
-  return path13.join(comicProjectDir(projectOrSpec), "comic.json");
-}
-function specDir(specPath) {
-  return path13.dirname(path13.resolve(specPath));
-}
-function panelsDir(specPath) {
-  return path13.join(specDir(specPath), "panels");
-}
-function pagesDir(specPath) {
-  return path13.join(specDir(specPath), "pages");
-}
-function fixesPath(specPath) {
-  return path13.join(specDir(specPath), "fixes.json");
-}
-function panelFile(specPath, panelId) {
-  return path13.join(panelsDir(specPath), `${panelId}.png`);
-}
-function takesDir(specPath) {
-  return path13.join(panelsDir(specPath), ".takes");
-}
-function takeDir(specPath, panelId) {
-  return path13.join(takesDir(specPath), panelId);
-}
-function takeFile(specPath, panelId, stamp3, seed) {
-  return path13.join(takeDir(specPath, panelId), `${stamp3}-${panelId}-seed${seed}.png`);
-}
-function promptDumpFile(specPath, panelId) {
-  return path13.join(panelsDir(specPath), `${panelId}.prompt.txt`);
-}
-var cachedKey2, cached2, COMIC_PATHS, FONT_CANDIDATES;
-var init_paths2 = __esm({
-  "packages/core/src/comic/paths.ts"() {
-    "use strict";
-    init_config();
-    cachedKey2 = "";
-    cached2 = null;
-    COMIC_PATHS = new Proxy({}, {
-      get(_target, key) {
-        return current2()[key];
-      },
-      ownKeys() {
-        return Reflect.ownKeys(current2());
-      },
-      getOwnPropertyDescriptor() {
-        return { enumerable: true, configurable: true };
-      }
-    });
-    FONT_CANDIDATES = [
-      "C:\\Windows\\Fonts\\msyhbd.ttc",
-      "C:\\Windows\\Fonts\\msyh.ttc",
-      "C:\\Windows\\Fonts\\simhei.ttf",
-      "C:\\Windows\\Fonts\\simsun.ttc"
-    ];
-  }
-});
-
-// packages/core/src/comic/spec.ts
-var spec_exports = {};
-__export(spec_exports, {
-  FIXES_ABOUT_KEY: () => FIXES_ABOUT_KEY,
-  SpecError: () => SpecError2,
-  loadFixes: () => loadFixes,
-  loadFixesAbout: () => loadFixesAbout,
-  loadLayout: () => loadLayout,
-  loadPromptLib: () => loadPromptLib,
-  loadSpec: () => loadSpec,
-  saveFixes: () => saveFixes,
-  stamp: () => stamp
-});
-import fs12 from "node:fs";
-import path14 from "node:path";
-function readJson(file, what) {
-  if (!fs12.existsSync(file)) throw new SpecError2(`\u627E\u4E0D\u5230${what}: ${file}`);
-  try {
-    return JSON.parse(fs12.readFileSync(file, "utf8"));
-  } catch (err) {
-    throw new SpecError2(`${what} \u4E0D\u662F\u5408\u6CD5 JSON (${file}): ${err instanceof Error ? err.message : err}`);
-  }
-}
-function loadPromptLib(file) {
-  const lib = readJson(file ?? COMIC_PATHS.promptLib, "\u63D0\u793A\u8BCD\u5E93");
-  for (const key of ["model", "sampling", "canvas", "character", "style", "negative"]) {
-    if (!lib[key]) throw new SpecError2(`\u63D0\u793A\u8BCD\u5E93\u7F3A ${key} \u6BB5`);
-  }
-  return lib;
-}
-function loadSpec(projectOrSpec) {
-  const specPath = resolveSpecPath(projectOrSpec);
-  const spec = readJson(specPath, "\u6F2B\u753B\u5B9A\u4E49");
-  if (!Array.isArray(spec.panels) || !spec.panels.length) {
-    throw new SpecError2("\u6F2B\u753B\u5B9A\u4E49\u91CC panels \u4E3A\u7A7A");
-  }
-  if (!Array.isArray(spec.pages) || !spec.pages.length) {
-    throw new SpecError2("\u6F2B\u753B\u5B9A\u4E49\u91CC pages \u4E3A\u7A7A");
-  }
-  return { spec, specPath };
-}
-function loadFixes(specPath) {
-  const file = fixesPath(specPath);
-  if (!fs12.existsSync(file)) return {};
-  const raw = readJson(file, "\u91CD\u8DD1\u8986\u76D6\u8868");
-  const out = {};
-  for (const [k, v] of Object.entries(raw)) {
-    if (k.startsWith("_")) continue;
-    if (v && typeof v === "object") out[k] = v;
-  }
-  return out;
-}
-function loadFixesAbout(specPath) {
-  const file = fixesPath(specPath);
-  if (!fs12.existsSync(file)) return "";
-  try {
-    const raw = JSON.parse(fs12.readFileSync(file, "utf8"));
-    const v = raw[FIXES_ABOUT_KEY];
-    return typeof v === "string" ? v : "";
-  } catch {
-    return "";
-  }
-}
-function saveFixes(specPath, fixes, about) {
-  const file = fixesPath(specPath);
-  fs12.mkdirSync(path14.dirname(file), { recursive: true });
-  const text = about ?? loadFixesAbout(specPath);
-  const body = {};
-  if (text) body[FIXES_ABOUT_KEY] = text;
-  for (const [k, v] of Object.entries(fixes)) {
-    if (k === FIXES_ABOUT_KEY) continue;
-    body[k] = v;
-  }
-  fs12.writeFileSync(file, `${JSON.stringify(body, null, 1)}
-`, "utf8");
-}
-function loadLayout(specPath, override2) {
-  const file = override2 ?? `${specPath.replace(/comic\.json$/, "")}layout.json`;
-  const lay = readJson(file, "\u843D\u7248\u53C2\u6570");
-  if (!Array.isArray(lay.panel_size) || lay.panel_size.length !== 2) {
-    throw new SpecError2("\u843D\u7248\u53C2\u6570\u7F3A panel_size: [\u5BBD, \u9AD8]");
-  }
-  return lay;
-}
-function stamp() {
-  const d = /* @__PURE__ */ new Date();
-  const p = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-}
-var SpecError2, FIXES_ABOUT_KEY;
-var init_spec = __esm({
-  "packages/core/src/comic/spec.ts"() {
-    "use strict";
-    init_paths2();
-    SpecError2 = class extends Error {
-    };
-    FIXES_ABOUT_KEY = "_about";
-  }
-});
-
 // packages/core/src/comic/validate.ts
-import fs13 from "node:fs";
+import fs16 from "node:fs";
 function splitIssue(raw) {
   const m = /^\[([^\]]+)\]\s*(.*)$/.exec(raw);
   if (!m) return { panelId: null, text: raw };
@@ -2257,6 +2642,11 @@ function validate(options) {
   const fixes = loadFixes(specPath);
   const errors = [];
   const warnings = [];
+  if (spec.modelVersion && !hasModelManifest(spec.modelVersion)) {
+    errors.push(`\u9879\u76EE\u9489\u7684\u6A21\u578B\u7248\u672C ${spec.modelVersion} \u4E0D\u5B58\u5728`);
+  } else if (spec.modelVersion && lib.model.version && spec.modelVersion !== lib.model.version) {
+    warnings.push(`\u9879\u76EE\u9489\u7684\u6A21\u578B\u7248\u672C ${spec.modelVersion} \u4E0E\u5F53\u524D\u9ED8\u8BA4 ${lib.model.version} \u4E0D\u540C`);
+  }
   for (const [key, table, label] of [
     ["character_tag", lib.character, "\u89D2\u8272"],
     ["style_tag", lib.style, "\u753B\u98CE"],
@@ -2321,6 +2711,11 @@ function validate(options) {
     scene: new Set(compiled.map((c) => c.compiled.scene)).size,
     seed: new Set(compiled.map((c) => String(c.compiled.seed))).size
   };
+  const dropped = /* @__PURE__ */ new Map();
+  for (const item of compiled) {
+    for (const entry of item.compiled.dropped ?? []) dropped.set(entry.name, entry.reason);
+  }
+  for (const [name2, reason] of dropped) warnings.push(`LoRA ${name2} \u5DF2\u5254\u9664\uFF1A${reason}`);
   if (compiled.length) {
     if (distinct.persona !== 1) {
       errors.push(
@@ -2396,7 +2791,7 @@ function validate(options) {
     }
   }
   for (const item of compiled) {
-    if (!fs13.existsSync(panelFile(specPath, item.panel.id))) {
+    if (!fs16.existsSync(panelFile(specPath, item.panel.id))) {
       warnings.push(at(item.panel.id, "\u8FD8\u6CA1\u6709\u51FA\u56FE"));
     }
   }
@@ -2434,6 +2829,7 @@ var init_validate = __esm({
   "packages/core/src/comic/validate.ts"() {
     "use strict";
     init_compile();
+    init_models();
     init_paths2();
     init_spec();
     BANNED_SCENE_TERMS = [
@@ -2449,7 +2845,7 @@ var init_validate = __esm({
 });
 
 // packages/core/src/comic/png.ts
-import fs14 from "node:fs";
+import fs17 from "node:fs";
 import zlib from "node:zlib";
 function channelsFor(colorType) {
   switch (colorType) {
@@ -2478,7 +2874,7 @@ function paeth(a, b, c) {
   return pb <= pc ? b : c;
 }
 function decodePng(file) {
-  const raw = fs14.readFileSync(file);
+  const raw = fs17.readFileSync(file);
   if (raw.length < 8 || !raw.subarray(0, 8).equals(SIGNATURE)) {
     throw new PngError(`\u4E0D\u662F PNG \u6587\u4EF6: ${file}`);
   }
@@ -2579,7 +2975,7 @@ var init_png = __esm({
 });
 
 // packages/core/src/comic/drift.ts
-import fs15 from "node:fs";
+import fs18 from "node:fs";
 function rgbToHsv(r, g, b) {
   const rn = r / 255;
   const gn = g / 255;
@@ -2652,7 +3048,7 @@ function drift(specPathOrProject, options = {}) {
   const panels = [];
   for (const panel of spec.panels) {
     const file = panelFile(specPath, panel.id);
-    if (!fs15.existsSync(file)) continue;
+    if (!fs18.existsSync(file)) continue;
     const { pct, hue, concentration } = hairHue(file);
     panels.push({
       panel: panel.id,
@@ -2727,14 +3123,14 @@ var init_drift = __esm({
 });
 
 // packages/core/src/comic/archive.ts
-import fs16 from "node:fs";
-import path15 from "node:path";
+import fs19 from "node:fs";
+import path17 from "node:path";
 function sameBytes(a, b) {
   try {
-    const sa = fs16.statSync(a);
-    const sb = fs16.statSync(b);
+    const sa = fs19.statSync(a);
+    const sb = fs19.statSync(b);
     if (sa.size !== sb.size) return false;
-    return fs16.readFileSync(a).equals(fs16.readFileSync(b));
+    return fs19.readFileSync(a).equals(fs19.readFileSync(b));
   } catch {
     return false;
   }
@@ -2742,8 +3138,8 @@ function sameBytes(a, b) {
 function readSeedFromDump(specPath, panelId) {
   try {
     const file = promptDumpFile(specPath, panelId);
-    if (!fs16.existsSync(file)) return null;
-    const m = /^seed=(.+)$/m.exec(fs16.readFileSync(file, "utf8"));
+    if (!fs19.existsSync(file)) return null;
+    const m = /^seed=(.+)$/m.exec(fs19.readFileSync(file, "utf8"));
     return m ? m[1].trim() : null;
   } catch {
     return null;
@@ -2751,11 +3147,11 @@ function readSeedFromDump(specPath, panelId) {
 }
 function pruneTakes(specPath, panelId) {
   const dir = takeDir(specPath, panelId);
-  if (!fs16.existsSync(dir)) return;
-  const files = fs16.readdirSync(dir).filter((f) => f.endsWith(".png")).sort();
+  if (!fs19.existsSync(dir)) return;
+  const files = fs19.readdirSync(dir).filter((f) => f.endsWith(".png")).sort();
   for (const f of files.slice(0, Math.max(0, files.length - MAX_TAKES))) {
     try {
-      fs16.unlinkSync(path15.join(dir, f));
+      fs19.unlinkSync(path17.join(dir, f));
     } catch {
     }
   }
@@ -2764,8 +3160,8 @@ function archiveCurrent(specPath, panelId, currentFile) {
   const seed = readSeedFromDump(specPath, panelId) ?? "unknown";
   const stamp3 = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:.]/g, "").replace("Z", "");
   const dst = takeFile(specPath, panelId, stamp3, seed);
-  fs16.mkdirSync(path15.dirname(dst), { recursive: true });
-  fs16.copyFileSync(currentFile, dst);
+  fs19.mkdirSync(path17.dirname(dst), { recursive: true });
+  fs19.copyFileSync(currentFile, dst);
   pruneTakes(specPath, panelId);
 }
 var MAX_TAKES;
@@ -2778,8 +3174,8 @@ var init_archive = __esm({
 });
 
 // packages/core/src/comic/runner.ts
-import fs17 from "node:fs";
-import path16 from "node:path";
+import fs20 from "node:fs";
+import path18 from "node:path";
 function randomSeed2() {
   return Math.floor(Math.random() * 2 ** 48);
 }
@@ -2790,7 +3186,7 @@ function persistSeeds(specPath, spec, seeds) {
     if (s !== void 0) panel.seed = s;
   }
   delete next.seed;
-  fs17.writeFileSync(specPath, `${JSON.stringify(next, null, 1)}
+  fs20.writeFileSync(specPath, `${JSON.stringify(next, null, 1)}
 `, "utf8");
 }
 function recordSeedFixes(specPath, seeds, reason) {
@@ -2813,7 +3209,7 @@ ${positive}
 [NEGATIVE]
 ${negative}
 `;
-  fs17.writeFileSync(promptDumpFile(specPath, panelId), body, "utf8");
+  fs20.writeFileSync(promptDumpFile(specPath, panelId), body, "utf8");
 }
 function explainPanelError(err) {
   const raw = err instanceof Error ? err.message : String(err);
@@ -2831,12 +3227,19 @@ async function runComic(options) {
   const started = Date.now();
   const { spec, specPath } = loadSpec(options.project);
   const lib = options.lib ?? loadPromptLib();
+  if (spec.modelVersion) {
+    if (!hasModelManifest(spec.modelVersion)) {
+      throw new Error(`\u9879\u76EE\u9489\u7684\u6A21\u578B\u7248\u672C ${spec.modelVersion} \u4E0D\u5B58\u5728`);
+    }
+    if (spec.modelVersion !== lib.model.version) applyModelManifest(lib, spec.modelVersion);
+  }
   const fixes = loadFixes(specPath);
   const dir = panelsDir(specPath);
-  fs17.mkdirSync(dir, { recursive: true });
+  fs20.mkdirSync(dir, { recursive: true });
   const only = options.only?.length ? new Set(options.only) : null;
   const total = spec.panels.filter((p) => !only || only.has(p.id)).length;
   const results = [];
+  const droppedLoras = /* @__PURE__ */ new Map();
   let index = 0;
   if (!options.dryRun && !await comfyAlive()) {
     await ensureService("comfyui");
@@ -2858,6 +3261,7 @@ async function runComic(options) {
     index += 1;
     const dest = panelFile(specPath, panel.id);
     const compiled = compilePrompt(lib, effective, panel, fixes[panel.id], randomSeed2);
+    for (const item of compiled.dropped ?? []) droppedLoras.set(item.name, item.reason);
     const seed = compiled.seed;
     const emit = (event) => options.onProgress?.({ kind: "panel", panelId: panel.id, index, total, ...event });
     if (options.dryRun) {
@@ -2870,13 +3274,14 @@ async function runComic(options) {
       });
       continue;
     }
-    if (fs17.existsSync(dest) && !options.force) {
+    if (fs20.existsSync(dest) && !options.force) {
       emit({ phase: "skipped", dest, seed });
       results.push({ panel: panel.id, seed, file: dest, skipped: true });
       continue;
     }
     if (options.signal?.aborted) throw new Error("\u5DF2\u53D6\u6D88");
-    emit({ phase: "start", seed, message: `${stamp()} [${panel.id}] ${panel.title ?? ""}` });
+    const dropNote = compiled.dropped?.length ? `\uFF1B\u5254\u9664 LoRA ${compiled.dropped.map((item) => `${item.name}\uFF08${item.reason}\uFF09`).join("\u3001")}` : "";
+    emit({ phase: "start", seed, message: `${stamp()} [${panel.id}] ${panel.title ?? ""}${dropNote}` });
     try {
       const gen = resolveGeneration(lib, effective, panel);
       if (compiled.loras?.length && !loraNames) {
@@ -2913,11 +3318,11 @@ async function runComic(options) {
               `\u627E\u4E0D\u5230\u8BBE\u5B9A\u56FE "${id}"\u3002\u5DF2\u767B\u8BB0\u7684\uFF1A${(effective.references ?? []).map((x) => x.id).join("\u3001") || "\uFF08\u65E0\uFF09"}`
             );
           }
-          refPath = path16.join(specDir(specPath), reg.file);
+          refPath = path18.join(specDir(specPath), reg.file);
         } else {
           refPath = refVal ? panelFile(specPath, refVal) : dest;
         }
-        if (!fs17.existsSync(refPath)) {
+        if (!fs20.existsSync(refPath)) {
           throw new Error(
             refVal ? `\u53C2\u8003 ${refVal} \u8FD8\u6CA1\u6709\u56FE\uFF0C\u5148\u628A\u5B83\u51FA\u4E86\u6216\u6362\u4E00\u5F20\u8BBE\u5B9A\u56FE` : `${panel.id} \u8FD8\u6CA1\u6709\u56FE\uFF0Cimg2img \u9700\u8981\u4E00\u5F20\u53C2\u8003\u56FE\uFF08\u53EF\u6307\u5B9A reference_panel \u6216\u5148\u4E0A\u4F20\u8BBE\u5B9A\u56FE\uFF09`
           );
@@ -2945,19 +3350,19 @@ async function runComic(options) {
       const tmp = `${dest}.new`;
       await comfyDownload2(files[0], tmp, { baseUrl: options.baseUrl, signal: options.signal });
       let archived = false;
-      if (fs17.existsSync(dest)) {
+      if (fs20.existsSync(dest)) {
         if (sameBytes(dest, tmp)) {
-          fs17.rmSync(tmp, { force: true });
+          fs20.rmSync(tmp, { force: true });
         } else {
           try {
             archiveCurrent(specPath, panel.id, dest);
             archived = true;
           } catch {
           }
-          fs17.renameSync(tmp, dest);
+          fs20.renameSync(tmp, dest);
         }
       } else {
-        fs17.renameSync(tmp, dest);
+        fs20.renameSync(tmp, dest);
       }
       dumpPrompt(specPath, panel.id, compiled.positive, compiled.negative, seed);
       emit({ phase: "done", seed, dest, archived, seconds: Math.round(seconds * 10) / 10 });
@@ -2974,11 +3379,12 @@ async function runComic(options) {
     results,
     generated: results.filter((r) => !r.skipped && !r.error && !options.dryRun).length,
     failed: results.filter((r) => r.error).length,
-    seconds: Math.round((Date.now() - started) / 100) / 10
+    seconds: Math.round((Date.now() - started) / 100) / 10,
+    ...droppedLoras.size ? { droppedLoras: [...droppedLoras].map(([name2, reason]) => ({ name: name2, reason })) } : {}
   };
   if (!options.dryRun) {
-    fs17.writeFileSync(
-      path16.join(dir, "run_log.json"),
+    fs20.writeFileSync(
+      path18.join(dir, "run_log.json"),
       JSON.stringify(summary, null, 1),
       "utf8"
     );
@@ -2986,21 +3392,22 @@ async function runComic(options) {
   return summary;
 }
 function readRunLog(specPath) {
-  const file = path16.join(panelsDir(specPath), "run_log.json");
-  if (!fs17.existsSync(file)) return null;
+  const file = path18.join(panelsDir(specPath), "run_log.json");
+  if (!fs20.existsSync(file)) return null;
   try {
-    return JSON.parse(fs17.readFileSync(file, "utf8"));
+    return JSON.parse(fs20.readFileSync(file, "utf8"));
   } catch {
     return null;
   }
 }
 function missingPanels(specPath, panelIds) {
-  return panelIds.filter((id) => !fs17.existsSync(panelFile(specPath, id)));
+  return panelIds.filter((id) => !fs20.existsSync(panelFile(specPath, id)));
 }
 var init_runner = __esm({
   "packages/core/src/comic/runner.ts"() {
     "use strict";
     init_compile();
+    init_models();
     init_comfy();
     init_paths2();
     init_services();
@@ -3011,19 +3418,19 @@ var init_runner = __esm({
 });
 
 // packages/core/src/comic/views.ts
-import fs18 from "node:fs";
-import path17 from "node:path";
+import fs21 from "node:fs";
+import path19 from "node:path";
 function runsRoot(project) {
-  return path17.join(comicProjectDir(project), "runs");
+  return path19.join(comicProjectDir(project), "runs");
 }
 function assertRunId(run2) {
-  if (!SAFE_RUN_ID.test(run2)) throw new SpecError2(`\u975E\u6CD5\u7684\u7EC4\u540D: ${run2}`);
+  if (!SAFE_RUN_ID.test(run2)) throw new SpecError(`\u975E\u6CD5\u7684\u7EC4\u540D: ${run2}`);
   return run2;
 }
 function resolveView(project, run2) {
   const base2 = comicProjectDir(project);
-  if (!fs18.existsSync(path17.join(base2, "comic.json"))) {
-    throw new SpecError2(`\u627E\u4E0D\u5230\u6F2B\u753B\u9879\u76EE: ${project}`);
+  if (!fs21.existsSync(path19.join(base2, "comic.json"))) {
+    throw new SpecError(`\u627E\u4E0D\u5230\u6F2B\u753B\u9879\u76EE: ${project}`);
   }
   if (!run2) {
     return {
@@ -3031,15 +3438,15 @@ function resolveView(project, run2) {
       run: null,
       label: project,
       dir: base2,
-      specPath: path17.join(base2, "comic.json"),
-      layoutPath: path17.join(base2, "layout.json")
+      specPath: path19.join(base2, "comic.json"),
+      layoutPath: path19.join(base2, "layout.json")
     };
   }
   const id = assertRunId(run2);
-  const dir = path17.join(runsRoot(project), id);
-  const specPath = path17.join(dir, "comic.json");
-  if (!fs18.existsSync(specPath)) {
-    throw new SpecError2(`\u627E\u4E0D\u5230\u7EC4: ${project} / ${id}`);
+  const dir = path19.join(runsRoot(project), id);
+  const specPath = path19.join(dir, "comic.json");
+  if (!fs21.existsSync(specPath)) {
+    throw new SpecError(`\u627E\u4E0D\u5230\u7EC4: ${project} / ${id}`);
   }
   return {
     project,
@@ -3047,18 +3454,18 @@ function resolveView(project, run2) {
     label: id,
     dir,
     specPath,
-    layoutPath: path17.join(dir, "layout.json")
+    layoutPath: path19.join(dir, "layout.json")
   };
 }
 function countSpecDir(dir, spec, id) {
-  const panelsDir2 = path17.join(dir, "panels");
-  const pagesDir2 = path17.join(dir, "pages");
-  const exportsDir = path17.join(dir, "exports");
-  const specFile = path17.join(dir, "comic.json");
-  const generatedIds = fs18.existsSync(panelsDir2) ? (spec.panels ?? []).filter((p) => fs18.existsSync(path17.join(panelsDir2, `${p.id}.png`))).map((p) => p.id) : [];
-  const composed = fs18.existsSync(pagesDir2) ? fs18.readdirSync(pagesDir2).filter((n) => /^page_\d+\.png$/.test(n)).length : 0;
-  const exported = fs18.existsSync(exportsDir) ? fs18.readdirSync(exportsDir).filter((n) => n.endsWith(".zip")).length : 0;
-  const stat = fs18.existsSync(specFile) ? fs18.statSync(specFile) : null;
+  const panelsDir2 = path19.join(dir, "panels");
+  const pagesDir2 = path19.join(dir, "pages");
+  const exportsDir = path19.join(dir, "exports");
+  const specFile = path19.join(dir, "comic.json");
+  const generatedIds = fs21.existsSync(panelsDir2) ? (spec.panels ?? []).filter((p) => fs21.existsSync(path19.join(panelsDir2, `${p.id}.png`))).map((p) => p.id) : [];
+  const composed = fs21.existsSync(pagesDir2) ? fs21.readdirSync(pagesDir2).filter((n) => /^page_\d+\.png$/.test(n)).length : 0;
+  const exported = fs21.existsSync(exportsDir) ? fs21.readdirSync(exportsDir).filter((n) => n.endsWith(".zip")).length : 0;
+  const stat = fs21.existsSync(specFile) ? fs21.statSync(specFile) : null;
   return {
     id,
     title: spec.title ?? id,
@@ -3076,15 +3483,15 @@ function countSpecDir(dir, spec, id) {
 }
 function listRuns(project) {
   const root = runsRoot(project);
-  if (!fs18.existsSync(root)) return [];
+  if (!fs21.existsSync(root)) return [];
   const out = [];
-  for (const entry of fs18.readdirSync(root, { withFileTypes: true })) {
+  for (const entry of fs21.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const dir = path17.join(root, entry.name);
-    const specFile = path17.join(dir, "comic.json");
-    if (!fs18.existsSync(specFile)) continue;
+    const dir = path19.join(root, entry.name);
+    const specFile = path19.join(dir, "comic.json");
+    if (!fs21.existsSync(specFile)) continue;
     try {
-      const spec = JSON.parse(fs18.readFileSync(specFile, "utf8"));
+      const spec = JSON.parse(fs21.readFileSync(specFile, "utf8"));
       out.push(countSpecDir(dir, spec, entry.name));
     } catch {
     }
@@ -3101,8 +3508,8 @@ function stamp2() {
 }
 function createRuns(input) {
   const styles = input.styles.filter(Boolean);
-  if (!styles.length) throw new SpecError2("\u81F3\u5C11\u8981\u9009\u4E00\u79CD\u98CE\u683C");
-  if (styles.length > 12) throw new SpecError2("\u4E00\u6B21\u6700\u591A\u5EFA 12 \u7EC4");
+  if (!styles.length) throw new SpecError("\u81F3\u5C11\u8981\u9009\u4E00\u79CD\u98CE\u683C");
+  if (styles.length > 12) throw new SpecError("\u4E00\u6B21\u6700\u591A\u5EFA 12 \u7EC4");
   const base2 = resolveView(input.project, null);
   const baseSpec = loadSpec(base2.specPath).spec;
   const baseLayout = loadLayout(base2.specPath);
@@ -3111,14 +3518,14 @@ function createRuns(input) {
   for (const style of styles) {
     let id = `${safeSlug(style)}-${now}`;
     let n = 2;
-    while (fs18.existsSync(path17.join(runsRoot(input.project), id))) {
+    while (fs21.existsSync(path19.join(runsRoot(input.project), id))) {
       id = `${safeSlug(style)}-${now}-${n}`;
       n += 1;
     }
-    const dir = path17.join(runsRoot(input.project), id);
-    fs18.mkdirSync(path17.join(dir, "panels"), { recursive: true });
-    fs18.mkdirSync(path17.join(dir, "pages"), { recursive: true });
-    fs18.mkdirSync(path17.join(dir, "exports"), { recursive: true });
+    const dir = path19.join(runsRoot(input.project), id);
+    fs21.mkdirSync(path19.join(dir, "panels"), { recursive: true });
+    fs21.mkdirSync(path19.join(dir, "pages"), { recursive: true });
+    fs21.mkdirSync(path19.join(dir, "exports"), { recursive: true });
     const spec = structuredClone(baseSpec);
     spec.style_tag = style;
     if (input.titlePrefix) spec.title = `${input.titlePrefix} \xB7 ${style}`;
@@ -3134,10 +3541,10 @@ function createRuns(input) {
       }
     }
     if (input.reshuffleSeed) delete spec.seed;
-    fs18.writeFileSync(path17.join(dir, "comic.json"), `${JSON.stringify(spec, null, 1)}
+    fs21.writeFileSync(path19.join(dir, "comic.json"), `${JSON.stringify(spec, null, 1)}
 `, "utf8");
     const layout = structuredClone(baseLayout);
-    fs18.writeFileSync(path17.join(dir, "layout.json"), `${JSON.stringify(layout, null, 1)}
+    fs21.writeFileSync(path19.join(dir, "layout.json"), `${JSON.stringify(layout, null, 1)}
 `, "utf8");
     createdIds.push(id);
   }
@@ -3146,9 +3553,9 @@ function createRuns(input) {
 }
 function deleteRun(project, run2) {
   const id = assertRunId(run2);
-  const dir = path17.join(runsRoot(project), id);
-  if (!fs18.existsSync(dir)) throw new SpecError2(`\u627E\u4E0D\u5230\u7EC4: ${id}`);
-  fs18.rmSync(dir, { recursive: true, force: true });
+  const dir = path19.join(runsRoot(project), id);
+  if (!fs21.existsSync(dir)) throw new SpecError(`\u627E\u4E0D\u5230\u7EC4: ${id}`);
+  fs21.rmSync(dir, { recursive: true, force: true });
 }
 var SAFE_RUN_ID;
 var init_views = __esm({
@@ -3201,14 +3608,14 @@ var init_python = __esm({
 
 // packages/core/src/comic/render.ts
 import { spawnSync as spawnSync2, execFile as execFile2 } from "node:child_process";
-import fs19 from "node:fs";
+import fs22 from "node:fs";
 import os from "node:os";
-import path18 from "node:path";
+import path20 from "node:path";
 import { promisify } from "node:util";
 function runRenderer(args, cwd) {
   const python = resolvePython();
   const script = COMIC_PATHS.renderer;
-  if (!fs19.existsSync(script)) throw new RenderError(`\u627E\u4E0D\u5230\u6E32\u67D3\u5668: ${script}`);
+  if (!fs22.existsSync(script)) throw new RenderError(`\u627E\u4E0D\u5230\u6E32\u67D3\u5668: ${script}`);
   const res = spawnSync2(python, [script, ...args], {
     cwd,
     encoding: "utf8",
@@ -3227,12 +3634,12 @@ function runRenderer(args, cwd) {
 }
 function collectPages(specPath) {
   const dir = pagesDir(specPath);
-  if (!fs19.existsSync(dir)) return [];
-  return fs19.readdirSync(dir).filter((name2) => /^page_\d+\.png$/.test(name2)).sort().map((name2) => path18.join(dir, name2));
+  if (!fs22.existsSync(dir)) return [];
+  return fs22.readdirSync(dir).filter((name2) => /^page_\d+\.png$/.test(name2)).sort().map((name2) => path20.join(dir, name2));
 }
 function viewOf(project, run2) {
   if (project.endsWith(".json")) {
-    const specPath = path18.resolve(project);
+    const specPath = path20.resolve(project);
     return { specPath, dir: specDir(specPath) };
   }
   const view = resolveView(project, run2);
@@ -3244,7 +3651,7 @@ function composePages(options) {
     "page",
     specPath,
     "--layout",
-    options.layout ?? path18.join(dir, "layout.json"),
+    options.layout ?? path20.join(dir, "layout.json"),
     "--fonts",
     JSON.stringify(firstExistingFont())
   ];
@@ -3266,7 +3673,7 @@ function contactSheet(options) {
   if (status !== 0) {
     throw new RenderError(`\u51FA\u8054\u7EDC\u8868\u5931\u8D25\uFF08\u9000\u51FA\u7801 ${status}\uFF09: ${stderr.trim() || lines.join(" / ")}`);
   }
-  return { ok: true, file: path18.join(dir, "contact_sheet.png"), lines };
+  return { ok: true, file: path20.join(dir, "contact_sheet.png"), lines };
 }
 function fitDialogue(options) {
   const { specPath, dir } = viewOf(options.project, options.run);
@@ -3274,7 +3681,7 @@ function fitDialogue(options) {
     "fit-dialogue",
     specPath,
     "--layout",
-    path18.join(dir, "layout.json"),
+    path20.join(dir, "layout.json"),
     "--fonts",
     JSON.stringify(firstExistingFont())
   ];
@@ -3289,12 +3696,12 @@ function fitDialogue(options) {
 function pagesStale(project, run2) {
   const { specPath, dir } = viewOf(project, run2);
   const mtimes = (target, keep) => {
-    if (!fs19.existsSync(target)) return [];
-    return fs19.readdirSync(target, { withFileTypes: true }).filter((e) => e.isFile() && keep(e.name)).map((e) => fs19.statSync(path18.join(target, e.name)).mtimeMs);
+    if (!fs22.existsSync(target)) return [];
+    return fs22.readdirSync(target, { withFileTypes: true }).filter((e) => e.isFile() && keep(e.name)).map((e) => fs22.statSync(path20.join(target, e.name)).mtimeMs);
   };
-  const pageTimes = mtimes(path18.join(dir, "pages"), (n) => /^page_\d+\.png$/.test(n));
-  const panelTimes = mtimes(path18.join(dir, "panels"), (n) => n.endsWith(".png"));
-  const specStat = fs19.existsSync(specPath) ? fs19.statSync(specPath) : null;
+  const pageTimes = mtimes(path20.join(dir, "pages"), (n) => /^page_\d+\.png$/.test(n));
+  const panelTimes = mtimes(path20.join(dir, "panels"), (n) => n.endsWith(".png"));
+  const specStat = fs22.existsSync(specPath) ? fs22.statSync(specPath) : null;
   const pagesAt = pageTimes.length ? Math.min(...pageTimes) : null;
   const panelsAt = panelTimes.length ? Math.max(...panelTimes) : null;
   const specAt = specStat ? specStat.mtimeMs : null;
@@ -3309,8 +3716,8 @@ function pagesStale(project, run2) {
 }
 async function previewPanel(options) {
   const { specPath, dir } = viewOf(options.project, options.run);
-  const tmp = path18.join(os.tmpdir(), `comic-preview-${process.pid}-${Date.now()}.json`);
-  fs19.writeFileSync(tmp, JSON.stringify(options.dialogue ?? []), "utf8");
+  const tmp = path20.join(os.tmpdir(), `comic-preview-${process.pid}-${Date.now()}.json`);
+  fs22.writeFileSync(tmp, JSON.stringify(options.dialogue ?? []), "utf8");
   try {
     const { stdout } = await execFileAsync(
       resolvePython(),
@@ -3319,7 +3726,7 @@ async function previewPanel(options) {
         "preview",
         specPath,
         "--layout",
-        path18.join(dir, "layout.json"),
+        path20.join(dir, "layout.json"),
         "--panel",
         options.panelId,
         "--dialogue",
@@ -3352,12 +3759,12 @@ async function previewPanel(options) {
       }))
     };
   } finally {
-    fs19.rmSync(tmp, { force: true });
+    fs22.rmSync(tmp, { force: true });
   }
 }
 function exportZip(options) {
   const { specPath, dir } = viewOf(options.project, options.run);
-  const name2 = path18.basename(dir);
+  const name2 = path20.basename(dir);
   let recomposed = false;
   let lines = [];
   const stale = pagesStale(options.project, options.run);
@@ -3369,7 +3776,7 @@ function exportZip(options) {
   const d = /* @__PURE__ */ new Date();
   const p = (n) => String(n).padStart(2, "0");
   const downloadName = `${name2}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.zip`;
-  const dest = path18.join(dir, "exports", downloadName);
+  const dest = path20.join(dir, "exports", downloadName);
   const args = ["export", specPath, "--out", dest];
   if (options.includePanels) args.push("--include-panels");
   if (options.includeSpec) args.push("--include-spec");
@@ -3378,12 +3785,12 @@ function exportZip(options) {
   if (status !== 0) {
     throw new RenderError(`\u5BFC\u51FA\u5931\u8D25\uFF08\u9000\u51FA\u7801 ${status}\uFF09: ${stderr.trim() || outLines.join(" / ")}`);
   }
-  if (!fs19.existsSync(dest)) throw new RenderError("\u5BFC\u51FA\u7ED3\u675F\u4F46\u6CA1\u627E\u5230 zip");
+  if (!fs22.existsSync(dest)) throw new RenderError("\u5BFC\u51FA\u7ED3\u675F\u4F46\u6CA1\u627E\u5230 zip");
   return {
     file: dest,
     downloadName,
-    pages: fs19.readdirSync(path18.join(dir, "pages")).filter((f) => /^page_\d+\.png$/.test(f)).length,
-    bytes: fs19.statSync(dest).size,
+    pages: fs22.readdirSync(path20.join(dir, "pages")).filter((f) => /^page_\d+\.png$/.test(f)).length,
+    bytes: fs22.statSync(dest).size,
     lines: [...lines, ...outLines],
     recomposed
   };
@@ -3402,8 +3809,8 @@ var init_render = __esm({
 });
 
 // packages/core/src/comic/takes.ts
-import fs20 from "node:fs";
-import path19 from "node:path";
+import fs23 from "node:fs";
+import path21 from "node:path";
 function parseStamp(stamp3) {
   const m = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(\d{3})$/.exec(stamp3);
   if (!m) return null;
@@ -3417,12 +3824,12 @@ function seedFromName(file) {
 }
 function listTakes(specPath, panelId) {
   const dir = takeDir(specPath, panelId);
-  if (!fs20.existsSync(dir)) return [];
-  return fs20.readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".png")).sort().reverse().map((f) => {
-    const full = path19.join(dir, f);
+  if (!fs23.existsSync(dir)) return [];
+  return fs23.readdirSync(dir).filter((f) => f.toLowerCase().endsWith(".png")).sort().reverse().map((f) => {
+    const full = path21.join(dir, f);
     let bytes = 0;
     try {
-      bytes = fs20.statSync(full).size;
+      bytes = fs23.statSync(full).size;
     } catch {
     }
     const stamp3 = f.split("-")[0];
@@ -3436,19 +3843,19 @@ function assertTakeId(takeId) {
   return takeId;
 }
 function promoteTake(specPath, panelId, takeId) {
-  const src = path19.join(takeDir(specPath, panelId), assertTakeId(takeId));
-  if (!fs20.existsSync(src)) throw new Error(`\u627E\u4E0D\u5230\u8FD9\u4E00\u7248: ${takeId}`);
+  const src = path21.join(takeDir(specPath, panelId), assertTakeId(takeId));
+  if (!fs23.existsSync(src)) throw new Error(`\u627E\u4E0D\u5230\u8FD9\u4E00\u7248: ${takeId}`);
   const dst = panelFile(specPath, panelId);
   try {
     archiveCurrent(specPath, panelId, dst);
   } catch {
   }
-  fs20.copyFileSync(src, dst);
+  fs23.copyFileSync(src, dst);
   return dst;
 }
 function removeTake(specPath, panelId, takeId) {
-  const file = path19.join(takeDir(specPath, panelId), assertTakeId(takeId));
-  if (fs20.existsSync(file)) fs20.unlinkSync(file);
+  const file = path21.join(takeDir(specPath, panelId), assertTakeId(takeId));
+  if (fs23.existsSync(file)) fs23.unlinkSync(file);
 }
 var init_takes = __esm({
   "packages/core/src/comic/takes.ts"() {
@@ -3459,35 +3866,35 @@ var init_takes = __esm({
 });
 
 // packages/core/src/comic/project.ts
-import fs21 from "node:fs";
-import path20 from "node:path";
+import fs24 from "node:fs";
+import path22 from "node:path";
 function assertSafeName(name2, what = "\u540D\u79F0") {
   if (!SAFE_NAME.test(name2)) {
-    throw new SpecError2(`${what} \u53EA\u80FD\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\u3001\u8FDE\u5B57\u7B26\u3001\u4E2D\u6587\uFF0C\u4E14\u4E0D\u8D85\u8FC7 64 \u5B57\uFF1A${name2}`);
+    throw new SpecError(`${what} \u53EA\u80FD\u7528\u5B57\u6BCD\u3001\u6570\u5B57\u3001\u4E0B\u5212\u7EBF\u3001\u8FDE\u5B57\u7B26\u3001\u4E2D\u6587\uFF0C\u4E14\u4E0D\u8D85\u8FC7 64 \u5B57\uFF1A${name2}`);
   }
   return name2;
 }
 function assertProjectDir(name2) {
   const dir = comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D"));
-  if (!fs21.existsSync(path20.join(dir, "comic.json"))) {
-    throw new SpecError2(`\u627E\u4E0D\u5230\u6F2B\u753B\u9879\u76EE: ${name2}`);
+  if (!fs24.existsSync(path22.join(dir, "comic.json"))) {
+    throw new SpecError(`\u627E\u4E0D\u5230\u6F2B\u753B\u9879\u76EE: ${name2}`);
   }
   return dir;
 }
 function listProjects() {
   const root = COMIC_PATHS.projects;
-  if (!fs21.existsSync(root)) return [];
+  if (!fs24.existsSync(root)) return [];
   const out = [];
-  for (const entry of fs21.readdirSync(root, { withFileTypes: true })) {
+  for (const entry of fs24.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const specFile = path20.join(root, entry.name, "comic.json");
-    if (!fs21.existsSync(specFile)) continue;
+    const specFile = path22.join(root, entry.name, "comic.json");
+    if (!fs24.existsSync(specFile)) continue;
     try {
-      const spec = JSON.parse(fs21.readFileSync(specFile, "utf8"));
-      const pdir = path20.join(root, entry.name, "panels");
-      const pagedir = path20.join(root, entry.name, "pages");
-      const generated = fs21.existsSync(pdir) ? spec.panels.filter((p) => fs21.existsSync(path20.join(pdir, `${p.id}.png`))).length : 0;
-      const composed = fs21.existsSync(pagedir) ? fs21.readdirSync(pagedir).filter((n) => /^page_\d+\.png$/.test(n)).length : 0;
+      const spec = JSON.parse(fs24.readFileSync(specFile, "utf8"));
+      const pdir = path22.join(root, entry.name, "panels");
+      const pagedir = path22.join(root, entry.name, "pages");
+      const generated = fs24.existsSync(pdir) ? spec.panels.filter((p) => fs24.existsSync(path22.join(pdir, `${p.id}.png`))).length : 0;
+      const composed = fs24.existsSync(pagedir) ? fs24.readdirSync(pagedir).filter((n) => /^page_\d+\.png$/.test(n)).length : 0;
       out.push({
         name: entry.name,
         title: spec.title ?? entry.name,
@@ -3497,7 +3904,7 @@ function listProjects() {
         pageCount: spec.pages?.length ?? 0,
         generated,
         composed,
-        updatedAt: fs21.statSync(specFile).mtime.toISOString()
+        updatedAt: fs24.statSync(specFile).mtime.toISOString()
       });
     } catch {
     }
@@ -3507,8 +3914,8 @@ function listProjects() {
 function createProject(input) {
   const name2 = assertSafeName(input.name, "\u9879\u76EE\u540D");
   const dir = comicProjectDir(name2);
-  if (fs21.existsSync(path20.join(dir, "comic.json"))) {
-    throw new SpecError2(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
+  if (fs24.existsSync(path22.join(dir, "comic.json"))) {
+    throw new SpecError(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
   }
   const panelCount2 = Math.max(1, Math.min(64, Math.floor(input.panelCount)));
   const seed = input.seed ?? 20260214;
@@ -3531,26 +3938,29 @@ function createProject(input) {
       panels: panels.slice(i, i + 2).map((p) => p.id)
     });
   }
+  const modelVersion = currentDefaultModelVersion();
+  if (!modelVersion) throw new SpecError("\u63D0\u793A\u8BCD\u5E93\u6CA1\u6709\u9ED8\u8BA4\u6A21\u578B\u7248\u672C\uFF0C\u4E0D\u80FD\u65B0\u5EFA\u9879\u76EE");
   const spec = {
     title: input.title?.trim() || name2,
     character_tag: input.characterTag,
     style_tag: input.styleTag,
     negative_tag: input.negativeTag,
+    modelVersion,
     seed,
     panels,
     pages
   };
-  fs21.mkdirSync(panelsDir(path20.join(dir, "comic.json")), { recursive: true });
-  fs21.mkdirSync(pagesDir(path20.join(dir, "comic.json")), { recursive: true });
-  writeSpecFile(path20.join(dir, "comic.json"), spec);
-  writeLayoutFile(path20.join(dir, "layout.json"), DEFAULT_LAYOUT);
+  fs24.mkdirSync(panelsDir(path22.join(dir, "comic.json")), { recursive: true });
+  fs24.mkdirSync(pagesDir(path22.join(dir, "comic.json")), { recursive: true });
+  writeSpecFile(path22.join(dir, "comic.json"), spec);
+  writeLayoutFile(path22.join(dir, "layout.json"), DEFAULT_LAYOUT);
   const found = listProjects().find((p) => p.name === name2);
-  if (!found) throw new SpecError2("\u9879\u76EE\u5DF2\u5199\u5165\u4F46\u8BFB\u4E0D\u56DE\u6765");
+  if (!found) throw new SpecError("\u9879\u76EE\u5DF2\u5199\u5165\u4F46\u8BFB\u4E0D\u56DE\u6765");
   return found;
 }
 function writeJson(file, value) {
-  fs21.mkdirSync(path20.dirname(file), { recursive: true });
-  fs21.writeFileSync(file, `${JSON.stringify(value, null, 1)}
+  fs24.mkdirSync(path22.dirname(file), { recursive: true });
+  fs24.writeFileSync(file, `${JSON.stringify(value, null, 1)}
 `, "utf8");
 }
 function writeSpecFile(file, spec) {
@@ -3560,20 +3970,21 @@ function writeLayoutFile(file, layout) {
   writeJson(file, layout);
 }
 function saveSpec(dir, spec) {
-  writeSpecFile(path20.join(dir, "comic.json"), spec);
+  writeSpecFile(path22.join(dir, "comic.json"), spec);
 }
 function writeFixes(dir, fixes) {
-  writeJson(path20.join(dir, "fixes.json"), fixes);
+  writeJson(path22.join(dir, "fixes.json"), fixes);
 }
 function deleteProject(name2) {
   const dir = assertProjectDir(name2);
-  fs21.rmSync(dir, { recursive: true, force: true });
+  fs24.rmSync(dir, { recursive: true, force: true });
 }
 var SAFE_NAME, DEFAULT_LAYOUT;
 var init_project = __esm({
   "packages/core/src/comic/project.ts"() {
     "use strict";
     init_paths2();
+    init_models();
     init_spec();
     SAFE_NAME = /^[A-Za-z0-9_\u4e00-\u9fa5-]{1,64}$/;
     DEFAULT_LAYOUT = {
@@ -3602,7 +4013,7 @@ __export(comic_exports, {
   PythonError: () => PythonError,
   RenderError: () => RenderError,
   SEGMENT_ORDER: () => SEGMENT_ORDER,
-  SpecError: () => SpecError2,
+  SpecError: () => SpecError,
   assertProjectDir: () => assertProjectDir,
   assertRunId: () => assertRunId,
   assertSafeName: () => assertSafeName,
@@ -3904,22 +4315,22 @@ __export(paths_exports, {
   projectDir: () => projectDir,
   projectsDir: () => projectsDir
 });
-import path30 from "node:path";
+import path32 from "node:path";
 function current3() {
   const root = localAiRoot();
   if (cached4 === null || cachedKey3 !== root) {
     cachedKey3 = root;
     cached4 = {
-      scripts: path30.join(root, "scripts", "live2d"),
-      presets: path30.join(root, "scripts", "live2d", "presets"),
-      promptLib: path30.join(root, "scripts", "live2d", "promptlib.json"),
-      tool: path30.join(root, "tools", "psd2live")
+      scripts: path32.join(root, "scripts", "live2d"),
+      presets: path32.join(root, "scripts", "live2d", "presets"),
+      promptLib: path32.join(root, "scripts", "live2d", "promptlib.json"),
+      tool: path32.join(root, "tools", "psd2live")
     };
   }
   return cached4;
 }
 function projectsDir() {
-  return process.env.LIVE2D_PROJECTS_DIR || path30.join(localAiRoot(), "projects", "live2d");
+  return process.env.LIVE2D_PROJECTS_DIR || path32.join(localAiRoot(), "projects", "live2d");
 }
 function assertProjectName(name2) {
   const trimmed = name2.trim();
@@ -3929,7 +4340,7 @@ function assertProjectName(name2) {
   return trimmed;
 }
 function projectDir(name2) {
-  return path30.join(projectsDir(), assertProjectName(name2));
+  return path32.join(projectsDir(), assertProjectName(name2));
 }
 var cachedKey3, cached4, LIVE2D_PATHS, NAME_RE2;
 var init_paths3 = __esm({
@@ -3960,13 +4371,13 @@ __export(preset_exports, {
   loadPresets: () => loadPresets,
   requireAvailablePreset: () => requireAvailablePreset
 });
-import fs29 from "node:fs";
-import path31 from "node:path";
+import fs32 from "node:fs";
+import path33 from "node:path";
 function loadPresets() {
   if (cache) return cache;
-  const files = fs29.readdirSync(LIVE2D_PATHS.presets).filter((name2) => name2.endsWith(".json")).sort();
+  const files = fs32.readdirSync(LIVE2D_PATHS.presets).filter((name2) => name2.endsWith(".json")).sort();
   cache = files.map((name2) => {
-    const raw = JSON.parse(fs29.readFileSync(path31.join(LIVE2D_PATHS.presets, name2), "utf8"));
+    const raw = JSON.parse(fs32.readFileSync(path33.join(LIVE2D_PATHS.presets, name2), "utf8"));
     if (!raw.id || !Array.isArray(raw.layers)) throw new Error(`\u9884\u8BBE\u4E0D\u5B8C\u6574: ${name2}`);
     return raw;
   });
@@ -4006,22 +4417,22 @@ __export(project_exports, {
   updateProject: () => updateProject,
   writeProject: () => writeProject
 });
-import fs30 from "node:fs";
-import path32 from "node:path";
+import fs33 from "node:fs";
+import path34 from "node:path";
 function projectFile(name2) {
-  return path32.join(projectDir(name2), "project.json");
+  return path34.join(projectDir(name2), "project.json");
 }
 function layerPath(name2, layerId) {
   if (!/^[a-z0-9_]+$/.test(layerId)) throw new Error(`\u975E\u6CD5\u56FE\u5C42: ${layerId}`);
-  return path32.join(projectDir(name2), "layers", `${layerId}.png`);
+  return path34.join(projectDir(name2), "layers", `${layerId}.png`);
 }
 function referencePath(name2) {
-  return path32.join(projectDir(name2), "reference.png");
+  return path34.join(projectDir(name2), "reference.png");
 }
 function readProject(name2) {
   const file = projectFile(assertProjectName(name2));
-  if (!fs30.existsSync(file)) throw new Error(`\u6CA1\u6709\u8FD9\u4E2A Live2D \u9879\u76EE: ${name2}`);
-  const raw = JSON.parse(fs30.readFileSync(file, "utf8"));
+  if (!fs33.existsSync(file)) throw new Error(`\u6CA1\u6709\u8FD9\u4E2A Live2D \u9879\u76EE: ${name2}`);
+  const raw = JSON.parse(fs33.readFileSync(file, "utf8"));
   raw.denoise ??= {};
   raw.negative ??= "";
   raw.confirmed = Boolean(raw.confirmed);
@@ -4030,10 +4441,10 @@ function readProject(name2) {
 }
 function writeProject(project) {
   const dir = projectDir(project.name);
-  fs30.mkdirSync(dir, { recursive: true });
-  fs30.mkdirSync(path32.join(dir, "layers"), { recursive: true });
+  fs33.mkdirSync(dir, { recursive: true });
+  fs33.mkdirSync(path34.join(dir, "layers"), { recursive: true });
   project.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-  fs30.writeFileSync(projectFile(project.name), JSON.stringify(project, null, 2), "utf8");
+  fs33.writeFileSync(projectFile(project.name), JSON.stringify(project, null, 2), "utf8");
 }
 function createProject2(input) {
   const name2 = assertProjectName(input.name);
@@ -4041,7 +4452,7 @@ function createProject2(input) {
   const prompt = input.prompt.trim();
   if (!prompt) throw new Error("\u5148\u5199\u89D2\u8272\u63D0\u793A\u8BCD");
   if (prompt.length > 2e3) throw new Error("\u89D2\u8272\u63D0\u793A\u8BCD\u8D85\u8FC7 2000 \u5B57");
-  if (fs30.existsSync(projectFile(name2))) throw new Error(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
+  if (fs33.existsSync(projectFile(name2))) throw new Error(`\u9879\u76EE\u5DF2\u5B58\u5728: ${name2}`);
   const project = {
     name: name2,
     title: input.title?.trim() || name2,
@@ -4093,8 +4504,8 @@ function normalizeSeed(seed) {
 }
 function listProjects2() {
   const root = projectsDir();
-  if (!fs30.existsSync(root)) return [];
-  const names = fs30.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+  if (!fs33.existsSync(root)) return [];
+  const names = fs33.readdirSync(root, { withFileTypes: true }).filter((entry) => entry.isDirectory());
   const items = [];
   for (const entry of names) {
     try {
@@ -4119,11 +4530,11 @@ function listProjects2() {
 function projectView2(name2, jobId = null) {
   const project = readProject(name2);
   const preset = getPreset(project.preset);
-  const referenceReady = fs30.existsSync(referencePath(name2));
+  const referenceReady = fs33.existsSync(referencePath(name2));
   const layers = preset.layers.map((layer) => {
-    const ready = fs30.existsSync(layerPath(name2, layer.id));
+    const ready = fs33.existsSync(layerPath(name2, layer.id));
     const rawName = `layers/_raw/${layer.id}.png`;
-    const rawReady = fs30.existsSync(path32.join(projectDir(name2), rawName));
+    const rawReady = fs33.existsSync(path34.join(projectDir(name2), rawName));
     return {
       id: layer.id,
       name: layer.name,
@@ -4131,13 +4542,13 @@ function projectView2(name2, jobId = null) {
       denoise: layerDenoise(project, preset, layer.id),
       ready,
       url: ready ? `${mediaUrl(name2, `layers/${layer.id}.png`)}&v=${revision(layerPath(name2, layer.id))}` : null,
-      rawUrl: rawReady ? `${mediaUrl(name2, rawName)}&v=${revision(path32.join(projectDir(name2), rawName))}` : null,
+      rawUrl: rawReady ? `${mediaUrl(name2, rawName)}&v=${revision(path34.join(projectDir(name2), rawName))}` : null,
       prompt: layerPrompt(project, preset, layer.id),
       negative: negativePrompt(project, preset, layer.id)
     };
   });
   const missing = layers.filter((layer) => !layer.ready).map((layer) => layer.label);
-  const sized = referenceReady ? referencePath(name2) : layers.map((layer) => layerPath(name2, layer.id)).find((file) => fs30.existsSync(file)) ?? null;
+  const sized = referenceReady ? referencePath(name2) : layers.map((layer) => layerPath(name2, layer.id)).find((file) => fs33.existsSync(file)) ?? null;
   return {
     project,
     preset: { id: preset.id, label: preset.label, note: preset.note },
@@ -4150,7 +4561,7 @@ function projectView2(name2, jobId = null) {
 }
 function revision(file) {
   try {
-    return String(Math.round(fs30.statSync(file).mtimeMs));
+    return String(Math.round(fs33.statSync(file).mtimeMs));
   } catch {
     return "0";
   }
@@ -4159,8 +4570,8 @@ function mediaUrl(name2, file) {
   return `/api/live2d/${encodeURIComponent(name2)}/media?file=${encodeURIComponent(file)}`;
 }
 function imageSize(file) {
-  if (!file || !fs30.existsSync(file)) return { width: 896, height: 1152 };
-  const buf = fs30.readFileSync(file);
+  if (!file || !fs33.existsSync(file)) return { width: 896, height: 1152 };
+  const buf = fs33.readFileSync(file);
   if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") return { width: 896, height: 1152 };
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
@@ -4169,10 +4580,10 @@ function resolveMedia(name2, file) {
   if (decoded.includes("..")) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
   const allowed = decoded === "reference.png" || /^layers\/[a-z0-9_]+\.png$/.test(decoded) || /^layers\/_raw\/[a-z0-9_]+\.png$/.test(decoded) || /^output\/(?:[^/]+\/)?[^/]+\.(png|json|mp4|webm|gif|moc3|cmo3|can3)$/.test(decoded);
   if (!allowed) throw new Error("\u8FD9\u4E2A\u6587\u4EF6\u4E0D\u5BF9\u5916\u63D0\u4F9B");
-  const full = path32.resolve(projectDir(name2), decoded);
-  const root = path32.resolve(projectDir(name2));
-  if (!full.startsWith(root + path32.sep) && full !== root) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
-  if (!fs30.existsSync(full)) throw new Error("\u6587\u4EF6\u4E0D\u5728");
+  const full = path34.resolve(projectDir(name2), decoded);
+  const root = path34.resolve(projectDir(name2));
+  if (!full.startsWith(root + path34.sep) && full !== root) throw new Error("\u975E\u6CD5\u8DEF\u5F84");
+  if (!fs33.existsSync(full)) throw new Error("\u6587\u4EF6\u4E0D\u5728");
   return full;
 }
 var init_project2 = __esm({
@@ -5209,11 +5620,68 @@ async function rawRequest(req) {
   });
 }
 
+// packages/core/src/comic/loras-http.ts
+init_loras();
+function lorasGet() {
+  const items = listLoras().map((item) => ({
+    name: item.name,
+    label: item.label,
+    kind: item.kind,
+    trigger: item.trigger,
+    baseModels: item.baseModels,
+    strengthHint: item.strengthHint,
+    note: item.note,
+    present: item.present,
+    catalogued: item.catalogued,
+    usedBy: item.usedBy
+  }));
+  return Response.json({ items });
+}
+
+// packages/core/src/comic/models-http.ts
+init_models();
+init_paths2();
+init_spec();
+import fs14 from "node:fs";
+function modelsPayload() {
+  return {
+    current: currentDefaultModelVersion(),
+    items: listModelManifests().map((item) => ({ ...item, files: modelFiles(item) })),
+    issues: checkModels()
+  };
+}
+function modelsGet() {
+  return Response.json(modelsPayload());
+}
+async function modelsPost(request) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON" }, { status: 400 });
+  }
+  const record = body && typeof body === "object" ? body : {};
+  if (record.action !== "use" || typeof record.id !== "string" || !record.id) {
+    return Response.json({ ok: false, error: "\u9700\u8981 { action: 'use', id }" }, { status: 400 });
+  }
+  try {
+    readModelManifest(record.id);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    return Response.json({ ok: false, error: message }, { status: 404 });
+  }
+  const raw = JSON.parse(fs14.readFileSync(COMIC_PATHS.promptLib, "utf8"));
+  const note = typeof raw.model?._note === "string" ? raw.model._note : void 0;
+  raw.model = note ? { version: record.id, _note: note } : { version: record.id };
+  writePromptLib(raw);
+  return Response.json(modelsPayload());
+}
+
 // packages/core/src/comic/http.ts
 init_comfy();
 init_services();
-import fs24 from "node:fs";
-import path23 from "node:path";
+import fs27 from "node:fs";
+import path25 from "node:path";
 
 // packages/core/src/comic/detail.ts
 init_compile();
@@ -5225,8 +5693,8 @@ init_spec();
 init_takes();
 init_validate();
 init_views();
-import fs22 from "node:fs";
-import path21 from "node:path";
+import fs25 from "node:fs";
+import path23 from "node:path";
 var THUMB_W = 420;
 async function buildComicDetail(project, run2, assetBase = "/api/comic") {
   assetBase = assetBase.replace(/\/+$/, "");
@@ -5240,7 +5708,7 @@ async function buildComicDetail(project, run2, assetBase = "/api/comic") {
   const report = validate({ specPath });
   const runQuery = view.run ? `&run=${encodeURIComponent(view.run)}` : "";
   const asset = (rel, mtimeMs, variants = "") => `${assetBase}/${encodeURIComponent(project)}/assets?name=${encodeURIComponent(rel)}&v=${Math.round(mtimeMs)}${runQuery}${variants}`;
-  const statOf = (file) => fs22.existsSync(file) ? fs22.statSync(file) : null;
+  const statOf = (file) => fs25.existsSync(file) ? fs25.statSync(file) : null;
   const panels = spec.panels.map((panel) => {
     const file = panelFile(specPath, panel.id);
     const stat = statOf(file);
@@ -5311,7 +5779,7 @@ async function buildComicDetail(project, run2, assetBase = "/api/comic") {
   }
   const pages = spec.pages.map((page) => {
     const rel = `pages/page_${String(page.page).padStart(2, "0")}.png`;
-    const stat = statOf(path21.join(dir, rel));
+    const stat = statOf(path23.join(dir, rel));
     return {
       page: page.page,
       caption: page.caption ?? "",
@@ -5323,17 +5791,17 @@ async function buildComicDetail(project, run2, assetBase = "/api/comic") {
     };
   });
   const contactRel = "contact_sheet.png";
-  const contactStat = statOf(path21.join(dir, contactRel));
+  const contactStat = statOf(path23.join(dir, contactRel));
   const alive = await comfyAlive();
   const stale = pagesStale(specPath);
   const baseDir = resolveView(project, null).dir;
   const coverFor = (runId, panelIds2) => {
     try {
-      const runDir = path21.join(baseDir, "runs", runId);
+      const runDir = path23.join(baseDir, "runs", runId);
       for (const pid of panelIds2) {
-        const file = path21.join(runDir, "panels", `${pid}.png`);
-        if (!fs22.existsSync(file)) continue;
-        const st = fs22.statSync(file);
+        const file = path23.join(runDir, "panels", `${pid}.png`);
+        if (!fs25.existsSync(file)) continue;
+        const st = fs25.statSync(file);
         const q = `?name=${encodeURIComponent(`panels/${pid}.png`)}&v=${Math.round(st.mtimeMs)}&run=${encodeURIComponent(runId)}`;
         return {
           image: `${assetBase}/${encodeURIComponent(project)}/assets${q}`,
@@ -5349,9 +5817,9 @@ async function buildComicDetail(project, run2, assetBase = "/api/comic") {
   const matrix = [];
   const collect = (runId, root) => {
     for (const pid of panelIds) {
-      const file = path21.join(root, "panels", `${pid}.png`);
-      if (!fs22.existsSync(file)) continue;
-      const st = fs22.statSync(file);
+      const file = path23.join(root, "panels", `${pid}.png`);
+      if (!fs25.existsSync(file)) continue;
+      const st = fs25.statSync(file);
       const q = `?name=${encodeURIComponent(`panels/${pid}.png`)}&v=${Math.round(st.mtimeMs)}` + (runId ? `&run=${encodeURIComponent(runId)}` : "");
       matrix.push({
         panelId: pid,
@@ -5363,12 +5831,12 @@ async function buildComicDetail(project, run2, assetBase = "/api/comic") {
     }
   };
   collect("", baseDir);
-  for (const r of allRuns) collect(r.id, path21.join(baseDir, "runs", r.id));
+  for (const r of allRuns) collect(r.id, path23.join(baseDir, "runs", r.id));
   const baseCover = (() => {
     for (const pid of panelIds) {
-      const file = path21.join(baseDir, "panels", `${pid}.png`);
-      if (!fs22.existsSync(file)) continue;
-      const st = fs22.statSync(file);
+      const file = path23.join(baseDir, "panels", `${pid}.png`);
+      if (!fs25.existsSync(file)) continue;
+      const st = fs25.statSync(file);
       const q = `?name=${encodeURIComponent(`panels/${pid}.png`)}&v=${Math.round(st.mtimeMs)}`;
       return {
         image: `${assetBase}/${encodeURIComponent(project)}/assets${q}`,
@@ -5381,7 +5849,7 @@ async function buildComicDetail(project, run2, assetBase = "/api/comic") {
     ...r,
     cover: coverFor(r.id, panelIds)
   }));
-  const baseSpec = JSON.parse(fs22.readFileSync(path21.join(baseDir, "comic.json"), "utf8"));
+  const baseSpec = JSON.parse(fs25.readFileSync(path23.join(baseDir, "comic.json"), "utf8"));
   const base2 = {
     ...countSpecDir(baseDir, baseSpec, ""),
     cover: baseCover
@@ -5461,18 +5929,18 @@ init_views();
 
 // packages/core/src/comic/thumb.ts
 init_python();
-import fs23 from "node:fs";
-import path22 from "node:path";
+import fs26 from "node:fs";
+import path24 from "node:path";
 import { spawnSync as spawnSync3 } from "node:child_process";
 var THUMB_DIR = ".thumbs";
 function ensureThumbnail(source, width) {
-  const stat = fs23.statSync(source);
-  const dir = path22.join(path22.dirname(source), "..", THUMB_DIR);
-  fs23.mkdirSync(dir, { recursive: true });
-  const base2 = path22.basename(source, path22.extname(source));
+  const stat = fs26.statSync(source);
+  const dir = path24.join(path24.dirname(source), "..", THUMB_DIR);
+  fs26.mkdirSync(dir, { recursive: true });
+  const base2 = path24.basename(source, path24.extname(source));
   const key = `${base2}-w${width}-${Math.round(stat.mtimeMs)}`;
-  const dest = path22.join(dir, `${key}.png`);
-  if (fs23.existsSync(dest)) {
+  const dest = path24.join(dir, `${key}.png`);
+  if (fs26.existsSync(dest)) {
     return { file: dest, width, height: 0 };
   }
   const python = resolvePython();
@@ -5491,7 +5959,7 @@ function ensureThumbnail(source, width) {
     windowsHide: true,
     env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" }
   });
-  if (res.status !== 0 || !fs23.existsSync(dest)) {
+  if (res.status !== 0 || !fs26.existsSync(dest)) {
     throw new Error(`\u751F\u6210\u7F29\u7565\u56FE\u5931\u8D25: ${res.stderr?.trim() || res.error?.message || "\u672A\u77E5\u9519\u8BEF"}`);
   }
   return { file: dest, width, height: 0 };
@@ -5554,7 +6022,7 @@ async function comicProjectDelete(name2) {
 async function comicProjectHead(name2) {
   try {
     const dir = assertProjectDir(decodeURIComponent(name2));
-    return new Response(null, { status: fs24.existsSync(path23.join(dir, "comic.json")) ? 200 : 404 });
+    return new Response(null, { status: fs27.existsSync(path25.join(dir, "comic.json")) ? 200 : 404 });
   } catch {
     return new Response(null, { status: 404 });
   }
@@ -5638,7 +6106,7 @@ async function comicExportGet(request, name2) {
       includePanels: params.get("panels") === "1",
       includeSpec: params.get("spec") === "1"
     });
-    const data = fs24.readFileSync(result.file);
+    const data = fs27.readFileSync(result.file);
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": "application/zip",
@@ -5660,8 +6128,8 @@ async function comicExportHead(request, name2) {
   try {
     const run2 = new URL(request.url).searchParams.get("run");
     const view = resolveView(decodeURIComponent(name2), run2);
-    const exportsDir = path23.join(view.dir, "exports");
-    const files = fs24.existsSync(exportsDir) ? fs24.readdirSync(exportsDir).filter((file) => file.endsWith(".zip")) : [];
+    const exportsDir = path25.join(view.dir, "exports");
+    const files = fs27.existsSync(exportsDir) ? fs27.readdirSync(exportsDir).filter((file) => file.endsWith(".zip")) : [];
     return new Response(null, { status: 200, headers: { "X-Export-Count": String(files.length) } });
   } catch {
     return new Response(null, { status: 404 });
@@ -5672,12 +6140,12 @@ async function comicAssetsGet(request, name2) {
     const params = new URL(request.url).searchParams;
     const view = resolveView(decodeURIComponent(name2), params.get("run"));
     const rel = params.get("name") ?? "";
-    const ext = path23.extname(rel).toLowerCase();
+    const ext = path25.extname(rel).toLowerCase();
     if (!ASSET_TYPES[ext]) return new Response("\u4E0D\u652F\u6301\u7684\u56FE\u7247\u7C7B\u578B", { status: 400 });
-    const abs = path23.resolve(view.dir, rel);
-    const root = path23.resolve(view.dir);
-    if (abs !== root && !abs.startsWith(root + path23.sep)) return new Response("\u8DEF\u5F84\u8D8A\u754C", { status: 400 });
-    if (!fs24.existsSync(abs) || !fs24.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u56FE\u7247", { status: 404 });
+    const abs = path25.resolve(view.dir, rel);
+    const root = path25.resolve(view.dir);
+    if (abs !== root && !abs.startsWith(root + path25.sep)) return new Response("\u8DEF\u5F84\u8D8A\u754C", { status: 400 });
+    if (!fs27.existsSync(abs) || !fs27.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u56FE\u7247", { status: 404 });
     let served = abs;
     const want = Number(params.get("w") ?? 0);
     if (Number.isFinite(want) && want >= 64 && want <= 1024) {
@@ -5687,8 +6155,8 @@ async function comicAssetsGet(request, name2) {
         served = abs;
       }
     }
-    const data = fs24.readFileSync(served);
-    const stat = fs24.statSync(served);
+    const data = fs27.readFileSync(served);
+    const stat = fs27.statSync(served);
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": "image/png",
@@ -5732,7 +6200,7 @@ async function comicRunsPost(request, name2) {
 async function comicRunGet(name2, run2) {
   try {
     const view = resolveView(decodeURIComponent(name2), decodeURIComponent(run2));
-    const layout = JSON.parse(fs24.readFileSync(path23.join(view.dir, "layout.json"), "utf8"));
+    const layout = JSON.parse(fs27.readFileSync(path25.join(view.dir, "layout.json"), "utf8"));
     return Response.json({ run: view.run, dir: view.dir, layout });
   } catch (error) {
     return fail(error, 404);
@@ -5898,7 +6366,7 @@ var ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
 var EXT_OK = /* @__PURE__ */ new Set([".png", ".jpg", ".jpeg", ".webp"]);
 var MAX_BYTES = 32 * 1024 * 1024;
 function deriveId(filename) {
-  const stem = path23.basename(filename, path23.extname(filename));
+  const stem = path25.basename(filename, path25.extname(filename));
   const cleaned = stem.toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 32);
   return cleaned || `ref_${Date.now().toString(36)}`;
 }
@@ -5929,7 +6397,7 @@ async function comicReferencePost(request, name2) {
         );
       }
       rawName = file.name || "upload";
-      ext = path23.extname(rawName).toLowerCase();
+      ext = path25.extname(rawName).toLowerCase();
       if (!ext) {
         const mime = file.type;
         ext = mime === "image/jpeg" ? ".jpg" : mime === "image/webp" ? ".webp" : ".png";
@@ -5946,14 +6414,14 @@ async function comicReferencePost(request, name2) {
       }
       const src = String(body.path ?? "").trim();
       if (!src) return Response.json({ error: "\u7F3A\u5C11 path\uFF08\u672C\u673A\u56FE\u7247\u8DEF\u5F84\uFF09" }, { status: 400 });
-      if (!fs24.existsSync(src) || !fs24.statSync(src).isFile()) {
+      if (!fs27.existsSync(src) || !fs27.statSync(src).isFile()) {
         return Response.json({ error: `\u627E\u4E0D\u5230\u8FD9\u4E2A\u6587\u4EF6\uFF1A${src}` }, { status: 400 });
       }
-      ext = path23.extname(src).toLowerCase();
-      rawName = path23.basename(src);
+      ext = path25.extname(src).toLowerCase();
+      rawName = path25.basename(src);
       idWanted = String(body.id ?? "").trim();
       label = String(body.label ?? "").trim();
-      bytes = fs24.readFileSync(src);
+      bytes = fs27.readFileSync(src);
     }
     if (!EXT_OK.has(ext)) {
       return Response.json({ error: `\u4E0D\u652F\u6301\u7684\u683C\u5F0F ${ext || "\uFF08\u672A\u77E5\uFF09"}\uFF0C\u53EA\u63A5\u53D7 ${[...EXT_OK].join(" / ")}` }, { status: 400 });
@@ -5975,11 +6443,11 @@ async function comicReferencePost(request, name2) {
     if ((spec.references ?? []).some((item) => item.id === id)) {
       return Response.json({ error: `\u5F15\u7528\u540D "${id}" \u5DF2\u5B58\u5728\uFF0C\u6362\u4E00\u4E2A\u6216\u5148\u5220\u6389` }, { status: 409 });
     }
-    const dir = path23.join(specDir(view.specPath), "references");
-    fs24.mkdirSync(dir, { recursive: true });
+    const dir = path25.join(specDir(view.specPath), "references");
+    fs27.mkdirSync(dir, { recursive: true });
     const rel = `references/${id}${ext}`;
-    const dest = path23.join(specDir(view.specPath), rel);
-    fs24.writeFileSync(dest, bytes);
+    const dest = path25.join(specDir(view.specPath), rel);
+    fs27.writeFileSync(dest, bytes);
     let staged = false;
     let stageError = "";
     try {
@@ -5994,7 +6462,7 @@ async function comicReferencePost(request, name2) {
         references: [...spec.references ?? [], { id, file: rel, label: label || id }]
       });
     } catch (error) {
-      fs24.rmSync(dest, { force: true });
+      fs27.rmSync(dest, { force: true });
       throw error;
     }
     return Response.json({
@@ -6015,8 +6483,8 @@ async function comicReferenceDelete(request, name2) {
     const { spec } = loadSpec(view.specPath);
     const hit = (spec.references ?? []).find((item) => item.id === id);
     if (!hit) return Response.json({ error: `\u6CA1\u6709\u767B\u8BB0\u8FC7 "${id}"` }, { status: 404 });
-    const file = path23.join(specDir(view.specPath), hit.file);
-    if (fs24.existsSync(file)) fs24.rmSync(file, { force: true });
+    const file = path25.join(specDir(view.specPath), hit.file);
+    if (fs27.existsSync(file)) fs27.rmSync(file, { force: true });
     const next = { ...spec, references: (spec.references ?? []).filter((item) => item.id !== id) };
     saveSpec(view.dir, next);
     return Response.json({ removed: id, references: next.references });
@@ -6120,26 +6588,26 @@ async function writeWebResponse(req, res, response) {
   res.setHeader("content-length", bytes.length);
   res.end(bytes);
 }
-async function handleComic(req, res, path39) {
-  if (path39 !== "/comic" && !path39.startsWith("/comic/")) return false;
+async function handleComic(req, res, path41) {
+  if (path41 !== "/comic" && !path41.startsWith("/comic/")) return false;
   const request = await nodeToRequest(req);
   const method = String(req.method ?? "GET");
   let response;
-  if (path39 === "/comic" && method === "GET") response = await comicCollectionGet();
-  else if (path39 === "/comic" && method === "POST") response = await comicCollectionPost(request);
-  else if (path39 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
-  else if (path39 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
+  if (path41 === "/comic" && method === "GET") response = await comicCollectionGet();
+  else if (path41 === "/comic" && method === "POST") response = await comicCollectionPost(request);
+  else if (path41 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
+  else if (path41 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
   else {
-    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path39);
-    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path39);
-    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path39);
-    const run2 = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path39);
-    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path39);
-    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path39);
-    const exp = /^\/comic\/([^/]+)\/export$/.exec(path39);
-    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path39);
-    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path39);
-    const project = /^\/comic\/([^/]+)$/.exec(path39);
+    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path41);
+    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path41);
+    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path41);
+    const run2 = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path41);
+    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path41);
+    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path41);
+    const exp = /^\/comic\/([^/]+)\/export$/.exec(path41);
+    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path41);
+    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path41);
+    const project = /^\/comic\/([^/]+)$/.exec(path41);
     if (stream && method === "GET") response = comicJobStream(request, stream[1]);
     else if (job && method === "GET") response = comicJobGet(job[1]);
     else if (job && method === "DELETE") response = comicJobDelete(job[1]);
@@ -6158,7 +6626,7 @@ async function handleComic(req, res, path39) {
     else if (project && method === "PUT") response = await comicProjectPut(request, project[1]);
     else if (project && method === "DELETE") response = await comicProjectDelete(project[1]);
     else if (project && method === "HEAD") response = await comicProjectHead(project[1]);
-    else response = Response.json({ ok: false, error: "not found", path: path39 }, { status: 404 });
+    else response = Response.json({ ok: false, error: "not found", path: path41 }, { status: 404 });
   }
   await writeWebResponse(req, res, response);
   return true;
@@ -6166,11 +6634,11 @@ async function handleComic(req, res, path39) {
 
 // packages/core/src/dub/http.ts
 init_comic();
-import fs28 from "node:fs";
-import path29 from "node:path";
+import fs31 from "node:fs";
+import path31 from "node:path";
 
 // packages/core/src/dub/script.ts
-import path24 from "node:path";
+import path26 from "node:path";
 var GAP_SECONDS = 0.35;
 var SILENT_SECONDS = 2;
 var KIND = {
@@ -6202,7 +6670,7 @@ var VERSION_BY_DIR = {
   SoVITS_weights_v4: "v4"
 };
 function weightVersion(filePath) {
-  return VERSION_BY_DIR[path24.basename(path24.dirname(filePath))] ?? null;
+  return VERSION_BY_DIR[path26.basename(path26.dirname(filePath))] ?? null;
 }
 function sameWeightVersion(gpt, sovits) {
   const a = weightVersion(gpt);
@@ -6231,7 +6699,7 @@ function buildCues(spec) {
       const panel = byId.get(panelId);
       const sources = [...panel?.dialogue ?? [], ...page.dialogue?.[panelId] ?? []];
       const bubbles = sources.map(asBubble);
-      const imageRel = path24.posix.join("panels", `${panelId}.png`);
+      const imageRel = path26.posix.join("panels", `${panelId}.png`);
       if (!bubbles.length) {
         cues.push({
           page: page.page,
@@ -6331,8 +6799,8 @@ function exportBlockers(rows, refMissing) {
 init_project();
 init_spec();
 init_paths();
-import fs25 from "node:fs";
-import path25 from "node:path";
+import fs28 from "node:fs";
+import path27 from "node:path";
 
 // packages/core/src/dub/ref.ts
 function parseInferRef(yaml) {
@@ -6396,33 +6864,33 @@ var WEIGHT_DIRS = [
 ];
 var SPEAKER_ID = /^[A-Za-z0-9_]{1,32}$/;
 function modelsSpeakersFile() {
-  return path25.join(path25.resolve(PATHS.gptsovits, "..", ".."), "models", "gptsovits", "speakers.json");
+  return path27.join(path27.resolve(PATHS.gptsovits, "..", ".."), "models", "gptsovits", "speakers.json");
 }
 function speakersPath() {
   return modelsSpeakersFile();
 }
 function inferConfigPath() {
-  return path25.join(PATHS.gptsovits, "GPT_SoVITS", "configs", "tts_infer.yaml");
+  return path27.join(PATHS.gptsovits, "GPT_SoVITS", "configs", "tts_infer.yaml");
 }
 function dubDir(project) {
-  return path25.join(assertProjectDir(project), "dub");
+  return path27.join(assertProjectDir(project), "dub");
 }
 function dubFilePath(project) {
-  return path25.join(dubDir(project), "dub.json");
+  return path27.join(dubDir(project), "dub.json");
 }
 function linesDir(project) {
-  return path25.join(dubDir(project), "lines");
+  return path27.join(dubDir(project), "lines");
 }
 function videoPath(project, mode) {
-  return path25.join(dubDir(project), mode === "bubble" ? "video_bubble.mp4" : "video_subtitle.mp4");
+  return path27.join(dubDir(project), mode === "bubble" ? "video_bubble.mp4" : "video_subtitle.mp4");
 }
 function readJson2(file, fallback) {
-  if (!fs25.existsSync(file)) return fallback;
-  return JSON.parse(fs25.readFileSync(file, "utf8"));
+  if (!fs28.existsSync(file)) return fallback;
+  return JSON.parse(fs28.readFileSync(file, "utf8"));
 }
 function writeJson2(file, value) {
-  fs25.mkdirSync(path25.dirname(file), { recursive: true });
-  fs25.writeFileSync(file, `${JSON.stringify(value, null, 2)}
+  fs28.mkdirSync(path27.dirname(file), { recursive: true });
+  fs28.writeFileSync(file, `${JSON.stringify(value, null, 2)}
 `, "utf8");
 }
 function loadSpeakers() {
@@ -6453,19 +6921,19 @@ function dubHomeSummary() {
   };
 }
 function assertWeightFile(file, kind) {
-  const abs = path25.resolve(file);
-  const root = path25.resolve(PATHS.gptsovits);
-  if (abs !== root && !abs.startsWith(root + path25.sep)) {
+  const abs = path27.resolve(file);
+  const root = path27.resolve(PATHS.gptsovits);
+  if (abs !== root && !abs.startsWith(root + path27.sep)) {
     throw new Error("\u6743\u91CD\u5FC5\u987B\u5728 GPT-SoVITS \u7684\u6743\u91CD\u76EE\u5F55\u91CC");
   }
   const version = weightVersion(abs);
-  const parent = path25.basename(path25.dirname(abs));
+  const parent = path27.basename(path27.dirname(abs));
   const expect = kind === "gpt" ? parent.startsWith("GPT_weights") : parent.startsWith("SoVITS_weights");
   if (!version || !expect) throw new Error(`${kind === "gpt" ? "GPT" : "SoVITS"} \u6743\u91CD\u76EE\u5F55\u65E0\u6CD5\u8BC6\u522B\uFF1A${parent}`);
-  const ext = path25.extname(abs).toLowerCase();
+  const ext = path27.extname(abs).toLowerCase();
   if (kind === "gpt" && ext !== ".ckpt") throw new Error("GPT \u6743\u91CD\u9700\u8981\u662F .ckpt");
   if (kind === "sovits" && ext !== ".pth") throw new Error("SoVITS \u6743\u91CD\u9700\u8981\u662F .pth");
-  if (!fs25.existsSync(abs)) throw new Error(`\u627E\u4E0D\u5230\u6743\u91CD\u6587\u4EF6\uFF1A${abs}`);
+  if (!fs28.existsSync(abs)) throw new Error(`\u627E\u4E0D\u5230\u6743\u91CD\u6587\u4EF6\uFF1A${abs}`);
   return abs;
 }
 function saveSpeaker(input) {
@@ -6503,14 +6971,14 @@ function scanWeights() {
   const gpt = [];
   const sovits = [];
   for (const entry of WEIGHT_DIRS) {
-    const dir = path25.join(PATHS.gptsovits, entry.dir);
-    if (!fs25.existsSync(dir)) continue;
-    for (const name2 of fs25.readdirSync(dir)) {
-      const ext = path25.extname(name2).toLowerCase();
+    const dir = path27.join(PATHS.gptsovits, entry.dir);
+    if (!fs28.existsSync(dir)) continue;
+    for (const name2 of fs28.readdirSync(dir)) {
+      const ext = path27.extname(name2).toLowerCase();
       if (entry.kind === "gpt" && ext !== ".ckpt") continue;
       if (entry.kind === "sovits" && ext !== ".pth") continue;
-      const file = path25.join(dir, name2);
-      if (!fs25.statSync(file).isFile()) continue;
+      const file = path27.join(dir, name2);
+      if (!fs28.statSync(file).isFile()) continue;
       const version = weightVersion(file);
       if (!version) continue;
       const choice = { file, version, label: `${version} \xB7 ${name2}` };
@@ -6524,15 +6992,15 @@ function scanWeights() {
 }
 function loadInferRef() {
   const file = inferConfigPath();
-  if (!fs25.existsSync(file)) {
+  if (!fs28.existsSync(file)) {
     return { ref: null, missing: [`\u627E\u4E0D\u5230\u63A8\u7406\u914D\u7F6E\uFF1A${file}`] };
   }
-  const fromYaml = fs25.existsSync(file) ? parseInferRef(fs25.readFileSync(file, "utf8")) : null;
-  const sidecarFile = path25.join(path25.resolve(PATHS.gptsovits, "..", ".."), "models", "gptsovits", "infer-ref.json");
+  const fromYaml = fs28.existsSync(file) ? parseInferRef(fs28.readFileSync(file, "utf8")) : null;
+  const sidecarFile = path27.join(path27.resolve(PATHS.gptsovits, "..", ".."), "models", "gptsovits", "infer-ref.json");
   let parsed = fromYaml;
   if (!parsed || refProblems({ ...parsed, refAudioPath: parsed.refAudioPath }, () => true).length) {
-    if (fs25.existsSync(sidecarFile)) {
-      const side = JSON.parse(fs25.readFileSync(sidecarFile, "utf8"));
+    if (fs28.existsSync(sidecarFile)) {
+      const side = JSON.parse(fs28.readFileSync(sidecarFile, "utf8"));
       parsed = {
         present: { ref_audio_path: true, prompt_text: true, prompt_lang: true },
         refAudioPath: String(side.ref_audio_path ?? ""),
@@ -6543,11 +7011,11 @@ function loadInferRef() {
   }
   if (!parsed) return { ref: null, missing: [`\u627E\u4E0D\u5230\u63A8\u7406\u914D\u7F6E\uFF1A${file}`] };
   let refAudioPath = parsed.refAudioPath.trim();
-  if (refAudioPath && !path25.isAbsolute(refAudioPath)) {
-    refAudioPath = path25.resolve(PATHS.gptsovits, refAudioPath);
+  if (refAudioPath && !path27.isAbsolute(refAudioPath)) {
+    refAudioPath = path27.resolve(PATHS.gptsovits, refAudioPath);
   }
   const normalized = { ...parsed, refAudioPath };
-  const missing = refProblems(normalized, (item) => fs25.existsSync(item));
+  const missing = refProblems(normalized, (item) => fs28.existsSync(item));
   if (missing.length) return { ref: null, missing };
   return {
     ref: { refAudioPath, promptText: parsed.promptText.trim(), promptLang: parsed.promptLang.trim() },
@@ -6569,9 +7037,9 @@ function speakerStateOf(speakers, id) {
   const speaker = speakers[id];
   if (!speaker) return void 0;
   const missing = [];
-  if (!speaker.gpt || !fs25.existsSync(speaker.gpt)) missing.push("GPT \u6743\u91CD");
-  if (!speaker.sovits || !fs25.existsSync(speaker.sovits)) missing.push("SoVITS \u6743\u91CD");
-  if (speaker.refAudioPath && !fs25.existsSync(speaker.refAudioPath)) missing.push("\u53C2\u8003\u97F3");
+  if (!speaker.gpt || !fs28.existsSync(speaker.gpt)) missing.push("GPT \u6743\u91CD");
+  if (!speaker.sovits || !fs28.existsSync(speaker.sovits)) missing.push("SoVITS \u6743\u91CD");
+  if (speaker.refAudioPath && !fs28.existsSync(speaker.refAudioPath)) missing.push("\u53C2\u8003\u97F3");
   return {
     speaker,
     filesReady: missing.length === 0,
@@ -6580,16 +7048,16 @@ function speakerStateOf(speakers, id) {
 }
 function projectView(project) {
   const { spec, specPath } = loadSpec(project);
-  const dir = path25.dirname(specPath);
+  const dir = path27.dirname(specPath);
   const cues = buildCues(spec);
   const dub = loadDub(project);
   const speakers = loadSpeakers();
   const byKey = new Map(dub.lines.map((line) => [bindingKey(line.panel, line.index), line]));
   const rows = cues.map((cue) => {
-    const image = path25.join(dir, cue.imageRel);
+    const image = path27.join(dir, cue.imageRel);
     const binding = cue.silent ? void 0 : byKey.get(bindingKey(cue.panel, cue.index));
     const state = binding ? speakerStateOf(speakers, binding.speaker) : void 0;
-    const status = rowStatus(cue, binding, state, fs25.existsSync(image));
+    const status = rowStatus(cue, binding, state, fs28.existsSync(image));
     return { ...cue, ...status, tone: binding?.tone?.trim() || "" };
   });
   const ref = loadInferRef();
@@ -6615,8 +7083,8 @@ function projectView(project) {
     }),
     weights: scanWeights(),
     videos: {
-      bubble: fs25.existsSync(bubble) ? fs25.statSync(bubble).mtimeMs : null,
-      subtitle: fs25.existsSync(subtitle) ? fs25.statSync(subtitle).mtimeMs : null
+      bubble: fs28.existsSync(bubble) ? fs28.statSync(bubble).mtimeMs : null,
+      subtitle: fs28.existsSync(subtitle) ? fs28.statSync(subtitle).mtimeMs : null
     },
     refMissing: ref.missing
   };
@@ -6624,9 +7092,9 @@ function projectView(project) {
 function toneFolders(speaker) {
   const file = speaker?.refAudioPath;
   if (!file) return [];
-  const parent = path25.dirname(path25.dirname(file));
-  if (!fs25.existsSync(parent)) return [];
-  return fs25.readdirSync(parent, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort((a, b) => a.localeCompare(b, "zh"));
+  const parent = path27.dirname(path27.dirname(file));
+  if (!fs28.existsSync(parent)) return [];
+  return fs28.readdirSync(parent, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort((a, b) => a.localeCompare(b, "zh"));
 }
 function resolvedRef(speaker, tone) {
   const lang = speaker.promptLang || "ja";
@@ -6635,12 +7103,12 @@ function resolvedRef(speaker, tone) {
     if (!speaker.refAudioPath || !speaker.promptText) return null;
     return { refAudioPath: speaker.refAudioPath, promptText: speaker.promptText, promptLang: lang };
   }
-  const parent = speaker.refAudioPath ? path25.dirname(path25.dirname(speaker.refAudioPath)) : "";
-  const dir = parent ? path25.join(parent, wanted) : "";
-  if (!dir || !fs25.existsSync(dir)) return null;
-  const wavs = fs25.readdirSync(dir).filter((name2) => name2.toLowerCase().endsWith(".wav")).map((name2) => {
-    const file = path25.join(dir, name2);
-    return { file, text: name2.replace(/\.wav$/i, ""), size: fs25.statSync(file).size };
+  const parent = speaker.refAudioPath ? path27.dirname(path27.dirname(speaker.refAudioPath)) : "";
+  const dir = parent ? path27.join(parent, wanted) : "";
+  if (!dir || !fs28.existsSync(dir)) return null;
+  const wavs = fs28.readdirSync(dir).filter((name2) => name2.toLowerCase().endsWith(".wav")).map((name2) => {
+    const file = path27.join(dir, name2);
+    return { file, text: name2.replace(/\.wav$/i, ""), size: fs28.statSync(file).size };
   }).filter((item) => item.size > 4e4).sort((a, b) => Math.abs(a.size - 22e4) - Math.abs(b.size - 22e4) || a.text.localeCompare(b.text, "ja"));
   const hit = wavs[0];
   if (!hit) return null;
@@ -6679,7 +7147,7 @@ function saveDub(project, dub) {
   writeJson2(dubFilePath(project), body);
 }
 function cachePath(project) {
-  return path25.join(linesDir(project), "index.json");
+  return path27.join(linesDir(project), "index.json");
 }
 function loadCache(project) {
   return readJson2(cachePath(project), {});
@@ -6691,10 +7159,10 @@ function cachedWav(project, row, textLang = "zh") {
   if (!speaker) return null;
   const cache2 = loadCache(project);
   const hit = cache2[bindingKey(row.panel, row.index)];
-  const file = path25.join(linesDir(project), wavFileName(row.panel, row.index));
-  if (!hit || !fs25.existsSync(file)) return null;
-  const gptMtime = fs25.statSync(speaker.gpt).mtimeMs;
-  const sovitsMtime = fs25.statSync(speaker.sovits).mtimeMs;
+  const file = path27.join(linesDir(project), wavFileName(row.panel, row.index));
+  if (!hit || !fs28.existsSync(file)) return null;
+  const gptMtime = fs28.statSync(speaker.gpt).mtimeMs;
+  const sovitsMtime = fs28.statSync(speaker.sovits).mtimeMs;
   if (hit.text !== row.text || (hit.textLang ?? "zh") !== textLang || hit.speaker !== row.speaker || hit.gpt !== speaker.gpt || hit.sovits !== speaker.sovits || hit.gptMtimeMs !== gptMtime || hit.sovitsMtimeMs !== sovitsMtime || (hit.refAudioPath ?? "") !== (resolvedRef(speaker, row.tone)?.refAudioPath ?? "")) {
     return null;
   }
@@ -6711,8 +7179,8 @@ function rememberWav(project, row, textLang = "zh") {
     speaker: row.speaker,
     gpt: speaker.gpt,
     sovits: speaker.sovits,
-    gptMtimeMs: fs25.statSync(speaker.gpt).mtimeMs,
-    sovitsMtimeMs: fs25.statSync(speaker.sovits).mtimeMs,
+    gptMtimeMs: fs28.statSync(speaker.gpt).mtimeMs,
+    sovitsMtimeMs: fs28.statSync(speaker.sovits).mtimeMs,
     refAudioPath: resolvedRef(speaker, row.tone)?.refAudioPath ?? ""
   };
   writeJson2(cachePath(project), cache2);
@@ -6725,18 +7193,18 @@ function findReadyRow(view, panel, index) {
 }
 function layoutOf(project) {
   const { specPath } = loadSpec(project);
-  return { specPath, layout: loadLayout(specPath), dir: path25.dirname(specPath) };
+  return { specPath, layout: loadLayout(specPath), dir: path27.dirname(specPath) };
 }
 
 // packages/core/src/dub/jobs.ts
-import path28 from "node:path";
+import path30 from "node:path";
 
 // packages/core/src/dub/engine.ts
 init_paths();
 init_proc();
 init_services();
-import fs26 from "node:fs";
-import path26 from "node:path";
+import fs29 from "node:fs";
+import path28 from "node:path";
 var DUB_API_PORT = 9880;
 function apiSlot() {
   const g = globalThis;
@@ -6747,7 +7215,7 @@ function apiEnv() {
   const env = baseEnv();
   const conda = "D:\\anaconda3\\envs\\GPTSoVits";
   const head = PATHS.gptsovits;
-  env.PATH = [head, path26.dirname(ffmpegExe()), conda, path26.join(conda, "Library", "bin"), path26.join(conda, "Scripts"), env.PATH].filter(Boolean).join(path26.delimiter);
+  env.PATH = [head, path28.dirname(ffmpegExe()), conda, path28.join(conda, "Library", "bin"), path28.join(conda, "Scripts"), env.PATH].filter(Boolean).join(path28.delimiter);
   env.is_half = "True";
   return env;
 }
@@ -6759,10 +7227,10 @@ async function ensureDubApi() {
     if (slot.current && pid2 === slot.current.pid) return;
     throw new Error("9880 \u5DF2\u6709\u522B\u7684\u8FDB\u7A0B\u5728\u542C\u3002\u8BF7\u5148\u505C\u6389\u5B83\uFF0C\u6709\u58F0\u6F2B\u753B\u8981\u7528\u8FD9\u4E2A\u7AEF\u53E3\u8DD1 api_v2\u3002");
   }
-  if (!fs26.existsSync(PATHS.gptsovitsPython)) {
+  if (!fs29.existsSync(PATHS.gptsovitsPython)) {
     throw new Error(`\u627E\u4E0D\u5230 GPTSoVits \u73AF\u5883: ${PATHS.gptsovitsPython}`);
   }
-  const logFile = path26.join(PATHS.logsDir, "dub-api.log");
+  const logFile = path28.join(PATHS.logsDir, "dub-api.log");
   const child = spawnService(
     PATHS.gptsovitsPython,
     ["api_v2.py", "-a", "127.0.0.1", "-p", String(DUB_API_PORT), "-c", "GPT_SoVITS/configs/tts_infer.yaml"],
@@ -6807,7 +7275,7 @@ async function synthesizeLine(speakerId, text, dest, textLang = "zh", refOverrid
   const fallback = own || refOverride ? null : loadInferRef();
   const ref = refOverride ?? own ?? fallback?.ref ?? null;
   if (!ref) throw new Error((fallback?.missing ?? ["\u6CA1\u6709\u53C2\u8003\u97F3"]).join("\n"));
-  if (!fs26.existsSync(ref.refAudioPath)) throw new Error(`\u53C2\u8003\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${ref.refAudioPath}`);
+  if (!fs29.existsSync(ref.refAudioPath)) throw new Error(`\u53C2\u8003\u97F3\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${ref.refAudioPath}`);
   await ensureDubApi();
   await switchWeights(speaker);
   const response = await fetch(`http://127.0.0.1:${DUB_API_PORT}/tts`, {
@@ -6831,10 +7299,10 @@ async function synthesizeLine(speakerId, text, dest, textLang = "zh", refOverrid
   if (!response.ok || response.headers.get("content-type")?.includes("json")) {
     throw new Error(`\u5408\u6210\u5931\u8D25\uFF1A${buf.toString("utf8").slice(0, 500)}`);
   }
-  fs26.mkdirSync(path26.dirname(dest), { recursive: true });
+  fs29.mkdirSync(path28.dirname(dest), { recursive: true });
   const tmp = `${dest}.part`;
-  fs26.writeFileSync(tmp, buf);
-  fs26.renameSync(tmp, dest);
+  fs29.writeFileSync(tmp, buf);
+  fs29.renameSync(tmp, dest);
 }
 function resetLoadedWeights() {
   loaded = null;
@@ -6846,8 +7314,8 @@ init_paths2();
 init_python();
 init_services();
 import { spawn as spawn2 } from "node:child_process";
-import fs27 from "node:fs";
-import path27 from "node:path";
+import fs30 from "node:fs";
+import path29 from "node:path";
 function run(command, args, cwd) {
   return new Promise((resolve, reject2) => {
     const child = spawn2(command, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
@@ -6858,14 +7326,14 @@ function run(command, args, cwd) {
     child.on("error", reject2);
     child.on("close", (code) => {
       if (code === 0) resolve();
-      else reject2(new Error(`${path27.basename(command)} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}
+      else reject2(new Error(`${path29.basename(command)} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}
 ${err.slice(-2e3)}`));
     });
   });
 }
 function ffprobe() {
-  const probe = path27.join(path27.dirname(ffmpegExe()), "ffprobe.exe");
-  return fs27.existsSync(probe) ? probe : "ffprobe";
+  const probe = path29.join(path29.dirname(ffmpegExe()), "ffprobe.exe");
+  return fs30.existsSync(probe) ? probe : "ffprobe";
 }
 async function durationOf(file) {
   const out = await new Promise((resolve, reject2) => {
@@ -6894,13 +7362,13 @@ async function durationOf(file) {
 }
 function replaceFile(tmp, dest) {
   const bak = `${dest}.bak`;
-  if (fs27.existsSync(bak)) fs27.unlinkSync(bak);
-  if (fs27.existsSync(dest)) fs27.renameSync(dest, bak);
+  if (fs30.existsSync(bak)) fs30.unlinkSync(bak);
+  if (fs30.existsSync(dest)) fs30.renameSync(dest, bak);
   try {
-    fs27.renameSync(tmp, dest);
-    if (fs27.existsSync(bak)) fs27.unlinkSync(bak);
+    fs30.renameSync(tmp, dest);
+    if (fs30.existsSync(bak)) fs30.unlinkSync(bak);
   } catch (err) {
-    if (!fs27.existsSync(dest) && fs27.existsSync(bak)) fs27.renameSync(bak, dest);
+    if (!fs30.existsSync(dest) && fs30.existsSync(bak)) fs30.renameSync(bak, dest);
     throw err;
   }
 }
@@ -6909,10 +7377,10 @@ function quoteConcat(file) {
 }
 async function renderVideo(project, view, mode) {
   const { layout, dir } = layoutOf(project);
-  const work = path27.join(dir, "dub", "work", mode);
-  const frameDir = path27.join(work, "frames");
-  fs27.rmSync(work, { recursive: true, force: true });
-  fs27.mkdirSync(frameDir, { recursive: true });
+  const work = path29.join(dir, "dub", "work", mode);
+  const frameDir = path29.join(work, "frames");
+  fs30.rmSync(work, { recursive: true, force: true });
+  fs30.mkdirSync(frameDir, { recursive: true });
   const frames = [];
   const segments = [];
   const seen = /* @__PURE__ */ new Map();
@@ -6930,7 +7398,7 @@ async function renderVideo(project, view, mode) {
     const file = `f${String(frames.length).padStart(4, "0")}.png`;
     frames.push({
       file,
-      image: path27.join(dir, row.imageRel),
+      image: path29.join(dir, row.imageRel),
       caption: row.caption,
       subtitle,
       active: mode === "bubble" ? active : -1,
@@ -6957,7 +7425,7 @@ async function renderVideo(project, view, mode) {
         const line = slice[i];
         const subtitle = japaneseBubbles ? (line.zh ?? "").trim() : mode === "subtitle" ? `${line.speakerName}\uFF1A${line.text}` : "";
         const file = pushFrame(line, line.index, subtitle);
-        const wav = path27.join(linesDir(project), wavFileName(line.panel, line.index));
+        const wav = path29.join(linesDir(project), wavFileName(line.panel, line.index));
         if (line.lead && line.lead > 0) segments.push({ frame: file, duration: line.lead, audio: null });
         segments.push({ frame: file, duration: await durationOf(wav), audio: wav });
         if (i < slice.length - 1) segments.push({ frame: file, duration: GAP_SECONDS, audio: null });
@@ -6976,13 +7444,13 @@ async function renderVideo(project, view, mode) {
     mode,
     frames
   };
-  const planFile = path27.join(work, "plan.json");
-  fs27.writeFileSync(planFile, JSON.stringify(plan), "utf8");
+  const planFile = path29.join(work, "plan.json");
+  fs30.writeFileSync(planFile, JSON.stringify(plan), "utf8");
   await run(resolvePython(), [COMIC_PATHS.renderer, "frames", planFile]);
   const sample = segments.find((segment) => segment.audio);
   const rate = sample ? await sampleRate(sample.audio) : 32e3;
   const silence = async (seconds, name2) => {
-    const file = path27.join(work, name2);
+    const file = path29.join(work, name2);
     await run(ffmpegExe(), [
       "-y",
       "-f",
@@ -7001,7 +7469,7 @@ async function renderVideo(project, view, mode) {
   const videoList = [];
   for (let i = 0; i < segments.length; i++) {
     const segment = segments[i];
-    const clip = path27.join(work, `v${i}.mp4`);
+    const clip = path29.join(work, `v${i}.mp4`);
     await run(ffmpegExe(), [
       "-y",
       "-loop",
@@ -7009,7 +7477,7 @@ async function renderVideo(project, view, mode) {
       "-t",
       segment.duration.toFixed(3),
       "-i",
-      path27.join(frameDir, segment.frame),
+      path29.join(frameDir, segment.frame),
       "-r",
       "30",
       "-vf",
@@ -7022,7 +7490,7 @@ async function renderVideo(project, view, mode) {
     ]);
     videoList.push(quoteConcat(clip));
     if (segment.audio) {
-      const wav = path27.join(work, `a${i}.wav`);
+      const wav = path29.join(work, `a${i}.wav`);
       await run(ffmpegExe(), ["-y", "-i", segment.audio, "-ar", String(rate), "-ac", "1", "-c:a", "pcm_s16le", wav]);
       audioList.push(quoteConcat(wav));
     } else {
@@ -7030,17 +7498,17 @@ async function renderVideo(project, view, mode) {
       audioList.push(quoteConcat(wav));
     }
   }
-  const videoListFile = path27.join(work, "video.txt");
-  const audioListFile = path27.join(work, "audio.txt");
-  fs27.writeFileSync(videoListFile, `${videoList.join("\n")}
+  const videoListFile = path29.join(work, "video.txt");
+  const audioListFile = path29.join(work, "audio.txt");
+  fs30.writeFileSync(videoListFile, `${videoList.join("\n")}
 `, "utf8");
-  fs27.writeFileSync(audioListFile, `${audioList.join("\n")}
+  fs30.writeFileSync(audioListFile, `${audioList.join("\n")}
 `, "utf8");
-  const silentVideo = path27.join(work, "picture.mp4");
-  const mixedAudio = path27.join(work, "voice.wav");
+  const silentVideo = path29.join(work, "picture.mp4");
+  const mixedAudio = path29.join(work, "voice.wav");
   await run(ffmpegExe(), ["-y", "-f", "concat", "-safe", "0", "-i", videoListFile, "-c", "copy", silentVideo]);
   await run(ffmpegExe(), ["-y", "-f", "concat", "-safe", "0", "-i", audioListFile, "-c:a", "pcm_s16le", mixedAudio]);
-  const tmp = path27.join(work, "out.mp4");
+  const tmp = path29.join(work, "out.mp4");
   await run(ffmpegExe(), [
     "-y",
     "-i",
@@ -7057,7 +7525,7 @@ async function renderVideo(project, view, mode) {
     tmp
   ]);
   const dest = videoPath(project, mode);
-  fs27.mkdirSync(path27.dirname(dest), { recursive: true });
+  fs30.mkdirSync(path29.dirname(dest), { recursive: true });
   replaceFile(tmp, dest);
   return dest;
 }
@@ -7100,7 +7568,7 @@ async function ensureLine(project, row, job) {
     log(job, `\u6CBF\u7528 ${row.panel} \u7B2C ${row.index + 1} \u53E5`);
     return cached5;
   }
-  const dest = path28.join(linesDir(project), wavFileName(row.panel, row.index));
+  const dest = path30.join(linesDir(project), wavFileName(row.panel, row.index));
   const speaker = loadSpeakers()[row.speaker];
   const ref = speaker ? resolvedRef(speaker, row.tone) : null;
   if (row.tone && !ref) throw new Error(`${row.speakerName} \u7684\u8BED\u6C14\u300C${row.tone}\u300D\u6CA1\u6709\u53EF\u7528\u53C2\u8003\u97F3`);
@@ -7161,7 +7629,7 @@ function startPreview(project, panel, index) {
     if (view.refMissing.length) throw new Error(view.refMissing.join("\n"));
     const row = findReadyRow(view, panel, index);
     const file = await ensureLine(project, row, job);
-    job.audio = path28.posix.join("lines", path28.basename(file));
+    job.audio = path30.posix.join("lines", path30.basename(file));
     log(job, "\u53EF\u4EE5\u8BD5\u542C");
   });
 }
@@ -7191,8 +7659,8 @@ function startExport(project, mode) {
     }
     log(job, mode === "bubble" ? "\u62FC\u6C14\u6CE1\u6210\u7247" : "\u62FC\u5B57\u5E55\u6210\u7247");
     const dest = await renderVideo(project, view, mode);
-    job.video = path28.basename(dest);
-    log(job, `\u5DF2\u5199\u51FA ${path28.basename(dest)}`);
+    job.video = path30.basename(dest);
+    log(job, `\u5DF2\u5199\u51FA ${path30.basename(dest)}`);
   });
 }
 
@@ -7292,15 +7760,15 @@ async function dubExportPost(request, name2) {
 }
 function dubMediaGet(request, name2) {
   try {
-    const root = path29.resolve(dubDir(name2));
+    const root = path31.resolve(dubDir(name2));
     const rel = new URL(request.url).searchParams.get("file") ?? "";
     const safe = ALLOWED_MEDIA.has(rel) || /^lines\/[A-Za-z0-9_\u4e00-\u9fa5-]+_\d+\.wav$/.test(rel);
     if (!safe) return new Response("\u4E0D\u80FD\u8BFB\u53D6\u8FD9\u4E2A\u6587\u4EF6", { status: 400 });
-    const abs = path29.resolve(root, rel);
-    if (abs !== root && !abs.startsWith(root + path29.sep)) return new Response("\u8DEF\u5F84\u8D8A\u754C", { status: 400 });
-    if (!fs28.existsSync(abs) || !fs28.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u6587\u4EF6", { status: 404 });
-    const data = fs28.readFileSync(abs);
-    const ext = path29.extname(abs).toLowerCase();
+    const abs = path31.resolve(root, rel);
+    if (abs !== root && !abs.startsWith(root + path31.sep)) return new Response("\u8DEF\u5F84\u8D8A\u754C", { status: 400 });
+    if (!fs31.existsSync(abs) || !fs31.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u6587\u4EF6", { status: 404 });
+    const data = fs31.readFileSync(abs);
+    const ext = path31.extname(abs).toLowerCase();
     return new Response(new Uint8Array(data), {
       headers: {
         "Content-Type": ext === ".mp4" ? "video/mp4" : "audio/wav",
@@ -7319,62 +7787,62 @@ function dubJobGet(id) {
 }
 
 // packages/plugin/src/host/dub-route.ts
-function send(res, response) {
+async function send(res, response) {
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     if (key === "transfer-encoding") return;
     res.setHeader(key, value);
   });
-  void response.text().then((text) => res.end(text));
+  res.end(await response.text());
   return true;
 }
 function notAllowed(res, method) {
   return send(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
 }
-async function handleDub(req, res, path39) {
-  if (path39 !== "/dub" && !path39.startsWith("/dub/")) return false;
+async function handleDub(req, res, path41) {
+  if (path41 !== "/dub" && !path41.startsWith("/dub/")) return false;
   const method = String(req.method ?? "GET");
-  if (path39 === "/dub") {
+  if (path41 === "/dub") {
     if (method === "GET") return send(res, dubCollectionGet());
     if (method === "POST") return send(res, await dubCollectionPost(await nodeRequest(req)));
     if (method === "DELETE") return send(res, await dubCollectionDelete(await nodeRequest(req)));
     return notAllowed(res, method);
   }
-  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path39);
+  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path41);
   if (job) {
     return method === "GET" ? send(res, dubJobGet(job[1])) : notAllowed(res, method);
   }
-  const media = /^\/dub\/([^/]+)\/media$/.exec(path39);
+  const media = /^\/dub\/([^/]+)\/media$/.exec(path41);
   if (media) {
     if (method !== "GET") return notAllowed(res, method);
     await writeWebResponse(req, res, dubMediaGet(await nodeRequest(req), decodeURIComponent(media[1])));
     return true;
   }
-  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path39);
+  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path41);
   if (preview) {
     return method === "POST" ? send(res, await dubPreviewPost(await nodeRequest(req), decodeURIComponent(preview[1]))) : notAllowed(res, method);
   }
-  const exp = /^\/dub\/([^/]+)\/export$/.exec(path39);
+  const exp = /^\/dub\/([^/]+)\/export$/.exec(path41);
   if (exp) {
     return method === "POST" ? send(res, await dubExportPost(await nodeRequest(req), decodeURIComponent(exp[1]))) : notAllowed(res, method);
   }
-  const project = /^\/dub\/([^/]+)$/.exec(path39);
+  const project = /^\/dub\/([^/]+)$/.exec(path41);
   if (project) {
     const name2 = decodeURIComponent(project[1]);
     if (method === "GET") return send(res, dubProjectGet(name2));
     if (method === "POST") return send(res, await dubProjectPost(await nodeRequest(req), name2));
   }
-  return send(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
+  return send(res, Response.json({ error: "not found", path: path41 }, { status: 404 }));
 }
 
 // packages/core/src/live2d/http.ts
-import fs35 from "node:fs";
+import fs38 from "node:fs";
 import os2 from "node:os";
-import path37 from "node:path";
+import path39 from "node:path";
 
 // packages/core/src/live2d/jobs.ts
-import fs34 from "node:fs";
-import path36 from "node:path";
+import fs37 from "node:fs";
+import path38 from "node:path";
 
 // packages/core/src/live2d/generate.ts
 init_comfy();
@@ -7382,18 +7850,18 @@ init_logic();
 init_paths3();
 init_preset();
 init_project2();
-import fs32 from "node:fs";
-import path34 from "node:path";
+import fs35 from "node:fs";
+import path36 from "node:path";
 
 // packages/core/src/live2d/python.ts
 init_python();
 init_paths3();
 import { spawn as spawn3, spawnSync as spawnSync4 } from "node:child_process";
-import fs31 from "node:fs";
-import path33 from "node:path";
+import fs34 from "node:fs";
+import path35 from "node:path";
 function runPython(args, signal) {
   const exe = resolvePython();
-  const script = path33.join(LIVE2D_PATHS.scripts, "live2d.py");
+  const script = path35.join(LIVE2D_PATHS.scripts, "live2d.py");
   return new Promise((resolve, reject2) => {
     const child = spawn3(exe, [script, ...args], {
       windowsHide: true,
@@ -7431,7 +7899,7 @@ function runPython(args, signal) {
   });
 }
 async function matteFile(src, dest, signal) {
-  fs31.mkdirSync(path33.dirname(dest), { recursive: true });
+  fs34.mkdirSync(path35.dirname(dest), { recursive: true });
   await runPython(["matte", "--input", src, "--output", dest], signal);
 }
 async function packPsd(name2, signal) {
@@ -7440,22 +7908,22 @@ async function packPsd(name2, signal) {
   const { projectDir: projectDir2 } = await Promise.resolve().then(() => (init_paths3(), paths_exports));
   const project = readProject2(name2);
   const preset = getPreset2(project.preset);
-  const dest = path33.join(projectDir2(name2), "character.psd");
+  const dest = path35.join(projectDir2(name2), "character.psd");
   const manifest = {
     layers: preset.layers.map((layer) => ({
       name: layer.name,
       file: layerPath2(name2, layer.id)
     }))
   };
-  const manifestPath = path33.join(projectDir2(name2), "_pack.json");
-  fs31.writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
+  const manifestPath = path35.join(projectDir2(name2), "_pack.json");
+  fs34.writeFileSync(manifestPath, JSON.stringify(manifest), "utf8");
   await runPython(["pack", "--manifest", manifestPath, "--output", dest], signal);
   return dest;
 }
 
 // packages/core/src/live2d/generate.ts
 function loadLibrary() {
-  return JSON.parse(fs32.readFileSync(LIVE2D_PATHS.promptLib, "utf8"));
+  return JSON.parse(fs35.readFileSync(LIVE2D_PATHS.promptLib, "utf8"));
 }
 async function generateReference(name2, signal) {
   const project = readProject(name2);
@@ -7477,9 +7945,9 @@ async function splitFromReference(name2, signal) {
   const project = readProject(name2);
   const preset = getPreset(project.preset);
   const ref = referencePath(name2);
-  if (!fs32.existsSync(ref)) throw new Error("\u8FD8\u6CA1\u6709\u53C2\u8003\u7ACB\u7ED8\uFF0C\u4E0D\u80FD\u5206\u4EF6");
-  const out = path34.join(projectDir(name2), "layers");
-  fs32.mkdirSync(out, { recursive: true });
+  if (!fs35.existsSync(ref)) throw new Error("\u8FD8\u6CA1\u6709\u53C2\u8003\u7ACB\u7ED8\uFF0C\u4E0D\u80FD\u5206\u4EF6");
+  const out = path36.join(projectDir(name2), "layers");
+  fs35.mkdirSync(out, { recursive: true });
   await runPython(
     ["split", "--input", ref, "--output", out, "--ids", preset.layers.map((layer) => layer.id).join(",")],
     signal
@@ -7498,10 +7966,10 @@ async function runGenerate(options) {
     }
   }
   const steps = [];
-  if (wantReference && (options.force || !fs32.existsSync(referencePath(options.name)))) {
+  if (wantReference && (options.force || !fs35.existsSync(referencePath(options.name)))) {
     steps.push({ kind: "reference", label: "\u53C2\u8003\u7ACB\u7ED8" });
   }
-  if (layerIds.some((id) => options.force || !fs32.existsSync(layerPath(options.name, id)))) {
+  if (layerIds.some((id) => options.force || !fs35.existsSync(layerPath(options.name, id)))) {
     steps.push({ kind: "split", label: "\u53C2\u8003\u56FE\u5206\u4EF6" });
   }
   if (!steps.length) {
@@ -7537,24 +8005,24 @@ init_project2();
 // packages/core/src/live2d/psd2live.ts
 init_paths3();
 import { spawn as spawn4 } from "node:child_process";
-import fs33 from "node:fs";
-import path35 from "node:path";
+import fs36 from "node:fs";
+import path37 from "node:path";
 var EXE_NAMES = /* @__PURE__ */ new Set(["psd2live.exe", "psd2live.bat", "psd2live.cmd"]);
 function findPsd2Live(root = LIVE2D_PATHS.tool) {
-  if (!fs33.existsSync(root)) return null;
+  if (!fs36.existsSync(root)) return null;
   const found = [];
   walk(root, 0, found);
   found.sort((a, b) => score(b) - score(a) || a.length - b.length);
   const hit = found[0];
   if (!hit) return null;
-  const lower = path35.basename(hit).toLowerCase();
+  const lower = path37.basename(hit).toLowerCase();
   if (lower.endsWith(".bat") || lower.endsWith(".cmd")) {
-    return { command: hit, prefixArgs: [], cwd: path35.dirname(hit) };
+    return { command: hit, prefixArgs: [], cwd: path37.dirname(hit) };
   }
-  return { command: hit, prefixArgs: [], cwd: path35.dirname(hit) };
+  return { command: hit, prefixArgs: [], cwd: path37.dirname(hit) };
 }
 function score(file) {
-  const base2 = path35.basename(file).toLowerCase();
+  const base2 = path37.basename(file).toLowerCase();
   if (base2 === "psd2live.exe") return 3;
   if (base2 === "psd2live.bat" || base2 === "psd2live.cmd") return 2;
   return 1;
@@ -7563,12 +8031,12 @@ function walk(dir, depth, found) {
   if (depth > 4) return;
   let entries = [];
   try {
-    entries = fs33.readdirSync(dir, { withFileTypes: true });
+    entries = fs36.readdirSync(dir, { withFileTypes: true });
   } catch {
     return;
   }
   for (const entry of entries) {
-    const full = path35.join(dir, entry.name);
+    const full = path37.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, depth + 1, found);
     else if (EXE_NAMES.has(entry.name.toLowerCase())) found.push(full);
   }
@@ -7628,19 +8096,19 @@ function runPsd2Live(bin, args, signal, onLine) {
 var PREVIEW_EXT = [".mp4", ".webm", ".gif"];
 function listFiles(dir) {
   const files = [];
-  for (const entry of fs33.readdirSync(dir, { withFileTypes: true })) {
+  for (const entry of fs36.readdirSync(dir, { withFileTypes: true })) {
     if (entry.isFile()) files.push(entry.name);
     else if (entry.isDirectory()) {
-      const nested = path35.join(dir, entry.name);
-      for (const child of fs33.readdirSync(nested)) {
-        if (fs33.statSync(path35.join(nested, child)).isFile()) files.push(`${entry.name}/${child}`);
+      const nested = path37.join(dir, entry.name);
+      for (const child of fs36.readdirSync(nested)) {
+        if (fs36.statSync(path37.join(nested, child)).isFile()) files.push(`${entry.name}/${child}`);
       }
     }
   }
   return files.sort();
 }
 function describeOutput(dir) {
-  if (!fs33.existsSync(dir)) return { files: [], preview: null, note: "\u6CA1\u6709\u8F93\u51FA\u76EE\u5F55" };
+  if (!fs36.existsSync(dir)) return { files: [], preview: null, note: "\u6CA1\u6709\u8F93\u51FA\u76EE\u5F55" };
   const files = listFiles(dir);
   const previewName = files.find((name2) => PREVIEW_EXT.some((ext) => name2.toLowerCase().endsWith(ext))) ?? null;
   const hasModel = files.some((name2) => name2.endsWith(".moc3"));
@@ -7757,9 +8225,9 @@ async function runExport(job, signal) {
   }
   touch2(job, "\u6B63\u5728\u5408\u6210 PSD");
   const psd = await packPsd(job.project, signal);
-  const outDir = path36.join(projectDir(job.project), "output");
-  fs34.rmSync(outDir, { recursive: true, force: true });
-  fs34.mkdirSync(outDir, { recursive: true });
+  const outDir = path38.join(projectDir(job.project), "output");
+  fs37.rmSync(outDir, { recursive: true, force: true });
+  fs37.mkdirSync(outDir, { recursive: true });
   touch2(job, "\u6B63\u5728\u8C03\u7528 PSD2Live");
   await runPsd2Live(bin, modelExportArgs(psd, outDir), signal, (line) => touch2(job, line));
   const described = describeOutput(outDir);
@@ -7874,16 +8342,16 @@ function live2dMediaGet(request, name2) {
   try {
     const file = new URL(request.url).searchParams.get("file") ?? "";
     const full = resolveMedia(name2, file);
-    const ext = path37.extname(full).toLowerCase();
+    const ext = path39.extname(full).toLowerCase();
     const type = TYPES[ext] ?? "application/octet-stream";
     const download = new URL(request.url).searchParams.get("download") === "1";
-    const body = fs35.readFileSync(full);
+    const body = fs38.readFileSync(full);
     const headers = {
       "Content-Type": type,
       "Cache-Control": "no-store"
     };
     if (download || type === "application/octet-stream") {
-      headers["Content-Disposition"] = `attachment; filename="${path37.basename(full)}"`;
+      headers["Content-Disposition"] = `attachment; filename="${path39.basename(full)}"`;
     }
     return new Response(body, { headers });
   } catch (error) {
@@ -7901,8 +8369,8 @@ async function live2dReferencePost(request, name2) {
       return json3({ error: "\u53C2\u8003\u56FE\u8BF7\u4E0A\u4F20 PNG" }, 400);
     }
     const dest = referencePath(name2);
-    fs35.mkdirSync(path37.dirname(dest), { recursive: true });
-    fs35.writeFileSync(dest, bytes);
+    fs38.mkdirSync(path39.dirname(dest), { recursive: true });
+    fs38.writeFileSync(dest, bytes);
     writeProject(readProject(name2));
     return json3(projectView2(name2));
   } catch (error) {
@@ -7929,10 +8397,10 @@ async function live2dLayerPost(request, name2) {
       );
     }
     const dest = layerPath(name2, layerId);
-    const temp = path37.join(os2.tmpdir(), `live2d-${name2}-${layerId}.png`);
-    fs35.writeFileSync(temp, bytes);
+    const temp = path39.join(os2.tmpdir(), `live2d-${name2}-${layerId}.png`);
+    fs38.writeFileSync(temp, bytes);
     await matteFile(temp, dest);
-    fs35.rmSync(temp, { force: true });
+    fs38.rmSync(temp, { force: true });
     writeProject(readProject(name2));
     return json3(projectView2(name2));
   } catch (error) {
@@ -7950,56 +8418,56 @@ function live2dJobCancelPost(id) {
 }
 
 // packages/plugin/src/host/live2d-route.ts
-function send2(res, response) {
+async function send2(res, response) {
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     if (key === "transfer-encoding") return;
     res.setHeader(key, value);
   });
-  void response.text().then((text) => res.end(text));
+  res.end(await response.text());
   return true;
 }
 function notAllowed2(res, method) {
   return send2(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
 }
-async function handleLive2d(req, res, path39) {
-  if (path39 !== "/live2d" && !path39.startsWith("/live2d/")) return false;
+async function handleLive2d(req, res, path41) {
+  if (path41 !== "/live2d" && !path41.startsWith("/live2d/")) return false;
   const method = String(req.method ?? "GET");
-  if (path39 === "/live2d") {
+  if (path41 === "/live2d") {
     if (method === "GET") return send2(res, live2dCollectionGet());
     if (method === "POST") return send2(res, await live2dCollectionPost(await rawRequest(req)));
     return notAllowed2(res, method);
   }
-  const jobCancel = /^\/live2d\/jobs\/([\w-]+)\/cancel$/.exec(path39);
+  const jobCancel = /^\/live2d\/jobs\/([\w-]+)\/cancel$/.exec(path41);
   if (jobCancel) {
     return method === "POST" ? send2(res, live2dJobCancelPost(jobCancel[1])) : notAllowed2(res, method);
   }
-  const job = /^\/live2d\/jobs\/([\w-]+)$/.exec(path39);
+  const job = /^\/live2d\/jobs\/([\w-]+)$/.exec(path41);
   if (job) {
     return method === "GET" ? send2(res, live2dJobGet(job[1])) : notAllowed2(res, method);
   }
-  const media = /^\/live2d\/([^/]+)\/media$/.exec(path39);
+  const media = /^\/live2d\/([^/]+)\/media$/.exec(path41);
   if (media) {
     if (method !== "GET") return notAllowed2(res, method);
     await writeWebResponse(req, res, live2dMediaGet(await rawRequest(req), decodeURIComponent(media[1])));
     return true;
   }
-  const reference = /^\/live2d\/([^/]+)\/reference$/.exec(path39);
+  const reference = /^\/live2d\/([^/]+)\/reference$/.exec(path41);
   if (reference) {
     return method === "POST" ? send2(res, await live2dReferencePost(await rawRequest(req), decodeURIComponent(reference[1]))) : notAllowed2(res, method);
   }
-  const layer = /^\/live2d\/([^/]+)\/layer$/.exec(path39);
+  const layer = /^\/live2d\/([^/]+)\/layer$/.exec(path41);
   if (layer) {
     return method === "POST" ? send2(res, await live2dLayerPost(await rawRequest(req), decodeURIComponent(layer[1]))) : notAllowed2(res, method);
   }
-  const project = /^\/live2d\/([^/]+)$/.exec(path39);
+  const project = /^\/live2d\/([^/]+)$/.exec(path41);
   if (project) {
     const name2 = decodeURIComponent(project[1]);
     if (method === "GET") return send2(res, live2dProjectGet(name2));
     if (method === "POST") return send2(res, await live2dProjectPost(await rawRequest(req), name2));
     return notAllowed2(res, method);
   }
-  return send2(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
+  return send2(res, Response.json({ error: "not found", path: path41 }, { status: 404 }));
 }
 
 // packages/core/src/script/logic.ts
@@ -8366,14 +8834,14 @@ function stripFixScenes(fixes, ids) {
 // packages/core/src/script/disk.ts
 init_comic();
 init_paths2();
-import fs36 from "node:fs";
+import fs39 from "node:fs";
 import os3 from "node:os";
-import path38 from "node:path";
+import path40 from "node:path";
 function scriptFile(name2) {
-  return path38.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "script.json");
+  return path40.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "script.json");
 }
 function comicFile(name2) {
-  return path38.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "comic.json");
+  return path40.join(comicProjectDir(assertSafeName(name2, "\u9879\u76EE\u540D")), "comic.json");
 }
 function scriptOptions() {
   const lib = loadPromptLib();
@@ -8385,7 +8853,7 @@ function scriptOptions() {
   };
 }
 function handedOff(name2) {
-  return fs36.existsSync(comicFile(name2));
+  return fs39.existsSync(comicFile(name2));
 }
 function reservedIds(name2, script) {
   const ids = new Set(script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
@@ -8396,9 +8864,9 @@ function reservedIds(name2, script) {
 }
 function readScript(name2) {
   const file = scriptFile(name2);
-  if (!fs36.existsSync(file)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
+  if (!fs39.existsSync(file)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
   try {
-    return parseScript(JSON.parse(fs36.readFileSync(file, "utf8")));
+    return parseScript(JSON.parse(fs39.readFileSync(file, "utf8")));
   } catch (err) {
     if (err instanceof ScriptError) throw err;
     throw new ScriptError(`script.json \u4E0D\u662F\u5408\u6CD5 JSON: ${err instanceof Error ? err.message : err}`);
@@ -8406,20 +8874,20 @@ function readScript(name2) {
 }
 function writeScript(name2, script) {
   const file = scriptFile(name2);
-  fs36.mkdirSync(path38.dirname(file), { recursive: true });
-  fs36.writeFileSync(file, `${JSON.stringify(script, null, 1)}
+  fs39.mkdirSync(path40.dirname(file), { recursive: true });
+  fs39.writeFileSync(file, `${JSON.stringify(script, null, 1)}
 `, "utf8");
 }
 function listScripts() {
   const root = COMIC_PATHS.projects;
-  if (!fs36.existsSync(root)) return [];
+  if (!fs39.existsSync(root)) return [];
   const out = [];
-  for (const entry of fs36.readdirSync(root, { withFileTypes: true })) {
+  for (const entry of fs39.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const file = path38.join(root, entry.name, "script.json");
-    if (!fs36.existsSync(file)) continue;
+    const file = path40.join(root, entry.name, "script.json");
+    if (!fs39.existsSync(file)) continue;
     try {
-      const script = parseScript(JSON.parse(fs36.readFileSync(file, "utf8")));
+      const script = parseScript(JSON.parse(fs39.readFileSync(file, "utf8")));
       out.push({
         name: entry.name,
         title: script.title.trim() || entry.name,
@@ -8428,8 +8896,8 @@ function listScripts() {
         panelCount: panelCount(script.pages),
         confirmed: script.confirmed,
         label: confirmLabel(script.confirmed),
-        handedOff: fs36.existsSync(path38.join(root, entry.name, "comic.json")),
-        updatedAt: fs36.statSync(file).mtime.toISOString()
+        handedOff: fs39.existsSync(path40.join(root, entry.name, "comic.json")),
+        updatedAt: fs39.statSync(file).mtime.toISOString()
       });
     } catch {
     }
@@ -8442,8 +8910,8 @@ function loadScript(name2) {
 function createScript(name2) {
   const safe = assertSafeName(name2, "\u9879\u76EE\u540D");
   const file = scriptFile(safe);
-  if (fs36.existsSync(file)) return { name: safe, existed: true };
-  if (fs36.existsSync(comicFile(safe))) {
+  if (fs39.existsSync(file)) return { name: safe, existed: true };
+  if (fs39.existsSync(comicFile(safe))) {
     throw new ScriptError(`\u5DF2\u6709\u6F2B\u753B\u9879\u76EE\u300C${safe}\u300D\uFF0C\u8FD9\u4E2A\u5DE5\u5177\u4E0D\u63A5\u624B\u624B\u5EFA\u7684\u7A3F`);
   }
   const options = scriptOptions();
@@ -8485,16 +8953,16 @@ function confirmStep(name2, step, draft) {
   }
 }
 function validateInTemp(spec, fixes) {
-  const dir = fs36.mkdtempSync(path38.join(os3.tmpdir(), "comic-script-"));
+  const dir = fs39.mkdtempSync(path40.join(os3.tmpdir(), "comic-script-"));
   try {
-    const specPath = path38.join(dir, "comic.json");
-    fs36.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
+    const specPath = path40.join(dir, "comic.json");
+    fs39.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
 `, "utf8");
-    fs36.writeFileSync(path38.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
+    fs39.writeFileSync(path40.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
 `, "utf8");
     return validate({ specPath }).errors;
   } finally {
-    fs36.rmSync(dir, { recursive: true, force: true });
+    fs39.rmSync(dir, { recursive: true, force: true });
   }
 }
 function handoff(name2, script) {
@@ -8507,12 +8975,12 @@ function handoff(name2, script) {
   const stripped = stripFixScenes(fixes, script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
   const errors = [...pageDialogueProblems(spec), ...validateInTemp(spec, stripped.fixes)];
   if (errors.length) throw new ScriptError(errors.join("\n"));
-  const dir = path38.dirname(specPath);
-  fs36.mkdirSync(panelsDir(specPath), { recursive: true });
-  fs36.mkdirSync(pagesDir(specPath), { recursive: true });
+  const dir = path40.dirname(specPath);
+  fs39.mkdirSync(panelsDir(specPath), { recursive: true });
+  fs39.mkdirSync(pagesDir(specPath), { recursive: true });
   writeSpecFile(specPath, spec);
-  const layout = path38.join(dir, "layout.json");
-  if (!fs36.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
+  const layout = path40.join(dir, "layout.json");
+  if (!fs39.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
   if (existing && stripped.changed) saveFixes(specPath, stripped.fixes);
 }
 
@@ -8584,40 +9052,40 @@ async function scriptDetailPost(request, name2) {
 }
 
 // packages/plugin/src/host/script-route.ts
-function send3(res, response) {
+async function send3(res, response) {
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     if (key === "transfer-encoding") return;
     res.setHeader(key, value);
   });
-  void response.text().then((text) => res.end(text));
+  res.end(await response.text());
 }
-async function handleScript(req, res, path39) {
-  if (path39 !== "/script" && !path39.startsWith("/script/")) return false;
+async function handleScript(req, res, path41) {
+  if (path41 !== "/script" && !path41.startsWith("/script/")) return false;
   const method = String(req.method ?? "GET");
-  if (path39 === "/script" && method === "GET") {
-    send3(res, scriptCollectionGet());
+  if (path41 === "/script" && method === "GET") {
+    await send3(res, scriptCollectionGet());
     return true;
   }
-  if (path39 === "/script" && method === "POST") {
-    send3(res, await scriptCollectionPost(await nodeRequest(req)));
+  if (path41 === "/script" && method === "POST") {
+    await send3(res, await scriptCollectionPost(await nodeRequest(req)));
     return true;
   }
-  const detail = /^\/script\/([^/]+)$/.exec(path39);
+  const detail = /^\/script\/([^/]+)$/.exec(path41);
   if (!detail) {
-    send3(res, Response.json({ error: "not found", path: path39 }, { status: 404 }));
+    await send3(res, Response.json({ error: "not found", path: path41 }, { status: 404 }));
     return true;
   }
   const name2 = decodeURIComponent(detail[1]);
   if (method === "GET") {
-    send3(res, scriptDetailGet(name2));
+    await send3(res, scriptDetailGet(name2));
     return true;
   }
   if (method === "POST") {
-    send3(res, await scriptDetailPost(await nodeRequest(req), name2));
+    await send3(res, await scriptDetailPost(await nodeRequest(req), name2));
     return true;
   }
-  send3(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+  await send3(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
   return true;
 }
 
@@ -8625,7 +9093,7 @@ async function handleScript(req, res, path39) {
 init_services();
 var SERVICE_ACTIONS = /* @__PURE__ */ new Set(["list", "start", "stop", "open"]);
 var JOB_ACTIONS = /* @__PURE__ */ new Set(["start", "status", "cancel", "log", "continue"]);
-var COMIC_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "gen", "compose", "validate", "export"]);
+var COMIC_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "gen", "compose", "validate", "export", "models", "models-use", "loras"]);
 var SCRIPT_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "create", "save", "confirm"]);
 var DUB_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "bind", "unbind", "preview", "export", "job"]);
 var LIVE2D_ACTIONS = /* @__PURE__ */ new Set(["list", "detail", "create", "update", "generate", "export", "cancel", "job"]);
@@ -8746,14 +9214,15 @@ function wsJobTool() {
 function wsComicTool() {
   return {
     name: "ws_comic",
-    description: "\u64CD\u4F5C\u6F2B\u753B\u9879\u76EE\u3002action=list \u5217\u9879\u76EE\uFF1Bdetail \u8BFB\u4E00\u90E8\u7684\u5206\u683C\u4E0E\u6210\u54C1\uFF1Bvalidate \u505A\u5951\u7EA6\u6821\u9A8C\uFF1Bgen \u9010\u683C\u51FA\u56FE\uFF1Bcompose \u62FC\u9875\uFF1Bexport \u5BFC\u51FA\u6210\u54C1 zip \u5E76\u8FD4\u56DE\u843D\u76D8\u8DEF\u5F84\u3002gen / compose \u4F1A\u5360 GPU\uFF0C\u8C03\u7528\u524D\u5148 validate\u3002",
+    description: "\u64CD\u4F5C\u6F2B\u753B\u9879\u76EE\u3002action=list \u5217\u9879\u76EE\uFF1Bdetail \u8BFB\u4E00\u90E8\u7684\u5206\u683C\u4E0E\u6210\u54C1\uFF1Bvalidate \u505A\u5951\u7EA6\u6821\u9A8C\uFF1Bgen \u9010\u683C\u51FA\u56FE\uFF1Bcompose \u62FC\u9875\uFF1Bexport \u5BFC\u51FA\u6210\u54C1 zip \u5E76\u8FD4\u56DE\u843D\u76D8\u8DEF\u5F84\u3002models \u5217\u51FA\u5E95\u6A21\uFF1Bmodels-use \u628A\u8BCD\u5E93\u9ED8\u8BA4\u7248\u672C\u6539\u6210 id\uFF1Bloras \u5217\u51FA LoRA \u4E0E\u95EE\u9898\u3002gen / compose \u4F1A\u5360 GPU\uFF0C\u8C03\u7528\u524D\u5148 validate\u3002",
     parameters: {
       type: "object",
       additionalProperties: false,
       required: ["action"],
       properties: {
-        action: { type: "string", enum: ["list", "detail", "gen", "compose", "validate", "export"] },
-        project: { type: "string", description: "\u9879\u76EE\u76EE\u5F55\u540D\u3002\u9664 list \u5916\u5FC5\u586B" },
+        action: { type: "string", enum: ["list", "detail", "gen", "compose", "validate", "export", "models", "models-use", "loras"] },
+        project: { type: "string", description: "\u9879\u76EE\u76EE\u5F55\u540D\u3002\u9664 list\u3001models\u3001models-use\u3001loras \u5916\u5FC5\u586B" },
+        id: { type: "string", description: "models-use \u8981\u8BBE\u6210\u9ED8\u8BA4\u7684\u5E95\u6A21\u7248\u672C id" },
         run: { type: "string", description: "\u53D8\u4F53\u7EC4\u540D\u3002\u7701\u7565\u8868\u793A\u57FA\u51C6\u9879\u76EE" },
         only: { type: "array", items: { type: "string" }, description: "gen \u65F6\u53EA\u51FA\u8FD9\u4E9B\u683C" },
         force: { type: "boolean" },
@@ -8767,8 +9236,21 @@ function wsComicTool() {
     },
     async execute(args) {
       const action = String(args?.action ?? "");
-      if (!COMIC_ACTIONS.has(action)) return reject("action \u5FC5\u987B\u662F list\u3001detail\u3001gen\u3001compose\u3001validate \u6216 export");
+      if (!COMIC_ACTIONS.has(action)) return reject("action \u5FC5\u987B\u662F list\u3001detail\u3001gen\u3001compose\u3001validate\u3001export\u3001models\u3001models-use \u6216 loras");
       if (action === "list") return (await comicCollectionGet()).json();
+      if (action === "models") return modelsGet().json();
+      if (action === "loras") return lorasGet().json();
+      if (action === "models-use") {
+        const id = String(args.id ?? "");
+        if (!id) return reject("models-use \u9700\u8981 id");
+        const response2 = await modelsPost(new Request("http://127.0.0.1/models", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "use", id })
+        }));
+        const body = await response2.json();
+        return response2.ok ? body : { ok: false, ...body };
+      }
       const project = String(args.project ?? "");
       if (!project) return reject(`${action} \u9700\u8981 project`);
       const run2 = args.run == null || args.run === "" ? null : String(args.run);
@@ -8898,7 +9380,7 @@ function wsDubTool() {
       const name2 = String(args.name ?? "");
       if (!name2) return reject(`${action} \u9700\u8981 name`);
       const headers = { "content-type": "application/json" };
-      const post = (path39, payload) => new Request(`http://127.0.0.1/dub${path39}`, {
+      const post = (path41, payload) => new Request(`http://127.0.0.1/dub${path41}`, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
@@ -9041,6 +9523,8 @@ var Config = import_schemastery.default.object({
   root: import_schemastery.default.string().default("D:\\Local_AI").description("Local_AI \u6839\u76EE\u5F55\uFF08\u542B models/\u3001tools/\u3001projects/\uFF09"),
   workstation: import_schemastery.default.string().default("").description("workstation \u76EE\u5F55\uFF0C\u7559\u7A7A\u8868\u793A root/workstation"),
   ffmpegDir: import_schemastery.default.string().default("").description("ffmpeg \u6240\u5728\u76EE\u5F55\uFF0C\u7559\u7A7A\u7528\u5185\u7F6E\u9ED8\u8BA4\u503C"),
+  rvcPython: import_schemastery.default.string().default("").description("RVC \u7684 python.exe\uFF0C\u7559\u7A7A\u7528 D:\\anaconda3\\envs\\rvc\\python.exe"),
+  gptsovitsPython: import_schemastery.default.string().default("").description("GPT-SoVITS \u7684 python.exe\uFF0C\u7559\u7A7A\u7528 D:\\anaconda3\\envs\\GPTSoVits\\python.exe"),
   manageProcesses: import_schemastery.default.boolean().default(true).description("\u662F\u5426\u5728\u542F\u52A8/\u5378\u8F7D\u65F6\u5BF9\u8D26\u5E76\u56DE\u6536\u672C\u63D2\u4EF6\u62C9\u8D77\u8FC7\u7684\u8FDB\u7A0B")
 });
 var LOOPBACK = /* @__PURE__ */ new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
@@ -9072,12 +9556,36 @@ async function readJson3(req) {
 }
 async function route(req, res) {
   const url2 = new URL(req.url ?? "/", "http://localhost");
-  const path39 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
-  if (await handleComic(req, res, path39)) return;
-  if (await handleScript(req, res, path39)) return;
-  if (await handleDub(req, res, path39)) return;
-  if (await handleLive2d(req, res, path39)) return;
-  if (req.method === "GET" && (path39 === "/" || path39 === "/ping")) {
+  const path41 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
+  if (path41 === "/models" && req.method === "GET") {
+    await writeWebResponse(req, res, modelsGet());
+    return;
+  }
+  if (path41 === "/models" && req.method === "POST") {
+    let body = {};
+    try {
+      body = await readJson3(req);
+    } catch {
+      sendJson(res, 400, { ok: false, error: "\u8BF7\u6C42\u4F53\u4E0D\u662F JSON" });
+      return;
+    }
+    const request = new Request("http://127.0.0.1/models", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    await writeWebResponse(req, res, await modelsPost(request));
+    return;
+  }
+  if (path41 === "/loras" && req.method === "GET") {
+    await writeWebResponse(req, res, lorasGet());
+    return;
+  }
+  if (await handleComic(req, res, path41)) return;
+  if (await handleScript(req, res, path41)) return;
+  if (await handleDub(req, res, path41)) return;
+  if (await handleLive2d(req, res, path41)) return;
+  if (req.method === "GET" && (path41 === "/" || path41 === "/ping")) {
     sendJson(res, 200, {
       ok: true,
       plugin: name,
@@ -9089,43 +9597,43 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "GET" && path39 === "/services") {
+  if (req.method === "GET" && path41 === "/services") {
     sendJson(res, 200, { ok: true, root: localAiRoot(), services: await serviceViews() });
     return;
   }
-  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path39);
+  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path41);
   if (req.method === "POST" && serviceWrite && SERVICE_ACTIONS2.has(serviceWrite[2])) {
     const result = await runServiceAction(serviceWrite[1], serviceWrite[2]);
     sendJson(res, result.status, result.body);
     return;
   }
-  if (req.method === "GET" && path39 === "/media") {
+  if (req.method === "GET" && path41 === "/media") {
     const href = new URL(req.url ?? "/", "http://127.0.0.1").href;
     await writeWebResponse(req, res, jobMediaGet(new Request(href)));
     return;
   }
-  if (req.method === "GET" && path39 === "/voices") {
+  if (req.method === "GET" && path41 === "/voices") {
     await writeWebResponse(req, res, voicesGet());
     return;
   }
-  if (req.method === "GET" && path39 === "/jobs") {
+  if (req.method === "GET" && path41 === "/jobs") {
     const limit = Math.min(Number.parseInt(url2.searchParams.get("limit") ?? "20", 10) || 20, 100);
     const jobs = listJobs().slice(0, limit);
     sendJson(res, 200, { ok: true, total: jobs.length, jobs });
     return;
   }
-  if (req.method === "POST" && path39 === "/jobs") {
+  if (req.method === "POST" && path41 === "/jobs") {
     const job = await createJob(await rawRequest(req));
     sendJson(res, 200, { ok: true, job });
     return;
   }
-  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path39);
+  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path41);
   if (req.method === "POST" && jobCancel) {
     const result = await cancelJobAction(jobCancel[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path39);
+  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path41);
   if (req.method === "POST" && jobContinue) {
     let body = {};
     try {
@@ -9143,13 +9651,13 @@ async function route(req, res) {
     sendJson(res, result.status, result.body);
     return;
   }
-  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path39);
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path41);
   if (req.method === "GET" && jobDetail) {
     const result = jobStatus(jobDetail[1]);
     sendJson(res, result.status, result.body);
     return;
   }
-  sendJson(res, 404, { ok: false, error: "not found", path: path39 });
+  sendJson(res, 404, { ok: false, error: "not found", path: path41 });
 }
 async function handler(req, res) {
   res.on("error", () => {
@@ -9185,7 +9693,9 @@ function apply(ctx, config) {
   configureCore({
     root: config.root,
     workstation: config.workstation || void 0,
-    ffmpegDir: config.ffmpegDir || void 0
+    ffmpegDir: config.ffmpegDir || void 0,
+    rvcPython: config.rvcPython || void 0,
+    gptsovitsPython: config.gptsovitsPython || void 0
   });
   if (config.manageProcesses !== false) void startupReconcile();
   ctx.effect(

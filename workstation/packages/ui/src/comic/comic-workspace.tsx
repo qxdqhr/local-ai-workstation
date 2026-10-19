@@ -1754,8 +1754,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     <p className="muted">
                       词库里还没有声明可选的 LoRA。把 <code>.safetensors</code> 放进{" "}
                       <code>models/comfyui/loras/</code> 后，在{" "}
-                      <code>scripts/comic/promptlib.json</code> 的{" "}
-                      <code>lora.available</code> 里登记文件名即可出现在这里。
+                      <code>scripts/comic/loras.json</code> 里登记文件名即可出现在这里。
                     </p>
                   ) : (
                     (["style", "character", "other"] as const).map((kind) => {

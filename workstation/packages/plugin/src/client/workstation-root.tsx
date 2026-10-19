@@ -1,4 +1,4 @@
-import { ComicIndex, ComicWorkspace, DubIndex, DubView, HubIndex, Live2dIndex, Live2dView, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
+import { ComicIndex, ComicLoras, ComicModels, ComicWorkspace, DubIndex, DubView, HubIndex, Live2dIndex, Live2dView, ScriptIndex, ScriptView, ShellProvider } from '@ws/ui';
 import { useCallback, useState } from 'react';
 import { Panel, type Translate } from './panel';
 
@@ -15,6 +15,7 @@ export function WorkstationRoot({ t }: { t: Translate }) {
   const script = href.startsWith('/script/') ? decodeURIComponent(href.slice('/script/'.length)) : '';
   const dub = href.startsWith('/dub/') ? decodeURIComponent(href.slice('/dub/'.length)) : '';
   const live2d = href.startsWith('/live2d/') ? decodeURIComponent(href.slice('/live2d/'.length)) : '';
+  const [modelVersion, setModelVersion] = useState('');
 
   return (
     <ShellProvider navigate={navigate}>
@@ -34,6 +35,9 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           </button>
           <button type="button" className="ws-btn" onClick={() => navigate('/live2d')}>
             Live2D
+          </button>
+          <button type="button" className="ws-btn" onClick={() => navigate('/models')}>
+            模型
           </button>
           <button type="button" className="ws-btn" onClick={() => navigate('/services')}>
             服务
@@ -71,6 +75,15 @@ export function WorkstationRoot({ t }: { t: Translate }) {
           ) : href === '/live2d' ? (
             <div className="ws-app h-full overflow-auto">
               <Live2dIndex />
+            </div>
+          ) : href === '/models' ? (
+            <div className="ws-app flex h-full flex-col gap-4 overflow-auto px-4 py-4">
+              <header>
+                <h1 className="m-0 text-[18px]">模型</h1>
+                <p className="mt-1 mb-0 text-[12.5px] text-ws-dim">底模与 LoRA 只读展示。改清单请编辑 scripts/comic 下的 JSON。</p>
+              </header>
+              <ComicModels onCurrent={setModelVersion} />
+              <ComicLoras current={modelVersion} />
             </div>
           ) : href === '/services' ? (
             <Panel t={t} />

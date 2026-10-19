@@ -18,17 +18,17 @@ import {
 import { rawRequest } from './body';
 import { writeWebResponse } from './comic-route';
 
-function send(res: any, response: Response): true {
+async function send(res: any, response: Response): Promise<true> {
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     if (key === 'transfer-encoding') return;
     res.setHeader(key, value);
   });
-  void response.text().then((text) => res.end(text));
+  res.end(await response.text());
   return true;
 }
 
-function notAllowed(res: any, method: string): true {
+function notAllowed(res: any, method: string): Promise<true> {
   return send(res, Response.json({ error: 'method not allowed', method }, { status: 405 }));
 }
 

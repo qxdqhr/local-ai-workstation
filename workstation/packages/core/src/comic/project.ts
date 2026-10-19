@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { COMIC_PATHS, comicProjectDir, panelsDir, pagesDir } from "./paths.ts";
+import { currentDefaultModelVersion } from "./models.ts";
 import { SpecError } from "./spec.ts";
 import type { ComicPage, ComicSpec, Layout, Panel } from "./types.ts";
 
@@ -152,11 +153,15 @@ export function createProject(input: CreateInput): ProjectSummary {
     });
   }
 
+  const modelVersion = currentDefaultModelVersion();
+  if (!modelVersion) throw new SpecError("提示词库没有默认模型版本，不能新建项目");
+
   const spec: ComicSpec = {
     title: input.title?.trim() || name,
     character_tag: input.characterTag,
     style_tag: input.styleTag,
     negative_tag: input.negativeTag,
+    modelVersion,
     seed,
     panels,
     pages,

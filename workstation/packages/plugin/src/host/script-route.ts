@@ -12,13 +12,13 @@ import {
 } from '@ws/core/script/http';
 import { nodeRequest } from './body';
 
-function send(res: any, response: Response): void {
+async function send(res: any, response: Response): Promise<void> {
   res.statusCode = response.status;
   response.headers.forEach((value, key) => {
     if (key === 'transfer-encoding') return;
     res.setHeader(key, value);
   });
-  void response.text().then((text) => res.end(text));
+  res.end(await response.text());
 }
 
 /** 路径属于漫画脚本时处理并返回 true。 */
@@ -27,29 +27,29 @@ export async function handleScript(req: any, res: any, path: string): Promise<bo
   const method = String(req.method ?? 'GET');
 
   if (path === '/script' && method === 'GET') {
-    send(res, scriptCollectionGet());
+    await send(res, scriptCollectionGet());
     return true;
   }
   if (path === '/script' && method === 'POST') {
-    send(res, await scriptCollectionPost(await nodeRequest(req)));
+    await send(res, await scriptCollectionPost(await nodeRequest(req)));
     return true;
   }
 
   const detail = /^\/script\/([^/]+)$/.exec(path);
   if (!detail) {
-    send(res, Response.json({ error: 'not found', path }, { status: 404 }));
+    await send(res, Response.json({ error: 'not found', path }, { status: 404 }));
     return true;
   }
   const name = decodeURIComponent(detail[1]);
   if (method === 'GET') {
-    send(res, scriptDetailGet(name));
+    await send(res, scriptDetailGet(name));
     return true;
   }
   if (method === 'POST') {
-    send(res, await scriptDetailPost(await nodeRequest(req), name));
+    await send(res, await scriptDetailPost(await nodeRequest(req), name));
     return true;
   }
 
-  send(res, Response.json({ error: 'method not allowed', method }, { status: 405 }));
+  await send(res, Response.json({ error: 'method not allowed', method }, { status: 405 }));
   return true;
 }

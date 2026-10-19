@@ -104,6 +104,8 @@ export interface GenerationConfig {
 }
 
 export interface ModelConfig {
+  /** 规范化之后带上清单 id。磁盘上的新格式只有 version。 */
+  version?: string;
   checkpoint: string;
   clip_name: string;
   clip_type: string;
@@ -112,6 +114,14 @@ export interface ModelConfig {
   /** 叠加的 LoRA，按顺序应用。空数组 = 不挂 LoRA */
   lora?: LoraSpec[];
 }
+
+/**
+ * 磁盘上 promptlib.model 的两种写法。
+ * loadPromptLib 读入后会规范成 ModelConfig（带 checkpoint 等字段）。
+ */
+export type PromptModelFile =
+  | { version: string; _note?: string; lora?: LoraSpec[] }
+  | ModelConfig;
 
 export interface SamplingConfig {
   steps: number;
@@ -129,6 +139,10 @@ export interface CanvasConfig {
 
 /** promptlib.json 的形状。character/style/negative 都是 tag -> 提示词串。 */
 export interface PromptLibrary {
+  /**
+   * 磁盘上是 PromptModelFile（`{ version }` 或旧的 inline checkpoint）。
+   * 从 loadPromptLib 出来之后一定是规范化的 ModelConfig。
+   */
   model: ModelConfig;
   sampling: SamplingConfig;
   canvas: CanvasConfig;
@@ -290,6 +304,11 @@ export interface ComicSpec {
   /** 全篇生成方式默认；逐格 panel.mode / panel.denoise 可覆盖 */
   generation?: GenerationConfig;
   /**
+   * 这部漫画钉住的底模版本（scripts/comic/models/<id>.json）。
+   * 缺省时出图用词库当前默认版本。钉了但清单里没有，作业直接失败。
+   */
+  modelVersion?: string;
+  /**
    * 本项目实际挂的 LoRA（含强度）。**放在 spec 而不是库级 model.lora** ——
    * 界面的保存只写 comic.json，没有任何接口能保存 promptlib.json，
    * 放在库级会导致「界面勾完存不下来」。库级 model.lora 退为兜底。
@@ -338,6 +357,8 @@ export interface CompiledPrompt {
   seed: number | string;
   /** 这一格实际挂的 LoRA（含缩放后的强度、触发词） */
   loras?: ResolvedLora[];
+  /** 与当前底模版本不兼容、被剔除的 LoRA */
+  dropped?: { name: string; reason: string }[];
 }
 
 /** 生成一格的进度。带 panelId/index/total，前端可直接画进度条。 */

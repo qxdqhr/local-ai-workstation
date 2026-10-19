@@ -13,6 +13,8 @@ import {
   comicExportGet,
   comicJobsPost,
 } from '@ws/core/comic/http';
+import { lorasGet } from '@ws/core/comic/loras-http';
+import { modelsGet, modelsPost } from '@ws/core/comic/models-http';
 import {
   scriptCollectionGet,
   scriptCollectionPost,
@@ -39,7 +41,7 @@ import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submit
 
 const SERVICE_ACTIONS = new Set(['list', 'start', 'stop', 'open']);
 const JOB_ACTIONS = new Set(['start', 'status', 'cancel', 'log', 'continue']);
-const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export']);
+const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export', 'models', 'models-use', 'loras']);
 const SCRIPT_ACTIONS = new Set(['list', 'detail', 'create', 'save', 'confirm']);
 const DUB_ACTIONS = new Set(['list', 'detail', 'bind', 'unbind', 'preview', 'export', 'job']);
 const LIVE2D_ACTIONS = new Set(['list', 'detail', 'create', 'update', 'generate', 'export', 'cancel', 'job']);
@@ -168,14 +170,15 @@ export function wsComicTool() {
   return {
     name: 'ws_comic',
     description:
-      '操作漫画项目。action=list 列项目；detail 读一部的分格与成品；validate 做契约校验；gen 逐格出图；compose 拼页；export 导出成品 zip 并返回落盘路径。gen / compose 会占 GPU，调用前先 validate。',
+      '操作漫画项目。action=list 列项目；detail 读一部的分格与成品；validate 做契约校验；gen 逐格出图；compose 拼页；export 导出成品 zip 并返回落盘路径。models 列出底模；models-use 把词库默认版本改成 id；loras 列出 LoRA 与问题。gen / compose 会占 GPU，调用前先 validate。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       required: ['action'],
       properties: {
-        action: { type: 'string', enum: ['list', 'detail', 'gen', 'compose', 'validate', 'export'] },
-        project: { type: 'string', description: '项目目录名。除 list 外必填' },
+        action: { type: 'string', enum: ['list', 'detail', 'gen', 'compose', 'validate', 'export', 'models', 'models-use', 'loras'] },
+        project: { type: 'string', description: '项目目录名。除 list、models、models-use、loras 外必填' },
+        id: { type: 'string', description: 'models-use 要设成默认的底模版本 id' },
         run: { type: 'string', description: '变体组名。省略表示基准项目' },
         only: { type: 'array', items: { type: 'string' }, description: 'gen 时只出这些格' },
         force: { type: 'boolean' },
@@ -189,8 +192,21 @@ export function wsComicTool() {
     },
     async execute(args: Record<string, unknown>) {
       const action = String(args?.action ?? '');
-      if (!COMIC_ACTIONS.has(action)) return reject('action 必须是 list、detail、gen、compose、validate 或 export');
+      if (!COMIC_ACTIONS.has(action)) return reject('action 必须是 list、detail、gen、compose、validate、export、models、models-use 或 loras');
       if (action === 'list') return (await comicCollectionGet()).json();
+      if (action === 'models') return modelsGet().json();
+      if (action === 'loras') return lorasGet().json();
+      if (action === 'models-use') {
+        const id = String(args.id ?? '');
+        if (!id) return reject('models-use 需要 id');
+        const response = await modelsPost(new Request('http://127.0.0.1/models', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ action: 'use', id }),
+        }));
+        const body = await response.json();
+        return response.ok ? body : { ok: false, ...body };
+      }
       const project = String(args.project ?? '');
       if (!project) return reject(`${action} 需要 project`);
       const run = args.run == null || args.run === '' ? null : String(args.run);

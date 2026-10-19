@@ -18,6 +18,10 @@ export interface CoreConfig {
   workstation?: string;
   /** ffmpeg 所在目录；给空串表示用 PATH 里的 ffmpeg。 */
   ffmpegDir?: string;
+  /** RVC 的 Python。空串回退默认 conda 环境。 */
+  rvcPython?: string;
+  /** GPT-SoVITS 的 Python。空串回退默认 conda 环境。 */
+  gptsovitsPython?: string;
 }
 
 let override: CoreConfig = {};
@@ -49,6 +53,22 @@ export function workstationRoot(): string {
 export const DEFAULT_FFMPEG_DIR =
   'C:\\Users\\95166\\AppData\\Local\\ffmpeg\\ffmpeg-9.0.2-essentials_build\\bin';
 
+export const DEFAULT_RVC_PYTHON = 'D:\\anaconda3\\envs\\rvc\\python.exe';
+export const DEFAULT_GPTSOVITS_PYTHON = 'D:\\anaconda3\\envs\\GPTSoVits\\python.exe';
+
 export function configuredFfmpegDir(): string {
   return override.ffmpegDir ?? DEFAULT_FFMPEG_DIR;
+}
+
+function configuredExe(value: string | undefined, fallback: string): string {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : fallback;
+}
+
+export function configuredRvcPython(): string {
+  return configuredExe(override.rvcPython, DEFAULT_RVC_PYTHON);
+}
+
+export function configuredGptsovitsPython(): string {
+  return configuredExe(override.gptsovitsPython, DEFAULT_GPTSOVITS_PYTHON);
 }

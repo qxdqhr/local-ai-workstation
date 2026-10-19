@@ -5,4 +5,7 @@
 ```powershell
 cd D:\Local_AI\workstation
 npm run comic -- doctor
+npm run check:boundaries
 ```
+
+`npm test` 会先跑 `check:boundaries`（core 不依赖 ui/plugin、ui 不碰 Node、ui 对 core 只允许类型导入、全仓不引用 next / react-dom）。

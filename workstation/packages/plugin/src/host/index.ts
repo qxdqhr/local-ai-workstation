@@ -17,6 +17,8 @@ import { listJobs } from '@ws/core/store';
 import { voicesGet } from '@ws/core/voices-http';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, type ServiceAction } from './actions';
 import { rawRequest } from './body';
+import { lorasGet } from '@ws/core/comic/loras-http';
+import { modelsGet, modelsPost } from '@ws/core/comic/models-http';
 import { handleComic, writeWebResponse } from './comic-route';
 import { handleDub } from './dub-route';
 import { handleLive2d } from './live2d-route';
@@ -37,6 +39,10 @@ export const Config = z.object({
     .description('workstation 目录，留空表示 root/workstation'),
   ffmpegDir: z.string().default('')
     .description('ffmpeg 所在目录，留空用内置默认值'),
+  rvcPython: z.string().default('')
+    .description('RVC 的 python.exe，留空用 D:\\anaconda3\\envs\\rvc\\python.exe'),
+  gptsovitsPython: z.string().default('')
+    .description('GPT-SoVITS 的 python.exe，留空用 D:\\anaconda3\\envs\\GPTSoVits\\python.exe'),
   manageProcesses: z.boolean().default(true)
     .description('是否在启动/卸载时对账并回收本插件拉起过的进程'),
 });
@@ -75,6 +81,31 @@ async function readJson(req: any): Promise<unknown> {
 async function route(req: any, res: any): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname.slice(PREFIX.length).replace(/\/+$/, '') || '/';
+
+  if (path === '/models' && req.method === 'GET') {
+    await writeWebResponse(req, res, modelsGet());
+    return;
+  }
+  if (path === '/models' && req.method === 'POST') {
+    let body: unknown = {};
+    try {
+      body = await readJson(req);
+    } catch {
+      sendJson(res, 400, { ok: false, error: '请求体不是 JSON' });
+      return;
+    }
+    const request = new Request('http://127.0.0.1/models', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    await writeWebResponse(req, res, await modelsPost(request));
+    return;
+  }
+  if (path === '/loras' && req.method === 'GET') {
+    await writeWebResponse(req, res, lorasGet());
+    return;
+  }
 
   if (await handleComic(req, res, path)) return;
   if (await handleScript(req, res, path)) return;
@@ -207,6 +238,8 @@ export function apply(ctx: any, config: any) {
     root: config.root,
     workstation: config.workstation || undefined,
     ffmpegDir: config.ffmpegDir || undefined,
+    rvcPython: config.rvcPython || undefined,
+    gptsovitsPython: config.gptsovitsPython || undefined,
   });
 
   // 冒烟测试传入 manageProcesses: false，避免对真实作业和已记录的 pid 动手。

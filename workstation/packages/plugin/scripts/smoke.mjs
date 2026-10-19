@@ -407,6 +407,35 @@ if (typeof firstProject === 'string' && firstProject) {
 const comicListed = await comicTool.execute({ action: 'list' });
 check('ws_comic list 返回项目数组', Array.isArray(comicListed?.projects));
 
+const modelsRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/models', socket: { remoteAddress: '127.0.0.1' } }, modelsRes);
+let modelsBody = null;
+try {
+  modelsBody = JSON.parse(modelsRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check(
+  '/models 返回 200 且 items 非空',
+  modelsRes.statusCode === 200 && Array.isArray(modelsBody?.items) && modelsBody.items.length > 0,
+  `${modelsRes.statusCode} ${modelsRes.body.slice(0, 160)}`,
+);
+check('/models 的 issues 是数组', Array.isArray(modelsBody?.issues), typeof modelsBody?.issues);
+
+const lorasRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/loras', socket: { remoteAddress: '127.0.0.1' } }, lorasRes);
+let lorasBody = null;
+try {
+  lorasBody = JSON.parse(lorasRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check(
+  '/loras 返回 200 且 items 非空',
+  lorasRes.statusCode === 200 && Array.isArray(lorasBody?.items) && lorasBody.items.length > 0,
+  `${lorasRes.statusCode} ${lorasRes.body.slice(0, 160)}`,
+);
+
 /* ---------------------------------------------------------------- client */
 
 console.log('\n[smoke] client half');

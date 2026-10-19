@@ -40,7 +40,7 @@ git rm workstation/packages/ui/scripts/build-css.mjs
 `app/` 里的 `ws-theme.css` / `ws-tailwind.css` 随之删除——插件自己有构建产物，不再需要它们。
 `build-css.mjs` 的输出路径就是 `app/ws-tailwind.css`，同删。
 
-**必须保留**：`workstation/python/**`（runner 用）、`workstation/tests/**`、`workstation/data/**`、
+**必须保留**：`workstation/packages/core/python/**`（runner 用，原 `workstation/python/**`）、`workstation/tests/**`、`workstation/data/**`、
 `workstation/public/**` 可删可留（默认删）。
 
 ## 2. 清理配置
@@ -131,7 +131,7 @@ rg -n "3000" workstation --glob '!**/node_modules/**' --glob '!**/dist/**'
 
 ## 5. 不要做的事
 
-- 不要删 `packages/**`、`tests/**`、`python/**`、`data/**`；
+- 不要删 `packages/**`（含 `packages/core/python/**`）、`tests/**`、`data/**`；
 - 不要动 `packages/plugin/dist/**`（由 build 产出）；
 - 不要把 `@ws/core` 或 `@ws/ui` 加进 esbuild external；
 - 不要用 `npm uninstall` 之外的方式改 `package.json` 依赖（`npm install` 会更新 lock）；

@@ -17,6 +17,7 @@
 
 import fs from "node:fs";
 import { compileAll, findDuplicates, segmentsOf } from "./compile.ts";
+import { hasModelManifest } from "./models.ts";
 import { panelFile } from "./paths.ts";
 import { loadFixes, loadPromptLib, loadSpec } from "./spec.ts";
 import type { ValidationReport } from "./types.ts";
@@ -61,6 +62,12 @@ export function validate(options: ValidateOptions): ValidationReport {
 
   const errors: string[] = [];
   const warnings: string[] = [];
+
+  if (spec.modelVersion && !hasModelManifest(spec.modelVersion)) {
+    errors.push(`项目钉的模型版本 ${spec.modelVersion} 不存在`);
+  } else if (spec.modelVersion && lib.model.version && spec.modelVersion !== lib.model.version) {
+    warnings.push(`项目钉的模型版本 ${spec.modelVersion} 与当前默认 ${lib.model.version} 不同`);
+  }
 
   // 1) tag 必须存在于词库
   for (const [key, table, label] of [
@@ -147,6 +154,12 @@ export function validate(options: ValidateOptions): ValidationReport {
     scene: new Set(compiled.map((c) => c.compiled.scene)).size,
     seed: new Set(compiled.map((c) => String(c.compiled.seed))).size,
   };
+  const dropped = new Map<string, string>();
+  for (const item of compiled) {
+    for (const entry of item.compiled.dropped ?? []) dropped.set(entry.name, entry.reason);
+  }
+  for (const [name, reason] of dropped) warnings.push(`LoRA ${name} 已剔除：${reason}`);
+
   if (compiled.length) {
     if (distinct.persona !== 1) {
       errors.push(

@@ -19,15 +19,20 @@
  * 退出码：0 正常，1 有错误（validate 失败 / 生成有格失败 / 参数错）。
  */
 
+import fs from "node:fs";
+import path from "node:path";
 import process from "node:process";
+import { PATHS } from "../paths.ts";
 import { compileAll } from "./compile.ts";
+import { listLoras } from "./loras.ts";
+import { checkModels, currentDefaultModelVersion, hasModelManifest, listModelManifests, readModelManifest } from "./models.ts";
 import { comfyAlive } from "./comfy.ts";
 import { drift, formatDrift } from "./drift.ts";
 import { COMIC_PATHS, resolveSpecPath, specDir } from "./paths.ts";
 import { pythonStatus, resolvePython } from "./python.ts";
 import { composePages, contactSheet, fitDialogue } from "./render.ts";
 import { runComic } from "./runner.ts";
-import { loadFixes, loadPromptLib, loadSpec } from "./spec.ts";
+import { loadFixes, loadPromptLib, loadSpec, writePromptLib } from "./spec.ts";
 import { formatReport, validate } from "./validate.ts";
 import type { PanelProgress } from "./types.ts";
 
@@ -259,6 +264,103 @@ async function cmdKit(args: Args): Promise<number> {
   return validateCode;
 }
 
+function cmdModels(args: Args): number {
+  const sub = args.positionals[0];
+  if (sub === "use") {
+    const id = args.positionals[1];
+    if (!id) throw new Error("用法: cli.ts models use <id>");
+    readModelManifest(id);
+    const raw = JSON.parse(fs.readFileSync(COMIC_PATHS.promptLib, "utf8")) as {
+      model?: { _note?: unknown; version?: string };
+    };
+    const note = typeof raw.model?._note === "string" ? raw.model._note : undefined;
+    raw.model = note ? { version: id, _note: note } : { version: id };
+    writePromptLib(raw);
+    console.log(`默认模型版本已设为 ${id}`);
+    return 0;
+  }
+  if (sub === "migrate") {
+    const version = currentDefaultModelVersion();
+    if (!version || !hasModelManifest(version)) throw new Error(`当前默认模型版本不可用: ${version || "（空）"}`);
+    const changed: string[] = [];
+    const root = COMIC_PATHS.projects;
+    const files: string[] = [];
+    if (fs.existsSync(root)) {
+      for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const spec = path.join(root, entry.name, "comic.json");
+        if (fs.existsSync(spec)) files.push(spec);
+        const runs = path.join(root, entry.name, "runs");
+        if (!fs.existsSync(runs)) continue;
+        for (const run of fs.readdirSync(runs, { withFileTypes: true })) {
+          if (!run.isDirectory()) continue;
+          const nested = path.join(runs, run.name, "comic.json");
+          if (fs.existsSync(nested)) files.push(nested);
+        }
+      }
+    }
+    for (const file of files) {
+      const spec = JSON.parse(fs.readFileSync(file, "utf8")) as { modelVersion?: unknown };
+      if (typeof spec.modelVersion === "string" && spec.modelVersion) continue;
+      spec.modelVersion = version;
+      fs.writeFileSync(file, `${JSON.stringify(spec, null, 1)}\n`, "utf8");
+      changed.push(file);
+    }
+    if (!changed.length) console.log("没有需要迁移的 comic.json");
+    else {
+      console.log(`已补上 modelVersion=${version}：`);
+      for (const file of changed) console.log(`  ${file}`);
+    }
+    return 0;
+  }
+  if (sub) throw new Error(`未知子命令: models ${sub}`);
+
+  const current = currentDefaultModelVersion();
+  console.log("模型清单:");
+  for (const item of listModelManifests()) {
+    const mark = item.id === current ? "*" : " ";
+    console.log(`${mark} ${item.id}  ${item.label}  ${item.checkpoint}`);
+  }
+  if (!listModelManifests().length) console.log("  （空）");
+  const issues = checkModels();
+  console.log(issues.length ? "issues:" : "issues: （无）");
+  for (const issue of issues) console.log(`  [${issue.level}] ${issue.id}: ${issue.message}`);
+  return issues.some((issue) => issue.level === "error") ? 1 : 0;
+}
+
+function cmdLoras(args: Args): number {
+  const check = flagBool(args, "check");
+  const items = listLoras();
+  if (check) {
+    const missing = items.filter((item) => item.catalogued && !item.present);
+    const empty = items.filter((item) => item.catalogued && item.baseModels.length === 0);
+    const broken = items.filter((item) => item.usedBy.length > 0 && !item.present);
+    const print = (title: string, rows: typeof items, line: (item: (typeof items)[number]) => string) => {
+      console.log(`${title}:`);
+      if (!rows.length) console.log("  （无）");
+      for (const item of rows) console.log(`  ${line(item)}`);
+    };
+    print("文件缺失", missing, (item) => item.name);
+    print("兼容为空", empty, (item) => item.name);
+    print("被引用但不可用", broken, (item) => `${item.name} ← ${item.usedBy.join(", ")}`);
+    return missing.length || empty.length || broken.length ? 1 : 0;
+  }
+  console.log("名称\t类型\t触发词\t兼容底模\t文件\t项目");
+  for (const item of items) {
+    console.log(
+      [
+        item.name,
+        item.kind ?? "",
+        item.trigger ?? "",
+        item.baseModels.join(","),
+        item.present ? "在" : "缺",
+        item.usedBy.join(",") || "-",
+      ].join("\t"),
+    );
+  }
+  return 0;
+}
+
 async function cmdDoctor(): Promise<number> {
   console.log("=== doctor ===");
   console.log(`Node            : ${process.version}`);
@@ -266,9 +368,14 @@ async function cmdDoctor(): Promise<number> {
   console.log(`提示词库        : ${COMIC_PATHS.promptLib}`);
   console.log(`渲染器          : ${COMIC_PATHS.renderer}`);
   console.log(`漫画项目目录    : ${COMIC_PATHS.projects}`);
+  console.log(`Python 助手     : ${PATHS.pythonDir}`);
   console.log("");
 
   let bad = 0;
+  if (!fs.existsSync(path.join(PATHS.pythonDir, "tts_worker.py"))) {
+    bad++;
+    console.log("  -> Python 助手目录里找不到 tts_worker.py");
+  }
   console.log("Python（拼页/联络表用，需 Pillow）：");
   for (const item of pythonStatus()) {
     console.log(`  ${item.ok ? "OK  " : "--  "} ${item.exe}`);
@@ -310,6 +417,10 @@ const USAGE = `漫画流水线（Node）
   node lib/comic/cli.ts drift    <项目> [--json]
   node lib/comic/cli.ts all      <项目>
   node lib/comic/cli.ts kit      <项目>
+  node lib/comic/cli.ts models                 # 列出底模版本
+  node lib/comic/cli.ts models use <id>       # 把词库默认版本改成该 id
+  node lib/comic/cli.ts models migrate        # 给缺 modelVersion 的 comic.json 补上当前默认
+  node lib/comic/cli.ts loras [--check]
   node lib/comic/cli.ts doctor
 
 <项目> 可以是项目名（projects/comic/<名字>），也可以是 comic.json 路径。
@@ -352,6 +463,10 @@ async function main(): Promise<number> {
       return cmdAll(args);
     case "kit":
       return cmdKit(args);
+    case "models":
+      return cmdModels(args);
+    case "loras":
+      return cmdLoras(args);
     case "doctor":
       return cmdDoctor();
     default:

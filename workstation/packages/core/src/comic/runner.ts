@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { compilePrompt, resolveGeneration } from "./compile.ts";
+import { applyModelManifest, hasModelManifest } from "./models.ts";
 import {
   comfyAlive,
   comfyDownload,
@@ -50,6 +51,8 @@ export interface RunResult {
   generated: number;
   failed: number;
   seconds: number;
+  /** 这次作业里因底模不兼容被剔除的 LoRA */
+  droppedLoras?: { name: string; reason: string }[];
 }
 
 export interface RunnerOptions {
@@ -162,6 +165,12 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
   const started = Date.now();
   const { spec, specPath } = loadSpec(options.project);
   const lib = options.lib ?? loadPromptLib();
+  if (spec.modelVersion) {
+    if (!hasModelManifest(spec.modelVersion)) {
+      throw new Error(`项目钉的模型版本 ${spec.modelVersion} 不存在`);
+    }
+    if (spec.modelVersion !== lib.model.version) applyModelManifest(lib, spec.modelVersion);
+  }
   const fixes = loadFixes(specPath);
   const dir = panelsDir(specPath);
   fs.mkdirSync(dir, { recursive: true });
@@ -169,6 +178,7 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
   const only = options.only?.length ? new Set(options.only) : null;
   const total = spec.panels.filter((p) => !only || only.has(p.id)).length;
   const results: RunPanelResult[] = [];
+  const droppedLoras = new Map<string, string>();
   let index = 0;
 
   /*
@@ -214,6 +224,7 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
 
     const dest = panelFile(specPath, panel.id);
     const compiled = compilePrompt(lib, effective, panel, fixes[panel.id], randomSeed);
+    for (const item of compiled.dropped ?? []) droppedLoras.set(item.name, item.reason);
     const seed = compiled.seed;
     const emit = (event: Omit<PanelProgress, "kind" | "panelId" | "index" | "total">) =>
       options.onProgress?.({ kind: "panel", panelId: panel.id, index, total, ...event });
@@ -239,7 +250,10 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
 
     if (options.signal?.aborted) throw new Error("已取消");
 
-    emit({ phase: "start", seed, message: `${stamp()} [${panel.id}] ${panel.title ?? ""}` });
+    const dropNote = compiled.dropped?.length
+      ? `；剔除 LoRA ${compiled.dropped.map((item) => `${item.name}（${item.reason}）`).join("、")}`
+      : "";
+    emit({ phase: "start", seed, message: `${stamp()} [${panel.id}] ${panel.title ?? ""}${dropNote}` });
 
     try {
       /*
@@ -397,6 +411,9 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
     generated: results.filter((r) => !r.skipped && !r.error && !options.dryRun).length,
     failed: results.filter((r) => r.error).length,
     seconds: Math.round((Date.now() - started) / 100) / 10,
+    ...(droppedLoras.size
+      ? { droppedLoras: [...droppedLoras].map(([name, reason]) => ({ name, reason })) }
+      : {}),
   };
 
   if (!options.dryRun) {

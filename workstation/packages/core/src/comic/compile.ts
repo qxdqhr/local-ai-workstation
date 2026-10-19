@@ -18,6 +18,7 @@
  * 不许别处再拼一次字符串 —— 否则一致性契约就失效了。
  */
 
+import { listLoras } from "./loras.ts";
 import type {
   ComicSpec,
   CompiledPrompt,
@@ -98,28 +99,38 @@ export function resolveLoras(
   lib: PromptLibrary,
   spec: ComicSpec,
   panel: Panel,
-): { loras: ResolvedLora[]; triggers: string[] } {
+  modelVersion?: string,
+): { loras: ResolvedLora[]; triggers: string[]; dropped: { name: string; reason: string }[] } {
   // 篇 > 库：项目自己选了就用项目的，没选才退回库级兜底
   const configured = spec.loras ?? lib.model?.lora ?? [];
   const scale = panel.lora_scale ?? 1;
-  const byName = new Map((lib.lora?.available ?? []).map((o) => [o.name, o]));
+  const catalog = listLoras();
+  const byName = new Map(catalog.map((o) => [o.name, o]));
+  const version = modelVersion ?? spec.modelVersion ?? lib.model.version ?? "";
 
   const loras: ResolvedLora[] = [];
   const triggers: string[] = [];
+  const dropped: { name: string; reason: string }[] = [];
   for (const l of configured) {
     const opt = byName.get(l.name);
+    if (version && opt && !opt.compatibleWith(version)) {
+      const bases = opt.baseModels.length ? opt.baseModels.join(", ") : "空";
+      dropped.push({ name: l.name, reason: `与模型版本 ${version} 不兼容（baseModels: ${bases}）` });
+      continue;
+    }
+    const trigger = opt?.trigger ?? lib.lora?.available?.find((item) => item.name === l.name)?.trigger;
     loras.push({
       name: l.name,
       // 四舍五入到 3 位：滑块给的是 0.05 步进，浮点乘完会留 0.30000000000000004
       strength_model: Math.round(l.strength_model * scale * 1000) / 1000,
       strength_clip: Math.round(l.strength_clip * scale * 1000) / 1000,
       label: opt?.label,
-      trigger: opt?.trigger,
+      trigger,
     });
-    const t = opt?.trigger?.trim();
+    const t = trigger?.trim();
     if (t) triggers.push(t);
   }
-  return { loras, triggers };
+  return { loras, triggers, dropped };
 }
 
 /**
@@ -199,7 +210,8 @@ export function compilePrompt(
    * 而触发词必须是「最显眼的那一个」。同时候触发词去重，
    * 免得人设里本来就有又加一遍。
    */
-  const { loras, triggers } = resolveLoras(lib, spec, panel);
+  const version = spec.modelVersion ?? lib.model.version;
+  const { loras, triggers, dropped } = resolveLoras(lib, spec, panel, version);
   const missing = triggers.filter(
     (t) => !personaRaw.toLowerCase().includes(t.toLowerCase()),
   );
@@ -217,6 +229,7 @@ export function compilePrompt(
     persona,
     personaSource,
     loras,
+    dropped,
     scene: sceneFinal,
     style,
     positive: `${persona}, ${sceneFinal}, ${style}`,

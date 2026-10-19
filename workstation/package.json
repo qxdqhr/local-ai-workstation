@@ -8,7 +8,8 @@
     "smoke": "node packages/plugin/scripts/smoke.mjs",
     "comic": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON packages/core/src/comic/cli.ts",
     "check:bubbles": "python ../scripts/comic/bubble_check.py",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/compose-fingerprint.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-blocker.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/page-reference.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-script.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/script-logic.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/owned-reap.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/live2d-project.test.ts"
+    "check:boundaries": "depcruise packages --config .dependency-cruiser.cjs",
+    "test": "npm run check:boundaries && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/compose-fingerprint.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-blocker.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/page-reference.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-script.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/script-logic.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/owned-reap.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/live2d-project.test.ts"
   },
   "dependencies": {
     "react": "19.1.0"
@@ -17,6 +18,7 @@
     "@tailwindcss/cli": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
+    "dependency-cruiser": "^18.6.0",
     "esbuild": "^0.28.2",
     "schemastery": "^3.18.0",
     "tailwindcss": "^4.3.3",

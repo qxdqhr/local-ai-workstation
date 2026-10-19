@@ -69,7 +69,7 @@ projects\melody\<歌名>\
 1. 把完整曲子放进 `projects\melody\<歌名>\`。mp3、flac、m4a 都可以。
 2. 用 ffmpeg 转成 44.1 kHz、立体声、16-bit wav，文件名 `source.wav`。UVR 读 wav。这一步只是把整曲交给分轨，不单独算一条流程。
 3. 听一遍，记下：是否对唱、是否有明显和声、是否说唱很多。这些段落在最后一步优先手改。
-4. 启动 UVR5：`scripts\start_uvr5.ps1`，页面 http://127.0.0.1:9873。或跑 `workstation\python\uvr_separate.py`，权重在 `models\uvr\`。
+4. 启动 UVR5：`scripts\start_uvr5.ps1`，页面 http://127.0.0.1:9873。或跑 `workstation\packages\core\python\uvr_separate.py`，权重在 `models\uvr\`。
 5. 模型用 `HP5_only_main_vocal`，只留一条主人声旋律，和声与伴奏进另一条。
 6. 输出改名为：
    - `melody.wav`：人声旋律
