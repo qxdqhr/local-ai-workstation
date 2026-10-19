@@ -1,0 +1,26 @@
+{
+  "name": "@local/dsh-cursor-bridge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "让 DSH 通过本机 Cursor CLI（agent）执行编码任务的插件基座",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node test/smoke.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
