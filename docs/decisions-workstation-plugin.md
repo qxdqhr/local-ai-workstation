@@ -294,6 +294,22 @@ CLI 与 skill 一行不动。
 **边界**：这条只覆盖「调用本机 Cursor」。它不改变 D-003 的工具集与 D-008 的双壳结构；
 Cursor 是本机另一个子代理，额度走用户的 Cursor 订阅，与本插件自己的工作流无关。
 
+### D-026 · 模型清单入库，权重不入库；项目钉版本
+
+**结论**：
+
+- `scripts/comic/models/<id>.json` 是底模的唯一真相——checkpoint / clip_name / clip_type / clip_device / vae /
+  sampling / canvas 全在里面，**入库**；
+- 权重文件（`models/comfyui/**`）**不入库**，与 D-024 同一条原则；
+- `promptlib.model` 只写 `{ "version": "<id>" }`，载入时清单**覆盖**词库里的 sampling / canvas；
+- 每个 `comic.json` 记录 `modelVersion`，runner 按项目钉的版本出图，版本不存在就**硬失败**（不静默回退）。
+
+**理由**：升级底模时真正要保证的是「旧项目还能按原样重出」。把版本钉在项目上、把参数钉在清单里，
+才谈得上可追溯与可回滚；而权重是 GB 级二进制，进 git 会永久留在历史里。
+
+**边界**：清单只管「底模与配套参数」，不管提示词；`loras.json` 的 `baseModels` 是软过滤
+（不兼容会被剔除并记警告），不是拒绝出图——LoRA 的兼容性本来就有灰色地带。
+
 ---
 
 ## 待定

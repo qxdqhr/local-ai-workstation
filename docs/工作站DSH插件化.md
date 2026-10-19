@@ -22,8 +22,9 @@
 | M3 其余工具 + 退役 | ✅ 已闭合 | 7/7（Next 外壳已删，npm test 全绿） |
 | M4 收尾 | ✅ 已闭合 | 2/2（作业产物 / 角色列表路由 + Config schema） |
 | M5 功能补齐 | ✅ 已闭合 | 3/3（建模入口、最后一条类型错、面板提交作业） |
+| M6 配置管理 | ✅ 已闭合 | 4/4（模型清单、LoRA 分组、边界规则、模型页签） |
 
-已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b` → `c7278a3` → `9b2bccf` → `ab1be11` → `97d4984` → `ba9787d` → `8926556`。
+已落地的提交：`d2e81a9` → `7cf4e53` → `00783b4` → `6316173` → `8886db9` → `cd05d79` → `99e51f2` → `6c549bb` → `b17e77b` → `c7278a3` → `9b2bccf` → `ab1be11` → `97d4984` → `ba9787d` → `8926556` → `9ae4d37`。
 逐项勾选见 [§4 执行计划](#4-执行计划)。
 
 ---
@@ -698,3 +699,49 @@ patch 只留注释示例，不在默认配置里写死盘符。
 成功路径仍然 boot，行为不变。
 
 **待重启验证**：host 有改动（`/jobs` 分派、`ws_job` 的 model），面板表单与建模入口要重启后才进进程。
+
+---
+
+## 23. M6：模型配置管理（2026-10-19）
+
+**为什么做**：升级 anima 底模时，checkpoint / clip / vae / 采样参数全挤在手工维护的 `promptlib.json` 里，
+没有版本、没有预检、项目不记录用了哪一版——升级后旧项目重跑会静默换模型，结果不可复现。
+
+**做了什么**（`9ae4d37`，四个阶段）：
+
+1. **卫生**：删 `.next`（171 MB）、`tsbuildinfo`、`packages/diag`、空 `scripts/`；
+   `python/` 助手迁到 `packages/core/python`（`pythonDir` 随之改）；`rvcPython` / `gptsovitsPython` 进 Config。
+2. **边界机器化**：`dependency-cruiser` + 四条 error 级规则（core 不依赖 ui/plugin、ui 不碰 `node:` core、
+   ui 对 core 只允许 type-only 且 `script/logic.ts` 例外、全仓禁 next/react-dom），
+   `npm run check:boundaries` 纳入验收。
+3. **模型清单**：`scripts/comic/models/anima-v1.0.json` 带 checkpoint / clip / vae / sampling / canvas；
+   `promptlib.model` 改为 `{ version }`，载入时清单**覆盖**词库的采样与画布，所以换版本会连参数一起换；
+   `comic.json` 新增 `modelVersion`，创建时写入；runner 里项目钉的版本不存在就**硬失败**，不同则就地套用清单；
+   CLI 新增 `models` / `models use` / `models migrate`。
+4. **LoRA 管理**：`scripts/comic/loras.json` 按 `baseModels` 分组（不确定的写 `"*"`）；
+   core 的 `loras.ts` 合并清单与磁盘文件，给出 `present` / `compatibleWith` / `usedBy`；
+   `resolveLoras` 剔除不兼容项；CLI 新增 `loras` / `loras --check`。
+5. **接口与面板**：顶层 `/models`、`/loras`（不挂 `/comic/` 下，避免被当成项目名）；
+   `ws_comic` 增 `models` / `models-use` / `loras`；面板第七个页签「模型」——底模可切默认，LoRA 表格只读。
+
+**顺手修掉的旧 bug**：`script` / `dub` / `live2d` 三条路由把 `response.text()` 挂在 handler 返回之后，
+冒烟读到的是空 body；改成写完再返回。
+
+**验收（独立复跑）**：
+
+| 检查 | 结果 |
+|---|---|
+| `build` | ok，host 362.1 KB / client 415.4 KB |
+| `smoke` | 全过，新增 `/models`（items 非空、issues 是数组）与 `/loras`（items 非空） |
+| `tsc` | 0 错误 |
+| `check:boundaries` | 0 violations（133 模块 / 524 依赖） |
+| `doctor` | 路径正常，`Python 助手` 指向 `packages/core/python` |
+| `comic models` | `* anima-v1.0`，issues 无 |
+| `loras --check` | 文件缺失 / 兼容为空 / 被引用但不可用 均为空 |
+| API 抽查 | `loadPromptLib()` 解析出 manifest 的 checkpoint/clip/vae 与 sampling；`modelFiles` 三项皆存在；19 个 LoRA 全部 present 且兼容 |
+
+**迁移**：`models migrate` 给 8 份 `comic.json` 补了 `modelVersion`（含 `hanami_training_8p` 的三份 runs 快照）。
+入库的只有 `hanamisaki_4p` 与 `ktn_test` 两份，其余项目目录本来就不入库。
+
+**待重启验证**：`/models`、`/loras` 是 host 新路由，面板第七个页签要重启后才生效。
+`/models` 实时巡检与「钉 v1.0 的旧项目重跑仍用 v1.0」这一条，留给下一次实测（要占一次 GPU）。
