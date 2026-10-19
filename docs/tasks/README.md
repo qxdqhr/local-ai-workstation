@@ -53,6 +53,7 @@
 | `M4-media-voices.md`（作业产物 / 角色列表 + 面板预览） | ✅ `ba9787d`，`/voices` 实时 200 |
 | `M4-config-schema.md`（根目录可配） | ✅ `ba9787d`，`/ping` 的 root 可核对 |
 | `M5-model-and-job-forms.md`（恢复建模 + 修类型错 + 面板提交作业） | ✅ `8926556`，tsc 0 错误 |
+| `M6-models-loras-boundaries.md`（模型清单多版本 + LoRA 管理 + 边界规则） | 待实现（四个阶段） |
 
 ## 项目现状（2026-10-19）
 
