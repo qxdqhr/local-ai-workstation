@@ -1,3 +1,4 @@
+import { CurrentProjectProvider, ProjectNavigation } from './current-project';
 import { useEffect } from 'react';
 import { routeReducer, restoreRouteState, routeHref, parseRoute } from './route-state';
 import { RouteContext } from './route-context';
@@ -110,6 +111,7 @@ export function WorkstationApp({
 
   return (
     <ShellProvider navigate={navigate}>
+      <CurrentProjectProvider route={state.paths[state.active]}>
       <div className="ws-scope flex h-full min-h-0 flex-col bg-ws-canvas font-ws-sans text-ws-text">
         <div className="flex min-h-0 items-stretch">
           <nav
@@ -157,6 +159,7 @@ export function WorkstationApp({
             </div>
           )}
         </div>
+        <ProjectNavigation route={state.paths[state.active]} />
         {popoutError ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-ws-border bg-ws-surface px-3 py-1 text-[11.5px] text-ws-warn">
             <span>{popoutError}</span>
@@ -221,6 +224,7 @@ export function WorkstationApp({
           ))}
         </div>
       </div>
+    </CurrentProjectProvider>
     </ShellProvider>
   );
 }
