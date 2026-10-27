@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useSectionActive } from "../app/section-active";
+import { loraCatalogClient } from "../shared/api/lora-catalog-client";
+import { errorMessage, isCancelled, onInvalidated } from "../shared/api/request";
+import { PageError, PageLoading } from "../shared/ui/page-feedback";
 import { api, routeMissingMessage } from "../api";
 import { Card, Pill } from "../primitives";
 
@@ -16,30 +20,37 @@ interface LoraItem {
 
 /** LoRA 只读表。清单仍以 scripts/comic/loras.json 为准，这里不写文件。 */
 export default function ComicLoras({ current }: { current: string }) {
+  const active = useSectionActive();
   const [items, setItems] = useState<LoraItem[] | null>(null);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch(api("/loras"), { cache: "no-store" });
-        const body = (await response.json()) as { items?: LoraItem[]; error?: string };
-        if (!response.ok) throw new Error(routeMissingMessage(body) || body.error || `HTTP ${response.status}`);
-        if (!cancelled) setItems(body.items ?? []);
-      } catch (problem) {
-        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
+  const loadItems = useCallback(async (signal?: AbortSignal) => {
+    const next = await loraCatalogClient.list(signal);
+    if (signal?.aborted) return;
+    setItems(next);
+    setError("");
   }, []);
+
+  useEffect(() => {
+    if (!active) return;
+    let controller: AbortController | undefined;
+    const refresh = () => {
+      controller?.abort();
+      const current = new AbortController();
+      controller = current;
+      void loadItems(current.signal).catch(problem => {
+        if (!current.signal.aborted && !isCancelled(problem)) setError(errorMessage(problem));
+      });
+    };
+    refresh();
+    const unsubscribe = onInvalidated("models", refresh);
+    return () => { controller?.abort(); unsubscribe(); };
+  }, [active, loadItems]);
 
   return (
     <Card title="LoRA">
-      {error ? <p className="m-0 text-[12.5px] text-ws-bad">{error}</p> : null}
-      {items == null && !error ? <p className="m-0 text-ws-dim">读取 LoRA…</p> : null}
+      {error ? <PageError>{error}</PageError> : null}
+      {items == null && !error ? <PageLoading>读取 LoRA…</PageLoading> : null}
       <div className="overflow-auto">
         <table className="w-full border-collapse text-left text-[12.5px]">
           <thead>

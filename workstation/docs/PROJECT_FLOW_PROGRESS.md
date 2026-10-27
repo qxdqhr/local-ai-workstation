@@ -194,3 +194,11 @@ new core blocker and no approval is needed to continue the authorized work.
   frame and legacy scope without adding its pre-existing untracked implementation.
 - Gate: boundaries passed (187 modules, 790 dependencies, 0 violations); both
   touched route/layout files passed esbuild and scoped TypeScript checks.
+
+- LoRA catalog reads now use a typed shared client with common errors, active-aware
+  abort/refresh subscriptions and shared feedback. Model invalidation refreshes
+  the visible catalog across windows; stale aborted reads cannot replace items.
+  Existing uncommitted LoRA import/polling features were not included in the commit
+  and their polling still requires a separate migration.
+- Gate: boundaries passed (188 modules, 795 dependencies, 0 violations); both
+  touched files passed esbuild and scoped TypeScript checks.
