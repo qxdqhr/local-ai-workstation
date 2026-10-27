@@ -9,7 +9,7 @@
  *   - 交互可访问性照宿主习惯：role / aria-* / 键盘路径都要有。
  */
 
-import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -167,8 +167,18 @@ export interface TabsProps {
 }
 
 export function Tabs({ items, value, onChange, label }: TabsProps) {
+  const id = useId();
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 border-b border-ws-border">
+    <div role="tablist" aria-label={label} className="flex gap-1 border-b border-ws-border" onKeyDown={(event) => {
+      const current = items.findIndex((item) => item.key === value);
+      const next = event.key === 'ArrowRight' ? (current + 1) % items.length
+        : event.key === 'ArrowLeft' ? (current - 1 + items.length) % items.length
+        : event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : -1;
+      if (next < 0 || !items[next]) return;
+      event.preventDefault();
+      onChange(items[next].key);
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+    }}>
       {items.map((item) => {
         const active = item.key === value;
         return (
@@ -176,9 +186,8 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
             key={item.key}
             type="button"
             role="tab"
-            id={`ws-tab-${item.key}`}
+            id={`${id}-${item.key}`}
             aria-selected={active}
-            aria-controls={`ws-tabpanel-${item.key}`}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.key)}
             className={cx(
