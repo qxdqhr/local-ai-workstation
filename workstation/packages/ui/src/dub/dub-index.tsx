@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
+import { ListPage } from "../shared/ui/page-layout";
 import DubLibrary from "./dub-library";
 import type { Speaker, WeightChoice } from "@ws/core/dub/types";
 
@@ -41,7 +42,7 @@ export default function DubIndex() {
   }, []);
 
   return (
-    <div className="desk px-7 pt-5 pb-10">
+    <ListPage className="desk">
       <div className="row between baseline">
         <h1>有声漫画</h1>
         <span className="muted">
@@ -78,6 +79,6 @@ export default function DubIndex() {
       {data ? (
         <DubLibrary speakers={data.speakers} weights={data.weights} refMissing={data.summary.refMissing} />
       ) : null}
-    </div>
+    </ListPage>
   );
 }

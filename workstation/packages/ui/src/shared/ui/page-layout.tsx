@@ -3,8 +3,8 @@
 import type { ReactNode } from "react";
 
 /** List content owns spacing; the section shell owns vertical scrolling. */
-export function ListPage({ children }: { children: ReactNode }) {
-  return <div className="px-7 pt-5 pb-10">{children}</div>;
+export function ListPage({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return <div className={`px-7 pt-5 pb-10 ${className}`}>{children}</div>;
 }
 
 /** Workspace owns available height; each pane explicitly owns its scroll area. */
