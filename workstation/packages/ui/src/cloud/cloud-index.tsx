@@ -88,7 +88,7 @@ export function CloudIndex() {
   }, []);
 
   const check = () => {
-    if (!baseUrl.trim()) { setError('??????'); return; }
+    if (!baseUrl.trim()) { setError('先填远端地址'); return; }
     setHealthUrl(baseUrl.trim());
     healthResource.refresh();
   };
@@ -156,8 +156,8 @@ export function CloudIndex() {
 
   return (
     <ListPage className="text-ws-text">
-      {draft.recovered ? <PageLoading>??????????</PageLoading> : null}
-      {draft.conflict ? <PageError>???????????????????????????</PageError> : null}
+      {draft.recovered ? <PageLoading>已恢复云端表单草稿。</PageLoading> : null}
+      {draft.conflict ? <PageError>另一窗口修改了草稿，已暂停自动写入。请先保留当前内容。</PageError> : null}
       {healthResource.error || jobResource.error ? <PageError>{healthResource.error || jobResource.error}</PageError> : null}
       <header className="mb-5 flex flex-wrap items-start justify-between gap-y-3">
         <div className="min-w-0">

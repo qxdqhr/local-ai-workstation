@@ -22,7 +22,7 @@ export default function SettingsPage() {
   const resource = useDomainResource(settingsClient.load, 'settings');
   return <ListPage>
     {resource.error ? <PageError>{resource.error}</PageError> : null}
-    {!resource.data ? <><PageLoading>?????</PageLoading><Button onClick={resource.refresh}>??</Button></> : <SettingsEditor initial={resource.data} reload={resource.refresh} />}
+    {!resource.data ? <><PageLoading>读取配置…</PageLoading><Button onClick={resource.refresh}>重试</Button></> : <SettingsEditor initial={resource.data} reload={resource.refresh} />}
   </ListPage>;
 }
 function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: () => void }) {
@@ -75,8 +75,8 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
 
   return (
     <div className="grid gap-3">
-      {draft.recovered ? <PageLoading>????????</PageLoading> : null}
-      {draft.conflict ? <PageError>????????????????????????????????????</PageError> : null}
+      {draft.recovered ? <PageLoading>已恢复设置草稿。</PageLoading> : null}
+      {draft.conflict ? <PageError>另一窗口修改了配置或草稿，已暂停自动写入。保存前请核对当前内容。</PageError> : null}
       {doctorResource.error ? <PageError>{doctorResource.error}</PageError> : null}
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
