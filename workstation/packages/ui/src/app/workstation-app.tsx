@@ -1,3 +1,4 @@
+import { SectionActiveContext } from './section-active';
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { SECTION_DEFS, SECTION_KEYS, initialTabState, tabReducer, type SectionKey } from '../tabs';
 import { ShellProvider } from '../shell';
@@ -189,7 +190,9 @@ export function WorkstationApp({
               hidden={state.active !== def.key}
               className="ws-section ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden"
             >
+              <SectionActiveContext.Provider value={state.active === def.key}>
               {state.visited[def.key] ? <SectionRoute section={def.key} state={state} runtime={runtime} buildStamp={buildStamp} /> : null}
+              </SectionActiveContext.Provider>
             </section>
           ))}
         </div>

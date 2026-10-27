@@ -1,3 +1,4 @@
+import { useComicActions } from './use-comic-actions';
 import ComfyGuard from './comfy-guard';
 import { useComicProject } from './use-comic-project';
 import { useComicSubscription } from './use-comic-subscription';
@@ -285,100 +286,10 @@ export default function ComicWorkspace({ project }: { project: string }) {
    * 没拼过页的项目不该因为一次保存就突然多出 8 张成品图；
    * 改剧情提示词（只影响出图）也不该白白重写一遍 pages/。
    */
-  async function saveFromButton(): Promise<void> {
-    const before = composeFingerprint(detail?.spec, detail?.layout);
-    const hadPages = Boolean(detail?.pages.some((page) => page.image));
-    const ok = await save();
-    if (!ok) return;
-    const after = composeFingerprint(draft, detail?.layout);
-    if (!hadPages || before === after) return;
-    if (jobStatus === "running") {
-      // 作业在跑时 jobs 接口会 409。不要把它变成一个红色报错 ——
-      // 对白已经存下来了，只提醒用户作业结束后补一次拼页。
-      setNotice("对白已保存。有作业正在跑，等它结束再点一次「拼页」，成品才会跟上。");
-      return;
-    }
-    await run("compose");
-  }
-
-  /**
-   * 保存。**返回是否成功** —— 调用方必须看这个返回值。
-   *
-   * critique 第二轮抓到的问题：原来它在 catch 里只 setError 就正常返回，
-   * 而 run() 是「await save() 然后直接提交作业」。于是保存失败时用户会同时看到
-   * 「保存失败」和一个已经跑起来的作业 —— 而那个作业用的是**磁盘上的旧 spec**，
-   * 正好是「作业前自动保存」想避免的事，只是反了过来。
-   */
-  async function save(): Promise<boolean> {
-    if (!draft) return false;
-    setBusy("save");
-    setError("");
-    savingRef.current = true;
-    try {
-      const res = await fetch(api(`/comic/${encodeURIComponent(project)}${runQuery}`), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ spec: draft }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "保存失败");
-      setDirty(false);
-      setNotice(`已保存 ${new Date().toLocaleTimeString()}`);
-      await loadDetail();
-      return true;
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-      return false;
-    } finally {
-      savingRef.current = false;
-      setBusy("");
-    }
-  }
-
-  /**
-   * 提交一个作业。未保存的编辑会先落盘 ——
-   * 否则「改了描述就点生成」出的还是旧提示词。
-   */
-  async function run(action: string, extra: Record<string, unknown> = {}) {
-    setError("");
-    setNotice("");
-    try {
-      if (dirty) {
-        setBusy("save");
-        // 保存失败就**不要**提交作业：否则作业跑的是磁盘上的旧 spec，
-        // 而用户以为用的是自己刚改的内容。
-        const ok = await save();
-        if (!ok) {
-          setNotice("");
-          return;
-        }
-      }
-      setBusy(action);
-      const res = await fetch(api("/comic/jobs"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        // 带上 run，作业才会落在这一组自己的目录里
-        body: JSON.stringify({ project, run: currentRun, action, ...extra }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? `${action} 失败`);
-      // 拼页/联络表会覆盖图片文件，成功后就切到对应 tab 让人直接看到结果
-      if (action === "compose") setTab("pages");
-      if (action === "contact") setTab("contact");
-      if (data.job) setJob(data.job as Job);
-      if (data.validation) setDetail((prev) => (prev ? { ...prev, validation: data.validation } : prev));
-      if (data.drift) setDrift(data.drift as DriftReport);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function cancel() {
-    if (!job) return;
-    await fetch(api(`/comic/jobs/${job.id}`), { method: "DELETE" });
-  }
+  const { saveFromButton, save, run, cancel } = useComicActions({
+    project, currentRun, dirty, draft, detail, job, jobStatus, savingRef, loadDetail,
+    setDirty, setBusy, setError, setNotice, setJob, setDetail, setDrift, setTab,
+  });
 
   /*
    * 唯一的「停」。
