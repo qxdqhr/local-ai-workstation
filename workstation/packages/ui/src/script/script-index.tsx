@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
+import { PageError, PageLoading, PageEmpty } from "../shared/ui/page-feedback";
 import { ListPage } from "../shared/ui/page-layout";
 import ScriptCreate from "./script-create";
 
@@ -53,9 +54,9 @@ export default function ScriptIndex() {
       </div>
       <p className="lead">先确认主题、大纲、每页剧情和每格提示词，再交给漫画构建出图。这里不写对白，也不出图。</p>
       <ScriptCreate />
-      {error ? <p className="error">读不到脚本列表：{error}</p> : null}
+      {error ? <PageError>读不到脚本列表：{error}</PageError> : null}
       <h2>稿</h2>
-      {scripts == null && !error ? <p className="muted">读取脚本…</p> : null}
+      {scripts == null && !error ? <PageLoading>读取脚本…</PageLoading> : null}
       {scripts?.length ? (
         <div className="grid proj-grid">
           {scripts.map((script) => (
@@ -74,7 +75,7 @@ export default function ScriptIndex() {
           ))}
         </div>
       ) : scripts ? (
-        <p className="muted">还没有脚本。上面开一个题。</p>
+        <PageEmpty>还没有脚本。上面开一个题。</PageEmpty>
       ) : null}
     </ListPage>
   );

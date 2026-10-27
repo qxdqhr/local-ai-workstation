@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
+import { PageError, PageLoading, PageEmpty } from "../shared/ui/page-feedback";
 import { ListPage } from "../shared/ui/page-layout";
 import DubLibrary from "./dub-library";
 import type { Speaker, WeightChoice } from "@ws/core/dub/types";
@@ -52,8 +53,8 @@ export default function DubIndex() {
       <p className="lead">
         选一部已经出好的漫画，给每条气泡指定说话人，再导出 1080×1920 的竖屏视频。台词仍在漫画项目里改。
       </p>
-      {error ? <p className="error">读不到有声漫画：{error}</p> : null}
-      {data == null && !error ? <p className="muted">读取有声漫画…</p> : null}
+      {error ? <PageError>读不到有声漫画：{error}</PageError> : null}
+      {data == null && !error ? <PageLoading>读取有声漫画…</PageLoading> : null}
 
       <h2>漫画</h2>
       {data?.projects.length ? (
@@ -73,7 +74,7 @@ export default function DubIndex() {
           ))}
         </div>
       ) : data ? (
-        <p className="muted">还没有漫画项目。先在漫画构建里出图。</p>
+        <PageEmpty>还没有漫画项目。先在漫画构建里出图。</PageEmpty>
       ) : null}
 
       {data ? (
