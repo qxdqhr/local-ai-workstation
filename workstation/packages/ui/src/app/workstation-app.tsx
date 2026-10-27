@@ -60,7 +60,7 @@ export function WorkstationApp({
   useEffect(() => {
     const href = routeHref(state.paths[state.active]);
     if (window.location.hash !== href) window.history.replaceState(null, '', href);
-    try { sessionStorage.setItem('ws:routes:v1', JSON.stringify(state)); } catch { /* optional */ }
+    try { sessionStorage.setItem('ws:routes:v1', JSON.stringify(state)); localStorage.setItem('ws:last-route:v1', state.paths[state.active]); } catch { /* optional */ }
   }, [state]);
 
   const copyPopoutUrl = useCallback(async () => {

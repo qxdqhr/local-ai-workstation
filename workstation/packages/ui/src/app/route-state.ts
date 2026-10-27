@@ -28,6 +28,10 @@ export function restoreRouteState(): TabState {
   if (typeof window === 'undefined') return state;
   try {
     const stored = JSON.parse(sessionStorage.getItem('ws:routes:v1') || 'null');
+    const previousRoute = localStorage.getItem('ws:last-route:v1');
+    if (!stored && !window.location.hash.startsWith('#/ws') && previousRoute) {
+      state = routeReducer(state, { type: 'navigate', href: previousRoute });
+    }
     for (const def of SECTION_DEFS) {
       const href = stored?.paths?.[def.key];
       if (typeof href === 'string' && parseRoute(href).section === def.key) state.paths[def.key] = parseRoute(href).href;
