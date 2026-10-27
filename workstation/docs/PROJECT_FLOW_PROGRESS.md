@@ -256,3 +256,95 @@ including a retry with a 512 MB heap limit. It produced no dependency diagnostic
 The last successful gate for the final implementation commit remains 189 modules,
 798 dependencies, 0 violations; no implementation changed after that pass. Treat
 these final rerun attempts as environment resource failures, not passing runs.
+
+## 2026-10-27 - remaining implementation migrations completed
+
+This continuation used the authorized UI-only gates. No core implementation,
+root test command, repository-wide TypeScript check, generated bundle or unrelated
+plugin change was modified or committed.
+
+### Implementation commits
+
+- `cedfd89`: active task observer and structured editor recovery adapter.
+- `ed64acf`: cloud layout, typed actions, active reads, form recovery and job restoration.
+- `ef4e619`: typed model-file actions, active download polling and shared feedback/progress.
+- `54d3f81`: settings client, active config/doctor reads and independent settings drafts.
+- `c23c08e`: animation list/workspace primitives, actions, BGM reads and configuration recovery.
+- `928bd08`: typed dub actions, pausable task observation and recoverable BGM editor.
+- `6ff5b3c`: isolated LoRA import client/form, unsent URL recovery and active job observation.
+- `03037db`: dub primitives and removal of 36 retired dub workspace CSS rules.
+- `148a60c`: cloud/settings recovery feedback text.
+- `bee4389`: save/edit baseline rebasing, foreign draft protection and transient read reconnection.
+- `eaa81fc`: serialized model refresh and current LoRA compatibility across resource tabs/windows.
+- `81d3089`: comic foreign-write audit; recovery/save cannot clear or overwrite a detected foreign draft.
+- `d613a46`: migrated cloud/animate/settings/models/dub-detail routes leave legacy element styling.
+- `265e007`: focused lifecycle regression coverage.
+- `0394187`: animation save/generate handoff guards and supported server-job cancellation.
+- `c28543a`: LoRA catalog uses the shared cancellable, stale-response-safe resource adapter.
+- `d8109b3`: reverting structured edits clears obsolete recovery data while preserving foreign writes.
+
+### Completed remainder and behavior
+
+1. Cloud, animation, settings and model-files now use the shared page framing,
+   primitives and feedback/progress conventions. The parent frame owns scrolling;
+   migrated routes opt out of `ws-legacy`. Animation's inline legacy stylesheet
+   and linkish/panel classes are removed. Dub detail also uses shared controls and
+   cards; its retired compatibility rules have been removed without staging the
+   pre-existing deletion of the entire legacy stylesheet.
+2. Dub actions, BGM reads/uploads/saves, animation actions, cloud actions, model
+   downloads, settings and LoRA imports use shared requests and accepted-mutation
+   invalidation. Domain reads abort on hiding/disposal and refresh on activation.
+   Serial polling avoids overlapping requests; stale/aborted results are discarded.
+   Dub/animation observers pause without cancelling server work and reconnect after
+   transient network failures. Animation uses the existing POST job-cancel endpoint;
+   model downloads use their existing DELETE endpoint. Dub/cloud/LoRA have no job
+   cancellation endpoint in the current contract, so observation cancellation is
+   explicitly distinct from server cancellation. LoRA's error recovery can stop
+   local observation while making clear that the remote task continues.
+3. Animation configuration, settings, dub BGM/mode and the unsent LoRA URL now have
+   independent draft recovery. Cloud form fields use the shared form adapter; its
+   existing image cache remains separate so a large image cannot exhaust the form
+   draft's storage write. Save completion retains newer edits, rebases their known
+   server baseline and preserves detected foreign drafts. Failed animation saves,
+   or edits arriving during save, prevent generation from continuing with stale
+   configuration. Model/catalog refreshes cannot replace a newer accepted snapshot.
+
+Global runtime/task aggregation may continue necessary background reads. The
+active-aware guarantee above concerns the migrated page/domain observers, not an
+assertion that every application-wide background request stops on every tab switch.
+Cross-window notices remain notification and local preservation, not atomic
+server-side concurrency control.
+
+### Validation and preservation
+
+- Every implementation step passed `npm run check:boundaries` with a 2048 MB Node
+  heap. Latest result: **204 modules, 864 dependencies, 0 violations**.
+- Final esbuild parsing and TypeScript API checking covered the **29 existing
+  touched TS/TSX/CJS files**, with **0 diagnostics in those files**. The separately
+  staged legacy CSS was also parsed successfully; its pre-existing working-tree
+  deletion remains intact. Transitive core diagnostics were excluded from this
+  scoped check, as required by the gate rules.
+- `node --test packages/ui/tests/workspace-lifecycle.test.cjs`: **9/9 passed**.
+  These exercise hidden pause/resume, late aborted results, disposal, transient
+  reconnection, concurrent invalidation, save/edit rebasing, foreign writes,
+  reverted edits, recovered baseline conflicts and rejected mutation invalidation.
+- Both the working-tree shared application and the committed migration versions
+  bundled for the browser entirely in memory. No dist/build files were written.
+- The implementation path audit contains **30 paths, all inside packages/ui**.
+  This progress update is the only additional documentation change.
+- The four explicitly requested, previously untracked page implementations and
+  their animation helpers are now tracked as part of their migrations. Other
+  pre-existing untracked files remain uncommitted. Existing tracked UI style and
+  layout edits were preserved in the working tree; staged versions of dub,
+  LoRA, models and comic workspace files isolated this continuation's changes.
+  The pre-existing core/Live2D deletions and unrelated plugin changes were not staged.
+- No `npm test`, repo-wide `tsc`, GPU generation, live service operation or real
+  browser/window interaction acceptance was run.
+
+**Status:** the three implementation remainders requested for this continuation
+are complete. Section 7.3 implementation items 1-7 have no remaining work from the
+previous handoff's authorized scope. Full section 7 acceptance is **not yet
+complete**: item 8's real interaction scenarios (actual cross-section editing,
+project changes, refresh/window recovery, model changes and multiple windows)
+still need a live application acceptance pass. The focused lifecycle tests and
+in-memory bundles above do not claim to replace that pass.
