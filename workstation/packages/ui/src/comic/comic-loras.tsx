@@ -1,52 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useSectionActive } from "../app/section-active";
+import { useDomainResource } from "../shared/api/use-domain-resource";
 import { LoraImport } from './lora-import';
-import { loraCatalogClient } from "../shared/api/lora-catalog-client";
-import { errorMessage, isCancelled, onInvalidated } from "../shared/api/request";
+import { loraCatalogClient, type LoraCatalogItem as LoraItem } from "../shared/api/lora-catalog-client";
+
 import { PageError, PageLoading } from "../shared/ui/page-feedback";
-import { api, routeMissingMessage } from "../api";
+
 import { Card, Pill } from "../primitives";
 
-interface LoraItem {
-  name: string;
-  label?: string;
-  kind?: string;
-  trigger?: string;
-  baseModels: string[];
-  present: boolean;
-  usedBy: string[];
-}
 
 /** LoRA 只读表。清单仍以 scripts/comic/loras.json 为准，这里不写文件。 */
 export default function ComicLoras({ current }: { current: string }) {
-  const active = useSectionActive();
-  const [items, setItems] = useState<LoraItem[] | null>(null);
-  const [error, setError] = useState("");
+  const { data: items, error, refresh: loadItems } = useDomainResource(loraCatalogClient.list, 'models');
 
-  const loadItems = useCallback(async (signal?: AbortSignal) => {
-    const next = await loraCatalogClient.list(signal);
-    if (signal?.aborted) return;
-    setItems(next);
-    setError("");
-  }, []);
-
-  useEffect(() => {
-    if (!active) return;
-    let controller: AbortController | undefined;
-    const refresh = () => {
-      controller?.abort();
-      const current = new AbortController();
-      controller = current;
-      void loadItems(current.signal).catch(problem => {
-        if (!current.signal.aborted && !isCancelled(problem)) setError(errorMessage(problem));
-      });
-    };
-    refresh();
-    const unsubscribe = onInvalidated("models", refresh);
-    return () => { controller?.abort(); unsubscribe(); };
-  }, [active, loadItems]);
 
   return (
     <Card title="LoRA">
