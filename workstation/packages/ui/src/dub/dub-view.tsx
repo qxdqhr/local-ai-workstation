@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
+import { ListPage, WorkspacePage } from "../shared/ui/page-layout";
 import DubProject from "./dub-project";
 import type { DubProjectView } from "@ws/core/dub/types";
 
@@ -49,7 +50,8 @@ export default function DubView({ name }: { name: string }) {
   if (!view) return <p className="muted px-7 pt-5">读取配音…</p>;
 
   return (
-    <div className="desk h-full overflow-auto px-7 pt-5 pb-10">
+    <WorkspacePage>
+      <ListPage className="desk h-full overflow-auto">
       <div className="row between baseline">
         <h1>{view.title || name}</h1>
         <span className="muted">
@@ -62,6 +64,7 @@ export default function DubView({ name }: { name: string }) {
         对白是只读的。改字回到漫画项目，改完后这一句会变成待确认，需要重新选一次说话人。
       </p>
       <DubProject initial={view} />
-    </div>
+      </ListPage>
+    </WorkspacePage>
   );
 }
