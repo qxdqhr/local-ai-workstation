@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
+import { ListPage } from "../shared/ui/page-layout";
 import ScriptCreate from "./script-create";
 
 interface ScriptCard {
@@ -43,7 +44,7 @@ export default function ScriptIndex() {
   }, []);
 
   return (
-    <div className="px-7 pt-5 pb-10">
+    <ListPage>
       <div className="row between baseline">
         <h1>漫画脚本</h1>
         <span className="muted">
@@ -75,6 +76,6 @@ export default function ScriptIndex() {
       ) : scripts ? (
         <p className="muted">还没有脚本。上面开一个题。</p>
       ) : null}
-    </div>
+    </ListPage>
   );
 }
