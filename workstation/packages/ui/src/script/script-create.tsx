@@ -4,6 +4,7 @@ import { mutate, errorMessage } from "../shared/api/request";
 import { useFormDraft } from "../shared/drafts/use-form-draft";
 import { DraftNotice } from "../shared/drafts/draft-notice";
 import { PageError } from "../shared/ui/page-feedback";
+import { Button, Card, Input } from "../primitives";
 import { useShell } from "../shell";
 import { useState } from "react";
 
@@ -31,7 +32,7 @@ export default function ScriptCreate() {
   }
 
   return (
-    <div className="card create-form create-form-inline">
+    <Card className="grid gap-[9px]">
       <header>
         <strong>开题</strong>
       </header>
@@ -41,12 +42,12 @@ export default function ScriptCreate() {
       <div className="row">
         <label>
           项目名
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="my_comic" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="my_comic" />
         </label>
-        <button className="primary" type="button" disabled={busy || !name.trim()} onClick={() => void create()}>
+        <Button tone="primary" type="button" disabled={busy || !name.trim()} onClick={() => void create()}>
           {busy ? "正在建立…" : "建立脚本"}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -6,6 +6,7 @@ import { errorMessage } from '../shared/api/request';
 import { useFormDraft } from '../shared/drafts/use-form-draft';
 import { DraftNotice } from '../shared/drafts/draft-notice';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
+import { Button, Card, Input, Select } from "../primitives";
 import { useShell } from '../shell';
 import { useCallback, useEffect, useState } from "react";
 
@@ -69,28 +70,28 @@ export default function NewComicProject() {
 
   if (!open) {
     return (
-      <button className="primary" onClick={() => setOpen(true)}>
+      <Button tone="primary" onClick={() => setOpen(true)}>
         ＋ 新建漫画项目
-      </button>
+      </Button>
     );
   }
 
   return (
-    <div className="card create-form create-form-inline">
+    <Card className="grid gap-[9px]">
       <header>
         <strong>新建漫画项目</strong>
-        <button onClick={() => setOpen(false)}>收起</button>
+        <Button onClick={() => setOpen(false)}>收起</Button>
       </header>
       <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
       {error || loadError ? <PageError>{error || loadError}</PageError> : null}
       <div className="two">
         <label>
           项目名（= 目录名，建好不能改）
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="my_comic" />
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="my_comic" />
         </label>
         <label>
           标题
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="留空就用项目名" />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="留空就用项目名" />
         </label>
       </div>
       {options ? (
@@ -98,33 +99,33 @@ export default function NewComicProject() {
           <div className="two">
             <label>
               角色
-              <select value={character} onChange={(e) => setCharacter(e.target.value)}>
+              <Select value={character} onChange={(e) => setCharacter(e.target.value)}>
                 {options.characters.map((c) => (
                   <option key={c}>{c}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               画风
-              <select value={style} onChange={(e) => setStyle(e.target.value)}>
+              <Select value={style} onChange={(e) => setStyle(e.target.value)}>
                 {options.styles.map((s) => (
                   <option key={s}>{s}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
           <div className="two">
             <label>
               负向
-              <select value={negative} onChange={(e) => setNegative(e.target.value)}>
+              <Select value={negative} onChange={(e) => setNegative(e.target.value)}>
                 {options.negatives.map((n) => (
                   <option key={n}>{n}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label>
               总格数（两格一页）
-              <input
+              <Input
                 type="number"
                 min={1}
                 max={64}
@@ -139,16 +140,16 @@ export default function NewComicProject() {
       )}
       <label>
         种子（全篇统一）
-        <input value={seed} onChange={(e) => setSeed(e.target.value)} />
+        <Input value={seed} onChange={(e) => setSeed(e.target.value)} />
       </label>
       <p className="muted">
         建好后每格是空的，写了画面描述才能出图（校验会把空格挡下来，避免拿占位文字白烧 GPU）。
       </p>
       <div className="row">
-        <button className="primary" disabled={busy || !name.trim() || !options} onClick={() => void create()}>
+        <Button tone="primary" disabled={busy || !name.trim() || !options} onClick={() => void create()}>
           {busy ? "建立中…" : "建立并进入"}
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }
