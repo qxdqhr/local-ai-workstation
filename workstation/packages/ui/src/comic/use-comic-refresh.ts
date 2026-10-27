@@ -12,8 +12,11 @@ export function useComicRefresh({ project, loadDetail, jobStatus, dirtyRef, savi
   useEffect(() => {
     if (!active) return;
     let stopped = false;
+    let inFlight = false;
     let timer: ReturnType<typeof setTimeout>;
     const pull = async () => {
+      if (inFlight || stopped) return;
+      inFlight = true;
       const clean = !dirtyRef.current && !savingRef.current;
       try {
         const next = await loadDetail();
@@ -21,7 +24,7 @@ export function useComicRefresh({ project, loadDetail, jobStatus, dirtyRef, savi
           setDraft((prev) => JSON.stringify(prev) === JSON.stringify(next.spec) ? prev : structuredClone(next.spec));
         }
       } catch (error) { if (!isCancelled(error)) { /* retry on the next tick */ } }
-      finally { if (!stopped) timer = setTimeout(pull, jobStatus === 'running' ? 1500 : 5000); }
+      finally { inFlight = false; if (!stopped) timer = setTimeout(pull, jobStatus === 'running' ? 1500 : 5000); }
     };
     const unsubscribe = onInvalidated('comic', () => {
       if (dirtyRef.current) onConflict();

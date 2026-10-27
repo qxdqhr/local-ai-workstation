@@ -53,6 +53,10 @@ export function useComicActions({ project, currentRun, dirty, draft, detail, job
       }
       setNotice(`已保存 ${new Date().toLocaleTimeString()}`);
       await loadDetail();
+      if (latestDraft.current !== draft) {
+        setNotice('More edits arrived while saving. Save again before generating.');
+        return false;
+      }
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));

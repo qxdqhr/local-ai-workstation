@@ -1,6 +1,8 @@
+import { useSectionActive } from '../app/section-active';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 export default function ComfyGuard() {
+  const active = useSectionActive();
   const [down, setDown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
@@ -20,7 +22,7 @@ export default function ComfyGuard() {
     void check();
     const timer = window.setInterval(() => void check(), 15000);
     return () => window.clearInterval(timer);
-  }, [check]);
+  }, [active, check]);
 
   async function start() {
     setBusy(true);

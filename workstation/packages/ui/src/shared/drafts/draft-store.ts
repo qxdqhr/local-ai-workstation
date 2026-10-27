@@ -20,7 +20,9 @@ export function useDraftPersistence<T>(key: string, value: T, dirty: boolean, ba
   useEffect(() => {
     if (!enabled || !dirty || blocked.current) return;
     try {
-      const record: StoredDraft<T> = { version: 1, writer, base: JSON.stringify(base), value, at: Date.now() };
+      const prior = JSON.parse(localStorage.getItem(key) || 'null');
+      const baseline = prior?.version === 1 && typeof prior.base === 'string' ? prior.base : JSON.stringify(base);
+      const record: StoredDraft<T> = { version: 1, writer, base: baseline, value, at: Date.now() };
       localStorage.setItem(key, JSON.stringify(record));
     } catch { /* quota/unavailable: in-memory editing still works */ }
   }, [key, value, dirty, base, enabled]);
