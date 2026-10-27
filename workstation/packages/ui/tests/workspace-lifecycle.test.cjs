@@ -104,6 +104,12 @@ test('a foreign write during save survives completion and stops recovery writes'
   foreignWrite(key, foreign); hook.flush(); assert.equal(hook.value.accepted(submitted), false);
   hook.value.setValue({ text: 'more local edits' }); hook.flush(); assert.equal(storage.get(key), foreign); assert.equal(hook.value.conflict, true); hook.dispose();
 });
+test('returning a structured editor to its baseline removes stale recovery data', () => {
+  const storage = environment(); const initial = { text: 'server' };
+  const hook = mount(() => useEditorDraft('test', 'revert', initial, value => !!value && typeof value.text === 'string'));
+  hook.value.setValue({ text: 'temporary edit' }); hook.flush(); const key = draftKey('test', 'revert'); assert.equal(storage.has(key), true);
+  hook.value.setValue(initial); hook.flush(); assert.equal(storage.has(key), false); hook.dispose();
+});
 test('recovered baseline conflicts do not silently rewrite recovery data', () => {
   const storage = environment(); const key = draftKey('test', 'recovered');
   const prior = JSON.stringify({ version: 1, writer: 'prior-session', base: JSON.stringify({ text: 'old server' }), value: { text: 'draft' }, at: 1 }); storage.set(key, prior);
