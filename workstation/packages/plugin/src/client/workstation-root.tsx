@@ -1,5 +1,4 @@
-import { api } from '@ws/ui';
-import { WorkstationApp, type WorkstationHost } from '../../../ui/src/app/workstation-app';
+import { api, WorkstationApp, type WorkstationHost } from '@ws/ui';
 import { useMemo } from 'react';
 function collectDshTheme(): Record<string, string> {
   const reads: Array<[string, string]> = [

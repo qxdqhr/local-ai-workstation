@@ -19,3 +19,6 @@ export { default as Live2dView } from './live2d/live2d-view';
 export { default as Live2dCreate } from './live2d/live2d-create';
 export { default as Live2dProject } from './live2d/live2d-project';
 export { default as HubIndex } from './hub/hub-index';
+
+export { WorkstationApp, type WorkstationHost } from './app/workstation-app';
+export { useCurrentProject } from './app/current-project';
