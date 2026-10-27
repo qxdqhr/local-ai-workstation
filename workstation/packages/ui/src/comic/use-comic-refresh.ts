@@ -30,7 +30,8 @@ export function useComicRefresh({ project, loadDetail, jobStatus, dirtyRef, savi
       if (dirtyRef.current) onConflict();
       else { clearTimeout(timer); void pull(); }
     }, project);
+    const offModels = onInvalidated('models', () => { clearTimeout(timer); void pull(); });
     void pull();
-    return () => { stopped = true; clearTimeout(timer); unsubscribe(); };
+    return () => { stopped = true; clearTimeout(timer); unsubscribe(); offModels(); };
   }, [active, project, loadDetail, jobStatus, dirtyRef, savingRef, setDraft]);
 }

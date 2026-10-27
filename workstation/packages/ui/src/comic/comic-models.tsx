@@ -1,31 +1,9 @@
+import { modelsClient, type ModelsBody, type ModelItem } from '../shared/api/models-client';
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Button, Card, Pill } from "../primitives";
-
-interface ModelItem {
-  id: string;
-  label: string;
-  checkpoint: string;
-  clip_name: string;
-  vae: string;
-  sampling?: { steps?: number; cfg?: number; sampler_name?: string; scheduler?: string; denoise?: number };
-  files?: { checkpoint: boolean; clip: boolean; vae: boolean };
-}
-
-interface ModelIssue {
-  level: "error" | "warn";
-  id: string;
-  message: string;
-}
-
-interface ModelsBody {
-  current?: string;
-  items?: ModelItem[];
-  issues?: ModelIssue[];
-  error?: string;
-}
 
 function samplingText(item: ModelItem): string {
   const sampling = item.sampling;
@@ -51,9 +29,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
   const load = useCallback(async () => {
     setError("");
     try {
-      const response = await fetch(api("/models"), { cache: "no-store" });
-      const body = (await response.json()) as ModelsBody;
-      if (!response.ok) throw new Error(routeMissingMessage(body) || body.error || `HTTP ${response.status}`);
+      const body = await modelsClient.list();
       setModels(body);
       onCurrent?.(body.current ?? "");
     } catch (problem) {
@@ -69,13 +45,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
     setBusy(id);
     setError("");
     try {
-      const response = await fetch(api("/models"), {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ action: "use", id }),
-      });
-      const body = (await response.json()) as ModelsBody;
-      if (!response.ok) throw new Error(routeMissingMessage(body) || body.error || `HTTP ${response.status}`);
+      const body = await modelsClient.use(id);
       setModels(body);
       onCurrent?.(body.current ?? id);
     } catch (problem) {
