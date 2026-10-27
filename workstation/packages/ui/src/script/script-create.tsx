@@ -1,30 +1,31 @@
 "use client";
 
-import { api } from "../api";
+import { mutate, errorMessage } from "../shared/api/request";
+import { useFormDraft } from "../shared/drafts/use-form-draft";
+import { DraftNotice } from "../shared/drafts/draft-notice";
+import { PageError } from "../shared/ui/page-feedback";
 import { useShell } from "../shell";
 import { useState } from "react";
 
 export default function ScriptCreate() {
   const { navigate, refresh } = useShell();
-  const [name, setName] = useState("");
+  const draft = useFormDraft("script", "create", { name: "" });
+  const { name } = draft.value;
+  const setName = (name: string) => draft.setValue({ name });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function create() {
     setBusy(true);
     setError("");
+    const submitted = draft.value;
     try {
-      const res = await fetch(api("/script"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "create", name }),
-      });
-      const data = (await res.json()) as { error?: string; name?: string };
-      if (!res.ok) throw new Error(data.error ?? "开题失败");
+      const data = await mutate<{ name?: string }>("script", "/script", { action: "create", name: submitted.name }, "POST");
+      draft.accepted(submitted);
       navigate(`/script/${encodeURIComponent(data.name ?? name)}`);
       refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
       setBusy(false);
     }
   }
@@ -35,7 +36,8 @@ export default function ScriptCreate() {
         <strong>开题</strong>
       </header>
       <p className="muted">项目名就是目录名，建好不能改。已有稿会直接打开。已有漫画、但没有这份稿的名字不能用。</p>
-      {error ? <p className="error">{error}</p> : null}
+      <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
+      {error ? <PageError>{error}</PageError> : null}
       <div className="row">
         <label>
           项目名

@@ -153,3 +153,12 @@ new core blocker and no approval is needed to continue the authorized work.
   esbuild and scoped TypeScript checks passed for the three changed TS/TSX files.
 - Existing style edits in dub-index/dub-library remain unstaged; only this pass's
   client/resource/feedback changes were added to the index.
+
+- Script creation now retains a validated form draft, reports recovery/foreign
+  writes, uses shared mutation/error/invalidation and feedback conventions.
+  The reusable flat-form adapter clears only the accepted unchanged snapshot;
+  newer edits and foreign drafts survive a successful request. Returning all
+  fields to defaults clears stale recovery data.
+- Gate: boundaries passed (185 modules, 777 dependencies, 0 violations); three
+  touched files passed esbuild/scoped TypeScript. In-memory hook checks passed
+  for recovery, submit/edit race, reset, clear and foreign-write persistence pause.
