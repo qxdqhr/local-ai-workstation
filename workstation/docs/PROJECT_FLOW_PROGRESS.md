@@ -202,3 +202,12 @@ new core blocker and no approval is needed to continue the authorized work.
   and their polling still requires a separate migration.
 - Gate: boundaries passed (188 modules, 795 dependencies, 0 violations); both
   touched files passed esbuild and scoped TypeScript checks.
+
+- Script editor save/confirmation now uses a typed shared mutation client. Failed
+  HTTP responses retain the editor/draft; accepted handoff invalidates script and
+  comic views. Cross-window conflict notices remain visible during save feedback;
+  successful saves cannot clear a foreign draft. A recovered baseline conflict
+  now pauses automatic recovery writes instead of silently rebasing the draft.
+- Gate: boundaries passed (189 modules, 798 dependencies, 0 violations); both
+  touched files passed esbuild/scoped TypeScript. In-memory action checks passed
+  for encoded names, no invalidation on failure and script/comic handoff refresh.
