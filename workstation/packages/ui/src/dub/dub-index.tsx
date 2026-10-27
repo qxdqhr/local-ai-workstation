@@ -1,19 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api, routeMissingMessage } from "../api";
+import { dubLibraryClient } from "../shared/api/dub-client";
+import { useDomainResource } from "../shared/api/use-domain-resource";
 import { Link } from "../shell";
 import { PageError, PageLoading, PageEmpty } from "../shared/ui/page-feedback";
 import { ListPage } from "../shared/ui/page-layout";
 import DubLibrary from "./dub-library";
-import type { Speaker, WeightChoice } from "@ws/core/dub/types";
 
-interface DubHome {
-  summary: { speakerCount: number; weightCount: number; refMissing: string[] };
-  speakers: Record<string, Speaker>;
-  weights: { gpt: WeightChoice[]; sovits: WeightChoice[] };
-  projects: { name: string; title: string; panelCount: number; pageCount: number; generated: number }[];
-}
 
 /**
  * 有声漫画列表的客户端版。
@@ -22,25 +15,7 @@ interface DubHome {
  * 类名沿用 `comic-legacy.css`（由外层 `.ws-app` 提供作用域）。
  */
 export default function DubIndex() {
-  const [data, setData] = useState<DubHome | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch(api("/dub"), { cache: "no-store" });
-        const body = (await response.json()) as DubHome & { error?: string };
-        if (!response.ok) throw new Error(routeMissingMessage(body) || body.error || `HTTP ${response.status}`);
-        if (!cancelled) setData(body);
-      } catch (problem) {
-        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data, error } = useDomainResource(dubLibraryClient.list, "dub");
 
   return (
     <ListPage className="desk">

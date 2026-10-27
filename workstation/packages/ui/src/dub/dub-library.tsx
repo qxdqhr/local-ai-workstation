@@ -1,8 +1,10 @@
 "use client";
 
 
-import { useMemo, useState } from "react";
-import { api } from "../api";
+import { useEffect, useMemo, useState } from "react";
+import { dubLibraryClient } from "../shared/api/dub-client";
+import { errorMessage } from "../shared/api/request";
+import { PageError } from "../shared/ui/page-feedback";
 import type { Speaker, WeightChoice } from "@ws/core/dub/types";
 
 interface Props {
@@ -13,6 +15,7 @@ interface Props {
 
 export default function DubLibrary({ speakers, weights, refMissing }: Props) {
   const [list, setList] = useState(speakers);
+  useEffect(() => setList(speakers), [speakers]);
   const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [gpt, setGpt] = useState(weights.gpt[0]?.file ?? "");
@@ -32,18 +35,12 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(api("/dub"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, name, gpt, sovits }),
-      });
-      const body = (await response.json()) as { speakers?: Record<string, Speaker>; error?: string };
-      if (!response.ok || !body.speakers) throw new Error(body.error || "登记失败");
+      const body = await dubLibraryClient.register({ id, name, gpt, sovits });
       setList(body.speakers);
       setId("");
       setName("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -53,17 +50,11 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
     setBusy(true);
     setError("");
     try {
-      const response = await fetch(api("/dub"), {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: speakerId }),
-      });
-      const body = (await response.json()) as { speakers?: Record<string, Speaker>; error?: string };
-      if (!response.ok || !body.speakers) throw new Error(body.error || "删除失败");
+      const body = await dubLibraryClient.remove(speakerId);
       setList(body.speakers);
       setPendingDelete("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -150,7 +141,7 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
             ))}
           </select>
         </label>
-        {error ? <p className="error">{error}</p> : null}
+        {error ? <PageError>{error}</PageError> : null}
         <div>
           <button className="primary" type="submit" disabled={busy || !weights.gpt.length || !weights.sovits.length}>
             登记说话人

@@ -143,3 +143,13 @@ Implementation commits after `982f58f`:
 Section 7.3 items 1-7 are **not all complete**. Continue the remaining portions
 of items 1, 4 and 7 in the next context, with the same UI-only gates. There is no
 new core blocker and no approval is needed to continue the authorized work.
+
+## 2026-10-27 - remaining migrations, pass 2
+
+- Dub list/role library now use a typed shared client, common errors, accepted-
+  mutation invalidation, cancellable active-aware reads and cross-window refresh.
+  Refreshed speaker props update the library without resetting its input fields.
+- Gate: boundaries passed (183 modules, 771 dependencies, 0 violations);
+  esbuild and scoped TypeScript checks passed for the three changed TS/TSX files.
+- Existing style edits in dub-index/dub-library remain unstaged; only this pass's
+  client/resource/feedback changes were added to the index.
