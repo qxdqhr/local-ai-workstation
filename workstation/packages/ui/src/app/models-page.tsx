@@ -14,7 +14,7 @@ export function ModelsPage() {
                   底模决定画风底盘，权重文件是跑图必需的组件，LoRA 是叠加在上面的风格/角色微调。
                 </p>
               </div>
-              <Tabs label="Models" value={modelTab} onChange={(key) => setModelTab(key as typeof modelTab)} items={[{key:'base',label:'Base'},{key:'files',label:'Files'},{key:'lora',label:'LoRA'}]} />
+              <Tabs label={"\u6a21\u578b\u5206\u533a"} value={modelTab} onChange={(key) => setModelTab(key as typeof modelTab)} items={[{key:'base',label:'\u5e95\u6a21'},{key:'files',label:'\u6743\u91cd\u6587\u4ef6'},{key:'lora',label:'LoRA'}]} />
             </header>
             <div className="min-h-0 flex-1 overflow-auto">
               {modelTab === 'base' ? <ComicModels onCurrent={setModelVersion} /> : null}

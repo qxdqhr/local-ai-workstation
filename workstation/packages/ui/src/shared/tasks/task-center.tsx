@@ -48,7 +48,6 @@ export function TaskCenter({ jobs }: { jobs: JobsPayload | null }) {
   return <div className="border-b border-ws-border px-4 py-1 text-[12px]">
     <Button aria-expanded={open} onClick={() => setOpen(!open)}>{'\u4efb\u52a1'} ({all.length})</Button>
     {open ? <div className="max-h-64 overflow-auto py-2">
-      <p className="text-ws-dim">{'\u4efb\u52a1\u5c55\u793a\u4e0d\u6539\u53d8\u5404\u9886\u57df\u7684\u961f\u5217\u4e0e\u8c03\u5ea6\u3002'}</p>
       {unavailable ? <p role="status">{unavailable}</p> : null}
       {actionError ? <p role="alert" className="text-ws-bad">{actionError}</p> : null}
       {all.length ? all.map((task) => <div key={`${task.domain}:${task.id}`} className="flex flex-wrap items-center gap-2 border-b border-ws-border py-2">

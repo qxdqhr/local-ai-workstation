@@ -20,9 +20,11 @@ export function presentJob(job: JobRow): TaskPresentation {
     error: job.error, artifacts: files.map((file) => ({ label: file, url: api(`/media?job=${encodeURIComponent(job.id)}&kind=output&name=${encodeURIComponent(file)}`) })) };
 }
 export function presentComic(job: Job): TaskPresentation {
+  const [project, run] = job.project.split(' / ');
+  const href = `/comic/${encodeURIComponent(project)}${run ? '?run=' + encodeURIComponent(run) : ''}`;
   return { id: job.id, domain: 'comic', title: `${job.project}: ${job.action}`, status: taskStatus(job.status), rawStatus: job.status,
     phase: job.events.at(-1)?.phase, progress: job.progress, error: job.error,
-    href: `/comic/${encodeURIComponent(job.project)}`, cancel: job.status === 'running' ? () => comicClient.cancel(job.id) : undefined, artifacts: [] };
+    href, cancel: job.status === 'running' ? () => comicClient.cancel(job.id) : undefined, artifacts: [] };
 }
 export function presentDub(job: DubJob): TaskPresentation {
   return { id: job.id, domain: 'dub', title: `${job.project}: ${job.kind}`, status: taskStatus(job.status), rawStatus: job.status,
