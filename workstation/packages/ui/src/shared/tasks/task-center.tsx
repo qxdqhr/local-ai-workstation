@@ -1,3 +1,4 @@
+import { Progress } from '../ui/page-frame';
 ﻿import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { JobsPayload } from '../../hub/runtime';
 import type { TaskPresentation, CloudTask } from './task-presentation';
@@ -53,7 +54,7 @@ export function TaskCenter({ jobs }: { jobs: JobsPayload | null }) {
       {all.length ? all.map((task) => <div key={`${task.domain}:${task.id}`} className="flex flex-wrap items-center gap-2 border-b border-ws-border py-2">
         <span>{task.domain}</span><strong>{task.title}</strong><span>{task.status === 'unknown' ? task.rawStatus : task.status}</span>
         {task.phase ? <span>{task.phase}</span> : null}
-        {task.progress && task.progress.total > 0 ? <progress value={Math.min(task.progress.done, task.progress.total)} max={task.progress.total} aria-label={task.title} /> : null}
+        {task.progress && task.progress.total > 0 ? <Progress done={task.progress.done} total={task.progress.total} label={task.title} /> : null}
         {task.error ? <span className="text-ws-bad">{task.error}</span> : null}
         {task.href ? <Link href={task.href}>{'\u6253\u5f00'}</Link> : null}
         {task.cancel ? <Button onClick={() => { setActionError(''); void task.cancel!().catch((e) => setActionError(String(e))); }}>{'\u53d6\u6d88'}</Button> : null}

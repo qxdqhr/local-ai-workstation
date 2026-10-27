@@ -1,3 +1,5 @@
+import { PageFrame } from '../shared/ui/page-frame';
+import { ScriptWorkspacePage, DubWorkspacePage, AnimateWorkspacePage } from './project-pages';
 import { parseRoute } from './route-state';
 import AnimateIndex from '../animate/animate-index';
 import AnimateView from '../animate/animate-view';
@@ -29,56 +31,56 @@ export function SectionRoute(props: { section: SectionKey; state: TabState; runt
       case 'comic': {
         const project = routeName('comic');
         return project ? (
-          <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden px-4">
+          <PageFrame workspace className="px-4">
             <ComicWorkspace key={project} project={project} />
-          </div>
+          </PageFrame>
         ) : (
-          <div className="ws-app ws-legacy h-full overflow-auto">
+          <PageFrame>
             <ComicIndex />
-          </div>
+          </PageFrame>
         );
       }
       case 'script': {
         const script = routeName('script');
         return script ? (
-          <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden">
-            <ScriptView key={script} name={script} />
-          </div>
+          <PageFrame workspace>
+            <ScriptWorkspacePage key={script} name={script} />
+          </PageFrame>
         ) : (
-          <div className="ws-app ws-legacy h-full overflow-auto">
+          <PageFrame>
             <ScriptIndex />
-          </div>
+          </PageFrame>
         );
       }
       case 'dub': {
         const dub = routeName('dub');
         return dub ? (
-          <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden">
-            <DubView key={dub} name={dub} />
-          </div>
+          <PageFrame workspace>
+            <DubWorkspacePage key={dub} name={dub} />
+          </PageFrame>
         ) : (
-          <div className="ws-app ws-legacy h-full overflow-auto">
+          <PageFrame>
             <DubIndex />
-          </div>
+          </PageFrame>
         );
       }
       case 'animate': {
         const animate = routeName('animate');
         return animate ? (
-          <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden">
-            <AnimateView key={animate} name={animate} />
-          </div>
+          <PageFrame workspace>
+            <AnimateWorkspacePage key={animate} name={animate} />
+          </PageFrame>
         ) : (
-          <div className="ws-app ws-legacy h-full overflow-auto">
+          <PageFrame>
             <AnimateIndex />
-          </div>
+          </PageFrame>
         );
       }
       case 'cloud':
         return (
-          <div className="ws-app ws-legacy flex h-full min-h-0 flex-col overflow-hidden">
+          <PageFrame workspace>
             <CloudIndex />
-          </div>
+          </PageFrame>
         );
       case 'models': return <ModelsPage />;
       case 'jobs':
