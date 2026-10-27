@@ -43,6 +43,9 @@ export function onInvalidated(domain: Domain, listener: () => void, project?: st
 }
 export async function mutate<T>(domain: Domain, path: string, body: unknown, method = 'PUT', project?: string): Promise<T> {
   const result = await request<T>(path, { method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+  if (result && typeof result === 'object' && 'ok' in result && result.ok === false) {
+    throw new ApiError('error' in result ? String(result.error) : 'Request rejected', 200, result);
+  }
   invalidate(domain, project);
   return result;
 }
