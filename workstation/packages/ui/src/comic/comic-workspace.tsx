@@ -1,3 +1,5 @@
+import { useWorkspaceRoute } from '../app/route-context';
+import { parseRoute, viewUrl, writeViewUrl } from '../app/route-state';
 import { useComicRefresh } from './use-comic-refresh';
 import { useComicActions } from './use-comic-actions';
 import ComfyGuard from './comfy-guard';
@@ -55,6 +57,7 @@ const PHASE_LABEL: Record<string, string> = {
  * 浏览器的前进/后退也自然可用。
  */
 export default function ComicWorkspace({ project }: { project: string }) {
+  const workspaceRoute = useWorkspaceRoute();
   const [draft, setDraft] = useState<ComicSpec | null>(null);
   const [dirty, setDirty] = useState(false);
   const [drift, setDrift] = useState<DriftReport | null>(null);
@@ -69,17 +72,17 @@ export default function ComicWorkspace({ project }: { project: string }) {
    */
   const [tab, setTabState] = useState<Tab>(() => {
     if (typeof window === "undefined") return "panels";
-    const t = new URLSearchParams(window.location.search).get("tab");
+    const t = new URLSearchParams(parseRoute(workspaceRoute).search).get("tab");
     return t === "pages" || t === "contact" || t === "matrix" ? t : "panels";
   });
 
   /** 切 tab 并同步进 URL（用 replaceState：tab 之间移动不该堆历史）。 */
   function setTab(next: Tab) {
     setTabState(next);
-    const url = new URL(window.location.href);
+    const url = viewUrl();
     if (next === "panels") url.searchParams.delete("tab");
     else url.searchParams.set("tab", next);
-    window.history.replaceState(null, "", url);
+    writeViewUrl(url, true);
   }
   const [openPanel, setOpenPanel] = useState<string | null>(null);
   /*
@@ -135,20 +138,14 @@ export default function ComicWorkspace({ project }: { project: string }) {
   // 从 URL 读当前视图。用 replaceState 而不是 router.push：
   // 切组是「同一个工作台换个数据源」，不该往历史栈里塞一堆条目。
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const run = params.get("run");
-    setCurrentRun(run && run.trim() ? run : null);
-    /*
-     * `?panel=p03` 直接打开某一格的详细编辑。
-     * 有了它就能把「这一格」发给未来的自己（或写进笔记），
-     * 也省掉「进去 → 找到格子 → 点进去」这三步。
-     */
-    const panel = params.get("panel");
-    if (panel && panel.trim()) {
-      // 交给「进项目」那个 effect 在数据到位后落点，避免被它的 reset 冲掉
-      pendingDeepLink.current = panel.trim();
-    }
-  }, []);
+    const params = new URLSearchParams(parseRoute(workspaceRoute).search);
+    setCurrentRun(params.get('run') || null);
+    const nextTab = params.get('tab');
+    setTabState(nextTab === 'pages' || nextTab === 'contact' || nextTab === 'matrix' ? nextTab : 'panels');
+    const panel = params.get('panel');
+    pendingDeepLink.current = panel;
+    setOpenPanel(panel);
+  }, [workspaceRoute]);
 
   /** 带着当前视图的查询串，所有接口调用都拼这个。 */
   const runQuery = currentRun ? `?run=${encodeURIComponent(currentRun)}` : "";
@@ -711,21 +708,21 @@ export default function ComicWorkspace({ project }: { project: string }) {
    */
   function openPanelAt(panelId: string | null) {
     setOpenPanel(panelId);
-    const url = new URL(window.location.href);
+    const url = viewUrl();
     if (panelId) url.searchParams.set("panel", panelId);
     else url.searchParams.delete("panel");
-    window.history.replaceState(null, "", url);
+    writeViewUrl(url, true);
   }
 
   function switchView(run: string | null) {
     if (run === currentRun) return;
     if (dirty && !window.confirm("当前有未保存的编辑。切换分组会丢弃它们，继续？")) return;
-    const url = new URL(window.location.href);
+    const url = viewUrl();
     if (run) url.searchParams.set("run", run);
     else url.searchParams.delete("run");
     // 换组时退到概览：panel 是上一组的格子，留着会指到一个不属于这一组的 id
     url.searchParams.delete("panel");
-    window.history.pushState(null, "", url);
+    writeViewUrl(url);
     // 主动清掉脏标记：确认过要丢弃了，否则新视图的首次拉取会被 dirtyRef 挡住
     setDirty(false);
     dirtyRef.current = false;
@@ -734,33 +731,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
   }
 
   // 浏览器后退/前进时同步回 URL 里的视图（配合上面的 pushState）
-  useEffect(() => {
-    const onPop = () => {
-      const run = new URLSearchParams(window.location.search).get("run");
-      /*
-       * 后退也要问一句。
-       *
-       * 这是 critique 第二轮抓到的漏洞：switchView 会弹确认，但**后退键不会** ——
-       * 你可以在确认框里选「取消」，然后按后退，草稿被无声丢掉。
-       * beforeunload 对同文档的 history 跳转不生效，所以这里必须自己拦。
-       *
-       * 用户拒绝时把 URL 推回去（否则地址栏和界面状态会不一致）。
-       */
-      if (dirtyRef.current && !window.confirm("当前有未保存的编辑。后退会丢弃它们，继续？")) {
-        const back = new URL(window.location.href);
-        const wanted = new URLSearchParams(window.location.search).get("run");
-        if (currentRunRef.current) back.searchParams.set("run", currentRunRef.current);
-        else back.searchParams.delete("run");
-        if (wanted !== currentRunRef.current) window.history.pushState(null, "", back);
-        return;
-      }
-      setDirty(false);
-      dirtyRef.current = false;
-      setCurrentRun(run && run.trim() ? run : null);
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
-  }, []);
+
 
   // 带未保存编辑关页面/刷新时，给浏览器原生提示（P0-2 的最后一道闸）
   useEffect(() => {

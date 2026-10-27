@@ -1,3 +1,6 @@
+import { useEffect } from 'react';
+import { routeReducer, restoreRouteState, routeHref, parseRoute } from './route-state';
+import { RouteContext } from './route-context';
 import { SectionActiveContext } from './section-active';
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { SECTION_DEFS, SECTION_KEYS, initialTabState, tabReducer, type SectionKey } from '../tabs';
@@ -20,7 +23,7 @@ export function WorkstationApp({
   /** 独立窗口里隐藏“弹出”，避免自己弹自己 */
   standalone?: boolean;
 }) {
-  const [state, dispatch] = useReducer(tabReducer, undefined, initialTabState);
+  const [state, dispatch] = useReducer(routeReducer, undefined, restoreRouteState);
   const runtime = useWorkstationRuntime();
   const [popoutError, setPopoutError] = useState('');
   const [popoutBlocked, setPopoutBlocked] = useState(false);
@@ -30,12 +33,33 @@ export function WorkstationApp({
     typeof window === 'undefined' ? '/dsh-local/ws/window' : new URL('/dsh-local/ws/window', window.location.origin).toString();
 
   const navigate = useCallback((next: string) => {
+    window.history.pushState(null, '', routeHref(next));
     dispatch({ type: 'navigate', href: next });
   }, []);
 
   const select = useCallback((section: SectionKey) => {
+    window.history.pushState(null, '', routeHref(state.paths[section]));
     dispatch({ type: 'activate', section });
   }, []);
+
+  useEffect(() => {
+    const restore = () => {
+      if (window.location.hash.startsWith('#/ws')) dispatch({ type: 'navigate', href: parseRoute(window.location.hash).href });
+    };
+    window.addEventListener('popstate', restore);
+    window.addEventListener('hashchange', restore);
+    window.addEventListener('ws:route', restore);
+    return () => {
+      window.removeEventListener('popstate', restore);
+      window.removeEventListener('hashchange', restore);
+      window.removeEventListener('ws:route', restore);
+    };
+  }, []);
+  useEffect(() => {
+    const href = routeHref(state.paths[state.active]);
+    if (window.location.hash !== href) window.history.replaceState(null, '', href);
+    try { sessionStorage.setItem('ws:routes:v1', JSON.stringify(state)); } catch { /* optional */ }
+  }, [state]);
 
   const copyPopoutUrl = useCallback(async () => {
     try {
@@ -191,7 +215,7 @@ export function WorkstationApp({
               className="ws-section ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               <SectionActiveContext.Provider value={state.active === def.key}>
-              {state.visited[def.key] ? <SectionRoute section={def.key} state={state} runtime={runtime} buildStamp={buildStamp} /> : null}
+              {state.visited[def.key] ? <RouteContext.Provider value={state.paths[def.key]}><SectionRoute section={def.key} state={state} runtime={runtime} buildStamp={buildStamp} /></RouteContext.Provider> : null}
               </SectionActiveContext.Provider>
             </section>
           ))}

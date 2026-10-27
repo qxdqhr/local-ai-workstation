@@ -1,3 +1,4 @@
+import { routeHref } from './app/route-state';
 "use client";
 
 /**
@@ -65,10 +66,10 @@ export function Link({ href, onClick, children, ...rest }: LinkProps) {
   const { navigate } = useShell();
   return (
     <a
-      href={href}
+      href={href.startsWith('/') ? routeHref(href) : href}
       onClick={(event) => {
         onClick?.(event);
-        if (event.defaultPrevented) return;
+        if (event.defaultPrevented || (rest.target && rest.target !== '_self') || rest.download !== undefined) return;
         // 让浏览器处理新窗口、新标签页与中键点击。
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
         if (!href.startsWith('/')) return;

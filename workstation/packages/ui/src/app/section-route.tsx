@@ -1,3 +1,4 @@
+import { parseRoute } from './route-state';
 import AnimateIndex from '../animate/animate-index';
 import AnimateView from '../animate/animate-view';
 import { CloudIndex } from '../cloud/cloud-index';
@@ -17,9 +18,7 @@ import { ModelsPage } from './models-page';
 export function SectionRoute(props: { section: SectionKey; state: TabState; runtime: WorkstationRuntime; buildStamp: string }) {
   const { state, runtime, buildStamp } = props;
   function routeName(section: SectionKey): string {
-    const prefix = `/${section}/`;
-    const path = state.paths[section];
-    return path.startsWith(prefix) ? decodeURIComponent(path.slice(prefix.length)) : '';
+    return parseRoute(state.paths[section]).name;
   }
 
   const section = props.section;
@@ -31,7 +30,7 @@ export function SectionRoute(props: { section: SectionKey; state: TabState; runt
         const project = routeName('comic');
         return project ? (
           <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden px-4">
-            <ComicWorkspace project={project} />
+            <ComicWorkspace key={project} project={project} />
           </div>
         ) : (
           <div className="ws-app ws-legacy h-full overflow-auto">
@@ -43,7 +42,7 @@ export function SectionRoute(props: { section: SectionKey; state: TabState; runt
         const script = routeName('script');
         return script ? (
           <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden">
-            <ScriptView name={script} />
+            <ScriptView key={script} name={script} />
           </div>
         ) : (
           <div className="ws-app ws-legacy h-full overflow-auto">
@@ -55,7 +54,7 @@ export function SectionRoute(props: { section: SectionKey; state: TabState; runt
         const dub = routeName('dub');
         return dub ? (
           <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden">
-            <DubView name={dub} />
+            <DubView key={dub} name={dub} />
           </div>
         ) : (
           <div className="ws-app ws-legacy h-full overflow-auto">
@@ -67,7 +66,7 @@ export function SectionRoute(props: { section: SectionKey; state: TabState; runt
         const animate = routeName('animate');
         return animate ? (
           <div className="ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden">
-            <AnimateView name={animate} />
+            <AnimateView key={animate} name={animate} />
           </div>
         ) : (
           <div className="ws-app ws-legacy h-full overflow-auto">
