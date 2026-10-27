@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useSectionActive } from "../app/section-active";
+import { LoraImport } from './lora-import';
 import { loraCatalogClient } from "../shared/api/lora-catalog-client";
 import { errorMessage, isCancelled, onInvalidated } from "../shared/api/request";
 import { PageError, PageLoading } from "../shared/ui/page-feedback";
@@ -49,6 +50,7 @@ export default function ComicLoras({ current }: { current: string }) {
 
   return (
     <Card title="LoRA">
+      <LoraImport />
       {error ? <PageError>{error}</PageError> : null}
       {items == null && !error ? <PageLoading>读取 LoRA…</PageLoading> : null}
       <div className="overflow-auto">
