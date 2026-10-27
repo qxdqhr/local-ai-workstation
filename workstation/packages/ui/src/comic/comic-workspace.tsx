@@ -1,3 +1,8 @@
+import ComfyGuard from './comfy-guard';
+import { useComicProject } from './use-comic-project';
+import { useComicSubscription } from './use-comic-subscription';
+import { comicEditorReducer } from './comic-editor-reducer';
+import type { Detail, Job, DriftReport, RunView } from './comic-contracts';
 "use client";
 
 import { api } from '../api';
@@ -21,113 +26,6 @@ import { composeFingerprint } from './compose-fingerprint.ts';
 import { sameView } from './view-match.ts';
 
 // ---------------------------------------------------------------- 接口类型
-
-interface PackageOption {
-  characters: string[];
-  styles: string[];
-  /** 风格 tag -> 风格串原文。界面用它做保存前的实时预览 */
-  styleStrings: Record<string, string>;
-  negatives: string[];
-  canvas: { width: number; height: number };
-  sampling: { steps: number; cfg: number; sampler_name: string; scheduler: string };
-  persona: { positive: string; negative: string; source: string };
-  lora: {
-    available: { name: string; label?: string; kind?: string; trigger?: string; note?: string }[];
-    active: { name: string; strength_model: number; strength_clip: number }[];
-  };
-}
-
-interface JobEvent {
-  at: string;
-  phase: string;
-  panelId?: string;
-  index?: number;
-  total?: number;
-  message?: string;
-  seconds?: number;
-  error?: string;
-}
-
-interface Job {
-  id: string;
-  project: string;
-  /** 这一次作业实际作用的那一份 spec（基准目录，或某一组自己的目录）。
-   *  用来判断作业属不属于当前视图 —— 各分组的格 id 是同名的，不能只看 id。 */
-  specPath: string;
-  action: string;
-  status: "running" | "succeeded" | "failed" | "cancelled";
-  progress: { done: number; total: number };
-  events: JobEvent[];
-  error?: string;
-  result?: {
-    generated?: number;
-    failed?: number;
-    seconds?: number;
-    pages?: number;
-    failedPanels?: { panel: string; error?: string }[];
-  };
-}
-
-interface DriftPanel {
-  panel: string;
-  seed: string;
-  hairPct: number;
-  hue: number | null;
-  concentration: number;
-}
-
-interface DriftReport {
-  panels: DriftPanel[];
-  compared: string[];
-  hairHueCircularSd: number | null;
-  concentration: number | null;
-  distinctSeeds: number;
-  verdict: string;
-  thresholdDeg: number;
-}
-
-interface Detail {
-  project: string;
-  /** 当前视图：run=null 表示基准项目 */
-  view: { project: string; run: string | null; label: string; dir: string };
-  runs: RunView[];
-  /** 跨组矩阵：每格在每组里的图（只含有图的）。空串 runId = 基准 */
-  matrix?: { panelId: string; runId: string; image: string; thumb: string; mtimeMs: number }[];
-  /** 基准确认用的封面（基准不在 runs 里，服务端单独给） */
-  baseCover?: { image: string; thumb: string } | null;
-  /** 基准项目的真实计数，独立于 ?run=。界面用它渲染「基准」那张卡。 */
-  base?: {
-    title: string;
-    styleTag: string;
-    panelCount: number;
-    generated: number;
-    /** 出过图的具体格 id —— 待办队列说「还差哪几格」靠它 */
-    generatedIds?: string[];
-    composed: number;
-  } | null;
-  spec: ComicSpec;
-  /** 落版参数（layout.json）。只被「保存后要不要自动拼页」的指纹用 */
-  layout?: unknown;
-  validation: ValidationReport;
-  compiled: CompiledState[];
-  options: PackageOption;
-  panels: PanelState[];
-  pages: PageState[];
-  /**
-   * 成品页是否过期 —— **服务端算的**，界面不要自己比 mtime。
-   * kind="panels" 是分格图更新过（重跑）；kind="spec" 是 comic.json 改过
-   * （对白框位置/大小、页标题、分页），后者只影响拼页，不碰分格图。
-   */
-  pagesStale?: boolean;
-  pagesStaleReason?: string | null;
-  pagesStaleKind?: "panels" | "spec" | null;
-  contactSheet: string | null;
-  contactSheetThumb: string | null;
-  env: { comfyOnline: boolean };
-  runningJob: Job | null;
-}
-
-type RunView = RunSummary;
 
 type Tab = "panels" | "pages" | "contact" | "matrix";
 /** 左栏内部分区。与右栏的 Tab 各自独立 */
@@ -155,10 +53,8 @@ const PHASE_LABEL: Record<string, string> = {
  * 浏览器的前进/后退也自然可用。
  */
 export default function ComicWorkspace({ project }: { project: string }) {
-  const [detail, setDetail] = useState<Detail | null>(null);
   const [draft, setDraft] = useState<ComicSpec | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [job, setJob] = useState<Job | null>(null);
   const [drift, setDrift] = useState<DriftReport | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -233,10 +129,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
      直接闭包捕获 currentRun 会永远拿到初始值。 */
   const currentRunRef = useRef<string | null>(currentRun);
   currentRunRef.current = currentRun;
-  const jobRef = useRef<Job | null>(null);
-  jobRef.current = job;
-  const jobId = job?.id;
-  const jobStatus = job?.status;
 
   // 从 URL 读当前视图。用 replaceState 而不是 router.push：
   // 切组是「同一个工作台换个数据源」，不该往历史栈里塞一堆条目。
@@ -261,18 +153,11 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
   // ------------------------------------------------------------ 读数据
 
-  const loadDetail = useCallback(async () => {
-    const res = await fetch(api(`/comic/${encodeURIComponent(project)}/detail${runQuery}`), {
-      cache: "no-store",
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? "读取项目失败");
-    const next = data as Detail;
-    setDetail(next);
-    // 本地正有一个在跑的作业时，别用 detail 里的旧快照盖掉它 —— 进度归 SSE 管
-    if (jobRef.current?.status !== "running") setJob(next.runningJob ?? null);
-    return next;
-  }, [project, runQuery]);
+  const { detail, setDetail, job, setJob, loadDetail } = useComicProject(project, runQuery);
+  const jobId = job?.id;
+  const jobStatus = job?.status;
+
+
 
   // 进项目 / 切组
   useEffect(() => {
@@ -512,58 +397,13 @@ export default function ComicWorkspace({ project }: { project: string }) {
   }
 
   // 作业进度：SSE，拿不到就退回轮询。依赖只取 id/status 两个原始值。
-  useEffect(() => {
-    if (!jobId || jobStatus !== "running") return;
-    let stop = false;
-    const source = new EventSource(api(`/comic/jobs/${jobId}/stream`));
-    source.addEventListener("job", (event) => {
-      const next = JSON.parse((event as MessageEvent).data) as Job;
-      if (!stop) setJob(next);
-    });
-    source.addEventListener("end", () => {
-      source.close();
-      if (!stop) void loadDetail();
-    });
-    source.onerror = () => {
-      source.close();
-      if (stop) return;
-      void (async () => {
-        const res = await fetch(api(`/comic/jobs/${jobId}`), { cache: "no-store" });
-        if (res.ok) setJob((await res.json()).job as Job);
-      })();
-    };
-    return () => {
-      stop = true;
-      source.close();
-    };
-  }, [jobId, jobStatus, loadDetail]);
+  useComicSubscription(job, setJob, loadDetail);
+
 
   // ------------------------------------------------------------ 编辑
 
   function editPanel(panelId: string, patch: Partial<PanelState>) {
-    setDraft((prev) => {
-      if (!prev) return prev;
-      const next = structuredClone(prev);
-      const target = next.panels.find((p) => p.id === panelId);
-      if (!target) return prev;
-      if (patch.scene !== undefined) {
-        target.scene = patch.scene;
-        if (patch.scene.trim()) target.unfilled = false;
-      }
-      if (patch.title !== undefined) target.title = patch.title;
-      if (patch.dialogue !== undefined) target.dialogue = patch.dialogue;
-      if (patch.persona !== undefined) {
-        // 空串 = 不留覆盖，回到词库默认人设
-        target.persona = patch.persona.trim() ? patch.persona : undefined;
-      }
-      if (patch.negative !== undefined) {
-        target.negative = patch.negative.trim() ? patch.negative : undefined;
-      }
-      if (patch.seed !== undefined) {
-        target.seed = patch.seed === null || patch.seed === "" ? undefined : patch.seed;
-      }
-      return next;
-    });
+    setDraft((prev) => comicEditorReducer(prev, { type: 'panel', panelId, patch }));
     setDirty(true);
   }
 
