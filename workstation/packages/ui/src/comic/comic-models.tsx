@@ -1,3 +1,5 @@
+import { useSectionActive } from '../app/section-active';
+import { isCancelled, onInvalidated } from '../shared/api/request';
 import { modelsClient, type ModelsBody, type ModelItem } from '../shared/api/models-client';
 "use client";
 
@@ -22,24 +24,30 @@ function FileMark({ name, ok }: { name: string; ok: boolean }) {
 
 /** 底模清单。设为默认只改 promptlib 的 version，不编辑模型 JSON 的其他字段。 */
 export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) => void }) {
+  const active = useSectionActive();
   const [models, setModels] = useState<ModelsBody | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setError("");
     try {
-      const body = await modelsClient.list();
+      const body = await modelsClient.list(signal);
       setModels(body);
       onCurrent?.(body.current ?? "");
     } catch (problem) {
+      if (isCancelled(problem)) return;
       setError(problem instanceof Error ? problem.message : String(problem));
     }
   }, [onCurrent]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (!active) return;
+    const controller = new AbortController();
+    void load(controller.signal);
+    const unsubscribe = onInvalidated('models', () => void load(controller.signal));
+    return () => { controller.abort(); unsubscribe(); };
+  }, [active, load]);
 
   async function useModel(id: string) {
     setBusy(id);
