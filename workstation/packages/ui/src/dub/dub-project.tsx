@@ -9,6 +9,8 @@ import { dubActionsClient } from '../shared/api/dub-actions-client';
 import { useTaskPolling } from '../shared/api/use-task-polling';
 import { invalidate, isCancelled } from '../shared/api/request';
 import { useFormDraft } from '../shared/drafts/use-form-draft';
+import { Button, Card, Select, Pill } from '../primitives';
+import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { DubBgm } from './dub-bgm';
 import type { DubJob, DubMode, DubProjectView, DubRow, LineStatus } from "@ws/core/dub/types";
 
@@ -215,62 +217,64 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
         : "导出字幕成片";
 
   return (
-    <div className="dub-work">
-      <section className="card stack dub-stage">
-        <div className="row between">
+    <div className="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-4 max-[860px]:grid-cols-1">
+      <Card className="grid min-w-0 gap-2 col-start-2 row-start-1 max-[860px]:col-start-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <strong>成片</strong>
-          <span className="muted">1080×1920，只有人声</span>
+          <span className="text-ws-dim">1080×1920，只有人声</span>
         </div>
-        <label>
+        {modeDraft.recovered ? <PageLoading>已恢复画面模式。</PageLoading> : null}
+        {modeDraft.conflict ? <PageError>画面模式草稿在另一窗口发生变化，已暂停自动写入。</PageError> : null}
+        <label className="grid min-w-0 gap-1.5 text-ws-dim">
           画面
-          <select value={mode} onChange={(event) => setMode(event.target.value as DubMode)} disabled={busy}>
+          <Select value={mode} onChange={(event) => setMode(event.target.value as DubMode)} disabled={busy}>
             <option value="bubble">气泡（当前句清晰，其余变淡）</option>
             <option value="subtitle">字幕（下方衬底写「角色名：台词」）</option>
-          </select>
+          </Select>
         </label>
         <DubBgm project={initial.name} disabled={busy} />
-        <button className="primary" type="button" disabled={busy || view.blockers.length > 0} onClick={exportVideo}>
+        <Button tone="primary" type="button" disabled={busy || view.blockers.length > 0} onClick={exportVideo}>
           {exportLabel}
-        </button>
+        </Button>
         <div aria-live="polite">
           {view.blockers.length ? (
-            <ul className="dub-blockers">
+            <ul className="m-0 pl-5 text-ws-bad">
               {view.blockers.map((item) => (
                 <li key={item}>{item}</li>
               ))}
             </ul>
           ) : (
-            <p className="muted">可以导出。</p>
+            <p className="text-ws-dim">可以导出。</p>
           )}
           {view.warnings.map((item) => (
-            <p key={item} className="muted">
+            <p key={item} className="text-ws-dim">
               {item}
             </p>
           ))}
           {otherStamp ? (
-            <p className="muted">{mode === "bubble" ? "字幕成片也在。" : "气泡成片也在。"}换上面的画面就能看。</p>
+            <p className="text-ws-dim">{mode === "bubble" ? "字幕成片也在。" : "气泡成片也在。"}换上面的画面就能看。</p>
           ) : null}
           {notice ? (
-            <p className="muted" role="status" aria-live="polite">
+            <p className="text-ws-dim" role="status" aria-live="polite">
               {notice}
             </p>
           ) : null}
           {failure?.scope === "export" ? (
-            <div className="dub-fail" role="alert">
-              <p className="error">{failure.message}</p>
+            <div className="grid gap-1.5 rounded-lg border border-ws-bad p-2" role="alert">
+              <PageError>{failure.message}</PageError>
               {failure.blocker ? (
                 <>
-                  <p className="muted">
+                  <p className="text-ws-dim">
                     混音要独占显卡（8GB 只跑得下一个服务），现在 {failure.blocker.label} 占着。
                   </p>
-                  <button type="button" onClick={() => void retryExport(failure.blocker!)}>
+                  <Button type="button" onClick={() => void retryExport(failure.blocker!)}>
                     停掉 {failure.blocker.label}，让出显卡再导出
-                  </button>
+                  </Button>
                 </>
               ) : null}
             </div>
           ) : null}
-          {busy ? <p className="muted">{job?.kind === "export" ? "正在导出，这一页先留着。" : "正在试听。"}</p> : null}
+          {busy ? <p className="text-ws-dim">{job?.kind === "export" ? "正在导出，这一页先留着。" : "正在试听。"}</p> : null}
         </div>
         {videoStamp ? (
           <video
@@ -279,54 +283,54 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
             src={api(`/dub/${encodeURIComponent(view.name)}/media?file=${videoName}&v=${videoStamp}`)}
           />
         ) : (
-          <p className="muted">还没有这一版成片。</p>
+          <p className="text-ws-dim">还没有这一版成片。</p>
         )}
-        {job ? <pre className="dub-log">{job.logs.join("\n") || (busy ? "进行中…" : "")}</pre> : null}
-      </section>
+        {job ? <pre className="m-0 max-h-[220px] overflow-auto whitespace-pre-wrap font-ws-mono text-xs text-ws-dim">{job.logs.join("\n") || (busy ? "进行中…" : "")}</pre> : null}
+      </Card>
 
-      <div className="stack dub-script">
+      <div className="grid min-w-0 gap-2 col-start-1 row-start-1 max-[860px]:row-start-2">
         {pages.map((page) => (
-          <article key={page.page} className="card dub-page">
+          <article key={page.page} className="rounded-lg border border-ws-border bg-ws-surface p-3">
             <header>
               <h2>
                 第 {page.page} 页
-                {page.caption ? <span className="muted"> {page.caption}</span> : null}
+                {page.caption ? <span className="text-ws-dim"> {page.caption}</span> : null}
               </h2>
             </header>
             {page.shots.map((shot) => (
-              <div key={shot.panel} className="dub-shot">
+              <div key={shot.panel} className="mt-3 grid grid-cols-[92px_minmax(0,1fr)] gap-3 border-t border-ws-border pt-3">
                 <img
                   alt={shot.panel}
                   src={api(`/comic/${encodeURIComponent(view.name)}/assets?name=${encodeURIComponent(shot.imageRel)}&w=160`)}
                   width={76}
                   height={98}
                 />
-                <div className="stack">
+                <div className="grid gap-2">
                   {shot.lines.map((row) => {
                     const key = `${row.panel}-${row.index}`;
                     const state = STATUS[row.status];
                     const previewing = busy && job?.kind === "preview" && audioKey === key;
                     return (
-                      <div key={key} className="dub-line">
-                        <div className="row between">
-                          <span className="muted">
+                      <div key={key} className="grid gap-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-ws-dim">
                             {shot.panel}
                             {shot.lines.length > 1 ? ` · 第 ${row.index + 1} 句` : ""}
                             {row.kind !== "speech" && !row.silent ? ` · ${KIND[row.kind] ?? "对白"}` : ""}
                           </span>
-                          <span className={`pill ${state.pill}`}>{state.label}</span>
+                          <Pill state={state.pill === "on" ? "on" : state.pill === "bad" || state.pill === "off" ? "off" : undefined}>{state.label}</Pill>
                         </div>
                         {row.silent ? (
-                          <p className="muted">{row.reason}</p>
+                          <p className="text-ws-dim">{row.reason}</p>
                         ) : (                          <>
-                            <p className="dub-say">{row.text}</p>
-                            {row.zh ? <p className="muted dub-zh">字幕 {row.zh}</p> : null}
-                            {row.lead ? <p className="muted">念之前停 {row.lead} 秒</p> : null}
-                            {row.reason ? <p className="error">{row.reason}</p> : null}
-                            <div className="dub-controls">
-                              <label>
+                            <p className="m-0 text-base leading-normal">{row.text}</p>
+                            {row.zh ? <p className="m-0 text-ws-dim">字幕 {row.zh}</p> : null}
+                            {row.lead ? <p className="text-ws-dim">念之前停 {row.lead} 秒</p> : null}
+                            {row.reason ? <PageError>{row.reason}</PageError> : null}
+                            <div className="flex flex-wrap items-end gap-2">
+                              <label className="grid min-w-0 gap-1.5 text-ws-dim">
                                 说话人
-                                <select
+                                <Select
                                   value={row.status === "stale" ? "" : row.speaker}
                                   disabled={busy || !view.speakers.length}
                                   onChange={(event) => {
@@ -347,11 +351,11 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                                       {speaker.ready ? "" : "（权重不见了）"}
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                               </label>
-                              <label>
+                              <label className="grid min-w-0 gap-1.5 text-ws-dim">
                                 语气
-                                <select
+                                <Select
                                   value={row.tone}
                                   disabled={busy || !row.speaker}
                                   onChange={(event) => {
@@ -370,9 +374,9 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                                       {tone}
                                     </option>
                                   ))}
-                                </select>
+                                </Select>
                               </label>
-                              <button
+                              <Button
                                 type="button"
                                 disabled={busy || row.status !== "ready"}
                                 title={
@@ -383,7 +387,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                                 onClick={() => preview(row.panel, row.index)}
                               >
                                 {previewing ? "正在试听…" : "试听这句"}
-                              </button>
+                              </Button>
                             </div>
                             {/*
                               正在跑的反馈要出现在**点击的那一句**下面：
@@ -391,24 +395,24 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                               只靠左边卡片里那几行日志，用户会以为又什么都没发生。
                             */}
                             {previewing ? (
-                              <p className="muted dub-live" role="status" aria-live="polite">
+                              <p className="text-ws-brand" role="status" aria-live="polite">
                                 {lastLog || "正在准备 GPT-SoVITS（首次约 1~2 分钟）…"}
                               </p>
                             ) : null}
                             {(failure?.scope === "preview" || failure?.scope === "bind") && failure.key === key ? (
-                              <div className="dub-fail" role="alert">
-                                <p className="error">{failure.message}</p>
+                              <div className="grid gap-1.5 rounded-lg border border-ws-bad p-2" role="alert">
+                                <PageError>{failure.message}</PageError>
                                 {failure.blocker ? (
                                   <>
-                                    <p className="muted">
+                                    <p className="text-ws-dim">
                                       试听要独占显卡（8GB 只跑得下一个服务），现在 {failure.blocker.label} 占着。
                                     </p>
-                                    <button
+                                    <Button
                                       type="button"
                                       onClick={() => void retryPreview(row.panel, row.index, failure.blocker!)}
                                     >
                                       停掉 {failure.blocker.label}，让出显卡再试听
-                                    </button>
+                                    </Button>
                                   </>
                                 ) : null}
                               </div>

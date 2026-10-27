@@ -1748,91 +1748,14 @@ button.icon:hover { color: var(--bad); }
 }
 
 .dub-speakers { list-style: none; padding: 0; margin: 0; }
-.dub-blockers { margin: 0; padding-left: 18px; color: var(--bad); }
 details.dub-register:not([open]) > form { display: none; }
 .dub-register summary { cursor: pointer; color: var(--accent); }
 .dub-register summary:hover { text-decoration: underline; }
-.dub-register form { margin-top: 10px; }
-main:has(.dub-work) { max-width: 1120px; }
-.dub-work {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 16px;
-  align-items: start;
-}
-.dub-stage { grid-column: 2; grid-row: 1; position: sticky; top: 12px; min-width: 0; }
-.dub-script { grid-column: 1; grid-row: 1; min-width: 0; }
-.dub-stage > * { min-width: 0; }
-.dub-stage select { width: 100%; max-width: 100%; field-sizing: fixed; }
-.dub-stage > button.primary { justify-self: stretch; width: 100%; max-width: 100%; }
-.dub-stage video {
-  display: block;
-  width: auto;
-  max-width: 100%;
-  max-height: 46vh;
-  margin-inline: auto;
-  object-fit: contain;
-}
-.dub-page h2 { font-size: 15px; font-weight: 650; margin: 0; }
-.dub-page h2 .muted { font-weight: 400; }
-.dub-shot {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.dub-shot img {
-  width: 76px;
-  height: auto;
-  border-radius: 6px;
-  background: #10130d;
-}
-.dub-line { display: grid; gap: 6px; }
-.dub-line + .dub-line { padding-top: 8px; }
-.dub-say { margin: 0; font-size: 15px; line-height: 1.45; }
-.dub-zh { margin: 0; }
-.dub-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: end;
-}
-.dub-controls label { width: 9.5rem; max-width: 100%; min-width: 0; }
-.dub-controls select { width: 100%; field-sizing: fixed; }
-.dub-log {
-  margin: 0;
-  white-space: pre-wrap;
-  font-family: var(--mono);
-  font-size: 12px;
-  background: var(--panel-2);
-  border-radius: 8px;
-  padding: 8px 10px;
-  max-height: 180px;
-  overflow: auto;
-}
-.dub-line p { margin: 0; }
-/*
+.dub-register form { margin-top: 10px; }/*
  * 失败提示长在**点击的那一行**里，不是丢到左边的卡片去。
  * 以前「试听这句」失败时原因只出现在左栏，用户看到的就是按钮闪回原样、什么也没发生。
  */
-.dub-fail {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-  border-left: 3px solid var(--bad);
-  background: rgb(180 85 85 / 10%);
-  border-radius: 0 8px 8px 0;
-  padding: 8px 10px;
-}
-.dub-fail button:not(.icon) { white-space: normal; text-align: left; }
-.dub-live { color: var(--accent); }
 @media (max-width: 860px) {
-  .dub-work { grid-template-columns: 1fr; }
-  .dub-stage, .dub-script { grid-column: 1; position: static; }
-  .dub-stage { grid-row: 1; }
-  .dub-script { grid-row: 2; }
   .work-list li, .doc-list li { grid-template-columns: 1fr; }
 }
 video { width: min(100%, 320px); background: #000; border-radius: 8px; }
@@ -1861,22 +1784,6 @@ video { width: min(100%, 320px); background: #000; border-radius: 8px; }
 .desk a.proj-card:hover { box-shadow: 0 18px 32px -16px #070806; }
 .desk .work-list { font-variant-numeric: tabular-nums; }
 .desk .work-list a:first-child { font-weight: 650; }
-.desk .dub-stage {
-  box-shadow: 0 16px 28px -20px #070806;
-  padding: 16px;
-}
-.desk .dub-stage > button.primary { font-weight: 650; padding: 10px 12px; }
-.desk .dub-stage video {
-  border: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
-  background: #10130d;
-}
-.desk .dub-page { box-shadow: none; }
-.desk .dub-shot { grid-template-columns: 92px minmax(0, 1fr); gap: 14px; }
-.desk .dub-shot img {
-  width: 92px;
-  border: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
-}
-.desk .dub-say { font-size: 16px; line-height: 1.5; }
 .desk .dub-speakers button {
   background: transparent;
   color: var(--muted);
