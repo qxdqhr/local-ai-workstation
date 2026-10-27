@@ -1,3 +1,5 @@
+import { usePresentedTask } from '../shared/tasks/task-center';
+import { presentDub } from '../shared/tasks/task-presentation';
 "use client";
 
 
@@ -72,6 +74,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
   const [failure, setFailure] = useState<Failure | null>(null);
   const [notice, setNotice] = useState("");
   const [job, setJob] = useState<DubJob | null>(null);
+  usePresentedTask(job ? presentDub(job) : null);
   const [audio, setAudio] = useState("");
   const [audioKey, setAudioKey] = useState("");
   const pages = useMemo(() => groupRows(view.rows), [view.rows]);
