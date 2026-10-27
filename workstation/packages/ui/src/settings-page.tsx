@@ -1,0 +1,257 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { settingsClient, isSettings, type Settings, type SettingsResult, type ConfigIssue } from './shared/api/settings-client';
+import { ApiError } from './shared/api/request';
+import { useDomainResource } from './shared/api/use-domain-resource';
+import { useEditorDraft } from './shared/drafts/use-editor-draft';
+import { ListPage } from './shared/ui/page-layout';
+import { PageError, PageLoading } from './shared/ui/page-feedback';
+import { Button, Card, Field, Input, Pill } from "./primitives";
+
+const SERVICE_LABELS: Record<string, string> = {
+  comfyui: "ComfyUI",
+  indextts: "IndexTTS 页面",
+  "indextts-worker": "IndexTTS 念稿",
+  rvc: "RVC",
+  uvr: "UVR5",
+  gptsovits: "GPT-SoVITS",
+};
+
+export default function SettingsPage() {
+  const resource = useDomainResource(settingsClient.load, 'settings');
+  return <ListPage>
+    {resource.error ? <PageError>{resource.error}</PageError> : null}
+    {!resource.data ? <><PageLoading>?????</PageLoading><Button onClick={resource.refresh}>??</Button></> : <SettingsEditor initial={resource.data} reload={resource.refresh} />}
+  </ListPage>;
+}
+function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: () => void }) {
+  const draft = useEditorDraft('settings', 'config', initial.settings, isSettings);
+  const settings = draft.value;
+  const setSettings = draft.setValue;
+  const file = initial.file ?? '';
+  const [issues, setIssues] = useState<ConfigIssue[]>(initial.issues ?? []);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [check, setCheck] = useState(false);
+  const loadDoctor = useCallback((signal: AbortSignal) => check ? settingsClient.doctor(signal) : Promise.resolve(null), [check]);
+  const doctorResource = useDomainResource(loadDoctor, 'settings');
+  const doctor = doctorResource.data;
+  const doctorBusy = doctorResource.loading;
+  const runCheck = () => { setCheck(true); doctorResource.refresh(); };
+  const load = reload;
+
+  function patch(next: Settings) {
+    setSettings(next);
+    setMessage("");
+  }
+
+  function setService(id: string, patchValue: Partial<Settings["services"][string]>) {
+    if (!settings) return;
+    patch({
+      ...settings,
+      services: { ...settings.services, [id]: { ...settings.services[id], ...patchValue } },
+    });
+  }
+
+  async function save() {
+    if (!settings) return;
+    setBusy(true);
+    setError("");
+    try {
+      const submitted = settings;
+      const body = await settingsClient.save(submitted);
+      draft.accepted(submitted, body.settings ?? submitted);
+      setIssues(body.issues ?? []);
+      setMessage("已保存。root / 端口 / Python 的改动需要重启对应服务；换 root 后建议重启 DSH。");
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+
+  return (
+    <div className="grid gap-3">
+      {draft.recovered ? <PageLoading>????????</PageLoading> : null}
+      {draft.conflict ? <PageError>????????????????????????????????????</PageError> : null}
+      {doctorResource.error ? <PageError>{doctorResource.error}</PageError> : null}
+      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="m-0 text-[18px]">设置</h1>
+          <p className="mt-1 mb-0 text-ws-dim">
+            所有路径和端口都写在 <code>{file || "config.json"}</code>。保存后不用重装插件。
+          </p>
+        </div>
+        <span className="flex items-center gap-2">
+          <Pill state={issues.some((item) => item.level === "error") ? "off" : "on"}>
+            {issues.some((item) => item.level === "error") ? "有错误" : "配置可保存"}
+          </Pill>
+          <Button onClick={() => void load()} busy={busy}>
+            重新读取
+          </Button>
+          <Button tone="primary" onClick={() => void save()} busy={busy}>
+            保存
+          </Button>
+        </span>
+      </header>
+
+      {error ? <PageError>{error}</PageError> : null}
+      {message ? <p className="mb-3 rounded-[10px] border border-ws-border bg-ws-surface px-3 py-2 text-[12.5px]">{message}</p> : null}
+      {issues.length ? (
+        <div className="mb-3 flex flex-col gap-1">
+          {issues.map((issue) => (
+            <p
+              key={`${issue.field}-${issue.message}`}
+              className={
+                issue.level === "error"
+                  ? "m-0 rounded-[10px] border border-ws-bad bg-ws-surface px-3 py-2 text-[12px]"
+                  : "m-0 rounded-[10px] border border-ws-warn bg-ws-surface px-3 py-2 text-[12px]"
+              }
+            >
+              {issue.field ? `${issue.field}：` : ""}
+              {issue.message}
+            </p>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="grid gap-3 grid-cols-1 items-start xl:grid-cols-2">
+        <Card title="路径">
+          <div className="flex flex-col gap-3">
+            <Field label="根目录（含 models / tools / projects / config.json）" hint="换 root 后需要重启 DSH。">
+              <Input value={settings.root} onChange={(event) => patch({ ...settings, root: event.target.value })} />
+            </Field>
+            <Field label="workstation 目录">
+              <Input value={settings.workstation} onChange={(event) => patch({ ...settings, workstation: event.target.value })} />
+            </Field>
+            <Field label="设备">
+              <Input value={settings.device} onChange={(event) => patch({ ...settings, device: event.target.value })} />
+            </Field>
+          </div>
+        </Card>
+
+        <Card title="服务端口">
+          <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
+            {Object.keys(SERVICE_LABELS).map((id) => {
+              const item = settings.services[id] ?? { port: 0, enabled: true };
+              return (
+                <div key={id} className="flex flex-col gap-1">
+                  <span className="flex items-center justify-between text-[12px]">
+                    <span>{SERVICE_LABELS[id]}</span>
+                    <label className="flex items-center gap-1 text-ws-dim">
+                      <input
+                        type="checkbox"
+                        checked={item.enabled}
+                        onChange={(event) => setService(id, { enabled: event.target.checked })}
+                      />
+                      启用
+                    </label>
+                  </span>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={65535}
+                    value={item.port}
+                    onChange={(event) => setService(id, { port: Number(event.target.value) })}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+
+        <Card title="下载">
+          <div className="flex flex-col gap-3">
+            <Field label="代理" hint="留空表示直连；支持 http://host:port。">
+              <Input
+                value={settings.download.proxy}
+                onChange={(event) => patch({ ...settings, download: { ...settings.download, proxy: event.target.value } })}
+              />
+            </Field>
+            <Field label="HF 镜像">
+              <Input
+                value={settings.download.hfEndpoint}
+                onChange={(event) =>
+                  patch({ ...settings, download: { ...settings.download, hfEndpoint: event.target.value } })
+                }
+              />
+            </Field>
+            <Field label="并发下载数（1–4）">
+              <Input
+                type="number"
+                min={1}
+                max={4}
+                value={settings.download.concurrency}
+                onChange={(event) =>
+                  patch({ ...settings, download: { ...settings.download, concurrency: Number(event.target.value) } })
+                }
+              />
+            </Field>
+          </div>
+        </Card>
+
+        <Card title="配置文件">
+          <p className="m-0 break-all text-ws-dim">{file || "（还没生成）"}</p>
+          <p className="mt-2 mb-0 text-ws-dim">
+            这是项目内唯一配置源。旧的 <code>launcher-ports.json</code> 不再读取；端口以这里为准。
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button onClick={() => void load()} busy={busy}>
+              放弃修改，重新读取
+            </Button>
+            <Button tone="primary" onClick={() => void save()} busy={busy}>
+              保存到 config.json
+            </Button>
+          </div>
+        </Card>
+
+        <Card
+          title="环境检查"
+          actions={
+            <span className="flex items-center gap-2 normal-case tracking-normal">
+              {doctor ? (
+                <span className="text-ws-dim">
+                  {doctor.summary.ok} 正常 · {doctor.summary.warn} 提醒 · {doctor.summary.error} 错误
+                </span>
+              ) : null}
+              <Button onClick={() => void runCheck()} busy={doctorBusy}>
+                运行检查
+              </Button>
+            </span>
+          }
+        >
+          {!doctor ? (
+            <p className="m-0 text-ws-dim">
+              检查 Node、root、ffmpeg、Python、权重目录和端口。不会修改任何文件。
+            </p>
+          ) : (
+            <div className="flex max-h-[320px] flex-col gap-1 overflow-auto">
+              {doctor.checks.map((item) => (
+                <div key={item.id} className="flex items-start gap-2 border border-ws-border py-1 last:border-0">
+                  <span
+                    className={
+                      item.level === "error"
+                        ? "mt-1 size-1.5 flex-none rounded-full bg-ws-bad"
+                        : item.level === "warn"
+                          ? "mt-1 size-1.5 flex-none rounded-full bg-ws-warn"
+                          : "mt-1 size-1.5 flex-none rounded-full bg-ws-ok"
+                    }
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0">
+                    <strong className="text-[11.5px]">{item.label}</strong>
+                    <span className="ml-2 break-all text-ws-dim">{item.detail}</span>
+                    {item.fix ? <span className="block text-ws-dim">{item.fix}</span> : null}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}

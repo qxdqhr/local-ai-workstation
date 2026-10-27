@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clearDraft, draftKey, readDraft, useDraftPersistence } from './draft-store';
 
 /** Structured editor recovery with an independent server baseline and save/edit race guard. */
@@ -11,6 +11,15 @@ export function useEditorDraft<T>(domain: string, name: string, initial: T, vali
   const foreign = useRef(recovery.conflict);
   const latest = useRef(value); latest.current = value;
   const dirty = JSON.stringify(value) !== JSON.stringify(base);
+  const server = useRef(JSON.stringify(initial));
+  useEffect(() => {
+    const next = JSON.stringify(initial);
+    if (server.current === next) return;
+    server.current = next;
+    if (next === JSON.stringify(base)) return;
+    if (dirty || foreign.current) { foreign.current = true; setConflict(true); return; }
+    setBase(initial); setValue(initial);
+  }, [initial, base, dirty]);
   useDraftPersistence(key, value, dirty, base, !conflict, () => { foreign.current = true; setConflict(true); });
   function accepted(submitted: T, saved = submitted) {
     if (foreign.current) return false;
