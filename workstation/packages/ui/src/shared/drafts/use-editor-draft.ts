@@ -23,9 +23,10 @@ export function useEditorDraft<T>(domain: string, name: string, initial: T, vali
   useDraftPersistence(key, value, dirty, base, !conflict, () => { foreign.current = true; setConflict(true); });
   function accepted(submitted: T, saved = submitted) {
     if (foreign.current) return false;
+    // Accepted saves rebase newer local edits too; their next recovery write uses the saved baseline.
+    clearDraft(key);
     setBase(saved);
     if (JSON.stringify(latest.current) !== JSON.stringify(submitted)) return false;
-    clearDraft(key);
     setValue(saved);
     return true;
   }

@@ -36,8 +36,9 @@ function BgmEditor({ project, initial, files, disabled }: { project: string; ini
   }
   async function upload(selected: FileList | null) {
     if (!selected?.length || lock.current) return;
+    const uploads = Array.from(selected);
     lock.current = true; setBusy(true); setError('');
-    try { for (const file of Array.from(selected)) await bgmClient.upload(project, file); patch({ file: selected[0].name, mode: 'file' }); }
+    try { for (const file of uploads) await bgmClient.upload(project, file); patch({ file: uploads[0].name, mode: 'file' }); }
     catch (problem) { setError(errorMessage(problem)); }
     finally { lock.current = false; setBusy(false); }
   }

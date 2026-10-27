@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { dubActionsClient } from '../shared/api/dub-actions-client';
 import { useTaskPolling } from '../shared/api/use-task-polling';
-import { invalidate, isCancelled } from '../shared/api/request';
+import { invalidate, isCancelled, errorMessage } from '../shared/api/request';
 import { useFormDraft } from '../shared/drafts/use-form-draft';
 import { Button, Card, Select, Pill } from '../primitives';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
@@ -110,7 +110,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
       if (!body.job) throw new Error('作业丢了');
       const detail = body.job.status !== 'running' && body.job.video ? await dubActionsClient.detail(view.name, signal) : null;
       return { job: body.job, detail };
-    }, body => { setJob(body.job); if (body.job.audio) setAudio(body.job.audio); if (body.detail) setView(body.detail); }, body => body.job.status !== 'running');
+    }, body => { setJob(body.job); if (body.job.audio) setAudio(body.job.audio); if (body.detail) setView(body.detail); }, body => body.job.status !== 'running', 1000, error => setNotice('进度连接中断，正在重连。' + errorMessage(error)));
     invalidate('dub', view.name);
     return result.job;
   }

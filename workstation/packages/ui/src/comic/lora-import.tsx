@@ -27,7 +27,7 @@ export function LoraImport({ requested, onBusyChange }: { requested?: { url: str
     if (next.phase !== 'completed' && next.phase !== 'failed') return;
     setJobId(null); remember(null);
     if (next.phase === 'completed') {
-      if (draft.accepted(submitted.current)) draft.setValue({ url: '' });
+      if (next.url.trim() === submitted.current.url.trim() && draft.accepted(submitted.current)) draft.setValue({ url: '' });
       invalidate('models');
     }
   }, [resource.data, jobId]);

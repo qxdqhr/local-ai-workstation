@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSectionActive } from '../../app/section-active';
-import { isCancelled } from './request';
+import { ApiError, isCancelled } from './request';
 
 /** One observer per editor. Hiding pauses reads; disposal cancels observation, never the server job. */
 export function useTaskPolling() {
@@ -21,7 +21,7 @@ export function useTaskPolling() {
       for (const wake of current.wake) wake();
     };
   }, []);
-  return async function poll<T>(read: (signal: AbortSignal) => Promise<T>, receive: (value: T) => void, done: (value: T) => boolean, interval = 1000): Promise<T> {
+  return async function poll<T>(read: (signal: AbortSignal) => Promise<T>, receive: (value: T) => void, done: (value: T) => boolean, interval = 1000, onError?: (error: unknown) => void): Promise<T> {
     const current = state.current;
     const serial = ++current.serial;
     current.controller?.abort();
@@ -43,7 +43,11 @@ export function useTaskPolling() {
         receive(value);
         if (done(value)) return value;
       } catch (error) {
-        if (!isCancelled(error)) throw error;
+        if (controller.signal.aborted || current.disposed || serial !== current.serial) continue;
+        if (!isCancelled(error)) {
+          if (!onError || error instanceof ApiError && error.status >= 400 && error.status < 500) throw error;
+          onError(error);
+        }
       }
       if (current.active && !current.disposed) await pause(interval);
     }

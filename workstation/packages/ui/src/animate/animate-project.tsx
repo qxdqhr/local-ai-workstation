@@ -6,7 +6,7 @@ import { animateActionsClient, type AnimateJob as JobRow } from '../shared/api/a
 import { bgmClient } from '../shared/api/bgm-client';
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { useTaskPolling } from '../shared/api/use-task-polling';
-import { invalidate, isCancelled } from '../shared/api/request';
+import { invalidate, isCancelled, errorMessage } from '../shared/api/request';
 import { useEditorDraft } from '../shared/drafts/use-editor-draft';
 import { isAnimateConfig } from './animate-draft';
 import { Button, Card, Input, Select, cx } from '../primitives';
@@ -377,7 +377,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
       const body = await animateActionsClient.job(id, signal);
       if (!body.job) throw new Error('作业丢了');
       return body;
-    }, body => { setJob(body.job!); if (typeof body.log === 'string') setLog(body.log); }, body => body.job!.status !== 'queued' && body.job!.status !== 'running');
+    }, body => { setJob(body.job!); if (typeof body.log === 'string') setLog(body.log); }, body => body.job!.status !== 'queued' && body.job!.status !== 'running', 1000, error => setError('进度连接中断，正在重连。' + errorMessage(error)));
     invalidate('animate', view.project);
     return result.job!;
   }
