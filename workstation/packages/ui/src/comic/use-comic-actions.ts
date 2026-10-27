@@ -9,12 +9,12 @@ type Setter<T> = Dispatch<SetStateAction<T>>;
 interface Inputs {
   project: string; currentRun: string | null; dirty: boolean; draft: ComicSpec | null;
   detail: Detail | null; job: Job | null; jobStatus: Job['status'] | undefined;
-  savingRef: MutableRefObject<boolean>; loadDetail: () => Promise<Detail>;
+  savingRef: MutableRefObject<boolean>; foreignDraft: MutableRefObject<boolean>; loadDetail: () => Promise<Detail>;
   setDirty: Setter<boolean>; setBusy: Setter<string>; setError: Setter<string>; setNotice: Setter<string>;
   setJob: Setter<Job | null>; setDetail: Setter<Detail | null>; setDrift: Setter<DriftReport | null>;
   setTab: (tab: 'panels' | 'pages' | 'contact' | 'matrix') => void;
 }
-export function useComicActions({ project, currentRun, dirty, draft, detail, job, jobStatus, savingRef, loadDetail, setDirty, setBusy, setError, setNotice, setJob, setDetail, setDrift, setTab }: Inputs) {
+export function useComicActions({ project, currentRun, dirty, draft, detail, job, jobStatus, savingRef, foreignDraft, loadDetail, setDirty, setBusy, setError, setNotice, setJob, setDetail, setDrift, setTab }: Inputs) {
   const latestDraft = useRef(draft); latestDraft.current = draft;
   async function saveFromButton(): Promise<void> {
     const before = composeFingerprint(detail?.spec, detail?.layout);
@@ -42,18 +42,22 @@ export function useComicActions({ project, currentRun, dirty, draft, detail, job
    */
   async function save(): Promise<boolean> {
     if (!draft) return false;
+    if (foreignDraft.current) {
+      setError('草稿在另一窗口发生变化。请保留当前内容并重新读取后再保存。');
+      return false;
+    }
     setBusy("save");
     setError("");
     savingRef.current = true;
     try {
       await comicClient.save(project, currentRun, draft);
-      if (latestDraft.current === draft) {
+      if (latestDraft.current === draft && !foreignDraft.current) {
         setDirty(false);
         clearDraft(draftKey('comic', project, currentRun ?? ''));
       }
       setNotice(`已保存 ${new Date().toLocaleTimeString()}`);
       await loadDetail();
-      if (latestDraft.current !== draft) {
+      if (latestDraft.current !== draft || foreignDraft.current) {
         setNotice('More edits arrived while saving. Save again before generating.');
         return false;
       }

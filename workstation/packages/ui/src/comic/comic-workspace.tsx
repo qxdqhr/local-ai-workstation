@@ -158,8 +158,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
   const jobStatus = job?.status;
   const recoveryKey = draftKey('comic', project, currentRun ?? '');
   const draftScope = useRef('');
-  useDraftPersistence(recoveryKey, draft, dirty, detail?.spec ?? null, draftScope.current === recoveryKey,
-    () => setNotice('Draft changed in another window. Local recovery writes are paused; reload before saving.'));
+  const foreignDraft = useRef(false);
+  useDraftPersistence(recoveryKey, draft, dirty, detail?.spec ?? null, draftScope.current === recoveryKey && !foreignDraft.current,
+    () => { foreignDraft.current = true; setNotice('Draft changed in another window. Local recovery writes are paused; reload before saving.'); });
 
 
 
@@ -172,6 +173,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
         if (cancelled) return;
         const restored = readDraft<ComicSpec>(recoveryKey, next.spec, (value): value is ComicSpec =>
           Boolean(value && typeof value === 'object' && Array.isArray((value as ComicSpec).panels)));
+        foreignDraft.current = restored.conflict;
         draftScope.current = recoveryKey;
         setDraft(restored.value);
         setDirty(restored.recovered);
@@ -263,7 +265,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
    * 改剧情提示词（只影响出图）也不该白白重写一遍 pages/。
    */
   const { saveFromButton, save, run, cancel } = useComicActions({
-    project, currentRun, dirty, draft, detail, job, jobStatus, savingRef, loadDetail,
+    project, currentRun, dirty, draft, detail, job, jobStatus, savingRef, foreignDraft, loadDetail,
     setDirty, setBusy, setError, setNotice, setJob, setDetail, setDrift, setTab,
   });
 
