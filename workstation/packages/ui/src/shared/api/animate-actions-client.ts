@@ -1,5 +1,5 @@
 import type { AnimateConfig, AnimateProjectView } from '../../animate/animate-project';
-import { mutate, request } from './request';
+import { invalidate, mutate, request } from './request';
 export interface AnimateJob {
   id: string; status: string; error?: string;
   output?: { files?: string[]; dir?: string; projectDir?: string; seconds?: number };
@@ -10,4 +10,8 @@ export const animateActionsClient = {
   job: (id: string, signal: AbortSignal) => request<{ job?: AnimateJob; log?: string }>(`/jobs/${encodeURIComponent(id)}`, { signal }),
   detail: (name: string, signal?: AbortSignal) => request<AnimateProjectView>(`/comic/${encodeURIComponent(name)}/animate`, { signal }),
   reveal: (id: string) => request<{ dir?: string }>(`/jobs/${encodeURIComponent(id)}/reveal`, { method: 'POST' }),
+  async cancel(id: string, project: string) {
+    await mutate('animate', `/jobs/${encodeURIComponent(id)}/cancel`, undefined, 'POST', project);
+    invalidate('runtime');
+  },
 };

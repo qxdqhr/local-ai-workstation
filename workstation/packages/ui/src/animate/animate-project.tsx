@@ -203,6 +203,9 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState(false);
+  const actionLock = useRef(false);
+  const saveLock = useRef(false);
+  const [cancelling, setCancelling] = useState(false);
   const [bgmFiles, setBgmFiles] = useState<{ name: string; bytes: number }[]>([]);
   const [bgmError, setBgmError] = useState("");
 
@@ -233,11 +236,16 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   }
 
   async function saveConfig(next: AnimateConfig = config) {
+    if (saveLock.current) return false;
+    saveLock.current = true;
     setSaving(true);
     setError("");
     try {
       const body = await animateActionsClient.save(view.project, next);
-      draft.accepted(next, body.config ?? next);
+      if (!draft.accepted(next, body.config ?? next)) {
+        setNotice('参数已保存，但期间发生了编辑或外窗更新。请核对后再次保存。');
+        return false;
+      }
       setNotice("参数已保存到 animate.json");
       return true;
     } catch (problem) {
@@ -245,6 +253,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
       setError(problem instanceof Error ? problem.message : String(problem));
       return false;
     } finally {
+      saveLock.current = false;
       setSaving(false);
     }
   }
@@ -383,10 +392,12 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   }
 
   async function generate() {
+    if (actionLock.current) return;
     if (!selected.length) {
       setError("先勾选至少一格");
       return;
     }
+    actionLock.current = true;
     setPending(true);
     setError("");
     setNotice("");
@@ -425,8 +436,9 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
       if (!body.job) throw new Error('提交失败');
       setJob(body.job);
       const done = await poll(body.job.id);
-      if (done.status === "failed") {
-        setError(done.error || "生成失败");
+      if (done.status !== "succeeded") {
+        if (done.status === 'cancelled') setNotice('已取消生成');
+        else setError(done.error || '生成未完成');
         return;
       }
       setNotice(
@@ -438,8 +450,17 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
       if (isCancelled(problem)) return;
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
+      actionLock.current = false;
       setPending(false);
     }
+  }
+
+  async function cancelGeneration() {
+    if (!job || cancelling) return;
+    setCancelling(true);
+    try { await animateActionsClient.cancel(job.id, view.project); setNotice('已请求取消生成'); }
+    catch (problem) { setError(errorMessage(problem)); }
+    finally { setCancelling(false); }
   }
 
   async function reveal() {
@@ -863,6 +884,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           <Button type="button" className="w-full text-center" disabled={!selected.length || busy || pending} onClick={() => void generate()}>
             {busy || pending ? "生成中…" : `生成（${selected.length} 格）`}
           </Button>
+          {busy ? <Button tone="danger" busy={cancelling} onClick={() => void cancelGeneration()}>取消生成</Button> : null}
         </div>
 
         {notice ? (
