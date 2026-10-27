@@ -1,3 +1,4 @@
+import { useComicRefresh } from './use-comic-refresh';
 import { useComicActions } from './use-comic-actions';
 import ComfyGuard from './comfy-guard';
 import { useComicProject } from './use-comic-project';
@@ -190,40 +191,10 @@ export default function ComicWorkspace({ project }: { project: string }) {
     };
   }, [loadDetail]);
   // 轮询：有作业在跑就快一点；正在编辑时不覆盖草稿
-  useEffect(() => {
-    let stop = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const pull = async () => {
-      /*
-       * 关键：dirty 必须在**发请求之前**读一次并记下来。
-       *
-       * 早先是在 await 之后才读 dirtyRef.current —— 那么「请求在飞的时候用户敲了一个字」
-       * 就不在判断里，回来后旧的服务端快照会把刚敲的字覆盖掉，而且毫无提示。
-       * 这是 critique 的 P0-2。
-       *
-       * 现在两头都要干净：请求开始时干净、返回时仍然干净，才允许用服务端快照替换草稿。
-       */
-      const cleanAtRequest = !dirtyRef.current && !savingRef.current;
-      try {
-        const next = await loadDetail();
-        if (stop || !cleanAtRequest) return;
-        if (dirtyRef.current || savingRef.current) return; // 期间被编辑过 → 丢弃这次快照
-        if (next.spec) {
-          setDraft((prev) =>
-            prev && JSON.stringify(prev) === JSON.stringify(next.spec) ? prev : structuredClone(next.spec),
-          );
-        }
-      } catch {
-        /* 轮询失败不打扰用户 */
-      }
-      if (!stop) timer = setTimeout(pull, jobStatus === "running" ? 1500 : 5000);
-    };
-    timer = setTimeout(pull, jobStatus === "running" ? 1500 : 5000);
-    return () => {
-      stop = true;
-      clearTimeout(timer);
-    };
-  }, [loadDetail, jobStatus]);
+  useComicRefresh({ project, loadDetail, jobStatus, dirtyRef, savingRef, setDraft,
+    onConflict: () => setNotice('Project changed in another view. Save or reload your draft before continuing.'),
+  });
+
 
   // ------------------------------------------------------------ 写数据
 

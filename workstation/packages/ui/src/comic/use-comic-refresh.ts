@@ -1,0 +1,33 @@
+﻿import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
+import type { ComicSpec } from '@ws/core/comic';
+import type { Detail, Job } from './comic-contracts';
+import { useSectionActive } from '../app/section-active';
+import { isCancelled, onInvalidated } from '../shared/api/request';
+export function useComicRefresh({ project, loadDetail, jobStatus, dirtyRef, savingRef, setDraft, onConflict }: {
+  project: string; loadDetail: () => Promise<Detail>; jobStatus: Job['status'] | undefined;
+  dirtyRef: MutableRefObject<boolean>; savingRef: MutableRefObject<boolean>;
+  setDraft: Dispatch<SetStateAction<ComicSpec | null>>; onConflict: () => void;
+}) {
+  const active = useSectionActive();
+  useEffect(() => {
+    if (!active) return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const pull = async () => {
+      const clean = !dirtyRef.current && !savingRef.current;
+      try {
+        const next = await loadDetail();
+        if (!stopped && clean && !dirtyRef.current && !savingRef.current) {
+          setDraft((prev) => JSON.stringify(prev) === JSON.stringify(next.spec) ? prev : structuredClone(next.spec));
+        }
+      } catch (error) { if (!isCancelled(error)) { /* retry on the next tick */ } }
+      finally { if (!stopped) timer = setTimeout(pull, jobStatus === 'running' ? 1500 : 5000); }
+    };
+    const unsubscribe = onInvalidated('comic', () => {
+      if (dirtyRef.current) onConflict();
+      else { clearTimeout(timer); void pull(); }
+    }, project);
+    void pull();
+    return () => { stopped = true; clearTimeout(timer); unsubscribe(); };
+  }, [active, project, loadDetail, jobStatus, dirtyRef, savingRef, setDraft]);
+}
