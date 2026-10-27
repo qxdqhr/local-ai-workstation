@@ -3,8 +3,13 @@ import { presentDub } from '../shared/tasks/task-presentation';
 "use client";
 
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
+import { dubActionsClient } from '../shared/api/dub-actions-client';
+import { useTaskPolling } from '../shared/api/use-task-polling';
+import { invalidate, isCancelled } from '../shared/api/request';
+import { useFormDraft } from '../shared/drafts/use-form-draft';
+import { DubBgm } from './dub-bgm';
 import type { DubJob, DubMode, DubProjectView, DubRow, LineStatus } from "@ws/core/dub/types";
 
 const KIND: Record<string, string> = { speech: "对白", thought: "内心", narration: "旁白" };
@@ -70,7 +75,13 @@ function groupRows(rows: DubRow[]): PageGroup[] {
 
 export default function DubProject({ initial }: { initial: DubProjectView }) {
   const [view, setView] = useState(initial);
-  const [mode, setMode] = useState<DubMode>("bubble");
+  const modeDraft = useFormDraft('dub', initial.name, { mode: 'bubble' as string });
+  const mode: DubMode = modeDraft.value.mode === 'subtitle' ? 'subtitle' : 'bubble';
+  const setMode = (mode: DubMode) => modeDraft.setValue({ mode });
+  const observe = useTaskPolling();
+  const submitLock = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
+  useEffect(() => setView(initial), [initial]);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [notice, setNotice] = useState("");
   const [job, setJob] = useState<DubJob | null>(null);
@@ -79,7 +90,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
   const [audioKey, setAudioKey] = useState("");
   const pages = useMemo(() => groupRows(view.rows), [view.rows]);
 
-  const busy = job?.status === "running";
+  const busy = submitting || job?.status === "running";
   const lastLog = job?.logs.length ? job.logs[job.logs.length - 1] : "";
   const videoName = mode === "bubble" ? "video_bubble.mp4" : "video_subtitle.mp4";
   const videoStamp = mode === "bubble" ? view.videos.bubble : view.videos.subtitle;
@@ -87,64 +98,45 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
 
   async function bind(panel: string, index: number, speaker: string, tone = "") {
     setFailure(null);
-    const response = await fetch(api(`/dub/${encodeURIComponent(view.name)}`), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ panel, index, speaker, tone }),
-    });
-    const body = (await response.json()) as DubProjectView & { error?: string };
-    if (!response.ok || body.error) throw new Error(body.error || "保存失败");
+    const body = await dubActionsClient.bind(view.name, panel, index, speaker, tone);
     setView(body);
   }
 
-  /** 轮询到作业结束，把最终那个作业**返回**给调用方判断成败（不再用抛异常当失败信号）。 */
   async function poll(id: string): Promise<DubJob> {
-    for (;;) {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      const response = await fetch(api(`/dub/jobs/${encodeURIComponent(id)}`));
-      const body = (await response.json()) as { job?: DubJob; error?: string };
-      if (!body.job) throw new Error(body.error || "作业丢了");
-      setJob(body.job);
-      if (body.job.status !== "running") {
-        if (body.job.status !== "failed") {
-          if (body.job.audio) setAudio(body.job.audio);
-          if (body.job.video) {
-            const fresh = await fetch(api(`/dub/${encodeURIComponent(view.name)}`));
-            const next = (await fresh.json()) as DubProjectView;
-            if (fresh.ok) setView(next);
-          }
-        }
-        return body.job;
-      }
-    }
+    const result = await observe(async signal => {
+      const body = await dubActionsClient.job(id, signal);
+      if (!body.job) throw new Error('作业丢了');
+      const detail = body.job.status !== 'running' && body.job.video ? await dubActionsClient.detail(view.name, signal) : null;
+      return { job: body.job, detail };
+    }, body => { setJob(body.job); if (body.job.audio) setAudio(body.job.audio); if (body.detail) setView(body.detail); }, body => body.job.status !== 'running');
+    invalidate('dub', view.name);
+    return result.job;
   }
 
   async function preview(panel: string, index: number) {
+    if (submitLock.current) return;
+    submitLock.current = true; setSubmitting(true);
     const key = `${panel}-${index}`;
     setFailure(null);
     setNotice("");
     setAudio("");
     setAudioKey(key);
     try {
-      const response = await fetch(api(`/dub/${encodeURIComponent(view.name)}/preview`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ panel, index }),
-      });
-      const body = (await response.json()) as { job?: DubJob; error?: string };
-      if (!response.ok || !body.job) throw new Error(body.error || "试听没开始");
+      const body = await dubActionsClient.preview(view.name, panel, index);
+      if (!body.job) throw new Error('试听没开始');
       setJob(body.job);
       const done = await poll(body.job.id);
       if (done.status === "failed") {
         setFailure({ scope: "preview", key, message: done.error || "试听失败", blocker: done.blocker });
       }
     } catch (err) {
+      if (isCancelled(err)) return;
       setFailure({
         scope: "preview",
         key,
         message: err instanceof Error ? err.message : String(err),
       });
-    }
+    } finally { submitLock.current = false; setSubmitting(false); }
   }
 
   /**
@@ -156,8 +148,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
    *      中途把它停掉会把跑了几分钟的作业打断，比听不了这一句严重得多。
    */
   async function yieldGpu(blocker: { id: string; label: string }) {
-    const probe = await fetch(api("/services"));
-    const status = (await probe.json()) as { jobs?: { type?: string; status?: string }[] };
+    const status = await dubActionsClient.services();
     const active = (status.jobs ?? []).filter((item) => item.status === "running" || item.status === "queued");
     if (active.length) {
       const names = [...new Set(active.map((item) => item.type ?? "作业"))].join("、");
@@ -165,13 +156,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
         `工作站还有 ${active.length} 个作业在跑（${names}），很可能正占着 ComfyUI。等它跑完再让出显卡 —— 中途停掉会把它打断。`,
       );
     }
-    const response = await fetch(api("/services"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: blocker.id, action: "stop" }),
-    });
-    const body = (await response.json()) as { error?: string };
-    if (!response.ok || body.error) throw new Error(body.error || `停 ${blocker.label} 失败`);
+    await dubActionsClient.stopService(blocker.id);
     setNotice(`已停掉 ${blocker.label}，显卡空出来了。`);
   }
 
@@ -179,6 +164,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
     try {
       await yieldGpu(blocker);
     } catch (err) {
+      if (isCancelled(err)) return;
       setFailure({
         scope: "preview",
         key: `${panel}-${index}`,
@@ -190,32 +176,31 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
   }
 
   async function exportVideo() {
+    if (submitLock.current) return;
+    submitLock.current = true; setSubmitting(true);
     setFailure(null);
     setNotice("");
     setAudio("");
     setAudioKey("");
     try {
-      const response = await fetch(api(`/dub/${encodeURIComponent(view.name)}/export`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode }),
-      });
-      const body = (await response.json()) as { job?: DubJob; error?: string };
-      if (!response.ok || !body.job) throw new Error(body.error || "导出没开始");
+      const body = await dubActionsClient.export(view.name, mode);
+      if (!body.job) throw new Error('导出没开始');
       setJob(body.job);
       const done = await poll(body.job.id);
       if (done.status === "failed") {
         setFailure({ scope: "export", message: done.error || "导出失败", blocker: done.blocker });
       }
     } catch (err) {
+      if (isCancelled(err)) return;
       setFailure({ scope: "export", message: err instanceof Error ? err.message : String(err) });
-    }
+    } finally { submitLock.current = false; setSubmitting(false); }
   }
 
   async function retryExport(blocker: { id: string; label: string }) {
     try {
       await yieldGpu(blocker);
     } catch (err) {
+      if (isCancelled(err)) return;
       setFailure({ scope: "export", message: err instanceof Error ? err.message : String(err) });
       return;
     }
@@ -243,6 +228,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
             <option value="subtitle">字幕（下方衬底写「角色名：台词」）</option>
           </select>
         </label>
+        <DubBgm project={initial.name} disabled={busy} />
         <button className="primary" type="button" disabled={busy || view.blockers.length > 0} onClick={exportVideo}>
           {exportLabel}
         </button>
