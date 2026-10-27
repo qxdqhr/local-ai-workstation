@@ -1,3 +1,4 @@
+import { draftKey, readDraft, useDraftPersistence } from '../shared/drafts/draft-store';
 import { useWorkspaceRoute } from '../app/route-context';
 import { parseRoute, viewUrl, writeViewUrl } from '../app/route-state';
 import { useComicRefresh } from './use-comic-refresh';
@@ -155,6 +156,10 @@ export default function ComicWorkspace({ project }: { project: string }) {
   const { detail, setDetail, job, setJob, loadDetail } = useComicProject(project, runQuery);
   const jobId = job?.id;
   const jobStatus = job?.status;
+  const recoveryKey = draftKey('comic', project, currentRun ?? '');
+  const draftScope = useRef('');
+  useDraftPersistence(recoveryKey, draft, dirty, detail?.spec ?? null, draftScope.current === recoveryKey,
+    () => setNotice('Draft changed in another window. Local recovery writes are paused; reload before saving.'));
 
 
 
@@ -165,8 +170,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
       try {
         const next = await loadDetail();
         if (cancelled) return;
-        setDraft(structuredClone(next.spec));
-        setDirty(false);
+        const restored = readDraft<ComicSpec>(recoveryKey, next.spec, (value): value is ComicSpec =>
+          Boolean(value && typeof value === 'object' && Array.isArray((value as ComicSpec).panels)));
+        draftScope.current = recoveryKey;
+        setDraft(restored.value);
+        setDirty(restored.recovered);
+        setNotice(restored.conflict ? 'Recovered draft differs from the current server version. Review before saving.' : restored.recovered ? 'Recovered local draft.' : '');
         /*
          * 重置跟「哪一格」有关的界面状态，避免指到别的组的分格。
          * 但如果 URL 里带了 `?panel=pXX`，就落回那一格 ——
@@ -177,7 +186,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
         pendingDeepLink.current = null;
         setSelectedPanels([]);
         setDrift(null);
-        setNotice("");
         setError("");
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : String(err));

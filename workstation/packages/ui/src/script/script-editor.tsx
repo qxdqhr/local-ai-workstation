@@ -1,3 +1,5 @@
+import { draftKey, readDraft, clearDraft, useDraftPersistence } from '../shared/drafts/draft-store';
+import { invalidate } from '../shared/api/request';
 "use client";
 
 import { api } from "../api";
@@ -31,11 +33,15 @@ function clone(script: ComicScript): ComicScript {
 }
 
 export default function ScriptEditor({ name, initial, initialHandedOff, options }: Props) {
-  const [draft, setDraft] = useState(initial);
+  const recoveryKey = draftKey('script', name);
+  const recovered = useRef(readDraft(recoveryKey, initial, (value): value is ComicScript =>
+    Boolean(value && typeof value === 'object' && Array.isArray((value as ComicScript).pages) && typeof (value as ComicScript).theme === 'string')));
+  const [draft, setDraft] = useState(recovered.current.value);
+  const latestDraft = useRef(draft); latestDraft.current = draft;
   const [saved, setSaved] = useState(initial);
   const [handedOff, setHandedOff] = useState(initialHandedOff);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(recovered.current.conflict ? 'Recovered draft differs from the server. Review before saving.' : recovered.current.recovered ? 'Recovered local draft.' : '');
   const [busy, setBusy] = useState<null | "save" | ScriptStep>(null);
   const [tab, setTab] = useState<ScriptStep>("theme");
   const tabRefs = useRef<Partial<Record<ScriptStep, HTMLButtonElement | null>>>({});
@@ -43,6 +49,8 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
   const flags = nextConfirmed(saved, draft);
   const dirty =
     JSON.stringify({ ...draft, confirmed: saved.confirmed }) !== JSON.stringify(saved);
+  useDraftPersistence(recoveryKey, draft, dirty, initial, true,
+    () => setNotice('Draft changed in another window. Local recovery writes are paused; reload before saving.'));
   const total = panelCount(draft.pages);
 
   function patchPage(index: number, page: ScriptPage) {
@@ -101,11 +109,14 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
       const data = (await res.json()) as { error?: string; script?: ComicScript; handedOff?: boolean };
       if (data.script) {
         const next = clone(data.script);
-        setDraft(next);
+        if (latestDraft.current === draft) setDraft(next);
         setSaved(next);
       }
       if (typeof data.handedOff === "boolean") setHandedOff(data.handedOff);
       if (!res.ok) throw new Error(data.error ?? "没有写成");
+      if (latestDraft.current === draft) clearDraft(recoveryKey);
+      invalidate('script', name);
+      if (data.handedOff) invalidate('comic', name);
       setNotice(action === "save" ? "已保存" : step === "prompts" ? "已交接给漫画构建" : `已确认${stepName(step!)}`);
       if (action === "confirm" && step && step !== "prompts") {
         const order: ScriptStep[] = ["theme", "outline", "plot", "prompts"];

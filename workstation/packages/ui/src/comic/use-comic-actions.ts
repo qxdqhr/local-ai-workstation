@@ -1,3 +1,5 @@
+import { clearDraft, draftKey } from '../shared/drafts/draft-store';
+import { useRef } from 'react';
 import { type Dispatch, type SetStateAction, type MutableRefObject } from 'react';
 import type { ComicSpec } from '@ws/core/comic';
 import type { Detail, Job, DriftReport } from './comic-contracts';
@@ -13,6 +15,7 @@ interface Inputs {
   setTab: (tab: 'panels' | 'pages' | 'contact' | 'matrix') => void;
 }
 export function useComicActions({ project, currentRun, dirty, draft, detail, job, jobStatus, savingRef, loadDetail, setDirty, setBusy, setError, setNotice, setJob, setDetail, setDrift, setTab }: Inputs) {
+  const latestDraft = useRef(draft); latestDraft.current = draft;
   async function saveFromButton(): Promise<void> {
     const before = composeFingerprint(detail?.spec, detail?.layout);
     const hadPages = Boolean(detail?.pages.some((page) => page.image));
@@ -44,7 +47,10 @@ export function useComicActions({ project, currentRun, dirty, draft, detail, job
     savingRef.current = true;
     try {
       await comicClient.save(project, currentRun, draft);
-      setDirty(false);
+      if (latestDraft.current === draft) {
+        setDirty(false);
+        clearDraft(draftKey('comic', project, currentRun ?? ''));
+      }
       setNotice(`已保存 ${new Date().toLocaleTimeString()}`);
       await loadDetail();
       return true;
@@ -80,7 +86,7 @@ export function useComicActions({ project, currentRun, dirty, draft, detail, job
       if (action === "compose") setTab("pages");
       if (action === "contact") setTab("contact");
       if (data.job) setJob(data.job as Job);
-      if (data.validation) setDetail((prev) => (prev ? { ...prev, validation: data.validation } : prev));
+      if (data.validation) setDetail((prev) => (prev ? { ...prev, validation: data.validation! } : prev));
       if (data.drift) setDrift(data.drift as DriftReport);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
