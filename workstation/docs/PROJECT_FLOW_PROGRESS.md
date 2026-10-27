@@ -211,3 +211,48 @@ new core blocker and no approval is needed to continue the authorized work.
 - Gate: boundaries passed (189 modules, 798 dependencies, 0 violations); both
   touched files passed esbuild/scoped TypeScript. In-memory action checks passed
   for encoded names, no invalidation on failure and script/comic handoff refresh.
+
+### Pass 2 commit handoff and exact remaining scope
+
+Implementation commits: `c282cd5`, `6bd10f6`, `45748a2`, `d8839f0`,
+`c6ca992`, `8852238`, `7b6074c`, `c6b1992`, `64042ef`.
+
+This pass stops at the context handoff point; items 1, 4 and 7 are still partial:
+
+1. Shared creation primitives, model/settings frames and catalog feedback are
+   migrated. Cloud/settings/model-files internal forms, feedback and remaining
+   legacy classes in resource/workspace subpages still need review/migration.
+   A route frame alone does not complete the child page's primitive migration.
+4. Comic/script/dub project lists, comic creation options, speaker registration,
+   script save/confirm and LoRA catalog reads now follow shared conventions.
+   Remaining: dub project actions/job polling/BGM, animate actions/job polling/BGM,
+   cloud health/submit/job polling, model-file/catalog download polling, settings
+   config/doctor/actions, and the uncommitted LoRA import/job polling features.
+   Do not claim all hidden polling is paused. Existing model reads also still
+   warrant a concurrent-refresh/stale-response audit.
+7. Script/comic creation and speaker registration recover drafts and report
+   conflicts. Existing script editor now protects foreign drafts during saves.
+   Remaining: animate configuration, cloud form, settings edits, dub BGM and any
+   other unsaved editor state not yet using the recovery adapter. LoRA's existing
+   session job ID restoration does not recover its unsent import URL. Existing
+   comic draft save/clear paths still warrant the same foreign-write audit.
+
+Cloud/animate/settings/model-files implementations are pre-existing untracked
+files; they were left untouched and were not added wholesale. Their current
+status is a workspace-preservation constraint, not a core blocker or a request
+for approval. Future work must continue to isolate authorized changes from those
+baselines. No new task in this pass required a core change.
+
+Final integration check: shared WorkstationApp browser bundle passed with
+esbuild, entirely in memory. No build output was generated. Latest boundaries:
+189 modules, 798 dependencies, 0 violations. Per-step scoped type checks passed.
+No npm test, repo-wide tsc or browser interaction validation was run. The commit
+path audit contains only packages/ui and this progress document. Pre-existing
+style changes remain unstaged, and no core/plugin build artifacts were committed.
+
+Post-handoff verification note: a redundant boundary rerun after the documentation
+update failed with native Node allocation errors (Zone Allocation/AlignedAlloc),
+including a retry with a 512 MB heap limit. It produced no dependency diagnostics.
+The last successful gate for the final implementation commit remains 189 modules,
+798 dependencies, 0 violations; no implementation changed after that pass. Treat
+these final rerun attempts as environment resource failures, not passing runs.
