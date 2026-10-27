@@ -175,3 +175,10 @@ new core blocker and no approval is needed to continue the authorized work.
   sections stop reads and refresh on reactivation. Comic list uses shared feedback.
 - Gate: boundaries passed (186 modules, 781 dependencies, 0 violations); all
   three touched files passed esbuild and scoped TypeScript checks.
+
+- Comic creation now recovers all seven form fields and reports cross-window
+  conflicts. Options use a typed, active-aware cancellable resource; refreshed
+  options fill empty defaults without replacing recovered choices. Creation uses
+  shared mutation/error/invalidation and clears only the accepted draft snapshot.
+- Gate: boundaries passed (187 modules, 787 dependencies, 0 violations); both
+  touched files passed esbuild and scoped TypeScript checks.

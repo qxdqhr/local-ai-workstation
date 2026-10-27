@@ -1,14 +1,14 @@
 "use client";
 
-import { api } from '../api';
+import { comicCreationClient } from '../shared/api/comic-creation-client';
+import { useDomainResource } from '../shared/api/use-domain-resource';
+import { errorMessage } from '../shared/api/request';
+import { useFormDraft } from '../shared/drafts/use-form-draft';
+import { DraftNotice } from '../shared/drafts/draft-notice';
+import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { useShell } from '../shell';
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-interface Option {
-  characters: string[];
-  styles: string[];
-  negatives: string[];
-}
 
 /**
  * 新建项目。
@@ -19,44 +19,35 @@ interface Option {
 export default function NewComicProject() {
   const { navigate } = useShell();
   const [open, setOpen] = useState(false);
-  const [options, setOptions] = useState<Option | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const [name, setName] = useState("");
-  const [title, setTitle] = useState("");
-  const [character, setCharacter] = useState("");
-  const [style, setStyle] = useState("");
-  const [negative, setNegative] = useState("");
-  const [panels, setPanels] = useState(8);
-  const [seed, setSeed] = useState("20260214");
-
+  const draft = useFormDraft("comic", "create", { name: "", title: "", character: "", style: "", negative: "", panels: 8, seed: "20260214" });
+  const { name, title, character, style, negative, panels, seed } = draft.value;
+  const setName = (name: string) => draft.setValue(value => ({ ...value, name }));
+  const setTitle = (title: string) => draft.setValue(value => ({ ...value, title }));
+  const setCharacter = (character: string) => draft.setValue(value => ({ ...value, character }));
+  const setStyle = (style: string) => draft.setValue(value => ({ ...value, style }));
+  const setNegative = (negative: string) => draft.setValue(value => ({ ...value, negative }));
+  const setPanels = (panels: number) => draft.setValue(value => ({ ...value, panels }));
+  const setSeed = (seed: string) => draft.setValue(value => ({ ...value, seed }));
+  const loadOptions = useCallback((signal: AbortSignal) => open ? comicCreationClient.options(signal) : Promise.resolve(null), [open]);
+  const { data: options, error: loadError } = useDomainResource(loadOptions, "comic");
   useEffect(() => {
-    if (!open || options) return;
-    void (async () => {
-      try {
-        const res = await fetch(api("/comic"), { cache: "no-store" });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "读不到角色/画风列表");
-        const o = data.options as Option;
-        setOptions(o);
-        setCharacter(o.characters[0] ?? "");
-        setStyle(o.styles[0] ?? "");
-        setNegative(o.negatives.includes("panel") ? "panel" : (o.negatives[0] ?? ""));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : String(err));
-      }
-    })();
-  }, [open, options]);
+    if (!options || draft.recovered) return;
+    draft.setValue(value => ({ ...value,
+      character: value.character || options.characters[0] || "",
+      style: value.style || options.styles[0] || "",
+      negative: value.negative || (options.negatives.includes("panel") ? "panel" : options.negatives[0] || ""),
+    }));
+  }, [options, draft.recovered, draft.setValue]);
 
   async function create() {
     setBusy(true);
     setError("");
+    const submitted = draft.value;
     try {
-      const res = await fetch(api("/comic"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const data = await comicCreationClient.create({
           action: "create",
           name,
           title,
@@ -65,14 +56,12 @@ export default function NewComicProject() {
           negativeTag: negative,
           panelCount: panels,
           seed,
-        }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "新建失败");
+      draft.accepted(submitted);
       // 建好直接进新项目的工作台
       navigate(`/comic/${encodeURIComponent(data.project.name)}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -92,7 +81,8 @@ export default function NewComicProject() {
         <strong>新建漫画项目</strong>
         <button onClick={() => setOpen(false)}>收起</button>
       </header>
-      {error ? <p className="error">{error}</p> : null}
+      <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
+      {error || loadError ? <PageError>{error || loadError}</PageError> : null}
       <div className="two">
         <label>
           项目名（= 目录名，建好不能改）
@@ -145,7 +135,7 @@ export default function NewComicProject() {
           </div>
         </>
       ) : (
-        <p className="muted">正在读取角色/画风列表…</p>
+        <PageLoading>正在读取角色/画风列表…</PageLoading>
       )}
       <label>
         种子（全篇统一）
