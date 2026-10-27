@@ -77,8 +77,8 @@ export default function ModelFiles() {
       }
     >
       {error || resource.error ? <PageError>{error || resource.error}</PageError> : null}
-      {items == null ? <p className="m-0 text-ws-dim">读取模型目录…</p> : null}
-      {items && !items.length ? <p className="m-0 text-ws-dim">还没有 catalog。先放 scripts/comic/catalog.json。</p> : null}
+      {items == null ? <PageLoading>读取模型目录…</PageLoading> : null}
+      {items && !items.length ? <PageEmpty>还没有模型目录。</PageEmpty> : null}
       <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
         {(items ?? []).map((item) => {
           const state = stateText(item);
@@ -105,7 +105,7 @@ export default function ModelFiles() {
 
               {running || item.status === "partial" ? (
                 <div className="flex flex-col gap-1">
-                  <Progress label="??????" done={item.download?.bytes ?? 0} total={item.download?.total ?? 0} />
+                  <Progress label="模型下载进度" done={item.download?.bytes ?? 0} total={item.download?.total ?? 0} />
                   <span className="text-ws-dim">
                     {bytesText(item.download?.bytes ?? item.actualBytes)} / {bytesText(item.download?.total ?? item.bytes)}
                   </span>

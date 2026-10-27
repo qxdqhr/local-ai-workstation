@@ -10,7 +10,7 @@ export function ModelsPage() {
   const [modelVersion, setModelVersion] = useState('');
   const currentModel = useDomainResource(modelsClient.list, 'models');
   const [modelTab, setModelTab] = useState<'base' | 'files' | 'lora'>('base');
-  return (<PageFrame workspace className="gap-3 px-4 py-4">
+  return (<PageFrame legacy={false} workspace className="gap-3 px-4 py-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="m-0 text-[18px]">模型管理</h1>

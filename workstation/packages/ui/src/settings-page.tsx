@@ -200,7 +200,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <Button onClick={() => void load()} busy={busy}>
-              放弃修改，重新读取
+              刷新配置（保留未保存修改）
             </Button>
             <Button tone="primary" onClick={() => void save()} busy={busy}>
               保存到 config.json

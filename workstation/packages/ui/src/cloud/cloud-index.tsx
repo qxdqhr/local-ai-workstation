@@ -211,13 +211,13 @@ export function CloudIndex() {
               <Textarea rows={6} value={positive} onChange={(event) => setPositive(event.target.value)} />
             </Field>
 
-            <button
+            <Button
               type="button"
               className="justify-self-start text-[12.5px] text-ws-dim hover:text-ws-text"
               onClick={() => setShowAdvanced((prev) => !prev)}
             >
               {showAdvanced ? '收起高级参数' : '展开高级参数'}
-            </button>
+            </Button>
 
             {showAdvanced ? (
               <div className="grid gap-3">

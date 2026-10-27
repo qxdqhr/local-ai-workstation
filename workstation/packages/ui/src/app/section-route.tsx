@@ -23,16 +23,16 @@ const routes: Record<SectionKey, (props: RenderContext) => ReactNode> = {
   script: ({ name }) => <PageFrame workspace={Boolean(name)}>
     {name ? <ScriptWorkspacePage key={name} name={name} /> : <ScriptIndex />}
   </PageFrame>,
-  dub: ({ name }) => <PageFrame workspace={Boolean(name)}>
+  dub: ({ name }) => <PageFrame legacy={!name} workspace={Boolean(name)}>
     {name ? <DubWorkspacePage key={name} name={name} /> : <DubIndex />}
   </PageFrame>,
-  animate: ({ name }) => <PageFrame workspace={Boolean(name)}>
+  animate: ({ name }) => <PageFrame legacy={false} workspace={Boolean(name)}>
     {name ? <AnimateWorkspacePage key={name} name={name} /> : <AnimateIndex />}
   </PageFrame>,
-  cloud: () => <PageFrame workspace><CloudIndex /></PageFrame>,
+  cloud: () => <PageFrame legacy={false}><CloudIndex /></PageFrame>,
   models: () => <ModelsPage />,
   jobs: ({ runtime, buildStamp }) => <SingleJobPage runtime={runtime} buildStamp={buildStamp} buildId="b15" />,
-  settings: () => <PageFrame workspace><SettingsPage /></PageFrame>,
+  settings: () => <PageFrame legacy={false}><SettingsPage /></PageFrame>,
   hub: ({ runtime, buildStamp }) => <HubIndex runtime={runtime} buildStamp={buildStamp} buildId="b15" />,
 };
 export function SectionRoute(props: RouteProps) {
