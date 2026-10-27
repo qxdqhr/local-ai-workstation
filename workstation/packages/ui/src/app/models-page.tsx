@@ -3,10 +3,11 @@ import { useState } from 'react';
 import ComicModels from '../comic/comic-models';
 import ComicLoras from '../comic/comic-loras';
 import ModelFiles from '../comic/comic-model-files';
+import { PageFrame } from '../shared/ui/page-frame';
 export function ModelsPage() {
   const [modelVersion, setModelVersion] = useState('');
   const [modelTab, setModelTab] = useState<'base' | 'files' | 'lora'>('base');
-  return (<div className="ws-app ws-legacy flex h-full min-h-0 flex-col gap-3 overflow-hidden px-4 py-4">
+  return (<PageFrame workspace className="gap-3 px-4 py-4">
             <header className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h1 className="m-0 text-[18px]">模型管理</h1>
@@ -21,6 +22,6 @@ export function ModelsPage() {
               {modelTab === 'files' ? <ModelFiles /> : null}
               {modelTab === 'lora' ? <ComicLoras current={modelVersion} /> : null}
             </div>
-          </div>
+          </PageFrame>
         );
 }

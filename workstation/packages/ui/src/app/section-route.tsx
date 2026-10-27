@@ -32,7 +32,7 @@ const routes: Record<SectionKey, (props: RenderContext) => ReactNode> = {
   cloud: () => <PageFrame workspace><CloudIndex /></PageFrame>,
   models: () => <ModelsPage />,
   jobs: ({ runtime, buildStamp }) => <SingleJobPage runtime={runtime} buildStamp={buildStamp} buildId="b15" />,
-  settings: () => <SettingsPage />,
+  settings: () => <PageFrame workspace><SettingsPage /></PageFrame>,
   hub: ({ runtime, buildStamp }) => <HubIndex runtime={runtime} buildStamp={buildStamp} buildId="b15" />,
 };
 export function SectionRoute(props: RouteProps) {

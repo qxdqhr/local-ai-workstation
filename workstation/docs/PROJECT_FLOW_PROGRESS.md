@@ -188,3 +188,9 @@ new core blocker and no approval is needed to continue the authorized work.
   hooks. Existing user utility/color changes are still working-tree-only changes.
 - Gate: boundaries passed (187 modules, 789 dependencies, 0 violations); both
   touched TSX files passed esbuild and scoped TypeScript checks.
+
+- Models management now uses the shared PageFrame rather than duplicating the
+  compatibility frame. Settings receives the same explicit route-level workspace
+  frame and legacy scope without adding its pre-existing untracked implementation.
+- Gate: boundaries passed (187 modules, 790 dependencies, 0 violations); both
+  touched route/layout files passed esbuild and scoped TypeScript checks.
