@@ -1,3 +1,4 @@
+import { Tabs } from '../primitives';
 import { useState } from 'react';
 import ComicModels from '../comic/comic-models';
 import ComicLoras from '../comic/comic-loras';
@@ -13,24 +14,7 @@ export function ModelsPage() {
                   底模决定画风底盘，权重文件是跑图必需的组件，LoRA 是叠加在上面的风格/角色微调。
                 </p>
               </div>
-              <div className="ws-tabbar ws-tabnav flex min-w-0 gap-1" role="tablist" aria-label="模型分区">
-                {([
-                  ['base', '底模'],
-                  ['files', '权重文件'],
-                  ['lora', 'LoRA'],
-                ] as const).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={modelTab === key}
-                    className={modelTab === key ? 'ws-tab is-active' : 'ws-tab'}
-                    onClick={() => setModelTab(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <Tabs label="Models" value={modelTab} onChange={(key) => setModelTab(key as typeof modelTab)} items={[{key:'base',label:'Base'},{key:'files',label:'Files'},{key:'lora',label:'LoRA'}]} />
             </header>
             <div className="min-h-0 flex-1 overflow-auto">
               {modelTab === 'base' ? <ComicModels onCurrent={setModelVersion} /> : null}

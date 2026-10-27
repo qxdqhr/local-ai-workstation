@@ -1,6 +1,6 @@
 /* 从 globals.css 收进来，只在 .ws-app 内生效。类名保持原样，避免工作台视觉重写。 */
 @keyframes ps-spin { to { transform: rotate(360deg); } }
-.ws-app {
+.ws-legacy {
 * { box-sizing: border-box; }
 
 html, body {

@@ -187,7 +187,7 @@ export function WorkstationApp({
               id={`ws-section-panel-${def.key}`}
               aria-labelledby={`ws-section-${def.key}`}
               hidden={state.active !== def.key}
-              className="ws-section flex min-h-0 flex-1 flex-col overflow-hidden"
+              className="ws-section ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden"
             >
               {state.visited[def.key] ? <SectionRoute section={def.key} state={state} runtime={runtime} buildStamp={buildStamp} /> : null}
             </section>
