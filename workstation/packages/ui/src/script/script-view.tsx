@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
+import { WorkspacePage } from "../shared/ui/page-layout";
 import ScriptEditor from "./script-editor";
 import type { ComicScript } from "@ws/core/script/logic";
 
@@ -66,7 +67,8 @@ export default function ScriptView({ name }: { name: string }) {
   if (!state) return <p className="muted px-7 pt-5">读取脚本…</p>;
 
   return (
-    <div className="h-full overflow-auto">
+    <WorkspacePage>
+      <div className="h-full overflow-auto">
       <div className="row between baseline px-7 pt-5">
         <h1>{state.script.title.trim() || name}</h1>
         <span className="muted">
@@ -79,6 +81,7 @@ export default function ScriptView({ name }: { name: string }) {
         initialHandedOff={state.handedOff}
         options={state.options}
       />
-    </div>
+      </div>
+    </WorkspacePage>
   );
 }
