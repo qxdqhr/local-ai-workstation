@@ -925,7 +925,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         )}
       </Card>
 
-      
+
     </div>
   );
 }
