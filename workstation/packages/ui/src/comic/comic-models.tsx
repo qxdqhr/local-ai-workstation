@@ -1,10 +1,10 @@
-import { useSectionActive } from '../app/section-active';
-import { isCancelled, onInvalidated } from '../shared/api/request';
-import { modelsClient, type ModelsBody, type ModelItem } from '../shared/api/models-client';
+import { useDomainResource } from '../shared/api/use-domain-resource';
+import { PageError, PageLoading } from '../shared/ui/page-feedback';
+import { modelsClient, type ModelItem } from '../shared/api/models-client';
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api, routeMissingMessage } from "../api";
+import { useEffect, useRef, useState } from "react";
+
 import { Button, Card, Pill } from "../primitives";
 
 function samplingText(item: ModelItem): string {
@@ -24,41 +24,26 @@ function FileMark({ name, ok }: { name: string; ok: boolean }) {
 
 /** 底模清单。设为默认只改 promptlib 的 version，不编辑模型 JSON 的其他字段。 */
 export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) => void }) {
-  const active = useSectionActive();
-  const [models, setModels] = useState<ModelsBody | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
-
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setError("");
-    try {
-      const body = await modelsClient.list(signal);
-      setModels(body);
-      onCurrent?.(body.current ?? "");
-    } catch (problem) {
-      if (isCancelled(problem)) return;
-      setError(problem instanceof Error ? problem.message : String(problem));
-    }
-  }, [onCurrent]);
-
-  useEffect(() => {
-    if (!active) return;
-    const controller = new AbortController();
-    void load(controller.signal);
-    const unsubscribe = onInvalidated('models', () => void load(controller.signal));
-    return () => { controller.abort(); unsubscribe(); };
-  }, [active, load]);
+  const resource = useDomainResource(modelsClient.list, 'models');
+  const models = resource.data;
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const lock = useRef(false);
+  useEffect(() => { if (models) onCurrent?.(models.current ?? ''); }, [models, onCurrent]);
 
   async function useModel(id: string) {
+    if (lock.current) return;
+    lock.current = true;
     setBusy(id);
     setError("");
     try {
-      const body = await modelsClient.use(id);
-      setModels(body);
-      onCurrent?.(body.current ?? id);
+      await modelsClient.use(id);
+
+
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
+      lock.current = false;
       setBusy("");
     }
   }
@@ -68,8 +53,8 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
 
   return (
     <div className="flex flex-col gap-3">
-      {error ? (
-        <p className="m-0 rounded-[10px] border border-ws-bad bg-ws-surface px-3 py-2 text-[12.5px]">{error}</p>
+      {error || resource.error ? (
+        <PageError>{error || resource.error}</PageError>
       ) : null}
       {issues.length ? (
         <div className="flex flex-col gap-1">
@@ -89,7 +74,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
         </div>
       ) : null}
       <Card title="底模">
-        {models == null && !error ? <p className="m-0 text-ws-dim">读取底模…</p> : null}
+        {models == null && !error ? <PageLoading>读取底模…</PageLoading> : null}
         <div className="flex flex-col gap-2">
           {(models?.items ?? []).map((item) => {
             const active = item.id === current;
@@ -112,7 +97,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
                       </span>
                     ) : null}
                   </div>
-                  <Button tone="primary" busy={busy === item.id} disabled={active} onClick={() => void useModel(item.id)}>
+                  <Button tone="primary" busy={busy === item.id} disabled={active || !!busy} onClick={() => void useModel(item.id)}>
                     设为默认
                   </Button>
                 </div>
