@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
+import { ListPage } from "../shared/ui/page-layout";
 import NewComicProject from "./comic-new-project";
 
 interface ProjectCard {
@@ -43,7 +44,7 @@ export default function ComicIndex() {
   }, []);
 
   return (
-    <div className="px-7 pt-5 pb-10">
+    <ListPage>
       <div className="row between baseline">
         <h1>漫画</h1>
         <span className="muted">
@@ -84,6 +85,6 @@ export default function ComicIndex() {
       ) : projects ? (
         <p className="muted">还没有漫画项目，点上面的「新建漫画项目」。</p>
       ) : null}
-    </div>
+    </ListPage>
   );
 }
