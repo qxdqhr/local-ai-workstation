@@ -1,21 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api, routeMissingMessage } from "../api";
+import { projectListsClient } from "../shared/api/project-lists-client";
+import { useDomainResource } from "../shared/api/use-domain-resource";
 import { Link } from "../shell";
 import { PageError, PageLoading, PageEmpty } from "../shared/ui/page-feedback";
 import { ListPage } from "../shared/ui/page-layout";
 import ScriptCreate from "./script-create";
 
-interface ScriptCard {
-  name: string;
-  title: string;
-  label: string;
-  pageCount: number;
-  panelCount: number;
-  handedOff: boolean;
-  updatedAt: string;
-}
 
 /**
  * 漫画脚本列表的客户端版。
@@ -24,25 +15,7 @@ interface ScriptCard {
  * 类名沿用 `comic-legacy.css`（由外层 `.ws-app` 提供作用域），保证两个壳视觉一致。
  */
 export default function ScriptIndex() {
-  const [scripts, setScripts] = useState<ScriptCard[] | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch(api("/script"), { cache: "no-store" });
-        const data = (await response.json()) as { scripts?: ScriptCard[]; error?: string };
-        if (!response.ok) throw new Error(routeMissingMessage(data) || data.error || `HTTP ${response.status}`);
-        if (!cancelled) setScripts(data.scripts ?? []);
-      } catch (problem) {
-        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: scripts, error } = useDomainResource(projectListsClient.script, "script");
 
   return (
     <ListPage>

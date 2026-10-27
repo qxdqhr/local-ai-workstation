@@ -1,47 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { api, routeMissingMessage } from "../api";
+import { projectListsClient } from "../shared/api/project-lists-client";
+import { useDomainResource } from "../shared/api/use-domain-resource";
+import { PageError, PageLoading } from "../shared/ui/page-feedback";
 import { Link } from "../shell";
 import { ListPage } from "../shared/ui/page-layout";
 import NewComicProject from "./comic-new-project";
 
-interface ProjectCard {
-  name: string;
-  title: string;
-  characterTag: string;
-  styleTag: string;
-  panelCount: number;
-  generated: number;
-  pageCount: number;
-  composed: number;
-  updatedAt: string;
-}
 
 /**
  * 漫画项目列表的客户端版。插件壳不能在服务端读盘，所以走 `/comic`。
  * Next 的列表页仍然直接读盘，两边看到的是同一批项目。
  */
 export default function ComicIndex() {
-  const [projects, setProjects] = useState<ProjectCard[] | null>(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch(api("/comic"), { cache: "no-store" });
-        const data = (await response.json()) as { projects?: ProjectCard[]; error?: string };
-        if (!response.ok) throw new Error(routeMissingMessage(data) || data.error || `HTTP ${response.status}`);
-        if (!cancelled) setProjects(data.projects ?? []);
-      } catch (problem) {
-        if (!cancelled) setError(problem instanceof Error ? problem.message : String(problem));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data: projects, error } = useDomainResource(projectListsClient.comic, "comic");
 
   return (
     <ListPage>
@@ -55,8 +27,8 @@ export default function ComicIndex() {
       <div className="stack" style={{ marginBottom: 14 }}>
         <NewComicProject />
       </div>
-      {error ? <p className="error">读不到项目列表：{error}</p> : null}
-      {projects == null && !error ? <p className="muted">读取项目…</p> : null}
+      {error ? <PageError>读不到项目列表：{error}</PageError> : null}
+      {projects == null && !error ? <PageLoading>读取项目…</PageLoading> : null}
       {projects?.length ? (
         <div className="grid proj-grid">
           {projects.map((project) => (

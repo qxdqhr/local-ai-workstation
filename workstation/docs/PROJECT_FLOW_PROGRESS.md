@@ -169,3 +169,9 @@ new core blocker and no approval is needed to continue the authorized work.
   independent from the registration draft.
 - Gate: boundaries passed (185 modules, 779 dependencies, 0 violations); two
   touched files passed esbuild/scoped TypeScript; draft hook checks still pass.
+
+- Comic/script lists now use typed shared clients and active-aware cancellable
+  resources. Shared invalidation refreshes lists locally/across windows; hidden
+  sections stop reads and refresh on reactivation. Comic list uses shared feedback.
+- Gate: boundaries passed (186 modules, 781 dependencies, 0 violations); all
+  three touched files passed esbuild and scoped TypeScript checks.
