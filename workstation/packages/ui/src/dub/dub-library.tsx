@@ -3,6 +3,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { dubLibraryClient } from "../shared/api/dub-client";
+import { useFormDraft } from "../shared/drafts/use-form-draft";
+import { DraftNotice } from "../shared/drafts/draft-notice";
 import { errorMessage } from "../shared/api/request";
 import { PageError } from "../shared/ui/page-feedback";
 import type { Speaker, WeightChoice } from "@ws/core/dub/types";
@@ -16,10 +18,12 @@ interface Props {
 export default function DubLibrary({ speakers, weights, refMissing }: Props) {
   const [list, setList] = useState(speakers);
   useEffect(() => setList(speakers), [speakers]);
-  const [id, setId] = useState("");
-  const [name, setName] = useState("");
-  const [gpt, setGpt] = useState(weights.gpt[0]?.file ?? "");
-  const [sovits, setSovits] = useState("");
+  const draft = useFormDraft("dub", "speaker-register", { id: "", name: "", gpt: weights.gpt[0]?.file ?? "", sovits: "" });
+  const { id, name, gpt, sovits } = draft.value;
+  const setId = (id: string) => draft.setValue(value => ({ ...value, id }));
+  const setName = (name: string) => draft.setValue(value => ({ ...value, name }));
+  const setGpt = (gpt: string) => draft.setValue(value => ({ ...value, gpt }));
+  const setSovits = (sovits: string) => draft.setValue(value => ({ ...value, sovits }));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState("");
@@ -34,11 +38,11 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
     event.preventDefault();
     setBusy(true);
     setError("");
+    const submitted = draft.value;
     try {
-      const body = await dubLibraryClient.register({ id, name, gpt, sovits });
+      const body = await dubLibraryClient.register(submitted);
       setList(body.speakers);
-      setId("");
-      setName("");
+      if (draft.accepted(submitted)) draft.setValue({ ...submitted, id: "", name: "" });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -62,6 +66,7 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
 
   return (
     <section className="card stack">
+      <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
       <header>
         <strong>角色库</strong>
         <span className="muted">全局。一个人是一对已经训好的权重。</span>

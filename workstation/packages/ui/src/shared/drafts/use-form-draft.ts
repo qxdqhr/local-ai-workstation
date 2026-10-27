@@ -26,7 +26,9 @@ export function useFormDraft<T extends Form>(domain: string, form: string, defau
     if (!dirty && !foreign.current) clearDraft(key);
   }, [key, dirty]);
   function accepted(submitted: T) {
-    if (!foreign.current && JSON.stringify(latest.current) === JSON.stringify(submitted)) clearDraft(key);
+    if (foreign.current || JSON.stringify(latest.current) !== JSON.stringify(submitted)) return false;
+    clearDraft(key);
+    return true;
   }
   return { value, setValue, recovered: recovery.recovered, conflict, accepted };
 }

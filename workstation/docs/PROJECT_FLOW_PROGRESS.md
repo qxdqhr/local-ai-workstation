@@ -162,3 +162,10 @@ new core blocker and no approval is needed to continue the authorized work.
 - Gate: boundaries passed (185 modules, 777 dependencies, 0 violations); three
   touched files passed esbuild/scoped TypeScript. In-memory hook checks passed
   for recovery, submit/edit race, reset, clear and foreign-write persistence pause.
+
+- Speaker registration now uses the shared form recovery/conflict adapter, including
+  model choices. Accepted requests reset identity fields only when no newer edit
+  or foreign write arrived during the request. Refreshed library data remains
+  independent from the registration draft.
+- Gate: boundaries passed (185 modules, 779 dependencies, 0 violations); two
+  touched files passed esbuild/scoped TypeScript; draft hook checks still pass.
