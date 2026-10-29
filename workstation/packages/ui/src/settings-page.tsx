@@ -22,8 +22,9 @@ const SERVICE_LABELS: Record<string, string> = {
 export default function SettingsPage() {
   const resource = useDomainResource(settingsClient.load, 'settings');
   return <ListPage>
-    {resource.error ? <PageError>{resource.error}</PageError> : null}
-    {!resource.data ? <><PageLoading>读取配置…</PageLoading><Button onClick={resource.refresh}>重试</Button></> : <SettingsEditor initial={resource.data} reload={resource.refresh} />}
+    {resource.error ? <><PageError>{resource.error}{resource.data ? '（显示上次成功读取的配置）' : ''}</PageError><Button onClick={resource.refresh}>重试</Button></> : null}
+    {resource.loading ? <PageLoading>读取配置…</PageLoading> : null}
+    {resource.data ? <SettingsEditor initial={resource.data} reload={resource.refresh} /> : null}
   </ListPage>;
 }
 function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: () => void }) {
@@ -264,7 +265,8 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
 }
 
 function CivitaiTokenSettings() {
-  const resource = useDomainResource((signal) => request<{configured:boolean}>('/config/civitai-token', {signal}), 'settings');
+  const loadToken = useCallback((signal: AbortSignal) => request<{configured:boolean}>('/config/civitai-token', {signal}), []);
+  const resource = useDomainResource(loadToken, 'settings');
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -278,8 +280,9 @@ function CivitaiTokenSettings() {
     finally { setBusy(false); }
   }
   return <Card title="Civitai 下载认证">
-    <p>{resource.data?.configured ? '已配置 Token（不回显）' : '尚未配置 Token'}</p>
-    {resource.error ? <PageError>{resource.error}</PageError> : null}
+    {resource.loading ? <PageLoading>读取 Token 状态…</PageLoading> : null}
+    {resource.data ? <p>{resource.data.configured ? '已配置 Token（不回显）' : '尚未配置 Token'}{resource.error ? '（上次成功读取的状态）' : ''}</p> : null}
+    {resource.error ? <><PageError>{resource.error}</PageError><Button onClick={resource.refresh}>重试 Token 状态</Button></> : null}
     <Field label="API Token" error={error || undefined} hint="从 Civitai 账号设置获取。单独保存在本机，不进入设置草稿；保存后无需重启。">
       <Input type="password" autoComplete="off" value={token} onChange={event => setToken(event.target.value)} placeholder="输入新的 Token" />
     </Field>

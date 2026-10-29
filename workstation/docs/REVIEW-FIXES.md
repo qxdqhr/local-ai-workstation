@@ -203,3 +203,16 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries`：`✔ no dependency violations found (217 modules, 945 dependencies cruised)`。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
 - 结论：漫画列表复用共享原生 Progress，真实 Chromium 验证 DOM 比例、可访问树名称/数值及三种进度的渲染像素差异。截图：`tests/review-evidence/u04-progress.png`。项目列表 IO 受控，未验证宿主主题。
+
+## U05 — 分开资源状态（2026-10-29）
+- `node tests/resource-browser.test.mjs` 实际输出：
+  ```text
+  PASS U05 delayed success: loading only while pending; no premature empty state or missing-file claim
+  PASS U05 refresh 500: old settings/preset retained with stale warning and retry; no loading/empty/missing-file claim
+  PASS U05 first 500: errors and retry; no loading or empty state
+  PASS U05 successful []: empty state shown; retry recovers settings; real resource hook + clients; console errors=0
+  ```
+- `npm run check:boundaries`：`✔ no dependency violations found (217 modules, 945 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
+- 结论：设置/Token/组合/资产读取分别显示加载、失败重试与成功状态，刷新失败保留旧数据并标明；资产未知不报缺失，来源未知不报删除。浏览器发现 Token 内联 loader 造成循环读取，已用 useCallback 固定并复测无控制台错误。使用真实 hook/client，仅 fetch Response 受控。
+- 截图：`tests/review-evidence/u05-stale-error.png`、`u05-first-error.png`、`u05-empty.png`；未连接真实宿主服务。
