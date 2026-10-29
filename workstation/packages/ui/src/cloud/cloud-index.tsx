@@ -26,6 +26,7 @@ const DEFAULT_NEGATIVE =
 
 
 export function CloudIndex() {
+  const [fieldErrors, setFieldErrors] = useState<{baseUrl?: string; positive?: string}>({});
   const draft = useFormDraft('cloud', 'wan', { baseUrl: '', positive: DEFAULT_PROMPT, negative: DEFAULT_NEGATIVE, showAdvanced: false as boolean, width: 832, height: 480, length: 33, steps: 4, cfg: 1, shift: 5 });
   const baseUrl = draft.value.baseUrl;
   const setBaseUrl = (next: string) => draft.setValue(current => ({ ...current, baseUrl: next }));
@@ -88,7 +89,8 @@ export function CloudIndex() {
   }, []);
 
   const check = () => {
-    if (!baseUrl.trim()) { setError('先填远端地址'); return; }
+    if (!baseUrl.trim()) { setFieldErrors(current => ({...current, baseUrl: '先填远端地址'})); setError('先填远端地址'); return; }
+    setFieldErrors(current => ({...current, baseUrl: undefined}));
     setHealthUrl(baseUrl.trim());
     healthResource.refresh();
   };
@@ -96,6 +98,7 @@ export function CloudIndex() {
   const submit = useCallback(async () => {
     const url = baseUrl.trim();
     if (!url) {
+      setFieldErrors(current => ({...current, baseUrl: '先填远端地址'}));
       setError('先填远端地址');
       return;
     }
@@ -104,6 +107,7 @@ export function CloudIndex() {
       return;
     }
     if (!positive.trim()) {
+      setFieldErrors(current => ({...current, positive: '提示词不能为空'}));
       setError('提示词不能为空');
       return;
     }
@@ -173,10 +177,10 @@ export function CloudIndex() {
         <section className="grid content-start gap-4">
           <Card title="远端">
             <div className="flex flex-wrap items-end gap-2">
-              <Field label="ComfyUI 地址" hint="公网可访问的那个地址，带 http:// 或 https://">
+              <Field label="ComfyUI 地址" error={fieldErrors.baseUrl || healthResource.error || undefined} hint="公网可访问的那个地址，带 http:// 或 https://">
                 <Input
                   value={baseUrl}
-                  onChange={(event) => setBaseUrl(event.target.value)}
+                    onChange={(event) => { setBaseUrl(event.target.value); setFieldErrors(current => ({...current, baseUrl: undefined})); }}
                   placeholder="https://8188-cpod-xxxx-s3.pod.compshare.cn"
                   spellCheck={false}
                 />
@@ -207,8 +211,8 @@ export function CloudIndex() {
               <img src={image.dataUrl} alt="首帧预览" className="max-h-[240px] w-auto rounded-lg border border-ws-border" />
             ) : null}
 
-            <Field label="提示词" hint="画面 + 动作 + 运镜，英文更稳">
-              <Textarea rows={6} value={positive} onChange={(event) => setPositive(event.target.value)} />
+            <Field label="提示词" error={fieldErrors.positive} hint="画面 + 动作 + 运镜，英文更稳">
+              <Textarea rows={6} value={positive} onChange={(event) => { setPositive(event.target.value); setFieldErrors(current => ({...current, positive: undefined})); }} />
             </Field>
 
             <Button

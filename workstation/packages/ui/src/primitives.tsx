@@ -9,7 +9,7 @@
  *   - 交互可访问性照宿主习惯：role / aria-* / 键盘路径都要有。
  */
 
-import { useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { Children, cloneElement, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -114,14 +114,23 @@ export interface FieldProps {
 }
 
 export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
+  const generated = useId();
+  const control = Children.only(children);
+  if (!isValidElement<InputHTMLAttributes<HTMLInputElement>>(control)) {
+    throw new Error('Field requires one form control');
+  }
+  const id = htmlFor ?? control.props.id ?? `ws-field-${generated}`;
+  const hintId = hint ? `${id}-hint` : undefined;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [control.props['aria-describedby'], hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-ws-dim">
+      <label htmlFor={id} className="text-ws-dim">
         {label}
       </label>
-      {children}
-      {error ? <p className="m-0 text-ws-bad">{error}</p> : null}
-      {!error && hint ? <p className="m-0 text-ws-dim">{hint}</p> : null}
+      {cloneElement(control, { id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : control.props['aria-invalid'] })}
+      {error ? <p id={errorId} className="m-0 text-ws-bad">{error}</p> : null}
+      {hint ? <p id={hintId} className="m-0 text-ws-dim">{hint}</p> : null}
     </div>
   );
 }

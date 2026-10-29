@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "test:modal": "node tests/modal-browser.test.mjs",
+    "test:fields": "node tests/field-browser.test.mjs",
+    "test:review-p1": "node tests/service-address.test.mjs && node tests/comfy-cancellation.test.mjs && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/output-directory.test.ts && npm run test:modal && npm run test:fields",
     "test:loras": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/loras-import.test.ts && node --test tests/loras-ui.test.mjs",
     "build:plugin": "node packages/plugin/scripts/build.mjs",
     "build:css": "node packages/plugin/scripts/build.mjs",

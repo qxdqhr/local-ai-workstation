@@ -32,6 +32,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
   const setSettings = draft.setValue;
   const file = initial.file ?? '';
   const [issues, setIssues] = useState<ConfigIssue[]>(initial.issues ?? []);
+  const fieldError = (field: string) => issues.filter(issue => issue.level === 'error' && issue.field === field).map(issue => issue.message).join('；') || undefined;
   const [tab, setTab] = useState('路径');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
@@ -125,13 +126,13 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
         <div hidden={tab !== 'Civitai'}><CivitaiTokenSettings /></div>
         <Card className={tab === '路径' ? '' : 'hidden'} title="路径">
           <div className="flex flex-col gap-3">
-            <Field label="根目录（含 models / tools / projects / config.json）" hint="换 root 后需要重启 DSH。">
+            <Field label="根目录（含 models / tools / projects / config.json）" hint="换 root 后需要重启 DSH。" error={fieldError('root')}>
               <Input value={settings.root} onChange={(event) => patch({ ...settings, root: event.target.value })} />
             </Field>
-            <Field label="workstation 目录">
+            <Field label="workstation 目录" error={fieldError('workstation')}>
               <Input value={settings.workstation} onChange={(event) => patch({ ...settings, workstation: event.target.value })} />
             </Field>
-            <Field label="设备">
+            <Field label="设备" error={fieldError('device')}>
               <Input value={settings.device} onChange={(event) => patch({ ...settings, device: event.target.value })} />
             </Field>
           </div>
@@ -154,6 +155,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
                       启用
                     </label>
                   </span>
+                  <Field label={`${SERVICE_LABELS[id]} 端口`} error={fieldError(`services.${id}.port`)}>
                   <Input
                     type="number"
                     min={1}
@@ -161,6 +163,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
                     value={item.port}
                     onChange={(event) => setService(id, { port: Number(event.target.value) })}
                   />
+                  </Field>
                 </div>
               );
             })}
@@ -169,13 +172,13 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
 
         <Card className={tab === '下载' ? '' : 'hidden'} title="下载">
           <div className="flex flex-col gap-3">
-            <Field label="代理" hint="留空表示直连；支持 http://host:port。">
+            <Field label="代理" hint="留空表示直连；支持 http://host:port。" error={fieldError('download.proxy')}>
               <Input
                 value={settings.download.proxy}
                 onChange={(event) => patch({ ...settings, download: { ...settings.download, proxy: event.target.value } })}
               />
             </Field>
-            <Field label="HF 镜像">
+            <Field label="HF 镜像" error={fieldError('download.hfEndpoint')}>
               <Input
                 value={settings.download.hfEndpoint}
                 onChange={(event) =>
@@ -183,7 +186,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
                 }
               />
             </Field>
-            <Field label="并发下载数（1–4）">
+            <Field label="并发下载数（1–4）" error={fieldError('download.concurrency')}>
               <Input
                 type="number"
                 min={1}
@@ -278,7 +281,7 @@ function CivitaiTokenSettings() {
   return <Card title="Civitai 下载认证">
     <p>{resource.data?.configured ? '已配置 Token（不回显）' : '尚未配置 Token'}</p>
     {resource.error ? <PageError>{resource.error}</PageError> : null}
-    <Field label="API Token" hint="从 Civitai 账号设置获取。单独保存在本机，不进入设置草稿；保存后无需重启。">
+    <Field label="API Token" error={error || undefined} hint="从 Civitai 账号设置获取。单独保存在本机，不进入设置草稿；保存后无需重启。">
       <Input type="password" autoComplete="off" value={token} onChange={event => setToken(event.target.value)} placeholder="输入新的 Token" />
     </Field>
     <div className="mt-3 flex gap-2">

@@ -162,3 +162,18 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
 - 截图：tests/review-evidence/u01-search.png、u01-trapped.png、u01-restored.png。
 - 结论：完整搜索词、双向 Tab、Esc 返回及重新打开均由真实浏览器 DOM 断言通过；宿主主题下的视觉观感不在本项断言范围。
+
+## U02 — 表单语义（2026-10-29）
+- 修改 primitives.tsx：Field 为单个控件生成稳定唯一 id/htmlFor，保留显式 id 和已有 aria-describedby，合并 hint/error 描述，并在有错误时设置 aria-invalid。hint 与错误可同时存在。
+- settings-page.tsx：各 Field 接入对应 ConfigIssue，服务端口也使用 Field，Token 保存错误关联输入。cloud/cloud-index.tsx：地址和提示词校验接入 Field，编辑字段后清理该字段 invalid。
+- 新增 tests/field-browser.test.mjs，真实挂载 SettingsPage、CloudIndex 及原生/primitive 控件，实际点击标签并通过 Chromium Accessibility.getFullAXTree 核对名称、说明和 invalid。
+- `npm run test:review-p1` 实际结果：地址测试 1 组 PASS；取消测试 7 组 PASS；目录回退 4 组 PASS；U01 3 组 PASS；U02 输出如下，全部退出码 0：
+  ```text
+  PASS U02: Field unique ids, label-click focus, Input/Select/Textarea names; explicit id and existing description preserved; AX name+hint+error+invalid coexist
+  PASS U02: real SettingsPage path/download/service-port labels focus their inputs; root issue appears in accessibility description with invalid=true
+  PASS U02: real CloudIndex validation links error+hint+invalid; editing clears invalid; all advanced parameter labels focus inputs; browser console errors=0
+  ```
+- `npm run check:boundaries` 实际尾行：`✔ no dependency violations found (217 modules, 943 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
+- 截图：tests/review-evidence/u02-settings.png、u02-cloud-error.png、u02-cloud-fields.png。
+- 结论：UI 验收以浏览器 DOM 和真实可访问树为证；本次未修改既有测试期望、未删除测试。P2 六项仅阅读，未扩展为本轮修复任务。
