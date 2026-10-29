@@ -197,3 +197,9 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries`：`✔ no dependency violations found (217 modules, 944 dependencies cruised)`。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
 - 结论：TabsScope 用同一实例前缀连接 Tabs/TabPanel，设置与模型管理均闭合关联；真实 Chromium 同时挂载两份模型管理验证唯一性、双向关联和键盘焦点。截图：`tests/review-evidence/u03-tabs.png`。子页面数据读取受控，未验证宿主主题视觉。
+
+## U04 — 复用进度组件（2026-10-29）
+- `node tests/progress-browser.test.mjs`：`PASS U04: real ComicIndex Progress 0/50/100%; distinct rendered pixels; AX names and values 0/5/10 of 10; console errors=0`。
+- `npm run check:boundaries`：`✔ no dependency violations found (217 modules, 945 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
+- 结论：漫画列表复用共享原生 Progress，真实 Chromium 验证 DOM 比例、可访问树名称/数值及三种进度的渲染像素差异。截图：`tests/review-evidence/u04-progress.png`。项目列表 IO 受控，未验证宿主主题。

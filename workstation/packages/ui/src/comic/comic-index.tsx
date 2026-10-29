@@ -6,6 +6,7 @@ import { PageError, PageLoading } from "../shared/ui/page-feedback";
 import { Link } from "../shell";
 import { ListPage } from "../shared/ui/page-layout";
 import NewComicProject from "./comic-new-project";
+import { Progress } from '../shared/ui/page-frame';
 
 
 /**
@@ -45,9 +46,7 @@ export default function ComicIndex() {
               <p className="text-ws-dim m-0">
                 角色 {project.characterTag} · 风格 {project.styleTag}
               </p>
-              <div className="h-[5px] overflow-hidden rounded-full bg-ws-surface" title={`已出图 ${project.generated}/${project.panelCount} 格`}>
-                <span style={{ width: `${project.panelCount ? (project.generated / project.panelCount) * 100 : 0}%` }} />
-              </div>
+              <Progress done={project.generated} total={project.panelCount} label={`${project.title} 出图进度`} />
               <p className="text-ws-dim m-0">
                 成品 {project.composed}/{project.pageCount} 页 · 改动 {new Date(project.updatedAt).toLocaleString()}
               </p>
