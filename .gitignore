@@ -3,6 +3,9 @@
 # 模型权重、ComfyUI 本体、生成出的图片产物一律不入库。
 # ─────────────────────────────────────────────────────────────
 #
+# 个人运行配置不入库；新机器用 config.example.json 复制一份。
+/config.json
+
 # ⚠️ 顺序很重要：git 取**最后一条匹配**的规则。
 #    所以「全局按扩展名排除」必须写在「projects 定义放回」之前，
 #    否则那条 `!/projects/**/*.json` 之后任何更窄的排除
@@ -82,3 +85,29 @@ __pycache__/
 
 # 266MB 的训练项目留在原地，不入库。必须写在 projects 放行规则之后。
 projects/comic/hanami_training_8p/
+
+# 运行日志
+scripts/restart-dsh.log
+
+# Local authentication secrets
+/workstation/data/secrets/
+
+# 漫画/项目产物：体积大，可由 comic.json 重新生成
+projects/comic/*/panels/
+projects/comic/*/.thumbs/
+projects/comic/*/runs/
+projects/comic/*/*.bak
+projects/comic/*/*.bak-*
+projects/comic/*/*.log
+projects/comic/*/gen.log
+work/dl/
+work/logs/
+work/loras/
+work/loras-index.json
+work/lora-scout-state.json
+
+# 构建产物与备份
+workstation/packages/plugin/dist/
+workstation/.lora-update-backups/
+workstation/*.log
+workstation/codex_*
