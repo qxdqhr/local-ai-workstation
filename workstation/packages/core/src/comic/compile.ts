@@ -21,6 +21,7 @@
 import { listLoras } from "./loras.ts";
 import type {
   ComicSpec,
+  GenerationMode,
   CompiledPrompt,
   Fixes,
   Panel,
@@ -140,7 +141,7 @@ export function resolveLoras(
  * 放在 compile 旁边是因为它和人设/场景一样属于「这格怎么拼」，而不是「怎么提交」。
  */
 export interface ResolvedGeneration {
-  mode: "t2i" | "img2img";
+  mode: GenerationMode;
   denoise: number;
   /** 参考图取自哪一格；undefined = t2i，或 img2img 用这一格自己的当前图 */
   referencePanel?: string;

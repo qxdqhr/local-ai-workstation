@@ -55,7 +55,7 @@ fs.writeFileSync(
     ],
   }),
 );
-configureCore({ root, workstation: root, ffmpegDir: '' });
+configureCore({ root, workstation: root });
 
 try {
   console.log('download');

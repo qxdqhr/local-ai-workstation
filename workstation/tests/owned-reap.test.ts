@@ -13,7 +13,7 @@ import { processImage } from "../packages/core/src/proc.ts";
 import { reapOwned } from "../packages/core/src/services.ts";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "ws-owned-"));
-configureCore({ root, workstation: root, ffmpegDir: "" });
+configureCore({ root, workstation: root });
 const ownedFile = path.join(root, "data", "logs", "owned.json");
 
 let pass = 0;

@@ -24,8 +24,8 @@ import {
 import { burnAnimateSubtitles, extractFrame } from "./comic/animate-subtitle.ts";
 import { absoluteSubtitleCues } from "./comic/animate-audio.ts";
 import { panelFile, pythonCandidates } from "./comic/paths.ts";
-import { comfyDownload, comfyPrompt, comfyUploadImage, comfyWait, collectOutputs, modelPrompt, type GraphOptions } from "./comfy.ts";
-import { apiGraph } from "./comic/comfy.ts";
+import { comfyDownload, comfyPrompt, comfyUploadImage, comfyWait, collectOutputs, modelPrompt } from "./comfy.ts";
+import { apiGraph, type GraphOptions } from "./comic/comfy.ts";
 import { loadPromptLib } from "./comic/spec.ts";
 import { jobWorkDir, localAiRoot, PATHS } from "./paths.ts";
 import { Cancelled, runLogged } from "./proc.ts";

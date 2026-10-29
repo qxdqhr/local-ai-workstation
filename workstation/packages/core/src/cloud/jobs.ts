@@ -119,7 +119,7 @@ async function runJob(job: CloudJob, request: WanRequest, root: string): Promise
 
     job.phase = "远端生成";
     const started = Date.now();
-    let outputs = null as Awaited<ReturnType<typeof pollPrompt>>["outputs"];
+    let outputs: Awaited<ReturnType<typeof pollPrompt>>["outputs"];
     for (;;) {
       await new Promise((resolve) => setTimeout(resolve, 4000));
       const progress = await pollPrompt(request.url, promptId);

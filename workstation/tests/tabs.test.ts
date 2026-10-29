@@ -18,8 +18,11 @@ let pass = 0;
 let fail = 0;
 
 function check(name: string, actual: unknown, expected: unknown) {
-  const a = JSON.stringify(actual);
-  const e = JSON.stringify(expected);
+  const stable = (value: unknown): unknown => value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, stable(v)]))
+    : value;
+  const a = JSON.stringify(stable(actual));
+  const e = JSON.stringify(stable(expected));
   if (a === e) {
     pass++;
     console.log(`  ✓ ${name}`);
@@ -44,7 +47,7 @@ check('漫画详情', sectionForPath('/comic/hanamisaki_4p'), 'comic');
 check('脚本详情', sectionForPath('/script/ume_4p'), 'script');
 check('有声详情', sectionForPath('/dub/ume_4p'), 'dub');
 check('动画详情', sectionForPath('/animate/hanami_training_8p'), 'animate');
-check('Live2D 详情', sectionForPath('/live2d/chibi_fixture'), 'live2d');
+check('已移除的 Live2D 路由退回概览', sectionForPath('/live2d/chibi_fixture'), 'hub');
 check('模型', sectionForPath('/models'), 'models');
 check('单次作业', sectionForPath('/jobs'), 'jobs');
 check('服务路由已并入概览', sectionForPath('/services'), 'hub');
@@ -59,7 +62,7 @@ check('初始只有概览被访问', state.visited, {
   script: false,
   dub: false,
   animate: false,
-  live2d: false,
+  cloud: false,
   models: false,
   jobs: false,
   settings: false,
@@ -81,12 +84,12 @@ check('再点当前分区也不重置到列表', state.paths.comic, '/comic/hana
 
 console.log('\n切分区恢复上次路由 + 懒挂载');
 state = initialTabState();
-state = navigateTab(state, '/live2d/chibi_fixture');
+state = navigateTab(state, '/cloud/task_fixture');
 state = navigateTab(state, '/models');
 check('模型页已访问', state.visited.models, true);
-check('Live2D 仍记住详情', state.paths.live2d, '/live2d/chibi_fixture');
-state = activateSectionTab(state, 'live2d');
-check('切回 Live2D 回到详情', state.paths.live2d, '/live2d/chibi_fixture');
+check('云端仍记住详情', state.paths.cloud, '/cloud/task_fixture');
+state = activateSectionTab(state, 'cloud');
+check('切回云端回到详情', state.paths.cloud, '/cloud/task_fixture');
 check('没访问过的有声仍然不挂载', state.visited.dub, false);
 
 console.log('\nreducer 与重复导航');

@@ -70,8 +70,8 @@ console.log("同样的入参，两条流程的节点图必须结构相同");
 console.log("\n词库能正常载入，且 model 段带齐四个必需字段");
 {
   const real = loadPromptLib();
-  for (const key of ["checkpoint", "clip_name", "clip_type", "vae"]) {
-    check(`model.${key} 存在`, typeof (real.model as Record<string, unknown>)[key], "string");
+  for (const key of ["checkpoint", "clip_name", "clip_type", "vae"] as const) {
+    check(`model.${key} 存在`, typeof real.model[key], "string");
   }
   check("sampling.steps 是数字", typeof real.sampling.steps, "number");
   check("canvas 有宽高", [typeof real.canvas.width, typeof real.canvas.height], ["number", "number"]);

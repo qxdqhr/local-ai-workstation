@@ -30,12 +30,12 @@ delete process.env.LOCAL_AI_HOME;
 
 try {
   console.log('缺失配置');
-  const missing = loadSettings({ root, ffmpegDir: 'fallback' });
+  const missing = loadSettings({ root, workstation: path.join(root, 'fallback') });
   check('root 用 bootstrap', missing.settings.root, path.resolve(root));
   check('配置文件路径', missing.file, path.join(root, 'config.json'));
   check('不存在标记', missing.exists, false);
   check('仍有 warn', missing.issues.some((item) => item.level === 'warn'), true);
-  check('ffmpeg 回退', missing.settings.ffmpegDir, 'fallback');
+  check('workstation 回退', missing.settings.workstation, path.join(root, 'fallback'));
   check('默认端口', missing.settings.services.comfyui.port, 8188);
 
   console.log('\n文件优先');
@@ -43,35 +43,35 @@ try {
     path.join(root, 'config.json'),
     JSON.stringify({
       root,
-      python: { rvc: 'E:\\envs\\rvc\\python.exe' },
+      device: 'cuda:1',
       services: {
         comfyui: { port: 9100, enabled: false },
         indextts: { port: 9100 },
       },
-      features: { model3d: false },
+      ui: { locale: 'en-US' },
       download: { concurrency: 99 },
     }),
     'utf8',
   );
-  const loaded = loadSettings({ root, ffmpegDir: 'fallback' });
+  const loaded = loadSettings({ root, workstation: path.join(root, 'fallback') });
   check('文件 root', loaded.settings.root, path.resolve(root));
-  check('文件 python', loaded.settings.python.rvc, 'E:\\envs\\rvc\\python.exe');
+  check('文件 device', loaded.settings.device, 'cuda:1');
   check('文件端口', loaded.settings.services.comfyui.port, 9100);
   check('文件启用开关', loaded.settings.services.comfyui.enabled, false);
   check('重复端口回退', loaded.settings.services.indextts.port, 7860);
   check('端口重复报错', loaded.issues.some((item) => item.level === 'error' && item.field.includes('indextts')), true);
-  check('功能开关', loaded.settings.features.model3d, false);
+  check('界面语言', loaded.settings.ui.locale, 'en-US');
   check('并发钳制', loaded.settings.download.concurrency, 4);
 
   console.log('\nPUT 合并');
   const changed = mergeSettings(loaded.settings, {
     root,
-    python: { rvc: 'F:\\rvc\\python.exe' },
+    device: 'cpu',
     services: { comfyui: { port: 9200, enabled: false } },
   });
   check('合并端口', changed.next.services.comfyui.port, 9200);
   check('合并启用', changed.next.services.comfyui.enabled, false);
-  check('合并 Python', changed.next.python.rvc, 'F:\\rvc\\python.exe');
+  check('合并 device', changed.next.device, 'cpu');
   const badPort = mergeSettings(loaded.settings, { services: { comfyui: { port: 70000 } } });
   check('越界端口报错', badPort.issues.length > 0, true);
   const dupPort = mergeSettings(loaded.settings, { services: { comfyui: { port: 7860 } } });

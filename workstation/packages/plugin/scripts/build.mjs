@@ -34,6 +34,15 @@ const fail = (message) => {
   process.exit(1);
 };
 
+// Direct invocation must also pass before touching artifacts.
+for (const [label, cli, args] of [
+  ['boundaries', 'dependency-cruiser/bin/dependency-cruiser.mjs', ['packages', '--config', '.dependency-cruiser.cjs']],
+  ['types', 'typescript/bin/tsc', ['--noEmit', '--incremental', 'false']],
+]) {
+  console.log('[build] checking ' + label);
+  execFileSync(process.execPath, [join(workstation, 'node_modules', cli), ...args], { cwd: workstation, stdio: 'inherit' });
+}
+
 rmSync(buildDir, { recursive: true, force: true });
 rmSync(distDir, { recursive: true, force: true });
 mkdirSync(buildDir, { recursive: true });

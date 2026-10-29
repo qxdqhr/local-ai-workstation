@@ -13,7 +13,7 @@ import { nodeToRequest } from "./comic-route";
 
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { basename, join as joinPath, resolve, sep } from 'node:path';
+import { basename, dirname, join as joinPath, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -679,7 +679,7 @@ async function route(req: any, res: any): Promise<void> {
       // 目录被清掉了：退到最近一个还存在的上级，至少让用户看到位置
       for (const candidate of candidates) {
         let abs = resolve(candidate);
-        while (abs.startsWith(root + sep) && !fs.existsSync(abs)) abs = path.dirname(abs);
+        while (abs.startsWith(root + sep) && !fs.existsSync(abs)) abs = dirname(abs);
         if (fs.existsSync(abs) && abs.startsWith(root)) {
           target = abs;
           break;

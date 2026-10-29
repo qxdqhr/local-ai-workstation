@@ -46,7 +46,7 @@ export async function handleCloud(req: IncomingMessage, res: ServerResponse, pat
       sendJson(res, 400, { ok: false, error: '缺 url' });
       return true;
     }
-    sendJson(res, 200, { ok: true, ...(await cloudHealth(url)) });
+    sendJson(res, 200, await cloudHealth(url));
     return true;
   }
 

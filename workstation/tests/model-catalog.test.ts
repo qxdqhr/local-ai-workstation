@@ -50,7 +50,7 @@ fs.writeFileSync(
   'utf8',
 );
 
-configureCore({ root, workstation: root, ffmpegDir: '' });
+configureCore({ root, workstation: root });
 try {
   console.log('catalog');
   const items = loadCatalog();
