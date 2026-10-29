@@ -95,6 +95,8 @@ function estMinutes(secondsPerPanel: number, count: number): number {
 
 export default function ComicActions({
   state,
+  part = "all",
+  currentGroup,
   onSave,
   onGenerate,
   onRerun,
@@ -106,6 +108,8 @@ export default function ComicActions({
   onCancel,
 }: {
   state: ActionState;
+  part?: "all" | "primary" | "advanced";
+  currentGroup?: string;
   onSave: () => void;
   onGenerate: () => void;
   /** reshuffle = true 时给参跑的每一格换新随机种子 */
@@ -250,33 +254,8 @@ export default function ComicActions({
               tone: "primary",
             };
 
-  // 折叠态也把当前主操作带出来，否则收起来就完全不知道下一步该干嘛
-  if (!open) {
-    return (
-      <div className="comic-actions collapsed">
-        <button
-          className="collapse-btn"
-          onClick={() => setOpenPersist(true)}
-          title={`展开操作区（当前：${primary.label}）`}
-        >
-          « 操作
-          <span className="collapsed-next">{primary.label}</span>
-        </button>
-      </div>
-    );
-  }
-
-  /*
-   * ⚠️ 返回的是**两个兄弟节点**（fragment），不是一个包起来的框。
-   *
-   * 为什么必须这样：`position: sticky` 会被**父元素的盒子**夹住 ——
-   * 它只能在父元素的高度范围内浮动。所以主操作条**不能**待在 `.comic-actions`
-   * 里面（那个盒子只有约 308px 高），必须与它平级，才能相对左栏（真正的滚动容器）
-   * 钉在可视区底部。实测：留在里面时，左栏得滚到底才看得见主按钮。
-   */
-  return (
-    <>
-      <div className="acts-bottom">
+  const main = (<div className="acts-bottom">
+        {currentGroup ? <strong>{currentGroup}</strong> : null}
         <button
           className={primary.tone === "primary" ? "btn-strong big" : "big"}
           disabled={primary.disabled}
@@ -304,7 +283,37 @@ export default function ComicActions({
           「一个按钮一句永久显示的解释」本身就是噪音源。
           之前这里只有 title：指针能用，屏幕阅读器读不到（critique 第二轮 P1-5）。
         */}
+        <span id="act-primary-hint" className="sr-only">{primary.hint}</span>
+      </div>);
+  if (part === 'primary') return <section aria-label="漫画主操作" className="comic-primary-row">{main}</section>;
+
+  // 折叠态也把当前主操作带出来，否则收起来就完全不知道下一步该干嘛
+  if (!open) {
+    return (
+      <div className="comic-actions collapsed">
+        <button
+          className="collapse-btn"
+          onClick={() => setOpenPersist(true)}
+          title={part === 'advanced' ? '展开高级操作' : `展开操作区（当前：${primary.label}）`}
+        >
+          « 操作
+          {part === 'advanced' ? <span>高级操作</span> : <span className="collapsed-next">{primary.label}</span>}
+        </button>
       </div>
+    );
+  }
+
+  /*
+   * ⚠️ 返回的是**两个兄弟节点**（fragment），不是一个包起来的框。
+   *
+   * 为什么必须这样：`position: sticky` 会被**父元素的盒子**夹住 ——
+   * 它只能在父元素的高度范围内浮动。所以主操作条**不能**待在 `.comic-actions`
+   * 里面（那个盒子只有约 308px 高），必须与它平级，才能相对左栏（真正的滚动容器）
+   * 钉在可视区底部。实测：留在里面时，左栏得滚到底才看得见主按钮。
+   */
+  return (
+    <>
+      {part === 'all' ? main : null}
 
       <div className="comic-actions">
         <header>
@@ -334,7 +343,7 @@ export default function ComicActions({
         在常驻条的嵌套 flex 里怎么调都会把条撑高或压住按钮。
         它靠 id 与主按钮的 aria-describedby 关联，位置在哪都成立。
       */}
-      <p className="m-0 mb-[7px] text-[11.5px] leading-[1.5] text-ws-dim on-demand" id="act-primary-hint">
+      <p className="m-0 mb-[7px] text-[11.5px] leading-[1.5] text-ws-dim on-demand">
         {primary.hint}
       </p>
 

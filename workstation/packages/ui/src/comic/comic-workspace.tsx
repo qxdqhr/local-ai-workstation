@@ -940,6 +940,42 @@ export default function ComicWorkspace({ project }: { project: string }) {
    */
   const [confirmDeleteRun, setConfirmDeleteRun] = useState(false);
 
+  const renderActions = (part: 'primary' | 'advanced') => (detail && draft ? (
+              <ComicActions part={part} currentGroup={currentRun ? `当前组：${currentRun}` : "当前组：基准"}
+                state={{
+                  comfyOnline: detail.env.comfyOnline,
+                  running,
+                  dirty,
+                  busy,
+                  selectedCount: selectedPanels.length,
+                  panelCount: draft.panels.length,
+                  generatedCount,
+                  pagesDone: detail.pages.filter((p) => p.image).length,
+                  pagesTotal: detail.pages.length,
+                  /*
+                   * 页是否过期：由服务端 pagesStale() 判定，两条判据 ——
+                   * 分格图比成品页新（重跑过），或 comic.json 比成品页新
+                   * （改过对白框/标题/分页）。后者只影响拼页，不碰分格图。
+                   */
+                  pagesStale: pagesStaleNow,
+                  report: detail.validation,
+                  /* 实测每格耗时：主操作按钮用它写出「约 N 分钟」 */
+                  secondsPerPanel: progress.avg > 0 ? progress.avg : 0,
+                }}
+                onSave={() => void saveFromButton()}
+                onGenerate={() => void run("generate", { only: selectedPanels, force: false })}
+                onRerun={(reshuffle) =>
+                  void run("generate", { only: selectedPanels, force: true, reshuffleSeed: reshuffle })
+                }
+                onCompose={() => void run("compose")}
+                onContact={() => void run("contact")}
+                onValidate={() => void run("validate")}
+                onDrift={() => void run("drift")}
+                onGotoPages={() => setTab("pages")}
+                onCancel={() => void cancel()}
+              />
+          ) : null);
+
   return (
     <div className="comic-shell">
       {/*
@@ -973,6 +1009,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
           <Link href="/comic">← 漫画列表</Link>
           <Link href="/">首页</Link>
         </span>
+        {renderActions('primary')}
       </header>
 
       {/* aria-live：屏幕阅读器要能听到通知与错误，否则这些反馈对它们完全静默 */}
@@ -1009,11 +1046,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               下面四块里，前三块是**原有块**，只各套了一层 tabpanel 外壳，没有复制 DOM。
               操作条原来是左栏最底部的一块，要滚到底才够得着，现在提到最上面。
             */}
-            {/*
-              操作条与设置面板由 ComicActions 一并渲染（它返回的是
-              「常驻条 + 面板」两段的 fragment），整体放在「操作」子 tab 里。
-              这里**不能再渲染一份** —— 那会让同一个动作出现两个按钮。
-            */}
+            {/* 主操作在共同头部常驻；高级重跑与检查留在操作面板。 */}
 
 {/*
               待办队列：还差哪几格要出图，一屏说完。
@@ -1533,41 +1566,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               aria-labelledby={"lefttab-" + "actions"}
               hidden={leftTab !== "actions"}
             >
-{detail && draft ? (
-              <ComicActions
-                state={{
-                  comfyOnline: detail.env.comfyOnline,
-                  running,
-                  dirty,
-                  busy,
-                  selectedCount: selectedPanels.length,
-                  panelCount: draft.panels.length,
-                  generatedCount,
-                  pagesDone: detail.pages.filter((p) => p.image).length,
-                  pagesTotal: detail.pages.length,
-                  /*
-                   * 页是否过期：由服务端 pagesStale() 判定，两条判据 ——
-                   * 分格图比成品页新（重跑过），或 comic.json 比成品页新
-                   * （改过对白框/标题/分页）。后者只影响拼页，不碰分格图。
-                   */
-                  pagesStale: pagesStaleNow,
-                  report: detail.validation,
-                  /* 实测每格耗时：主操作按钮用它写出「约 N 分钟」 */
-                  secondsPerPanel: progress.avg > 0 ? progress.avg : 0,
-                }}
-                onSave={() => void saveFromButton()}
-                onGenerate={() => void run("generate", { only: selectedPanels, force: false })}
-                onRerun={(reshuffle) =>
-                  void run("generate", { only: selectedPanels, force: true, reshuffleSeed: reshuffle })
-                }
-                onCompose={() => void run("compose")}
-                onContact={() => void run("contact")}
-                onValidate={() => void run("validate")}
-                onDrift={() => void run("drift")}
-                onGotoPages={() => setTab("pages")}
-                onCancel={() => void cancel()}
-              />
-          ) : null}
+{renderActions('advanced')}
             </div>
 
             </div>

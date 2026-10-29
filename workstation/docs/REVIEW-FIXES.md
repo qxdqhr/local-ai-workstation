@@ -280,3 +280,15 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 960 dependencies cruised)`，exit 0。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
 - 截图：`tests/review-evidence/ui13-error.png`；结论：读取可恢复且不自动重放写操作；未知错误不冒称网络错误。受控HTTP验证，无真实服务故障注入。
+
+### UI20 — 漫画主操作常驻
+- `comic-actions.tsx` 分主操作/高级面板，共用原主动作决策；`comic-workspace.tsx` 统一回调并把主动作放共同头部（位于左tab之前，窄布局同样可见），`styles.css` 只补主动作行布局。默认风格组、队列、右侧进度、矩阵、过期导出限制保留。
+- `node tests/comic-primary-browser.test.mjs` → `PASS UI20: real workspace defaults to groups; primary visible across all tabs and 1440/600 scroll; one save and one generate request; compose/export/stale branches preserved; console errors=0`。
+- `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 960 dependencies cruised)`，exit 0。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
+- `impeccable.cmd detect --json packages/ui/src` → `[]`，exit 0。
+- `npm run test:review-p1`、`npm run test:review-p2` → exit 0；U01三组、U02三组、U03一组、U04一组、U05四组、U06两组全部PASS，browser console errors=0；服务地址/取消/SSE/目录回退同样PASS。
+- 截图：`tests/review-evidence/ui20-1440.png`、`ui20-600.png`；真实工作区/动作hook和请求客户端，外部HTTP受控。结论：主动作不再受tab和操作区折叠影响；未验证真实宿主主题/GPU推理。
+- 最终合并树复验：`npm run check:boundaries` → `✔ no dependency violations found (218 modules, 961 dependencies cruised)`；tsc同命令无诊断，exit 0，0错误；`impeccable.cmd detect --json packages/ui/src` → `[]`；`git diff --check` → 无whitespace错误。
+- `npm test`（已含新增 `npm run test:ui-p1`）→ exit 0；既有测试全部通过，新增尾段实际输出为 overview、UI03、UI04、UI12、UI13、UI20 六条PASS，均 console errors=0。UI20另覆盖已有折叠偏好，确认高级操作折叠不会隐藏或重复主动作。
+- `package.json` 注册 `test:ui-p1` 并接默认测试链；视觉测试直接读取Tailwind编译stdout，不留临时CSS；最终截图同步UI09/UI12当前文案。全部七条已完成；P2/P3未实施。

@@ -432,6 +432,8 @@ textarea.unfilled { border-color: var(--warn); color: var(--warn); }
 
 .comic-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .comic-head h1 { margin-bottom: 4px; }
+.comic-primary-row { flex: 1 0 100%; min-width: 0; }
+.comic-shell .comic-primary-row .acts-bottom { position: static; margin: 0; padding: 6px 0; }
 
 /* ---------------------------------------------------------------- 悬浮操作区 */
 /* 操作区。挪到**左下角**：它服务的是左栏那些设定与重跑动作，
