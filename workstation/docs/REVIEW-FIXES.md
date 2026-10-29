@@ -272,3 +272,11 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 959 dependencies cruised)`，exit 0。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
 - 截图：`tests/review-evidence/ui12-next-step.png`；结论：计划列出的空态能直接开始下一步，保留运行/素材门槛、矩阵只读和过期禁止导出。浏览器使用真实组件，外部数据受控；未实际生成图像。
+
+### UI13 — 错误恢复
+- `page-feedback.tsx`：错误给任务/恢复指引，原始错误可展开复制，保留路径和业务信息；可传读取重试。脚本/配音/动画列表、底模、云端状态接当前resource.refresh；概览统计明确重新探测。`lora-config.tsx` 空态标题保留既有U05检索文本。
+- `node tests/error-recovery-browser.test.mjs` → `PASS UI13: real resource error offers recovery; raw HTTP/JSON details expandable and copied with path; retry recovers to empty state without duplicate mutation; console errors=0`。
+- `node tests/resource-browser.test.mjs` → U05 delayed success、refresh 500、first 500、successful [] 四组 PASS，console errors=0，exit 0；未修改既有测试。
+- `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 960 dependencies cruised)`，exit 0。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
+- 截图：`tests/review-evidence/ui13-error.png`；结论：读取可恢复且不自动重放写操作；未知错误不冒称网络错误。受控HTTP验证，无真实服务故障注入。

@@ -11,7 +11,7 @@ import { Link } from "../shell";
  * 有声动画列表：复用漫画项目清单，点进去做 2.5D 运镜。
  */
 export default function AnimateIndex() {
-  const { data, error } = useDomainResource(comicClient.list, 'comic');
+  const { data, error, refresh } = useDomainResource(comicClient.list, 'comic');
 
   return (
     <ListPage>
@@ -24,7 +24,7 @@ export default function AnimateIndex() {
       <p className="max-w-[62ch] leading-[1.55]">
         选一部已经出好分格图的漫画，用 2.5D 运镜生成动态 mp4，并配置配音、字幕、背景音乐和插帧。
       </p>
-      {error ? <PageError>读不到漫画项目：{error}</PageError> : null}
+      {error ? <PageError task="无法读取漫画项目" onRetry={refresh}>读不到漫画项目：{error}</PageError> : null}
       {data == null && !error ? <PageLoading>读取项目…</PageLoading> : null}
 
       <h2>漫画</h2>

@@ -18,7 +18,7 @@ import DubLibrary from "./dub-library";
  */
 export default function DubIndex() {
   const [tab, setTab] = useState('comic');
-  const { data, error } = useDomainResource(dubLibraryClient.list, "dub");
+  const { data, error, refresh } = useDomainResource(dubLibraryClient.list, "dub");
 
   return (
     <ListPage className="desk">
@@ -31,7 +31,7 @@ export default function DubIndex() {
       <p className="max-w-[62ch] leading-[1.55]">
         选一部已经出好的漫画，给每条气泡指定说话人，再导出 1080×1920 的竖屏视频。台词仍在漫画项目里改。
       </p>
-      {error ? <PageError>读不到有声漫画：{error}</PageError> : null}
+      {error ? <PageError task="无法读取有声漫画" onRetry={refresh}>读不到有声漫画：{error}</PageError> : null}
       {data == null && !error ? <PageLoading>读取有声漫画…</PageLoading> : null}
 
       <Tabs label="有声漫画分区" value={tab} onChange={setTab} items={[{key:'comic',label:'漫画列表'},{key:'library',label:'角色库'}]} />

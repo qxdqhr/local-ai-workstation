@@ -54,7 +54,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
   return (
     <div className="flex flex-col gap-3">
       {error || resource.error ? (
-        <PageError>{error || resource.error}</PageError>
+        <PageError task={error ? "无法设置全局默认底模" : "无法读取底模列表"} onRetry={resource.error ? resource.refresh : undefined}>{error || resource.error}</PageError>
       ) : null}
       {issues.length ? (
         <div className="flex flex-col gap-1">

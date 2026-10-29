@@ -40,7 +40,7 @@ async function load<T>(path: string, pick: (body: Record<string, unknown>) => T)
 
 function statLine(state: Load<unknown>, text: string) {
   if (state.status === "loading") return "读取中…";
-  if (state.status === "error") return "读取失败";
+  if (state.status === "error") return "读取失败，请点上方「重新探测」；仍失败时检查服务连接";
   return text;
 }
 

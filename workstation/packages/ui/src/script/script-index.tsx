@@ -15,7 +15,7 @@ import ScriptCreate from "./script-create";
  * 类名已改成 Tailwind utility，作用域仍由外层 `.ws-app` 提供。
  */
 export default function ScriptIndex() {
-  const { data: scripts, error } = useDomainResource(projectListsClient.script, "script");
+  const { data: scripts, error, refresh } = useDomainResource(projectListsClient.script, "script");
 
   return (
     <ListPage>
@@ -27,7 +27,7 @@ export default function ScriptIndex() {
       </div>
       <p className="max-w-[62ch] leading-[1.55]">先确认主题、大纲、每页剧情和每格提示词，再交给漫画构建出图。这里不写对白，也不出图。</p>
       <div id="script-create"><ScriptCreate /></div>
-      {error ? <PageError>读不到脚本列表：{error}</PageError> : null}
+      {error ? <PageError task="无法读取脚本列表" onRetry={refresh}>读不到脚本列表：{error}</PageError> : null}
       <h2>稿</h2>
       {scripts == null && !error ? <PageLoading>读取脚本…</PageLoading> : null}
       {scripts?.length ? (

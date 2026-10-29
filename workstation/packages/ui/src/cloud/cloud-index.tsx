@@ -162,7 +162,7 @@ export function CloudIndex() {
     <ListPage className="text-ws-text">
       {draft.recovered ? <PageLoading>已恢复云端表单草稿。</PageLoading> : null}
       {draft.conflict ? <PageError>另一窗口修改了草稿，已暂停自动写入。请先保留当前内容。</PageError> : null}
-      {healthResource.error || jobResource.error ? <PageError>{healthResource.error || jobResource.error}</PageError> : null}
+      {healthResource.error || jobResource.error ? <PageError task="无法读取云端状态" recovery="核对远端地址与服务状态后重试；已有任务不会重新提交。" onRetry={() => { healthResource.refresh(); jobResource.refresh(); }}>{healthResource.error || jobResource.error}</PageError> : null}
       <header className="mb-5 flex flex-wrap items-start justify-between gap-y-3">
         <div className="min-w-0">
           <h1 className="m-0 text-[22px] font-semibold">云端生成</h1>
@@ -251,7 +251,7 @@ export function CloudIndex() {
               </div>
             ) : null}
 
-            {error ? <PageError>{error}</PageError> : null}
+            {error ? <PageError task="云端生成未完成" recovery="检查首帧图、远端地址和提示词；按错误详情修正后，再点生成。">{error}</PageError> : null}
 
             <div className="flex flex-wrap items-center gap-2">
               <Button tone="primary" onClick={() => void submit()} busy={busy} disabled={running}>
