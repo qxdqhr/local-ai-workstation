@@ -225,16 +225,42 @@ export interface DialogProps {
 
 export function Dialog({ open, title, onClose, children, footer }: DialogProps) {
   const panel = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
     if (!open) return;
+    const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const focusable = () => Array.from(panel.current?.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])',
+    ) ?? []).filter(element => element.tabIndex >= 0 && !element.closest('[hidden], [inert]') && element.getClientRects().length > 0);
+    const focusFirst = () => (focusable()[0] ?? panel.current)?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close.current();
+      }
+      if (event.key === 'Tab') {
+        const elements = focusable();
+        const index = elements.indexOf(document.activeElement as HTMLElement);
+        if (!elements.length || index < 0 || (event.shiftKey ? index === 0 : index === elements.length - 1)) {
+          event.preventDefault();
+          (event.shiftKey ? elements.at(-1) ?? panel.current : elements[0] ?? panel.current)?.focus();
+        }
+      }
+    };
+    const onFocus = (event: FocusEvent) => {
+      if (!panel.current?.contains(event.target as Node)) focusFirst();
     };
     document.addEventListener('keydown', onKeyDown);
-    panel.current?.focus();
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+    document.addEventListener('focusin', onFocus);
+    focusFirst();
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', onFocus);
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [open]);
 
   if (!open) return null;
 

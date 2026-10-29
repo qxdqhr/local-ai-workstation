@@ -148,3 +148,17 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` 实际尾行：`✔ no dependency violations found (217 modules, 943 dependencies cruised)`。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
 - 结论：实际执行路径选择函数的四组断言通过；未在测试中拉起 Explorer 窗口。
+
+## U01 — 模态输入与焦点（2026-10-29）
+- 修改 primitives.tsx：首焦点 effect 仅依赖 open，onClose 通过 ref 取最新值；聚焦首个可用控件，Tab/Shift+Tab 圈定，外部 focusin 拉回，关闭/卸载后归还触发按钮。lora-config.tsx 为搜索及分类补名称。
+- 新增 tests/modal-browser.test.mjs；实际挂载 LoraConfig，使用 React StrictMode 与本机 Chrome 的 Chromium 无头模式，替换数据读取 hook，不替换 Dialog 或输入事件。package.json 增加可复跑命令、Playwright、react-dom 及其类型开发依赖。
+- `npm run test:modal` 实际输出：
+  ```text
+  PASS U01: real LoraConfig types complete search phrase through rerenders without losing focus (StrictMode)
+  PASS U01: Tab/Shift+Tab wrap inside dialog; external programmatic focus returns inside
+  PASS U01: Escape restores trigger focus; reopening focuses search; browser console errors=0
+  ```
+- `npm run check:boundaries` 实际尾行：`✔ no dependency violations found (217 modules, 943 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
+- 截图：tests/review-evidence/u01-search.png、u01-trapped.png、u01-restored.png。
+- 结论：完整搜索词、双向 Tab、Esc 返回及重新打开均由真实浏览器 DOM 断言通过；宿主主题下的视觉观感不在本项断言范围。
