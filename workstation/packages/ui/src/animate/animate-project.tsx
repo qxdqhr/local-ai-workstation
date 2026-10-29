@@ -1,3 +1,5 @@
+import { usePresentedTask } from '../shared/tasks/task-center';
+import { presentJob } from '../shared/tasks/task-presentation';
 "use client";
 
 import { useEffect, useMemo, useState, useRef} from "react";
@@ -198,6 +200,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   );
   const [focus, setFocus] = useState<string | null>(null);
   const [job, setJob] = useState<JobRow | null>(null);
+  usePresentedTask(job ? {...presentJob({...job,type:"animate",createdAt:""}), domain: 'animate', title: view.project + ': 动画生成', href: '/animate/' + encodeURIComponent(view.project)} : null);
   const [log, setLog] = useState("");
   const [showLog, setShowLog] = useState(false);
   const [error, setError] = useState("");

@@ -248,3 +248,12 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 950 dependencies cruised)`，exit 0。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
 - 截图：`tests/review-evidence/ui03-scopes.png`；结论：三个范围可见且公共编辑不冒充项目配置。首次本地运行发现文案编码问题，修正后上述断言通过；截图验证行为，不代表宿主主题验收。
+
+### UI04 — 跨区任务观察
+- 修改壳 `workstation-app.tsx`，接入 `task-center.tsx`；`task-presentation.ts`、`runtime.ts` 补原页链接；`animate-project.tsx` 发布项目任务。复用配音已有发布机制。
+- 隐藏配音补验：`node tests/task-observer-browser.test.mjs` 上述PASS；最终树 `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 961 dependencies cruised)`；tsc无诊断，exit 0，0错误。
+- 口径：排队/运行/取消中计入运行中，未知单列；终态不展示；服务任务每3秒读取；配音由访问页面登记任务ID后，全局继续只读查询，隐藏页面也能更新终态；动画项目发布原页链接。服务最近100条与本次访问任务不是全量历史；面板明确说明。无全局取消/重试/历史/产物管理。
+- `node tests/task-observer-browser.test.mjs` → `PASS UI04: five domains observed across section change; origin links retain comic group; no cancel/retry/history; hidden dubbing refreshed to completion without page publication; console errors=0`。
+- `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 953 dependencies cruised)`，exit 0。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
+- 截图：`tests/review-evidence/ui04-observer.png`；结论：观察跨区常驻且操作仍留原页。远端 IO 受控，未连接真实 GPU。

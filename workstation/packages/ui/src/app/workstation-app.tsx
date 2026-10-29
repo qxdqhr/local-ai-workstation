@@ -1,4 +1,5 @@
 
+import { TaskCenter } from '../shared/tasks/task-center';
 import { CurrentProjectProvider, ProjectNavigation } from './current-project';
 import { useEffect } from 'react';
 import { routeReducer, restoreRouteState, routeHref, parseRoute } from './route-state';
@@ -163,6 +164,7 @@ export function WorkstationApp({
         </div>
 
         <ProjectNavigation route={state.paths[state.active]} />
+        <TaskCenter jobs={runtime.jobs} />
         {popoutError ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-ws-border bg-ws-surface px-3 py-1 text-[11.5px] text-ws-warn">
             <span>{popoutError}</span>

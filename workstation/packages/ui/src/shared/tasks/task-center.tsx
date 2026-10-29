@@ -3,7 +3,8 @@ import { Progress } from '../ui/page-frame';
 import type { JobsPayload } from '../../hub/runtime';
 import type { TaskPresentation, CloudTask } from './task-presentation';
 import type { Job } from '../../comic/comic-contracts';
-import { presentJob, presentComic, presentCloud } from './task-presentation';
+import type { DubJob } from '@ws/core/dub/types';
+import { presentJob, presentComic, presentCloud, presentDub } from './task-presentation';
 import { request } from '../api/request';
 import { Button } from '../../primitives';
 import { Link } from '../../shell';
@@ -23,42 +24,64 @@ export function TaskCenter({ jobs }: { jobs: JobsPayload | null }) {
   const [open, setOpen] = useState(false);
   const [remote, setRemote] = useState<TaskPresentation[]>([]);
   const [unavailable, setUnavailable] = useState('');
-  const [actionError, setActionError] = useState('');
   const local = useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => snapshot, () => snapshot);
   useEffect(() => {
-    if (!open) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     const pull = async () => {
       const results = await Promise.allSettled([
         request<{ jobs: Job[] }>('/comic/jobs', { signal: controller.signal }),
         request<{ jobs: (CloudTask | null)[] }>('/cloud/jobs', { signal: controller.signal }),
+        request<JobsPayload>('/jobs?limit=100', { signal: controller.signal }),
       ]);
       if (controller.signal.aborted) return;
       const tasks: TaskPresentation[] = [];
       if (results[0].status === 'fulfilled') tasks.push(...results[0].value.jobs.map(presentComic));
       if (results[1].status === 'fulfilled') tasks.push(...results[1].value.jobs.filter((j): j is CloudTask => Boolean(j)).map(presentCloud));
-      setRemote(tasks); setUnavailable(results.some((r) => r.status === 'rejected') ? 'Some task sources are unavailable.' : '');
+      if (results[2].status === 'fulfilled') tasks.push(...results[2].value.jobs.map(presentJob));
+      // Project observers pause in hidden sections. Keep known dubbing jobs fresh here.
+      const dubResults = await Promise.allSettled([...published.values()]
+        .filter(task => task.domain === 'dub' && ['queued','running','cancelling','unknown'].includes(task.status))
+        .map(async task => {
+          const body = await request<{ job?: DubJob }>(`/dub/jobs/${encodeURIComponent(task.id)}`, { signal: controller.signal });
+          if (!body.job) throw new Error('配音任务状态不可读');
+          return presentDub(body.job);
+        }));
+      if (controller.signal.aborted) return;
+      for (const result of dubResults) if (result.status === 'fulfilled') {
+        const task = result.value;
+        published.set(`${task.domain}:${task.id}`, task);
+        tasks.push(task);
+      }
+      if (dubResults.some(result => result.status === 'fulfilled')) {
+        snapshot = [...published.values()].slice(-100);
+        for (const listener of listeners) listener();
+      }
+      // Preserve last known remote values when one source fails; mark the read as incomplete.
+      setRemote(previous => [...new Map([...previous, ...tasks].map(task => [`${task.domain}:${task.id}`, task])).values()]);
+      setUnavailable([...results, ...dubResults].some((r) => r.status === 'rejected') ? '部分任务来源读取失败，正在自动重试；请回原页面检查。' : '');
       timer = setTimeout(pull, 3000);
     };
     void pull();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, [open]);
-  const all = [...new Map([...local, ...remote, ...(jobs?.jobs ?? []).map(presentJob)].map((task) => [`${task.domain}:${task.id}`, task])).values()];
+  }, []);
+  const all = [...new Map([...(jobs?.jobs ?? []).map(presentJob), ...remote, ...local].map((task) => [`${task.domain}:${task.id}`, task])).values()];
+  const visible = all.filter(t => ['queued','running','cancelling','unknown'].includes(t.status));
+  const running = visible.filter(t => t.status !== 'unknown').length;
+  const unknown = visible.length - running;
+  const domains = {single:'单次生成',comic:'漫画',dub:'配音',animate:'动画',cloud:'云端'};
   return <div className="border-b border-ws-border px-4 py-1 text-[12px]">
-    <Button aria-expanded={open} onClick={() => setOpen(!open)}>{'\u4efb\u52a1'} ({all.length})</Button>
+    <Button aria-expanded={open} onClick={() => setOpen(!open)}>运行中 {running}{unknown ? ` · 待核实 ${unknown}` : ''}</Button>
     {open ? <div className="max-h-64 overflow-auto py-2">
       {unavailable ? <p role="status">{unavailable}</p> : null}
-      {actionError ? <p role="alert" className="text-ws-bad">{actionError}</p> : null}
-      {all.length ? all.map((task) => <div key={`${task.domain}:${task.id}`} className="flex flex-wrap items-center gap-2 border-b border-ws-border py-2">
-        <span>{task.domain}</span><strong>{task.title}</strong><span>{task.status === 'unknown' ? task.rawStatus : task.status}</span>
+<p>全局观察：排队、运行、取消中；未知状态单列待核实。仅含服务可读任务与本次访问的项目任务，不是全量历史。操作请回原页。</p>
+      {visible.length ? visible.map((task) => <div key={`${task.domain}:${task.id}`} className="flex flex-wrap items-center gap-2 border-b border-ws-border py-2">
+        <span>{domains[task.domain]}</span><strong>{task.title}</strong><span>{task.status === 'unknown' ? task.rawStatus : task.status}</span>
         {task.phase ? <span>{task.phase}</span> : null}
         {task.progress && task.progress.total > 0 ? <Progress done={task.progress.done} total={task.progress.total} label={task.title} /> : null}
         {task.error ? <span className="text-ws-bad">{task.error}</span> : null}
-        {task.href ? <Link href={task.href}>{'\u6253\u5f00'}</Link> : null}
-        {task.cancel ? <Button onClick={() => { setActionError(''); void task.cancel!().catch((e) => setActionError(String(e))); }}>{'\u53d6\u6d88'}</Button> : null}
-        {task.artifacts.map((file) => <a key={file.url} href={file.url} target="_blank" rel="noreferrer">{file.label}</a>)}
-      </div>) : <p>{'\u6682\u65e0\u4efb\u52a1'}</p>}
+        {task.href ? <Link href={task.href}>回到原页面</Link> : null}
+      </div>) : <p>当前没有观察到进行中的任务。</p>}
     </div> : null}
   </div>;
 }

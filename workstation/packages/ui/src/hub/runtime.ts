@@ -36,6 +36,7 @@ export interface ServicesPayload {
 }
 
 export interface JobRow {
+  input?: Record<string, unknown>;
   id: string;
   type: string;
   status: string;

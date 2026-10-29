@@ -17,7 +17,7 @@ export function presentJob(job: JobRow): TaskPresentation {
   const domain = job.type === 'animate' ? 'animate' : 'single';
   const files = [...new Set([...(job.output?.files ?? []), ...(job.output?.file ? [job.output.file] : [])])];
   return { id: job.id, domain, title: job.type, status: taskStatus(job.status), rawStatus: job.status,
-    error: job.error, artifacts: files.map((file) => ({ label: file, url: api(`/media?job=${encodeURIComponent(job.id)}&kind=output&name=${encodeURIComponent(file)}`) })) };
+    href: domain === "single" ? "/jobs" : typeof job.input?.project === 'string' ? `/animate/${encodeURIComponent(job.input.project)}` : "/animate", error: job.error, artifacts: files.map((file) => ({ label: file, url: api(`/media?job=${encodeURIComponent(job.id)}&kind=output&name=${encodeURIComponent(file)}`) })) };
 }
 export function presentComic(job: Job): TaskPresentation {
   const [project, run] = job.project.split(' / ');
