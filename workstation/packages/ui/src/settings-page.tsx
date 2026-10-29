@@ -8,7 +8,7 @@ import { useDomainResource } from './shared/api/use-domain-resource';
 import { useEditorDraft } from './shared/drafts/use-editor-draft';
 import { ListPage } from './shared/ui/page-layout';
 import { PageError, PageLoading } from './shared/ui/page-feedback';
-import { Button, Card, Field, Input, Pill, Tabs } from "./primitives";
+import { Button, Card, Field, Input, Pill, Tabs, TabsScope, TabPanel } from "./primitives";
 
 const SERVICE_LABELS: Record<string, string> = {
   comfyui: "ComfyUI",
@@ -77,7 +77,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
 
 
   return (
-    <div className="grid gap-3">
+    <TabsScope value={tab}><div className="grid gap-3">
       {draft.recovered ? <PageLoading>已恢复设置草稿。</PageLoading> : null}
       {draft.conflict ? <PageError>另一窗口修改了配置或草稿，已暂停自动写入。保存前请核对当前内容。</PageError> : null}
       {doctorResource.error ? <PageError>{doctorResource.error}</PageError> : null}
@@ -123,8 +123,8 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
 
       <Tabs label="设置分区" value={tab} onChange={setTab} items={['路径','服务端口','下载','Civitai','配置文件','环境检查'].map(key => ({key,label:key}))} />
       <div className="grid gap-3">
-        <div hidden={tab !== 'Civitai'}><CivitaiTokenSettings /></div>
-        <Card className={tab === '路径' ? '' : 'hidden'} title="路径">
+        <TabPanel tab="Civitai"><CivitaiTokenSettings /></TabPanel>
+        <TabPanel tab="路径"><Card title="路径">
           <div className="flex flex-col gap-3">
             <Field label="根目录（含 models / tools / projects / config.json）" hint="换 root 后需要重启 DSH。" error={fieldError('root')}>
               <Input value={settings.root} onChange={(event) => patch({ ...settings, root: event.target.value })} />
@@ -136,9 +136,9 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
               <Input value={settings.device} onChange={(event) => patch({ ...settings, device: event.target.value })} />
             </Field>
           </div>
-        </Card>
+        </Card></TabPanel>
 
-        <Card className={tab === '服务端口' ? '' : 'hidden'} title="服务端口">
+        <TabPanel tab="服务端口"><Card title="服务端口">
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
             {Object.keys(SERVICE_LABELS).map((id) => {
               const item = settings.services[id] ?? { port: 0, enabled: true };
@@ -168,9 +168,9 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
               );
             })}
           </div>
-        </Card>
+        </Card></TabPanel>
 
-        <Card className={tab === '下载' ? '' : 'hidden'} title="下载">
+        <TabPanel tab="下载"><Card title="下载">
           <div className="flex flex-col gap-3">
             <Field label="代理" hint="留空表示直连；支持 http://host:port。" error={fieldError('download.proxy')}>
               <Input
@@ -198,9 +198,9 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
               />
             </Field>
           </div>
-        </Card>
+        </Card></TabPanel>
 
-        <Card className={tab === '配置文件' ? '' : 'hidden'} title="配置文件">
+        <TabPanel tab="配置文件"><Card title="配置文件">
           <p className="m-0 break-all text-ws-dim">{file || "（还没生成）"}</p>
           <p className="mt-2 mb-0 text-ws-dim">
             这是项目内唯一配置源。旧的 <code>launcher-ports.json</code> 不再读取；端口以这里为准。
@@ -213,10 +213,9 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
               保存到 config.json
             </Button>
           </div>
-        </Card>
+        </Card></TabPanel>
 
-        <Card
-          className={tab === '环境检查' ? '' : 'hidden'}
+        <TabPanel tab="环境检查"><Card
           title="环境检查"
           actions={
             <span className="flex items-center gap-2 normal-case tracking-normal">
@@ -258,9 +257,9 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
               ))}
             </div>
           )}
-        </Card>
+        </Card></TabPanel>
       </div>
-    </div>
+    </div></TabsScope>
   );
 }
 

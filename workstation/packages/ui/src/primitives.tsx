@@ -9,7 +9,7 @@
  *   - 交互可访问性照宿主习惯：role / aria-* / 键盘路径都要有。
  */
 
-import { Children, cloneElement, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { createContext, useContext, Children, cloneElement, isValidElement, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ');
@@ -186,8 +186,20 @@ export interface TabsProps {
   label: string;
 }
 
-export function Tabs({ items, value, onChange, label }: TabsProps) {
+const TabsContext = createContext<{id:string; value:string} | null>(null);
+export function TabsScope({value, children}: {value:string; children:ReactNode}) {
   const id = useId();
+  return <TabsContext.Provider value={{id, value}}>{children}</TabsContext.Provider>;
+}
+export function TabPanel({tab, children, className}: {tab:string; children:ReactNode; className?:string}) {
+  const scope = useContext(TabsContext);
+  if (!scope) throw new Error('TabPanel requires TabsScope');
+  return <div role="tabpanel" id={scope.id+'-panel-'+tab} aria-labelledby={scope.id+'-'+tab} hidden={scope.value !== tab} tabIndex={0} className={className}>{children}</div>;
+}
+export function Tabs({ items, value, onChange, label }: TabsProps) {
+  const generated = useId();
+  const scope = useContext(TabsContext);
+  const id = scope?.id ?? generated;
   return (
     <div role="tablist" aria-label={label} className="ws-tabbar" onKeyDown={(event) => {
       const current = items.findIndex((item) => item.key === value);
@@ -208,7 +220,7 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
             role="tab"
             id={`${id}-${item.key}`}
             aria-selected={active}
-            aria-controls={`ws-tabpanel-${item.key}`}
+            aria-controls={`${id}-panel-${item.key}`}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.key)}
             className={active ? 'ws-tab is-active' : 'ws-tab'}

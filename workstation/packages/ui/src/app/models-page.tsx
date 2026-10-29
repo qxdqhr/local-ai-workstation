@@ -1,7 +1,7 @@
 import { useWorkspaceRoute } from './route-context';
 import { useEffect } from 'react';
 import { LoraPresetsPage } from '../comic/lora-config';
-import { Tabs } from '../primitives';
+import { Tabs, TabsScope, TabPanel } from '../primitives';
 import { useState } from 'react';
 import ComicModels from '../comic/comic-models';
 import ComicLoras from '../comic/comic-loras';
@@ -27,7 +27,7 @@ export function ModelsPage() {
   const currentModel = useDomainResource(modelsClient.list, 'models');
   const [modelTab, setModelTab] = useState<'base' | 'files' | 'vae' | 'lora' | 'presets'>('base');
   useEffect(()=>{const key=new URL(route,'http://local').searchParams.get('tab');if(key&&['base','files','vae','lora','presets'].includes(key))setModelTab(key as typeof modelTab);},[route]);
-  return (<PageFrame legacy={false} workspace className="gap-3 px-4 py-4">
+  return (<TabsScope value={modelTab}><PageFrame legacy={false} workspace className="gap-3 px-4 py-4">
             <header className="flex flex-col items-start gap-3">
               <div>
                 <h1 className="m-0 text-[18px]">模型管理</h1>
@@ -38,12 +38,12 @@ export function ModelsPage() {
               <Tabs label={"\u6a21\u578b\u5206\u533a"} value={modelTab} onChange={(key) => setModelTab(key as typeof modelTab)} items={[{key:'base',label:'底模'},{key:'files',label:'权重文件'},{key:'vae',label:'VAE'},{key:'lora',label:'LoRA'},{key:'presets',label:'LoRA 组合'}]} />
             </header>
             <div className="min-h-0 flex-1 overflow-auto">
-              {modelTab === 'presets' ? <LoraPresetsPage /> : null}
-              {modelTab === 'base' ? <ComicModels onCurrent={setModelVersion} /> : null}
-              {modelTab === 'files' ? <ModelFiles /> : null}
-              {modelTab === 'vae' ? <ComicVae /> : null}
-              {modelTab === 'lora' ? <ComicLoras baseModels={currentModel.data?.items?.map(item => item.id)} current={currentModel.data?.current ?? modelVersion} /> : null}
+              <TabPanel tab="presets">{modelTab === 'presets' ? <LoraPresetsPage /> : null}</TabPanel>
+              <TabPanel tab="base">{modelTab === 'base' ? <ComicModels onCurrent={setModelVersion} /> : null}</TabPanel>
+              <TabPanel tab="files">{modelTab === 'files' ? <ModelFiles /> : null}</TabPanel>
+              <TabPanel tab="vae">{modelTab === 'vae' ? <ComicVae /> : null}</TabPanel>
+              <TabPanel tab="lora">{modelTab === 'lora' ? <ComicLoras baseModels={currentModel.data?.items?.map(item => item.id)} current={currentModel.data?.current ?? modelVersion} /> : null}</TabPanel>
             </div>
-          </PageFrame>
+          </PageFrame></TabsScope>
         );
 }

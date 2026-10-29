@@ -191,3 +191,9 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries`：`✔ no dependency violations found (217 modules, 944 dependencies cruised)`。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
 - 结论：跨半导入注入实际失败，正确依赖通过。tabs、边界负向检查与 A08 测试接入 npm test；既有 live2d/cloud 用例已符合现行分区，本次补充断言。
+
+## U03 — 闭合内部 Tabs（2026-10-29）
+- `node tests/tabs-browser.test.mjs`：`PASS U03: Settings + two Models instances; every tab controls exactly one panel, reciprocal labelledby; ArrowLeft/Right/Home/End select and focus; console errors=0`。
+- `npm run check:boundaries`：`✔ no dependency violations found (217 modules, 944 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
+- 结论：TabsScope 用同一实例前缀连接 Tabs/TabPanel，设置与模型管理均闭合关联；真实 Chromium 同时挂载两份模型管理验证唯一性、双向关联和键盘焦点。截图：`tests/review-evidence/u03-tabs.png`。子页面数据读取受控，未验证宿主主题视觉。
