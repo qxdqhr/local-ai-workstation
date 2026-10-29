@@ -105,3 +105,13 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 
 构建后 boundaries 曾显示 `215 modules, 935 dependencies cruised`，来自临时生成的 dist/host.js 新依赖；本次生成的两个 tracked dist 文件已恢复，不提交生成物，最终为上表 934。
 未验证：真实 ComfyUI 接收与推理；按要求用 Node 直接验证完整图结构。A01–A05 无未完成项，无 UI 修改，因此无截图。
+
+## A06 — 统一服务地址解析（2026-10-29）
+- 修改：services.ts 从配置端口生成 URL，core/comfy.ts 与 comic/comfy.ts 默认读取 serviceUrl；漫画 baseUrl 注入保留。
+- `node tests/service-address.test.mjs`
+  实际输出：`PASS: ComfyUI 18188: launch --port, open link, service view, probes, core/comic default requests; baseUrl injection retained; 8188 visits=0`
+- `npm run check:boundaries`
+  实际尾行：`✔ no dependency violations found (215 modules, 936 dependencies cruised)`
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`
+  实际输出：无诊断，退出码 0；错误数 0。
+- 结论：18188 同时用于启动参数、探活、页面链接与两套默认客户端；受控 OS/HTTP 测试未启动真实 GPU 服务。

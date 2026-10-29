@@ -16,17 +16,17 @@ import path from "node:path";
 import type { LoraSpec, PromptLibrary } from "./types.ts";
 
 export interface ComfyOptions {
-  /** 默认 http://127.0.0.1:8188 */
+  /** 默认读取 ComfyUI service definition；测试可覆盖。 */
   baseUrl?: string;
   signal?: AbortSignal;
 }
 
 export class ComfyError extends Error {}
 
-const DEFAULT_URL = "http://127.0.0.1:8188";
+import { serviceUrl } from "../services.ts";
 
 function url(opts: ComfyOptions | undefined, suffix: string): string {
-  return `${opts?.baseUrl ?? DEFAULT_URL}${suffix}`;
+  return `${opts?.baseUrl ?? serviceUrl("comfyui")}${suffix}`;
 }
 
 /** 探活。给界面显示「ComfyUI 是否在听」用。 */

@@ -1,10 +1,10 @@
 import fs from "fs";
 import path from "path";
 
-const COMFY = "http://127.0.0.1:8188";
+import { serviceUrl } from "./services.ts";
 
 export async function comfyPrompt(prompt: Record<string, unknown>, signal: AbortSignal) {
-  const res = await fetch(`${COMFY}/prompt`, {
+  const res = await fetch(`${serviceUrl("comfyui")}/prompt`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ prompt, client_id: "local-ai-workstation" }),
@@ -18,7 +18,7 @@ export async function comfyPrompt(prompt: Record<string, unknown>, signal: Abort
 }
 
 export async function comfyInterrupt() {
-  await fetch(`${COMFY}/interrupt`, { method: "POST" }).catch(() => undefined);
+  await fetch(`${serviceUrl("comfyui")}/interrupt`, { method: "POST" }).catch(() => undefined);
 }
 
 interface HistoryImage {
@@ -34,7 +34,7 @@ export async function comfyWait(promptId: string, signal: AbortSignal) {
       await comfyInterrupt();
       throw new DOMException("Aborted", "AbortError");
     }
-    const res = await fetch(`${COMFY}/history/${promptId}`, { signal });
+    const res = await fetch(`${serviceUrl("comfyui")}/history/${promptId}`, { signal });
     const data = (await res.json()) as Record<
       string,
       {
@@ -64,7 +64,7 @@ export async function comfyDownload(file: HistoryImage, dest: string) {
     subfolder: file.subfolder ?? "",
     type: file.type ?? "output",
   });
-  const res = await fetch(`${COMFY}/view?${params}`);
+  const res = await fetch(`${serviceUrl("comfyui")}/view?${params}`);
   if (!res.ok) throw new Error(`下载 ComfyUI 文件失败: ${file.filename}`);
   const buf = Buffer.from(await res.arrayBuffer());
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -76,7 +76,7 @@ export async function comfyUploadImage(filePath: string, signal: AbortSignal) {
   const body = new FormData();
   body.append("image", new Blob([new Uint8Array(bytes)]), path.basename(filePath));
   body.append("overwrite", "true");
-  const res = await fetch(`${COMFY}/upload/image`, { method: "POST", body, signal });
+  const res = await fetch(`${serviceUrl("comfyui")}/upload/image`, { method: "POST", body, signal });
   const data = (await res.json()) as { name?: string };
   if (!res.ok || !data.name) throw new Error("上传图片到 ComfyUI 失败");
   return data.name;

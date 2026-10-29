@@ -41,13 +41,19 @@ export const SERVICES: ServiceDef[] = [
 ];
 
 /** 把用户配置里的端口/启用状态叠到基础定义上。 */
-function serviceDefs(): ServiceDef[] {
+export function serviceDefs(): ServiceDef[] {
   const configured = configuredServices();
   return SERVICES.map((svc) => ({
     ...svc,
     port: configured[svc.id]?.port ?? svc.port,
+    url: svc.url ? `http://127.0.0.1:${configured[svc.id]?.port ?? svc.port}` : null,
     enabled: configured[svc.id]?.enabled ?? true,
   }));
+}
+
+export function serviceUrl(id: ServiceId): string {
+  const svc = defOf(id);
+  return svc.url ?? `http://127.0.0.1:${svc.port}`;
 }
 
 const procs = new Map<ServiceId, ProcRec>();
