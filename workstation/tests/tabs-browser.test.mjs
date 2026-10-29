@@ -1,7 +1,7 @@
 ﻿import assert from 'node:assert/strict';
 import {browserFixture} from './browser-fixture.mjs';
 const settings={version:1,root:'D:/fixture',workstation:'D:/fixture/workstation',device:'cpu',services:{},download:{proxy:'',hfEndpoint:'',concurrency:2},ui:{locale:'zh'}};
-await browserFixture(`import React from 'react';import {createRoot} from 'react-dom/client';import Settings from './packages/ui/src/settings-page.tsx';import {ModelsPage} from './packages/ui/src/app/models-page.tsx';createRoot(document.getElementById('root')).render(<><Settings/><ModelsPage/><ModelsPage/></>);`,[{name:'data',setup(b){
+await browserFixture(`import React from 'react';import {ShellProvider} from './packages/ui/src/shell.tsx';import {createRoot} from 'react-dom/client';import Settings from './packages/ui/src/settings-page.tsx';import {ModelsPage} from './packages/ui/src/app/models-page.tsx';createRoot(document.getElementById('root')).render(<ShellProvider navigate={()=>{}}><Settings/><ModelsPage/><ModelsPage/></ShellProvider>);`,[{name:'data',setup(b){
  b.onResolve({filter:/use-domain-resource$/},()=>({path:'resource',namespace:'fixture'}));
  b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:`export const useDomainResource=(loader,domain)=>({data:domain==='settings'&&loader.name==='load'?${JSON.stringify({settings,issues:[]})}:null,refresh(){},loading:false});`}));
 }}],async(page,errors)=>{

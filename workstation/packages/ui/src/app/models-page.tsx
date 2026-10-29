@@ -1,3 +1,4 @@
+import { useShell } from '../shell';
 import { useWorkspaceRoute } from './route-context';
 import { useEffect } from 'react';
 import { LoraPresetsPage } from '../comic/lora-config';
@@ -23,6 +24,7 @@ import { modelsClient } from '../shared/api/models-client';
  */
 export function ModelsPage() {
   const route=useWorkspaceRoute();
+  const shell=useShell();
   const [modelVersion, setModelVersion] = useState('');
   const currentModel = useDomainResource(modelsClient.list, 'models');
   const [modelTab, setModelTab] = useState<'base' | 'files' | 'vae' | 'lora' | 'presets'>('base');
@@ -35,7 +37,7 @@ export function ModelsPage() {
                   底模 + 文本编码器 + VAE + LoRA 四件套，正好是 ComfyUI 出图一条链上的四个加载器；缺哪件，哪一页会标「缺」。
                 </p>
               </div>
-              <Tabs label={"\u6a21\u578b\u5206\u533a"} value={modelTab} onChange={(key) => setModelTab(key as typeof modelTab)} items={[{key:'base',label:'底模'},{key:'files',label:'权重文件'},{key:'vae',label:'VAE'},{key:'lora',label:'LoRA'},{key:'presets',label:'LoRA 组合'}]} />
+              <Tabs label={"\u6a21\u578b\u5206\u533a"} value={modelTab} onChange={(key) => { setModelTab(key as typeof modelTab); const url=new URL(route,'http://local'); url.searchParams.set('tab',key); shell.navigate('/models'+url.search); }} items={[{key:'base',label:'底模'},{key:'files',label:'权重文件'},{key:'vae',label:'VAE'},{key:'lora',label:'LoRA'},{key:'presets',label:'LoRA 组合'}]} />
             </header>
             <div className="min-h-0 flex-1 overflow-auto">
               <TabPanel tab="presets">{modelTab === 'presets' ? <LoraPresetsPage /> : null}</TabPanel>

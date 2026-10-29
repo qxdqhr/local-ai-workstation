@@ -1,3 +1,5 @@
+import { useWorkspaceRoute } from '../app/route-context';
+import { modelOrigin, modelPresetsHref } from '../app/model-route';
 import { api } from '../api';
 import { modelsClient } from '../shared/api/models-client';
 import { useState } from 'react';
@@ -8,8 +10,9 @@ import { useDomainResource } from '../shared/api/use-domain-resource';
 import { loraCatalogClient } from '../shared/api/lora-catalog-client';
 import { loraPresetsClient, type LoraChoice, type LoraPreset } from '../shared/api/lora-presets-client';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
-export function LoraConfig({value,modelVersion,source,onChange}:{value:LoraChoice[];modelVersion:string;source?:{id:string;name:string;revision:number};onChange:(value:LoraChoice[],source?:{id:string;name:string;revision:number})=>void}) {
+export function LoraConfig({value,modelVersion,source,onChange,manageLink=true}:{manageLink?:boolean;value:LoraChoice[];modelVersion:string;source?:{id:string;name:string;revision:number};onChange:(value:LoraChoice[],source?:{id:string;name:string;revision:number})=>void}) {
  const shell=useShell();
+ const route=useWorkspaceRoute();
  const catalog=useDomainResource(loraCatalogClient.list,'models');const presets=useDomainResource(loraPresetsClient.list,'models');
  const [query,setQuery]=useState('');const [kind,setKind]=useState('all');const [adding,setAdding]=useState(false);const [name,setName]=useState('');const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [candidate,setCandidate]=useState<LoraPreset|null>(null);
  const original=presets.data?.find(p=>p.id===source?.id);
@@ -18,7 +21,7 @@ export function LoraConfig({value,modelVersion,source,onChange}:{value:LoraChoic
  async function save(update=false){setBusy(true);setError('');try{const p=await loraPresetsClient.save({name:update?original?.name:name,modelVersion,loras:value,...(update&&original?{id:original.id,revision:original.revision,note:original.note}:{})});onChange(value,{id:p.id,name:p.name,revision:p.revision});setName('');}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
  return <div className="grid gap-3">
  <p className="text-ws-dim">{source ? '来源：'+source.name+' · v'+source.revision+(original?original.revision>source.revision?' · 来源有更新':changed?' · 已自定义':'':presets.loading?' · 来源读取中':presets.error?' · 来源读取失败':presets.data?' · 来源已删除':' · 来源尚未读取') : '项目自定义配置'}。配置保存后用于下一次生成。</p>
- <Button onClick={()=>{sessionStorage.setItem('ws:lora-return',window.location.hash.replace(/^#\/ws/,'')||'/');shell.navigate('/models?tab=presets');}}>管理 LoRA 组合 →</Button>
+ {manageLink?<Button onClick={()=>shell.navigate(modelPresetsHref(route))}>管理 LoRA 组合 →</Button>:null}
  {error?<PageError>{error}</PageError>:null}
  {catalog.loading?<PageLoading>读取 LoRA 资产…</PageLoading>:null}
  {presets.loading?<PageLoading>读取 LoRA 组合…</PageLoading>:null}
@@ -47,11 +50,13 @@ export function LoraConfig({value,modelVersion,source,onChange}:{value:LoraChoic
 export function LoraPresetsPage(){
  const models=useDomainResource(modelsClient.list,'models');
  const shell=useShell();
+ const route=useWorkspaceRoute();
+ const origin=modelOrigin(route);
  const resource=useDomainResource(loraPresetsClient.list,'models');const [selected,setSelected]=useState<LoraPreset|null>(null);const [error,setError]=useState('');const [busy,setBusy]=useState(false);
  async function save(){if(!selected)return;setBusy(true);setError('');try{setSelected(await loraPresetsClient.save(selected));}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
- return <div className="grid gap-3"><div className="flex gap-2"><Button onClick={()=>setSelected({id:'',revision:0,name:'新组合',modelVersion:models.data?.current??'',note:'',loras:[]})}>新建组合</Button><Button onClick={()=>shell.navigate(sessionStorage.getItem('ws:lora-return')||'/comic')}>返回漫画</Button></div><p>在漫画的 LoRA 页将当前搭配另存为组合；这里维护公共组合。更新不会自动修改已有项目。</p>{error?<PageError>{error}</PageError>:null}{resource.loading?<PageLoading>读取 LoRA 组合…</PageLoading>:null}{resource.error?<><PageError>{resource.error}{resource.data?'（显示上次成功读取的组合）':''}</PageError><Button onClick={resource.refresh}>重试组合</Button></>:null}
+ return <div className="grid gap-3"><div className="flex gap-2"><Button onClick={()=>setSelected({id:'',revision:0,name:'新组合',modelVersion:models.data?.current??'',note:'',loras:[]})}>新建组合</Button><Button onClick={()=>shell.navigate(origin.returnTo)}>{origin.project?'返回漫画项目：'+origin.project:'返回漫画列表'}</Button></div><p>在漫画的 LoRA 页将当前搭配另存为组合；这里维护公共组合。更新不会自动修改已有项目。</p>{error?<PageError>{error}</PageError>:null}{resource.loading?<PageLoading>读取 LoRA 组合…</PageLoading>:null}{resource.error?<><PageError>{resource.error}{resource.data?'（显示上次成功读取的组合）':''}</PageError><Button onClick={resource.refresh}>重试组合</Button></>:null}
  {resource.data?.map(p=><Card key={p.id} title={p.name}><p>{p.modelVersion} · {p.loras.length} 项 · v{p.revision}</p><p>{p.note}</p><p>引用：{p.usedBy?.join('、')||'尚无项目使用'}</p>{p.issues?.length?<PageError>{p.issues.join('；')}</PageError>:null}<Button onClick={()=>setSelected(structuredClone(p))}>编辑组合</Button><Button onClick={()=>setSelected({...structuredClone(p),id:'',revision:0,name:p.name+' 副本'})}>复制组合</Button></Card>)}
  {!resource.loading&&!resource.error&&resource.data?.length===0?<p>还没有组合。打开漫画 → LoRA，选择资产后另存。</p>:null}
- {selected?<Card title="编辑公共组合"><Select aria-label="组合底模版本" value={selected.modelVersion} onChange={e=>setSelected({...selected,modelVersion:e.target.value})}><option value="">选择底模版本</option>{models.data?.items?.map(m=><option key={m.id} value={m.id}>{m.label||m.id}</option>)}</Select><Input aria-label="组合名称" value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/><Textarea aria-label="组合说明" value={selected.note} onChange={e=>setSelected({...selected,note:e.target.value})}/><LoraConfig value={selected.loras} modelVersion={selected.modelVersion} onChange={loras=>setSelected({...selected,loras})}/><Button busy={busy} onClick={()=>void save()}>保存公共组合</Button><Button onClick={()=>setSelected(null)}>关闭</Button></Card>:null}
+ {selected?<Card title="编辑公共组合"><Select aria-label="组合底模版本" value={selected.modelVersion} onChange={e=>setSelected({...selected,modelVersion:e.target.value})}><option value="">选择底模版本</option>{models.data?.items?.map(m=><option key={m.id} value={m.id}>{m.label||m.id}</option>)}</Select><Input aria-label="组合名称" value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/><Textarea aria-label="组合说明" value={selected.note} onChange={e=>setSelected({...selected,note:e.target.value})}/><LoraConfig manageLink={false} value={selected.loras} modelVersion={selected.modelVersion} onChange={loras=>setSelected({...selected,loras})}/><Button busy={busy} onClick={()=>void save()}>保存公共组合</Button><Button onClick={()=>setSelected(null)}>关闭</Button></Card>:null}
  </div>;
 }

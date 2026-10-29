@@ -216,3 +216,18 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
 - 结论：设置/Token/组合/资产读取分别显示加载、失败重试与成功状态，刷新失败保留旧数据并标明；资产未知不报缺失，来源未知不报删除。浏览器发现 Token 内联 loader 造成循环读取，已用 useCallback 固定并复测无控制台错误。使用真实 hook/client，仅 fetch Response 受控。
 - 截图：`tests/review-evidence/u05-stale-error.png`、`u05-first-error.png`、`u05-empty.png`；未连接真实宿主服务。
+
+## U06 — 显式携带返回来源（2026-10-29）
+- `node tests/model-origin-browser.test.mjs` 实际输出：
+  ```text
+  PASS U06: project -> presets -> public edit -> switch model tabs -> return retains project/run/returnTo; public editor cannot overwrite origin
+  PASS U06: direct presets entry returns to explicitly named comic list; stale sessionStorage ignored; real routeReducer/ModelsPage; console errors=0
+  ```
+- `npm run check:boundaries`：`✔ no dependency violations found (218 modules, 949 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
+- 结论：model-route 将 project/run/returnTo 放入 URL，经现有 RouteContext/routeReducer 保留。模型页签导航保留查询参数；公共编辑隐藏重复管理入口；直接进入显示「返回漫画列表」。不再读写 ws:lora-return。真实 Chromium 使用模型管理、既有组合编辑、路由 reducer 和 shell 导航，数据读取受控。
+- 截图：`tests/review-evidence/u06-edit.png`、`u06-direct.png`；同时更新复跑的 U03/U05 截图。
+- `npm run test:review-p2`：U03 1 组、U04 1 组、U05 4 组、U06 2 组 PASS，console errors=0，exit 0；已加入默认 npm test。
+- `npm test`：exit 0；原有测试全部通过；新增尾段实际输出包含 `全部通过（35 项）`、`boundaries: 3 passed, 0 failed; probes removed`、A08 PASS 及上述 P2 浏览器 8 组 PASS。末次补强 U06 为「编辑既有组合」后单独复跑仍为上述两行 PASS。
+- `impeccable.cmd detect --json packages/ui/src/primitives.tsx packages/ui/src/settings-page.tsx packages/ui/src/app/models-page.tsx packages/ui/src/comic/comic-index.tsx packages/ui/src/comic/lora-config.tsx`：`[]`，exit 0。
+- `git -C D:\Local_AI diff --check`：无 whitespace 错误，exit 0（仅换行格式提示）。未验证真实宿主主题、真实 GPU 推理；这两者不在本次 UI 行为断言范围。
