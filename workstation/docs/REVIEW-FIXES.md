@@ -177,3 +177,10 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
 - 截图：tests/review-evidence/u02-settings.png、u02-cloud-error.png、u02-cloud-fields.png。
 - 结论：UI 验收以浏览器 DOM 和真实可访问树为证；本次未修改既有测试期望、未删除测试。P2 六项仅阅读，未扩展为本轮修复任务。
+
+## A08 — 隔离坏任务索引（2026-10-29）
+- `node tests/store-isolation.test.mjs`
+  实际输出：`PASS A08: truncated JSON + invalid structure isolated; healthy job listed and scheduled to succeeded; diagnostic paths available; corrupt bytes unchanged; overwrite rejected`
+- `npm run check:boundaries` 尾行：`✔ no dependency violations found (217 modules, 944 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
+- 结论：逐文件隔离解析/结构错误，scanJobs 返回路径诊断，listJobs 同时报告错误；损坏文件保持原样且拒绝覆盖。真实 store 与 queue 在 tests 临时目录完成调度，服务与 runner IO 受控，未访问用户数据或 GPU。
