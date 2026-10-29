@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { localAiRoot } from "../config.ts";
+import { detectComfyPython, detectIndexPython } from "../env.ts";
 
 export { localAiRoot };
 
@@ -78,12 +79,12 @@ export function pythonCandidates(): string[] {
   const candidates = [
     // 项目自带的 venv：仓库内的解释器不会随机器 PATH 变化而失效。
     // IndexTTS 环境里实测带 Pillow，拼页/联络表够用。
+    detectIndexPython(root),
+    detectComfyPython(root),
     path.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
-    "C:\\Users\\95166\\scoop\\apps\\python\\current\\python.exe",
-    "D:\\anaconda3\\python.exe",
     "python",
     "py",
-  ];
+  ].filter(Boolean);
   return candidates.filter((p) => !p.includes(":") || fs.existsSync(p));
 }
 

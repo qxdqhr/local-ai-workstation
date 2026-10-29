@@ -297,8 +297,9 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
         }
       }
       const graphOpts: {
-        mode: "t2i" | "img2img";
+        mode: "t2i" | "img2img" | "inpaint" | "edit";
         inputImage?: string;
+        maskImage?: string;
         denoise?: number;
         loras?: typeof compiled.loras;
       } = {
@@ -308,7 +309,7 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
         // 于是逐格缩放静默失效
         loras: compiled.loras,
       };
-      if (gen.mode === "img2img") {
+      if (gen.mode === "img2img" || gen.mode === "inpaint" || gen.mode === "edit") {
         /*
          * 参考值可能是格 id（"p01"）或角色设定图（"ref:saki"）。
          * 后者是外部图片拷进项目后登记的，所以第一格也能图生图 ——
@@ -338,6 +339,26 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
           );
         }
         graphOpts.inputImage = await comfyUploadImage(refPath, {
+          baseUrl: options.baseUrl,
+          signal: options.signal,
+        });
+      }
+
+      /*
+       * 局部重画：遮罩必须是这一格自己那张（白=重画）。
+       * 缺了直接报错，不退回 img2img —— 否则用户以为「只改了一块」，
+       * 实际整张都重画了，而且看日志也看不出来。
+       */
+      if (gen.mode === "inpaint") {
+        const maskRel = (panel as { mask?: string }).mask?.trim();
+        if (!maskRel) {
+          throw new Error(`${panel.id} 选了局部重画，但没有遮罩（comic.json 里 panel.mask 为空）`);
+        }
+        const maskPath = path.isAbsolute(maskRel) ? maskRel : path.join(specDir(specPath), maskRel);
+        if (!fs.existsSync(maskPath)) {
+          throw new Error(`${panel.id} 的遮罩不存在：${maskRel}`);
+        }
+        graphOpts.maskImage = await comfyUploadImage(maskPath, {
           baseUrl: options.baseUrl,
           signal: options.signal,
         });

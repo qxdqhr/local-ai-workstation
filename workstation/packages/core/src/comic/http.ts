@@ -13,6 +13,8 @@ import { drift } from "./drift.ts";
 import { BusyError, cancelJob, getJob, listJobs, startJob } from "./jobs.ts";
 import type { ComicJob, ComicJobAction } from "./jobs.ts";
 import { specDir } from "./paths.ts";
+import { panelAudioSummary } from "./animate-audio.ts";
+import { loadAnimateConfig, saveAnimateConfig, type AnimateConfig } from "./animate.ts";
 import { assertProjectDir, createProject, deleteProject, listProjects, saveSpec } from "./project.ts";
 import { exportZip, previewPanel } from "./render.ts";
 import { loadPromptLib, loadSpec } from "./spec.ts";
@@ -21,12 +23,14 @@ import type { ComicSpec, Dialogue, Layout } from "./types.ts";
 import { validate } from "./validate.ts";
 import { createRuns, deleteRun, listRuns, resolveView } from "./views.ts";
 import { ensureThumbnail } from "./thumb.ts";
+import { panelFile } from "./paths.ts";
 
 const ASSET_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".mp4": "video/mp4",
 };
 
 function fail(error: unknown, status = 400): Response {
@@ -214,14 +218,18 @@ export async function comicAssetsGet(request: Request, name: string): Promise<Re
     const view = resolveView(decodeURIComponent(name), params.get("run"));
     const rel = params.get("name") ?? "";
     const ext = path.extname(rel).toLowerCase();
-    if (!ASSET_TYPES[ext]) return new Response("不支持的图片类型", { status: 400 });
+    if (!ASSET_TYPES[ext]) return new Response("不支持的文件类型", { status: 400 });
+    // mp4 只放行工程内 animate/ 下的成片，避免任意路径被当媒体拉出
+    if (ext === ".mp4" && !rel.replace(/\\/g, "/").startsWith("animate/")) {
+      return new Response("只允许预览 animate/ 下的视频", { status: 400 });
+    }
     const abs = path.resolve(view.dir, rel);
     const root = path.resolve(view.dir);
     if (abs !== root && !abs.startsWith(root + path.sep)) return new Response("路径越界", { status: 400 });
-    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return new Response("找不到图片", { status: 404 });
+    if (!fs.existsSync(abs) || !fs.statSync(abs).isFile()) return new Response("找不到文件", { status: 404 });
     let served = abs;
     const want = Number(params.get("w") ?? 0);
-    if (Number.isFinite(want) && want >= 64 && want <= 1024) {
+    if (ext !== ".mp4" && Number.isFinite(want) && want >= 64 && want <= 1024) {
       try {
         served = ensureThumbnail(abs, Math.round(want)).file;
       } catch {
@@ -232,7 +240,7 @@ export async function comicAssetsGet(request: Request, name: string): Promise<Re
     const stat = fs.statSync(served);
     return new Response(new Uint8Array(data), {
       headers: {
-        "Content-Type": "image/png",
+        "Content-Type": ASSET_TYPES[ext] ?? "application/octet-stream",
         "Content-Length": String(data.length),
         "Cache-Control": "no-cache",
         ETag: `"${stat.mtimeMs.toString(36)}-${data.length.toString(36)}"`,
@@ -263,6 +271,9 @@ export async function comicRunsPost(request: Request, name: string): Promise<Res
     const runs = createRuns({
       project,
       styles,
+      presetIds: Array.isArray(body.presetIds) ? body.presetIds.map(String) : undefined,
+      sourceRun: typeof body.sourceRun === 'string' ? body.sourceRun : null,
+      copyCurrent: body.copyCurrent === true,
       copyScenes: body.copyScenes === undefined ? true : Boolean(body.copyScenes),
       reshuffleSeed: Boolean(body.reshuffleSeed),
       titlePrefix: body.titlePrefix == null ? undefined : String(body.titlePrefix),
@@ -597,6 +608,54 @@ export async function comicReferenceDelete(request: Request, name: string): Prom
 
 const DIALOGUE_KEYS = ["kind", "at", "size", "tail", "tail_from", "tail_width", "no_tail", "no_fill", "text", "zh", "lead"] as const;
 const KINDS = new Set(["speech", "thought", "narration"]);
+
+/** GET /comic/<name>/animate —— 运镜参数 + 可出动画的分格。 */
+export async function comicAnimateGet(request: Request, name: string): Promise<Response> {
+  try {
+    const run = new URL(request.url).searchParams.get("run");
+    const view = resolveView(decodeURIComponent(name), run);
+    const { spec } = loadSpec(view.specPath);
+    const config = loadAnimateConfig(view.project, view.run);
+    const panels = spec.panels.map((panel) => {
+      const file = panelFile(view.specPath, panel.id);
+      const exists = fs.existsSync(file);
+      const videoSec = config.panels[panel.id]?.seconds ?? config.seconds;
+      return {
+        id: panel.id,
+        title: panel.title ?? panel.id,
+        ready: exists,
+        imageRel: exists ? path.relative(view.dir, file).replace(/\\/g, "/") : null,
+        override: config.panels[panel.id] ?? null,
+        audio: panelAudioSummary(view.project, panel.id, videoSec),
+      };
+    });
+    const animateDir = path.join(view.dir, "animate");
+    const book = path.join(animateDir, "animate.mp4");
+    return Response.json({
+      project: view.project,
+      run: view.run,
+      title: spec.title ?? view.label,
+      dir: view.dir,
+      config,
+      panels,
+      video: fs.existsSync(book) ? { file: "animate/animate.mp4", mtimeMs: fs.statSync(book).mtimeMs } : null,
+    });
+  } catch (error) {
+    return fail(error, 404);
+  }
+}
+
+/** PUT /comic/<name>/animate —— 保存 animate.json。 */
+export async function comicAnimatePut(request: Request, name: string): Promise<Response> {
+  try {
+    const run = new URL(request.url).searchParams.get("run");
+    const body = (await request.json()) as Partial<AnimateConfig>;
+    const config = saveAnimateConfig(decodeURIComponent(name), body, run);
+    return Response.json({ ok: true, config });
+  } catch (error) {
+    return fail(error);
+  }
+}
 
 function pair(value: unknown): [number, number] | undefined {
   if (!Array.isArray(value) || value.length !== 2) return undefined;

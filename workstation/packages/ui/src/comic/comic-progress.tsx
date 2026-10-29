@@ -91,7 +91,7 @@ export default function ProgressStrip({
           {!running ? (
             <span
               className={
-                job.status === "succeeded" ? "pill on" : job.status === "cancelled" ? "pill off" : "pill bad"
+                job.status === "succeeded" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : job.status === "cancelled" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-bad"
               }
             >
               {" "}
@@ -152,7 +152,7 @@ export default function ProgressStrip({
       ) : null}
 
       {!running && job.result?.failed ? (
-        <p className="muted ps-note">
+        <p className="text-ws-dim ps-note">
           {job.result.failed} 格失败
           {job.result.failedPanels?.length
             ? `（${job.result.failedPanels.map((p) => p.panel).join("、")}）—— 在分格概览里点这些格子即可单独重跑`

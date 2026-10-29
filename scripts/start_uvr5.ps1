@@ -14,20 +14,22 @@ param(
     [string]$Device = "cuda:0",
     [ValidateSet("True", "False")]
     [string]$IsHalf = "True",
-    [int]$Port = 9873,
+    [int]$Port = 0,
     [ValidateSet("True", "False")]
     [string]$Share = "False"
 )
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "_config.ps1")
+$Root = Get-LocalAiRoot
 $App = Join-Path $Root "tools\GPT-SoVITS"
-$Py = "D:\anaconda3\envs\GPTSoVits\python.exe"
+$Py = Get-LocalAiPython "gptsovits"
 $Models = Join-Path $Root "models\uvr"
 $WeightsLink = Join-Path $App "tools\uvr5\uvr5_weights"
+if ($Port -le 0) { $Port = [int](Get-LocalAiConfig "services.uvr.port" 9873) }
 
-if (-not (Test-Path $Py)) {
-    throw "找不到 GPTSoVits 环境: $Py"
+if (-not $Py -or -not (Test-Path $Py)) {
+    throw "找不到 GPT-SoVITS Python，请在 config.json 设置 python.gptsovits: $Py"
 }
 if (-not (Test-Path $App)) {
     throw "找不到 GPT-SoVITS 程序目录: $App"
@@ -48,8 +50,8 @@ $env:HF_ENDPOINT = "https://hf-mirror.com"
 $env:PYTHONUTF8 = "1"
 $env:PYTHONIOENCODING = "utf-8"
 
-$condaBin = "D:\anaconda3\envs\GPTSoVits"
-$ffmpegBin = "C:\Users\95166\AppData\Local\ffmpeg\ffmpeg-9.0.2-essentials_build\bin"
+$condaBin = Split-Path -Parent $Py
+$ffmpegBin = Join-Path $Root "tools\ffmpeg\bin"
 $env:PATH = "$App;$ffmpegBin;$condaBin;$(Join-Path $condaBin 'Library\bin');$(Join-Path $condaBin 'Scripts');$env:PATH"
 
 Write-Host "UVR5 device=$Device half=$IsHalf"

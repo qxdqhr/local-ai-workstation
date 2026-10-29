@@ -1,6 +1,6 @@
-import { setApiBase } from '@ws/ui';
+import { loraZh, loraEn, setLoraTranslate, setApiBase } from '@ws/ui';
 import { STYLESHEET } from '../../.build/styles';
-import { PanelIcon, type Translate } from './panel';
+import { BUILD_STAMP, PanelIcon, type Translate } from './panel';
 import { WorkstationRoot } from './workstation-root';
 
 const NS = 'local-ai-workstation';
@@ -79,7 +79,7 @@ function installStyles(): () => void {
   };
 }
 
-function registerPanels(ctx: any): () => void {
+function registerPanels(ctx: any, onOpenConversation?: () => void): () => void {
   const slots = ctx.slots;
   const disposers: Array<() => void> = [];
   disposers.push(
@@ -92,7 +92,9 @@ function registerPanels(ctx: any): () => void {
   );
   disposers.push(
     slots.inject('main', () =>
-      slots.register({ name: 'main', key: PANEL_ID }, () => <WorkstationRoot t={t} />),
+      slots.register({ name: 'main', key: PANEL_ID }, () => (
+        <WorkstationRoot buildStamp={BUILD_STAMP} onOpenConversation={onOpenConversation} />
+      )),
     ),
   );
   return () => {
@@ -100,7 +102,7 @@ function registerPanels(ctx: any): () => void {
   };
 }
 
-export const inject = ['slots', 'locale'];
+export const inject = ['slots', 'locale', 'layout'];
 
 export function apply(ctx: any) {
   setApiBase(API_PREFIX);
@@ -108,7 +110,7 @@ export function apply(ctx: any) {
 
   ctx.effect(() => {
     try {
-      return ctx.locale.register(NS, { zh, en });
+      return ctx.locale.register(NS, { zh: { ...zh, ...loraZh }, en: { ...en, ...loraEn } });
     } catch {
       return () => {};
     }
@@ -116,12 +118,20 @@ export function apply(ctx: any) {
 
   try {
     translate = ctx.locale.bind(NS) as Translate;
+    setLoraTranslate(translate);
   } catch {
     /* 保留 key 回退 */
   }
 
   // 注册必须发生在 apply 里。包进 ctx.effect 回调时，槽位归属会被记成外壳（Kb），
   // 卸载时留下孤儿条目。effect 只负责在卸载时调用已经拿到的 disposer。
-  const disposePanels = registerPanels(ctx);
+  const openConversation = () => {
+    try {
+      ctx.layout?.selectPanel?.('conversation');
+    } catch {
+      /* 宿主没有 layout 服务时，弹窗仍然已打开 */
+    }
+  };
+  const disposePanels = registerPanels(ctx, openConversation);
   ctx.effect(() => disposePanels, 'local-ai-workstation: panels');
 }

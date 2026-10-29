@@ -1,74 +1,115 @@
 /**
- * 引擎配置：根目录从哪来。
+ * 引擎配置入口。
  *
- * 以前三个 paths 模块都写 `path.resolve(process.cwd(), "..")`，只有「cwd 恰好是
- * workstation/」时才成立。插件跑在 DSH 宿主进程里，cwd 是 profile 目录，那套推导
- * 直接失效 —— 所以根目录改成显式配置。
- *
- * 默认值保持旧行为（cwd 名为 workstation 时取上级），这样 CLI、Next 站、
- * 现有脚本一行都不用改。
+ * 唯一用户配置是 `<root>/config.json`（LOCAL_AI_CONFIG 可覆盖）。
+ * 插件的 DSH Config 只作为 bootstrap：文件里没写的字段才用它。
+ * 不再写个人默认路径；空值表示“未配置/自动探测”，由 doctor 给出可操作错误。
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
+import {
+  loadSettings,
+  mergeSettings,
+  saveSettings,
+  settingsFileFor,
+  type LoadedSettings,
+  type LocalAiSettings,
+  type SettingsBootstrap,
+} from './settings.ts';
 
-export interface CoreConfig {
-  /** `D:\Local_AI`。 */
+export interface CoreConfig extends SettingsBootstrap {
+  /** 根目录，含 models/ tools/ projects/ config.json。 */
   root?: string;
-  /** `D:\Local_AI\workstation`；默认 root/workstation。 */
+  /** workstation 目录；默认 root/workstation。 */
   workstation?: string;
-  /** ffmpeg 所在目录；给空串表示用 PATH 里的 ffmpeg。 */
-  ffmpegDir?: string;
-  /** RVC 的 Python。空串回退默认 conda 环境。 */
-  rvcPython?: string;
-  /** GPT-SoVITS 的 Python。空串回退默认 conda 环境。 */
-  gptsovitsPython?: string;
 }
 
 let override: CoreConfig = {};
+let cached: LoadedSettings | null = null;
+let cachedKey = '';
+
+function defaultRoot(): string {
+  const env = process.env.LOCAL_AI_HOME?.trim();
+  if (env) return path.resolve(env);
+  const cwd = process.cwd();
+  return path.basename(cwd).toLowerCase() === 'workstation' ? path.resolve(cwd, '..') : path.resolve(cwd);
+}
+
+function bootstrapRoot(): string {
+  return path.resolve(process.env.LOCAL_AI_HOME?.trim() || override.root || defaultRoot());
+}
 
 /** 覆盖推导出的根目录。插件在 apply 里调用；可多次调用，后写的字段生效。 */
 export function configureCore(next: CoreConfig): void {
   override = { ...override, ...next };
+  cached = null;
+  cachedKey = '';
 }
 
-/** 主要给测试用：恢复默认推导。 */
+/** 主要给测试/设置页用：恢复默认推导并清缓存。 */
 export function resetCoreConfig(): void {
   override = {};
+  cached = null;
+  cachedKey = '';
 }
 
-function defaultRoot(): string {
-  const cwd = process.cwd();
-  return path.basename(cwd).toLowerCase() === 'workstation' ? path.resolve(cwd, '..') : cwd;
+function mtimeOf(file: string): number {
+  try {
+    return fs.statSync(file).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
+/** 当前配置（含问题列表）。文件改动或 configureCore 后自动重读。 */
+export function currentSettings(): LoadedSettings {
+  const root = bootstrapRoot();
+  const file = settingsFileFor(root);
+  const key = `${JSON.stringify(override)}|${process.env.LOCAL_AI_CONFIG ?? ''}|${file}|${mtimeOf(file)}`;
+  if (cached === null || key !== cachedKey) {
+    cached = loadSettings(override);
+    cachedKey = key;
+  }
+  return cached;
+}
+
+export function getSettings(): LocalAiSettings {
+  return currentSettings().settings;
+}
+
+export function getSettingsIssues() {
+  return currentSettings().issues;
+}
+
+/** 设置页保存后调用，下一次读取会重新加载。 */
+export function reloadSettings(): void {
+  cached = null;
+  cachedKey = '';
 }
 
 export function localAiRoot(): string {
-  return path.resolve(override.root ?? defaultRoot());
+  return getSettings().root;
 }
 
 export function workstationRoot(): string {
-  return path.resolve(override.workstation ?? path.join(localAiRoot(), 'workstation'));
+  return getSettings().workstation;
 }
 
-/** 本机 ffmpeg 的默认位置；不在 PATH 里时用它。 */
-export const DEFAULT_FFMPEG_DIR =
-  'C:\\Users\\95166\\AppData\\Local\\ffmpeg\\ffmpeg-9.0.2-essentials_build\\bin';
-
-export const DEFAULT_RVC_PYTHON = 'D:\\anaconda3\\envs\\rvc\\python.exe';
-export const DEFAULT_GPTSOVITS_PYTHON = 'D:\\anaconda3\\envs\\GPTSoVits\\python.exe';
-
-export function configuredFfmpegDir(): string {
-  return override.ffmpegDir ?? DEFAULT_FFMPEG_DIR;
+export function configuredDevice(): string {
+  return getSettings().device;
 }
 
-function configuredExe(value: string | undefined, fallback: string): string {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : fallback;
+export function configuredServices() {
+  return getSettings().services;
 }
 
-export function configuredRvcPython(): string {
-  return configuredExe(override.rvcPython, DEFAULT_RVC_PYTHON);
+/** 写配置文件；保存成功后清缓存。 */
+export function persistSettings(next: LocalAiSettings): string {
+  const file = saveSettings(next);
+  reloadSettings();
+  return file;
 }
 
-export function configuredGptsovitsPython(): string {
-  return configuredExe(override.gptsovitsPython, DEFAULT_GPTSOVITS_PYTHON);
-}
+export { loadSettings, mergeSettings, saveSettings, settingsFileFor };
+export type { LocalAiSettings, LoadedSettings, SettingsBootstrap };

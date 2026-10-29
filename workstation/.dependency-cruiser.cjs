@@ -37,8 +37,11 @@ module.exports = {
     {
       name: 'no-next-anywhere',
       severity: 'error',
-      comment: '外壳已退役，禁止再依赖 next 或 react-dom',
-      from: { path: '(^|/)packages/' },
+      comment: '外壳已退役，禁止再依赖 next 或 react-dom；独立窗口入口是唯一例外（自带 React）',
+      from: {
+        path: '(^|/)packages/',
+        pathNot: '(^|/)packages/plugin/src/client/window\\.tsx$',
+      },
       to: { path: '(^|/)(next|react-dom)(/|$)' },
     },
   ],

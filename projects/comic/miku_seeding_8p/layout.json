@@ -1,0 +1,22 @@
+{
+ "_about": "落版参数。panel_size 是每格最终尺寸；一格占半页（竖版）。font_sizes 按对话框类型给字号。",
+ "panel_size": [
+  600,
+  780
+ ],
+ "gap": 16,
+ "margin": 28,
+ "background": [
+  252,
+  250,
+  246
+ ],
+ "line_gap": 8,
+ "caption_size": 30,
+ "caption_band": 52,
+ "font_sizes": {
+  "speech": 31,
+  "thought": 29,
+  "narration": 28
+ }
+}

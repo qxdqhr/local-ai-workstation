@@ -29,22 +29,14 @@ import {
   dubProjectGet,
   dubProjectPost,
 } from '@ws/core/dub/http';
-import {
-  live2dCollectionGet,
-  live2dCollectionPost,
-  live2dJobGet,
-  live2dProjectGet,
-  live2dProjectPost,
-} from '@ws/core/live2d/http';
 import { serviceViews } from '@ws/core/services';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, submitJob, type ServiceAction } from './actions';
 
 const SERVICE_ACTIONS = new Set(['list', 'start', 'stop', 'open']);
 const JOB_ACTIONS = new Set(['start', 'status', 'cancel', 'log', 'continue']);
-const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export', 'models', 'models-use', 'loras']);
+const COMIC_ACTIONS = new Set(['list', 'detail', 'gen', 'compose', 'validate', 'export', 'models', 'models-use', 'loras', 'animate']);
 const SCRIPT_ACTIONS = new Set(['list', 'detail', 'create', 'save', 'confirm']);
 const DUB_ACTIONS = new Set(['list', 'detail', 'bind', 'unbind', 'preview', 'export', 'job']);
-const LIVE2D_ACTIONS = new Set(['list', 'detail', 'create', 'update', 'generate', 'export', 'cancel', 'job']);
 const ASSET_BASE = '/dsh-local/ws/comic';
 
 function textResult(value: unknown) {
@@ -170,20 +162,76 @@ export function wsComicTool() {
   return {
     name: 'ws_comic',
     description:
-      '操作漫画项目。action=list 列项目；detail 读一部的分格与成品；validate 做契约校验；gen 逐格出图；compose 拼页；export 导出成品 zip 并返回落盘路径。models 列出底模；models-use 把词库默认版本改成 id；loras 列出 LoRA 与问题。gen / compose 会占 GPU，调用前先 validate。',
+      '操作漫画项目。action=list 列项目；detail 读一部的分格与成品；validate 做契约校验；gen 逐格出图；compose 拼页；export 导出成品 zip 并返回落盘路径；animate 用 2.5D 运镜把分格图做成动态 mp4（纯 CPU，不占 ComfyUI）。models 列出底模；models-use 把词库默认版本改成 id；loras 列出 LoRA 与问题。gen / compose 会占 GPU，调用前先 validate。',
     parameters: {
       type: 'object',
       additionalProperties: false,
       required: ['action'],
       properties: {
-        action: { type: 'string', enum: ['list', 'detail', 'gen', 'compose', 'validate', 'export', 'models', 'models-use', 'loras'] },
+        action: {
+          type: 'string',
+          enum: ['list', 'detail', 'gen', 'compose', 'validate', 'export', 'models', 'models-use', 'loras', 'animate'],
+        },
         project: { type: 'string', description: '项目目录名。除 list、models、models-use、loras 外必填' },
         id: { type: 'string', description: 'models-use 要设成默认的底模版本 id' },
         run: { type: 'string', description: '变体组名。省略表示基准项目' },
         only: { type: 'array', items: { type: 'string' }, description: 'gen 时只出这些格' },
         force: { type: 'boolean' },
-        panels: { type: 'boolean', description: 'export 时连分格原图' },
+        panels: {
+          description: 'export 时为 boolean（连分格原图）；animate 时为 string[]（只处理这些格）',
+        },
         spec: { type: 'boolean', description: 'export 时连 comic.json 等规格文件' },
+        seconds: { type: 'number', description: 'animate：每格时长，默认 2.6' },
+        fps: { type: 'number', description: 'animate：帧率，默认 24' },
+        strength: { type: 'number', description: 'animate：视差幅度，默认 30' },
+        zoom: { type: 'number', description: 'animate：推镜，默认 1.055' },
+        transition: { type: 'number', description: 'animate：交叉溶解秒数，默认 0.5；0=硬切' },
+        audio: {
+          type: 'string',
+          enum: ['reuse', 'tts', 'none'],
+          description: 'animate：reuse=用 dub/lines 已有配音；tts=缺则走有声漫画合成；none=无声',
+        },
+        gap: { type: 'number', description: 'animate：同一格多句间隔秒数，默认 0.15' },
+        overflow: {
+          type: 'string',
+          enum: ['trim', 'extend', 'speed'],
+          description: 'animate：音频比视频长时 trim 截断 / extend 拉长画面 / speed 加速（≤1.15×）',
+        },
+        subtitle: {
+          type: 'string',
+          enum: ['dub', 'none'],
+          description: 'animate：dub=烧有声漫画同款字幕；none=不烧',
+        },
+        showSpeaker: { type: 'boolean', description: 'animate：字幕是否带「说话人：」前缀，默认 true' },
+        interp: {
+          type: 'string',
+          enum: ['none', 'blend', 'mci'],
+          description: 'animate：补帧模式，none=不补；blend=两帧混合（快，有重影）；mci=运动补偿（慢，更顺）',
+        },
+        interpFps: { type: 'number', description: 'animate：补帧目标帧率，默认 60（fps 仍是运镜源帧率）' },
+        motion: {
+          type: 'string',
+          enum: ['push', 'left', 'right', 'tilt-up', 'tilt-down', 'breathe', 'still'],
+          description: 'animate：运镜预设，默认 push',
+        },
+        ease: {
+          type: 'string',
+          enum: ['smooth', 'linear', 'out', 'in'],
+          description: 'animate：缓动，默认 smooth',
+        },
+        dof: { type: 'number', description: 'animate：景深虚化 0–1，默认 0.5' },
+        handheld: { type: 'number', description: 'animate：手持微抖 0–1，默认 0' },
+        bgm: {
+          type: 'object',
+          additionalProperties: true,
+          description:
+            'animate：背景音乐 { mode:"file", file:"曲名.mp3", volume:0.25, loop:true, fadeIn:1, fadeOut:2, duck:true }；曲目放在 D:\\Local_AI\\media\\bgm',
+        },
+        panelOverrides: {
+          type: 'object',
+          additionalProperties: true,
+          description: 'animate：按格覆盖 seconds/strength/zoom/motion/ease/dof/handheld',
+        },
       },
     },
     output: {
@@ -192,7 +240,9 @@ export function wsComicTool() {
     },
     async execute(args: Record<string, unknown>) {
       const action = String(args?.action ?? '');
-      if (!COMIC_ACTIONS.has(action)) return reject('action 必须是 list、detail、gen、compose、validate、export、models、models-use 或 loras');
+      if (!COMIC_ACTIONS.has(action)) {
+        return reject('action 必须是 list、detail、gen、compose、validate、export、models、models-use、loras 或 animate');
+      }
       if (action === 'list') return (await comicCollectionGet()).json();
       if (action === 'models') return modelsGet().json();
       if (action === 'loras') return lorasGet().json();
@@ -214,6 +264,37 @@ export function wsComicTool() {
       if (action === 'detail') {
         const response = await comicDetailGet(new Request(`http://127.0.0.1/comic/${encodeURIComponent(project)}/detail${query}`), project, ASSET_BASE);
         return response.json();
+      }
+      if (action === 'animate') {
+        const panels = Array.isArray(args.panels)
+          ? args.panels.map(String)
+          : Array.isArray(args.only)
+            ? args.only.map(String)
+            : [];
+        const body: Record<string, unknown> = { type: 'animate', project, run, panels };
+        for (const key of [
+          'seconds',
+          'fps',
+          'strength',
+          'zoom',
+          'transition',
+          'panelOverrides',
+          'audio',
+          'gap',
+          'overflow',
+          'subtitle',
+          'showSpeaker',
+          'interp',
+          'interpFps',
+          'motion',
+          'ease',
+          'dof',
+          'handheld',
+          'bgm',
+        ] as const) {
+          if (args[key] !== undefined) body[key] = args[key];
+        }
+        return (await submitJob(body)).body;
       }
       if (action === 'validate' || action === 'gen' || action === 'compose') {
         const response = await comicJobsPost(
@@ -392,101 +473,3 @@ export function wsDubTool() {
   };
 }
 
-export function wsLive2dTool() {
-  return {
-    name: 'ws_live2d',
-    description:
-      '操作 Live2D 项目。action=list 看项目和预设；detail 看一部；create 新建；update 改设定；generate 出图层；export 导出；cancel 取消项目上的作业；job 查作业。不上传参考图和图层。已有作业在跑时返回 code=busy，不抛异常。',
-    parameters: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['action'],
-      properties: {
-        action: {
-          type: 'string',
-          enum: ['list', 'detail', 'create', 'update', 'generate', 'export', 'cancel', 'job'],
-        },
-        name: { type: 'string', description: '项目名。list 与 job 以外必填' },
-        title: { type: 'string' },
-        prompt: { type: 'string' },
-        negative: { type: 'string' },
-        preset: { type: 'string' },
-        seed: { type: 'number' },
-        confirmed: { type: 'boolean' },
-        denoise: { type: 'object', additionalProperties: { type: 'number' } },
-        only: { type: 'array', items: { type: 'string' }, description: 'generate/export 只处理这些图层' },
-        force: { type: 'boolean' },
-        job: { type: 'string', description: 'job 的作业 id，或 cancel 要取消的作业 id' },
-      },
-    },
-    output: {
-      schema: { type: 'object', additionalProperties: true },
-      render: (_args: unknown, value: unknown) => textResult(value),
-    },
-    async execute(args: Record<string, unknown>) {
-      const action = String(args?.action ?? '');
-      if (!LIVE2D_ACTIONS.has(action)) {
-        return reject('action 必须是 list、detail、create、update、generate、export、cancel 或 job');
-      }
-      if (action === 'list') return (await live2dCollectionGet()).json();
-      if (action === 'job') {
-        const id = String(args.job ?? '');
-        if (!id) return reject('job 需要 job id');
-        return (await live2dJobGet(id)).json();
-      }
-
-      const headers = { 'content-type': 'application/json' };
-      if (action === 'create') {
-        const name = String(args.name ?? '');
-        if (!name) return reject('create 需要 name');
-        const response = await live2dCollectionPost(
-          new Request('http://127.0.0.1/live2d', {
-            method: 'POST',
-            headers,
-            body: JSON.stringify({
-              action: 'create',
-              name,
-              title: args.title,
-              prompt: args.prompt ?? '',
-              preset: args.preset,
-              seed: args.seed,
-            }),
-          }),
-        );
-        const payload = await response.json();
-        return response.ok ? payload : { ok: false, ...payload };
-      }
-
-      const name = String(args.name ?? '');
-      if (!name) return reject(`${action} 需要 name`);
-      if (action === 'detail') return (await live2dProjectGet(name)).json();
-      const payload: Record<string, unknown> = { action };
-      if (action === 'update') {
-        if (args.title !== undefined) payload.title = args.title;
-        if (args.prompt !== undefined) payload.prompt = args.prompt;
-        if (args.negative !== undefined) payload.negative = args.negative;
-        if (args.seed !== undefined) payload.seed = args.seed;
-        if (args.confirmed !== undefined) payload.confirmed = args.confirmed;
-        if (args.denoise !== undefined) payload.denoise = args.denoise;
-      } else if (action === 'generate' || action === 'export') {
-        payload.only = Array.isArray(args.only) ? args.only : [];
-        payload.force = Boolean(args.force);
-      } else if (action === 'cancel') {
-        const id = String(args.job ?? '');
-        if (!id) return reject('cancel 需要 job id');
-        payload.jobId = id;
-      }
-      const response = await live2dProjectPost(
-        new Request(`http://127.0.0.1/live2d/${encodeURIComponent(name)}`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(payload),
-        }),
-        name,
-      );
-      const body = (await response.json()) as { error?: string };
-      if (response.status === 409) return { ok: false, code: 'busy', error: body.error ?? '已有作业在跑' };
-      return response.ok ? body : { ok: false, ...body };
-    },
-  };
-}

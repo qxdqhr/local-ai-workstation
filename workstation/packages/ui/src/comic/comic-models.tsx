@@ -101,12 +101,12 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
                     设为默认
                   </Button>
                 </div>
-                <p className="mt-2 mb-0 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px]">
+                <p className="mt-2 mb-0 flex flex-wrap gap-y-1 text-[12.5px]">
                   <FileMark name={item.checkpoint} ok={!!item.files?.checkpoint} />
                   <FileMark name={item.clip_name} ok={!!item.files?.clip} />
                   <FileMark name={item.vae} ok={!!item.files?.vae} />
                 </p>
-                <p className="mt-1 mb-0 text-[12px] text-ws-dim">{samplingText(item)}</p>
+                <p className="mt-1 mb-0 text-ws-dim">{samplingText(item)}</p>
               </div>
             );
           })}

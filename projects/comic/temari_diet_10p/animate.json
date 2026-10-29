@@ -1,0 +1,37 @@
+{
+  "seconds": 3,
+  "fps": 40,
+  "strength": 30,
+  "zoom": 1.055,
+  "transition": 0.5,
+  "motion": "still",
+  "ease": "linear",
+  "dof": 0.15,
+  "handheld": 0.35,
+  "panels": {},
+  "audio": {
+    "mode": "reuse",
+    "gapSeconds": 0.15,
+    "overflow": "extend"
+  },
+  "subtitle": {
+    "mode": "dub",
+    "showSpeaker": true,
+    "fontScale": 1,
+    "bottomMargin": 24,
+    "maxWidth": 0.9
+  },
+  "interp": {
+    "mode": "none",
+    "fps": 60
+  },
+  "bgm": {
+    "mode": "file",
+    "file": "sud_music_general_bgm_adv_comical-001.mp3",
+    "volume": 0.3,
+    "loop": true,
+    "fadeIn": 1,
+    "fadeOut": 2,
+    "duck": true
+  }
+}

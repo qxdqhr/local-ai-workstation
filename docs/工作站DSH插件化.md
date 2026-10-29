@@ -745,3 +745,7 @@ patch 只留注释示例，不在默认配置里写死盘符。
 
 **待重启验证**：`/models`、`/loras` 是 host 新路由，面板第七个页签要重启后才生效。
 `/models` 实时巡检与「钉 v1.0 的旧项目重跑仍用 v1.0」这一条，留给下一次实测（要占一次 GPU）。
+
+
+> **2026-10-22 更新：`comic-legacy.css` 已删除。** 通用/脚本/有声/排队等类已改成 Tailwind utility；
+> 漫画工作台剩下的内部样式并入 `packages/ui/src/styles.css` 的 `@layer components`，不再有独立遗留文件。

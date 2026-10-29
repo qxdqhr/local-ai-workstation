@@ -9,12 +9,13 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  configuredFfmpegDir,
-  configuredGptsovitsPython,
-  configuredRvcPython,
-  localAiRoot,
-  workstationRoot,
-} from './config.ts';
+  detectComfyPython,
+  detectGptsovitsPython,
+  detectIndexPython,
+  detectRvcPython,
+  ffmpegBinDir,
+} from './env.ts';
+import { localAiRoot, workstationRoot } from './config.ts';
 
 export { localAiRoot, workstationRoot };
 
@@ -27,6 +28,7 @@ export interface CorePaths {
   rvcIndexes: string;
   uvrWeights: string;
   comfy: string;
+  comfyPython: string;
   indexTts: string;
   indexPython: string;
   rvc: string;
@@ -43,20 +45,23 @@ function compute(): CorePaths {
   return {
     jobsDir: path.join(ws, 'data', 'jobs'),
     logsDir: path.join(ws, 'data', 'logs'),
-    workJobs: path.join(root, 'work', 'jobs'),
+    // 单次作业（单图、念稿）的产物：projects\simple\jobs\<id>
+    // 不再使用 D:\Local_AI\work —— 所有产物都在 projects 下，随工程一起管理。
+    workJobs: path.join(root, 'projects', 'simple', 'jobs'),
     voices: path.join(root, 'models', 'voices'),
     rvcWeights: path.join(root, 'models', 'rvc', 'weights'),
     rvcIndexes: path.join(root, 'models', 'rvc', 'indexes'),
     uvrWeights: path.join(root, 'models', 'uvr'),
     comfy: path.join(root, 'tools', 'ComfyUI'),
+    comfyPython: detectComfyPython(root),
     indexTts: path.join(root, 'tools', 'IndexTTS'),
-    indexPython: path.join(root, 'tools', 'IndexTTS', '.venv', 'Scripts', 'python.exe'),
+    indexPython: detectIndexPython(root) || path.join(root, 'tools', 'IndexTTS', '.venv', 'Scripts', 'python.exe'),
     rvc: path.join(root, 'tools', 'RVC'),
-    rvcPython: configuredRvcPython(),
+    rvcPython: detectRvcPython(),
     gptsovits: path.join(root, 'tools', 'GPT-SoVITS'),
-    gptsovitsPython: configuredGptsovitsPython(),
+    gptsovitsPython: detectGptsovitsPython(),
     pythonDir: fileURLToPath(new URL('../python', import.meta.url)),
-    ffmpegDir: configuredFfmpegDir(),
+    ffmpegDir: ffmpegBinDir(root),
   };
 }
 
@@ -64,7 +69,7 @@ let cachedKey = '';
 let cached: CorePaths | null = null;
 
 function current(): CorePaths {
-  const key = `${localAiRoot()}|${workstationRoot()}|${configuredFfmpegDir()}|${configuredRvcPython()}|${configuredGptsovitsPython()}`;
+  const key = `${localAiRoot()}|${workstationRoot()}`;
   if (cached === null || key !== cachedKey) {
     cached = compute();
     cachedKey = key;
@@ -84,6 +89,21 @@ export const PATHS: CorePaths = new Proxy({} as CorePaths, {
   },
 });
 
-export function jobWorkDir(id: string): string {
+/**
+ * 作业的中间产物目录。
+ *
+ * 带工程的作业（动画等）落在 `projects/comic/<项目>/jobs/<id>/`，
+ * 这样中间产物跟着工程走，删项目就一起清掉；
+ * 没工程的作业（文生图、念稿、建模）继续放在 `<work>/jobs/<id>/`。
+ */
+export function jobWorkDir(id: string, projectDir?: string | null): string {
+  if (projectDir) return path.join(projectDir, "jobs", id);
   return path.join(PATHS.workJobs, id);
+}
+
+/** 从作业记录推导产物目录；老作业没有 projectDir 就回退到公共目录。 */
+export function jobDir(job: { id: string; input?: Record<string, unknown> | null }): string {
+  const raw = job.input?.projectDir;
+  const projectDir = typeof raw === "string" && raw.trim() ? raw : null;
+  return jobWorkDir(job.id, projectDir);
 }

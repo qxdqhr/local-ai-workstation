@@ -2,6 +2,103 @@
 
 本地模型与工具的集中目录。权重放在 `models/`，程序放在 `tools/`，互不混放。
 
+> **状态**：Windows 预览版开发中。代码采用 [Apache-2.0](LICENSE)；
+> 第三方工具/模型/权重不在仓库内，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+> 配置只有一份：[config.json](config.json)（模板 [config.example.json](config.example.json)）。
+> Windows 引导：[scripts/install-preview.ps1](scripts/install-preview.ps1)；环境自检：`npm run doctor`。
+
+## 文档索引
+
+设计与流程文档统一在 **[docs/README.md](docs/README.md)**（17 篇，按用途分组：插件化 / 生产流程 / 角色能力 / 调研 / 提示词）。
+
+本文件只讲**目录、权重、启动**这些「怎么跑」的部分。
+
+## 目录地图（2026-10-21 更新）
+
+| 目录 | 约占用 | 作用 | 备注 |
+| --- | --- | --- | --- |
+| `models\` | 56.9 GB | 所有权重，按工具分类 | 见下方结构树 |
+| `tools\` | 60.1 GB | 各工具的代码与 Python 环境 | 权重不在这里，靠 junction 指过去 |
+| `projects\` | 1.0 GB | 工程（分格、成片、配音、`jobs\`）+ `simple\` 单次作业 | 一部漫画一个目录 |
+| `workstation\` | 70 MB | 工作站引擎 + DSH 插件源码 | `packages\{core,plugin,ui}` |
+| `agent\` | 1.5 GB | DSH Desktop 安装目录 | 别动 |
+| `docs\` | 0.3 GB | 设计 / 流程 / 调研文档 | 索引见 [docs/README.md](docs/README.md) |
+| `scripts\` | 0.2 MB | 启动脚本（ComfyUI / TTS / RVC / 重启 DSH） | `comic\comic.py` 是漫画绘图层 |
+| `skills\` | 极小 | 技能包（如 `comic-pipeline`） | |
+| `cache\` | 662 MB | pip / npm / 各类临时缓存 | 可随时清 |
+
+**顶层文件**
+
+| 文件 | 作用 |
+| --- | --- |
+| `start_workstation.cmd` / `.ps1` | 启动工作站（拉起后端） |
+| `ComfyUI-公网访问.bat` + `frpc ComfyUI.lnk` | 内网穿透，把 ComfyUI 暴露到公网 |
+| `.gitignore` | 忽略大权重、产物 |
+
+## 已清理（2026-10-21）
+
+删掉了这些**确认冗余**的东西，共回收约 **5.3 GB**：
+
+- `tools\psd2live\` 三个压缩包（260 MB）—— 解压产物都在，zip 纯冗余
+- `work\gptsovits-dl\pretrained_models.zip`（4.35 GB）—— 已解压到 `models\gptsovits\pretrained_models`
+- `work\gptsovits-dl\G2PWModel.zip`（562 MB）—— 已解压到 `models\gptsovits\G2PWModel`
+- 54 个空缓存目录（Chrome profile、IndexTTS 下载残留）
+- `workstation\packages\plugin\workstation\` —— 误建的嵌套目录（脚本在错误 cwd 下跑出来的）
+- `_fit-backup\`、`acl-reports\`、`acl-recovery\` —— 修图对照与沙箱 ACL 修复留档，确认不再需要
+- `.preview\` —— 预览工具遗留的 headless Chrome profile（先结束 8 个残留进程才删掉）
+- `work\cursor-smoke\`
+- `refs\` —— 3 MB 参考图（`si_endfield` 3 张 + 空目录 `hanami_ume`），代码里无引用，已删
+- `media\` —— 全局背景音乐库，改成项目级（`projects\comic\<项目>\media\bgm\`）后删除
+
+**保留没删**：`work\gptsovits-dl\open_jtalk_dic*.tar.gz`（22 MB）和 `nltk_data.zip`（9.5 MB）—— 没找到解压目标，留着更稳。
+
+> 2026-10-21 晚补充清理：`work\` **整个目录已删除**（`gptsovits-dl` 的 3.1 GB torch 安装包、`saki_ep20` 的 536 MB demucs 中间数据、158 个调试脚本与截图），
+> 素材原件都在 `D:\Resource`，可随时重建。代码里对 `work\` 的引用已全部清掉，单次作业改落 `projects\simple\jobs\`。
+> D 盘可用从 175.2 GB 涨到 **178.9 GB**。
+
+## 背景音乐放在哪（2026-10-21 调整）
+
+**只在项目里**，没有全局库了：
+
+```
+projects\comic\<项目名>\media\bgm\     ← 唯一位置
+```
+
+为什么这么做：不同片子配不同音乐，放全局容易选错；跟着项目走，备份和删项目都不会牵连。
+
+- 界面「刷新曲目」会带上当前项目名去问后端，只列这个项目的曲子
+- 项目还没建 `media/bgm` 时列表为空，不报错
+- 合轨只重编音频（`-c:a aac`），画面 `-c:v copy` 不二次压缩
+- 示例：`projects\comic\hanami_training_8p\media\bgm\`（含 `README.md` 与两首测试曲）
+
+## 作业产物放在哪（2026-10-21 调整）
+
+**跟着工程走**，不再堆在公共目录：
+
+```
+projects\comic\<项目名>\jobs\<作业 id>\
+├── log.txt              这一轮的日志
+└── output\
+    ├── animate.mp4      最终成品（同时会拷一份到工程根 animate\）
+    ├── animate.silent.mp4 / .nosub / .interp / .bgm    各阶段中间片
+    ├── clips\           每格运镜片段
+    ├── audio\           对齐后的配音
+    └── subs\            字幕条与烧录中间片
+```
+
+- **有工程的作业**（动画、漫画相关）→ `projects/comic/<项目>/jobs/<id>/`
+- **没工程的作业**（单图文生图、单句念稿）→ `projects\simple\jobs\<id>\`
+- **有声漫画的单句试听** → 直接写进项目 `dub\lines\<格>_<序号>.wav`，不占 work
+- **角色构建/训练** → `models\voices\<角色>\_work\<id>\`
+- 作业记录（状态、引用的产物目录）在 `workstation\data\jobs\<id>.json`
+- 删工程 = 连中间产物一起清掉；不需要再单独去 work 里扫
+
+> projects\simple\ 专门收「单次作业」：没有工程归属的单图、单句念稿都落这里，和工程同级，一起备份。
+>
+> **2026-10-21 已完成迁移**：9 个历史作业从 `work\jobs\` 搬进 `hanami_training_8p\jobs\`，记录里的绝对路径同步更新；
+> 另外清掉 3 个没有记录的孤儿目录（约 2 MB）。现在 `work\jobs\` 是空的，只等新的无工程作业进来。
+
+
 角色流程文档：
 
 - 念稿（IndexTTS）：[docs/角色IndexTTS念稿流程.md](docs/角色IndexTTS念稿流程.md)
@@ -82,6 +179,33 @@ IndexTTS / TripoSG / GPT-SoVITS / RVC / UVR 的推理脚本使用相对路径，
 模板说明见 `models/voices/_template/README.txt`。
 
 翻唱流程：`原曲 → UVR5 分轨 → RVC(角色.pth) 换声 → DAW 叠伴奏`。
+
+## 配置
+
+配置只有一份：项目根目录 `config.json`（`config.example.json` 是模板，真实配置不入库）。
+里面只剩：root、workstation、device、6 个服务端口/启用开关、下载设置、界面语言。
+
+DSH 面板的「设置」页可以直接改；改完重启对应服务即可。
+
+**不再有这三项（2026-10-22 精简）**
+
+| 去掉的 | 现在怎么做 |
+| --- | --- |
+| `ffmpegDir` | ffmpeg **内聚**在 `tools/ffmpeg/bin`（ffmpeg/ffprobe/ffplay），代码直接指这里，找不到才退回 PATH |
+| `python.*` | 全部自动探测：ComfyUI 找 `tools/ComfyUI/.venv` 或 PATH 里带 torch 的 python；IndexTTS 找 `tools/IndexTTS/.venv`；RVC / GPT-SoVITS 找 conda 的 `rvc` / `GPTSoVits` 环境。要强行指定用环境变量 `COMFY_PYTHON` / `INDEXTTS_PYTHON` / `RVC_PYTHON` / `GPTSOVITS_PYTHON` |
+| `features`（能力开关） | 入口恒定，不再有开关 |
+
+同时 Live2D 整套（引擎 / 页面 / 路由 / 工具 / 预设脚本）已移除；`projects/live2d` 里的旧数据没动。
+
+旧 `workstation/data/launcher-ports.json` 已不再读取，端口以 `config.json` 为准。
+
+## 独立窗口
+
+工作站顶栏右侧的「弹出」会在独立浏览器窗口打开工作站（只允许一个；再次点击聚焦已有窗口）。
+弹窗只包含工作站和一条细顶栏，不包含 DSH 会话列表；弹出成功后 DSH 主窗口自动切回会话。
+关闭弹窗只关视图，不会停止服务/作业。
+
+实现说明见 [docs/decisions-workstation-window.md](docs/decisions-workstation-window.md)。
 
 ## 启动
 

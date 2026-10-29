@@ -1,0 +1,594 @@
+{
+ "title": "月村手球的减肥计划",
+ "character_tag": "hanami_saki",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel",
+ "_note": "手毬、咲季、琴音轮流出镜。人设段共用短前缀，角色差异写在剧情段开头。对白日文，zh 是底部中文。p18 的 lead 是开口前停一秒。",
+ "persona": "1girl, solo, teenage girl, idol",
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, multiple girls, 2girls, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "上秤",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, barefoot, standing on a white bathroom scale and looking down at the dial, eyes wide with shock, bright morning bathroom, white tiles, a mirror at the edge of the frame",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.06,
+      0.5
+     ],
+     "size": [
+      0.8,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "なんで、この数字になるの",
+     "zh": "为什么数字会变成这样"
+    }
+   ],
+   "seed": 120433345342915
+  },
+  {
+   "id": "p02",
+   "title": "怪秤",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, barefoot, pointing down at a white bathroom scale, furrowed brows, indignant open mouth, one hand on her hip, same bright morning bathroom, white tiles",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.08,
+      0.55
+     ],
+     "size": [
+      0.86,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.35
+     ],
+     "text": "壊れてる。絶対、体重計のせいだ",
+     "zh": "一定是坏了。都是体重秤的错"
+    }
+   ],
+   "seed": 41327066004051
+  },
+  {
+   "id": "p03",
+   "title": "门边",
+   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, leaning on a bathroom door frame, calm half-smile, morning hallway behind her, warm wood and white tile",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.06,
+      0.68
+     ],
+     "size": [
+      0.72,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "昨日と同じ数字だよ",
+     "zh": "跟昨天是同一个数字"
+    }
+   ],
+   "seed": 113294666770935
+  },
+  {
+   "id": "p04",
+   "title": "不承认",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, arms crossed, chin raised, refusing to agree, pout, same morning bathroom, white tiles,full background",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.1,
+      0.66
+     ],
+     "size": [
+      0.84,
+      0.16
+     ],
+     "tail": [
+      0.48,
+      0.34
+     ],
+     "text": "そんなわけない。計器が嘘をついてる",
+     "zh": "不对。是仪器在撒谎"
+    }
+   ],
+   "seed": 24805426865717,
+   "unfilled": false
+  },
+  {
+   "id": "p05",
+   "title": "清单",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, holding up a blank sheet of paper, determined serious expression, dorm living room, morning sunlight",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.07,
+      0.51
+     ],
+     "size": [
+      0.86,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "お菓子禁止。数字は、私が戻す",
+     "zh": "零食禁止。数字我自己扳回来"
+    }
+   ],
+   "seed": 206509368977671
+  },
+  {
+   "id": "p06",
+   "title": "揽下",
+   "scene": "hanami_saki, gakuen_idolmaster, red hair, blue eyes, double bun, sidelocks, energetic, red tracksuit jacket, black athletic shorts, running shoes, bursting in through a doorway, fist raised, excited open smile, dorm living room, morning sunlight",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.09,
+      0.57
+     ],
+     "size": [
+      0.78,
+      0.16
+     ],
+     "tail": [
+      0.48,
+      0.32
+     ],
+     "text": "トレーニング、私に任せて！",
+     "zh": "训练交给我！"
+    }
+   ],
+   "seed": 6405227617153
+  },
+  {
+   "id": "p07",
+   "title": "SSD",
+   "scene": "hanami_saki, gakuen_idolmaster, red hair, blue eyes, double bun, sidelocks, energetic, red tracksuit jacket, black athletic shorts, holding out a tall glass filled with glowing rainbow liquid, proud smile, dorm dining table, morning light",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.03,
+      0.67
+     ],
+     "size": [
+      0.9,
+      0.18
+     ],
+     "tail": [
+      0.46,
+      0.36
+     ],
+     "text": "スーパースタミナドリンク。略して SSD",
+     "zh": "超级耐力饮料。简称 SSD"
+    }
+   ],
+   "seed": 33208271921841
+  },
+  {
+   "id": "p08",
+   "title": "不能喝",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, leaning away from a glass of glowing rainbow liquid on the dining table, pinching her nose, disgusted expression, morning light",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.17,
+      0.65
+     ],
+     "size": [
+      0.8,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "七色に光ってる。飲めない",
+     "zh": "都在发七彩光。这不能喝"
+    }
+   ],
+   "seed": 137560870222266
+  },
+  {
+   "id": "p09",
+   "title": "没有炸衣",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, staring at a plate of tonkatsu with the crispy crust peeled away leaving pale pork, shredded cabbage beside it, furious eyebrows, dorm dining table, morning",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0,
+      0.45
+     ],
+     "size": [
+      0.88,
+      0.18
+     ],
+     "tail": [
+      0.5,
+      0.36
+     ],
+     "text": "衣を剥いたの。私のとんかつから！",
+     "zh": "你把炸衣剥了。从我的猪排上！"
+    }
+   ],
+   "seed": 64757314065809
+  },
+  {
+   "id": "p10",
+   "title": "对身体好",
+   "scene": "hanami_saki, gakuen_idolmaster, red hair, blue eyes, double bun, sidelocks, energetic, red tracksuit jacket, black athletic shorts, hands on hips, proud innocent smile, dorm dining room, a plate of crustless cutlet on the table, morning light",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.04,
+      0.63
+     ],
+     "size": [
+      0.9,
+      0.18
+     ],
+     "tail": [
+      0.46,
+      0.36
+     ],
+     "text": "体にいいから。ことねの分も剥いである",
+     "zh": "这样对身体好。琴音那份我也剥好了"
+    }
+   ],
+   "seed": 14791407375794
+  },
+  {
+   "id": "p11",
+   "title": "我的也没了",
+   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, looking down at a plate of plain pale pork slices, every piece of crispy fried coating removed, no breading left, shredded cabbage on the side, blank deadpan expression, dorm dining table, morning light",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.3,
+      0.76
+     ],
+     "size": [
+      0.64,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "私のも、衣がない",
+     "zh": "我的也没有炸衣"
+    }
+   ],
+   "seed": 155899082881325
+  },
+  {
+   "id": "p12",
+   "title": "只剩一份",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, pushing her plate away, annoyed, one intact breaded tonkatsu sitting on a far plate at the edge of the dorm dining table, morning light, no other person",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.18,
+      0.73
+     ],
+     "size": [
+      0.78,
+      0.16
+     ],
+     "tail": [
+      0.48,
+      0.34
+     ],
+     "text": "制作人の分だけ、残ってる",
+     "zh": "只有制作人那份还留着皮"
+    }
+   ],
+   "seed": 28135713300181
+  },
+  {
+   "id": "p13",
+   "title": "带跑",
+   "scene": "hanami_saki, gakuen_idolmaster, red hair, blue eyes, double bun, sidelocks, energetic, red tracksuit jacket, black athletic shorts, running shoes, jogging along a riverside path, river on the left, trees on the right, confident smile, bright late morning light",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.05,
+      0.58
+     ],
+     "size": [
+      0.9,
+      0.18
+     ],
+     "tail": [
+      0.48,
+      0.36
+     ],
+     "text": "SSDのあとだよ。このペースで川沿い",
+     "zh": "喝完 SSD 了。就这个节奏沿河跑"
+    }
+   ],
+   "seed": 232170774784505
+  },
+  {
+   "id": "p14",
+   "title": "喘不上",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, white t-shirt, navy shorts, running shoes, running on the same riverside path, river on the left, trees on the right, panting with an open mouth, sweat on her forehead, late morning light",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.1,
+      0.56
+     ],
+     "size": [
+      0.78,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "ちょっと待って。息が上がる",
+     "zh": "等一下。我喘不上气了"
+    }
+   ],
+   "seed": 259676579898585
+  },
+  {
+   "id": "p15",
+   "title": "放平",
+   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, crouching beside a white bathroom scale set flat on the tile, pointing at the dial, calm expression, bright bathroom",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.12,
+      0.02
+     ],
+     "size": [
+      0.88,
+      0.18
+     ],
+     "tail": [
+      0.5,
+      0.36
+     ],
+     "text": "床が傾いてただけ。数字は元のまま",
+     "zh": "地是斜的。数字根本没变"
+    }
+   ],
+   "seed": 87521079933623
+  },
+  {
+   "id": "p16",
+   "title": "还要深蹲",
+   "scene": "hanami_saki, gakuen_idolmaster, red hair, blue eyes, double bun, sidelocks, energetic, red tracksuit jacket, black athletic shorts, running shoes, standing in the bathroom doorway ready to squat, fists loosely raised, excited smile, bright tiles behind her",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.06,
+      0.57
+     ],
+     "size": [
+      0.9,
+      0.18
+     ],
+     "tail": [
+      0.46,
+      0.36
+     ],
+     "text": "でもスクワット、あと十回いけるよ",
+     "zh": "不过深蹲，还能再来十个"
+    }
+   ],
+   "seed": 6029806005977
+  },
+  {
+   "id": "p17",
+   "title": "解散",
+   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, standing in the dorm dining room at evening, warm indoor lamp light, asking with a small smile",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.1,
+      0.56
+     ],
+     "size": [
+      0.84,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "計画は解散。ラーメン、行く？",
+     "zh": "计划解散。去吃拉面吗？"
+    }
+   ],
+   "seed": 168384774290900
+  },
+  {
+   "id": "p18",
+   "title": "去",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, standing in the same dorm dining room at evening, warm lamp light, eyes lowered, quiet hesitant expression, about to answer",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.6,
+      0.06
+     ],
+     "size": [
+      0.4,
+      0.14
+     ],
+     "tail": [
+      0.5,
+      0.32
+     ],
+     "text": "……行く",
+     "zh": "……去",
+     "lead": 1
+    }
+   ],
+   "seed": 188917734121133
+  },
+  {
+   "id": "p19",
+   "title": "来电",
+   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, close-up, holding a phone to her ear, eyes wide, the phone screen glowing without any readable letters, evening indoor lamp light",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.06,
+      0.1
+     ],
+     "size": [
+      0.94,
+      0.18
+     ],
+     "tail": [
+      0.55,
+      0.36
+     ],
+     "text": "今から測定で、SSDも付いてくる……？",
+     "zh": "现在就要测量，还附带 SSD……？"
+    },
+    {
+     "kind": "speech",
+     "at": [
+      0.05,
+      0.76
+     ],
+     "size": [
+      0.52,
+      0.14
+     ],
+     "tail": [
+      0.48,
+      0.62
+     ],
+     "text": "なんでなの！",
+     "zh": "为什么啊！"
+    }
+   ],
+   "seed": 25825878152135
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "① 上秤",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "② 不承认",
+   "panels": [
+    "p03",
+    "p04"
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "③ 计划",
+   "panels": [
+    "p05",
+    "p06"
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "④ 饮料",
+   "panels": [
+    "p07",
+    "p08"
+   ]
+  },
+  {
+   "page": 5,
+   "caption": "⑤ 炸猪排",
+   "panels": [
+    "p09",
+    "p10"
+   ]
+  },
+  {
+   "page": 6,
+   "caption": "⑥ 只剩一份",
+   "panels": [
+    "p11",
+    "p12"
+   ]
+  },
+  {
+   "page": 7,
+   "caption": "⑦ 沿河",
+   "panels": [
+    "p13",
+    "p14"
+   ]
+  },
+  {
+   "page": 8,
+   "caption": "⑧ 数字没变",
+   "panels": [
+    "p15",
+    "p16"
+   ]
+  },
+  {
+   "page": 9,
+   "caption": "⑨ 解散",
+   "panels": [
+    "p17",
+    "p18"
+   ]
+  },
+  {
+   "page": 10,
+   "caption": "⑩ 来电",
+   "panels": [
+    "p19"
+   ]
+  }
+ ],
+ "loras": [
+  {
+   "name": "anima-greg-rutkowski-style.safetensors",
+   "strength_model": 1.1,
+   "strength_clip": 1.1
+  }
+ ],
+ "modelVersion": "anima-v1.0"
+}

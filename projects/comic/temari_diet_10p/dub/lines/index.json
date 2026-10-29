@@ -1,0 +1,202 @@
+{
+  "p01:0": {
+    "text": "なんで、この数字になるの",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\急得不行\\私が憧れた賀陽燐羽は！ あんなものじゃないっ！.wav"
+  },
+  "p02:0": {
+    "text": "壊れてる。絶対、体重計のせいだ",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\别扭+不高兴\\むっ……失礼な。まるで普段の私が、問題児みたいじゃないですか。.wav"
+  },
+  "p04:0": {
+    "text": "そんなわけない。計器が嘘をついてる",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\别扭+激动\\普通そこは、焦って先走る私を止めるところじゃないんですか？.wav"
+  },
+  "p05:0": {
+    "text": "お菓子禁止。数字は、私が戻す",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\自信\\あなたたちの魅力を見習って、ファンを全員奪ってやるから。.wav"
+  },
+  "p08:0": {
+    "text": "七色に光ってる。飲めない",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\平淡\\いつもトレーニングのために早起きしているけど朝は苦手だし。.wav"
+  },
+  "p09:0": {
+    "text": "衣を剥いたの。私のとんかつから！",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\愤怒+激动\\すぐに……すぐに追い抜いてやるからっ！.wav"
+  },
+  "p12:0": {
+    "text": "制作人の分だけ、残ってる",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\平淡\\いつもトレーニングのために早起きしているけど朝は苦手だし。.wav"
+  },
+  "p14:0": {
+    "text": "ちょっと待って。息が上がる",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\弱气\\……私に、新しいユニットを組ませるつもりなんでしょう？.wav"
+  },
+  "p18:0": {
+    "text": "……行く",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\委屈\\自信なんて粉々で……一気に昔の自分に戻っちゃった気がします。.wav"
+  },
+  "p19:0": {
+    "text": "今から測定で、SSDも付いてくる……？",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\胆怯+迟疑\\言わないんですか？ 無理はしないでください、って。.wav"
+  },
+  "p19:1": {
+    "text": "なんでなの！",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\愤怒+激动\\すぐに……すぐに追い抜いてやるからっ！.wav"
+  },
+  "p03:0": {
+    "text": "昨日と同じ数字だよ",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p11:0": {
+    "text": "私のも、衣がない",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶\\ボウリングにカラオケに、ほんとになんでもあるんだなー。.wav"
+  },
+  "p15:0": {
+    "text": "床が傾いてただけ。数字は元のまま",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p17:0": {
+    "text": "計画は解散。ラーメン、行く？",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p06:0": {
+    "text": "トレーニング、私に任せて！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\自信\\わたしに勝ちうるようなヤツがいるなら、知っておきたいわ。.wav"
+  },
+  "p07:0": {
+    "text": "スーパースタミナドリンク。略して SSD",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\欣喜\\お姉ちゃんのカッコいいところ、見せてあげるわ！.wav"
+  },
+  "p10:0": {
+    "text": "体にいいから。ことねの分も剥いである",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\认真+决心\\先行体験してくれるアイドルを募集中です。一緒にやりましょう。.wav"
+  },
+  "p13:0": {
+    "text": "SSDのあとだよ。このペースで川沿い",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\自信\\わたしに勝ちうるようなヤツがいるなら、知っておきたいわ。.wav"
+  },
+  "p16:0": {
+    "text": "でもスクワット、あと十回いけるよ",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\欣喜\\お姉ちゃんのカッコいいところ、見せてあげるわ！.wav"
+  }
+}

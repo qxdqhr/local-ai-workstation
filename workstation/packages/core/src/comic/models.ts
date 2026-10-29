@@ -27,6 +27,13 @@ export interface ModelManifest {
   clip_type: string;
   clip_device?: string;
   vae: string;
+  /**
+   * checkpoint 放在 `models/comfyui/` 下哪个目录。不给就是 `checkpoints`。
+   *
+   * 参考编辑那条链（Qwen-Image-Edit）走 UNETLoader，读的是 `diffusion_models/`；
+   * 检查器不看架构、一律找 `checkpoints/` 的话，会把装好的 20GB 报成「缺」。
+   */
+  checkpoint_dir?: "checkpoints" | "diffusion_models";
   sampling?: Partial<SamplingConfig>;
   canvas?: Partial<CanvasConfig>;
   notes?: string;
@@ -78,6 +85,9 @@ export function readModelManifest(id: string): ModelManifest {
   if (raw.id !== id) throw new Error(`模型清单 id 与文件名不一致: ${file} 里是 ${String(raw.id)}`);
   for (const key of ["label", "base", "checkpoint", "clip_name", "clip_type", "vae"] as const) {
     if (typeof raw[key] !== "string" || !raw[key]) throw new Error(`模型清单 ${id} 缺 ${key}`);
+  }
+  if (raw.checkpoint_dir !== undefined && raw.checkpoint_dir !== "checkpoints" && raw.checkpoint_dir !== "diffusion_models") {
+    throw new Error(`模型清单 ${id} 的 checkpoint_dir 只能是 checkpoints 或 diffusion_models`);
   }
   return raw;
 }
@@ -186,10 +196,11 @@ export function applyModelManifest(lib: { model: ModelConfig; sampling: Sampling
   }
 }
 
-export function modelFiles(manifest: Pick<ModelManifest, "checkpoint" | "clip_name" | "vae">): ModelFiles {
+export function modelFiles(manifest: Pick<ModelManifest, "checkpoint" | "clip_name" | "vae" | "checkpoint_dir">): ModelFiles {
   const root = path.join(localAiRoot(), "models", "comfyui");
+  const checkpointDir = manifest.checkpoint_dir ?? "checkpoints";
   return {
-    checkpoint: fs.existsSync(path.join(root, "checkpoints", manifest.checkpoint)),
+    checkpoint: fs.existsSync(path.join(root, checkpointDir, manifest.checkpoint)),
     clip: fs.existsSync(path.join(root, "text_encoders", manifest.clip_name)),
     vae: fs.existsSync(path.join(root, "vae", manifest.vae)),
   };
@@ -215,7 +226,7 @@ export function checkModels(): ModelIssue[] {
       issues.push({
         level: "error",
         id: manifest.id,
-        message: `找不到 checkpoint: models/comfyui/checkpoints/${manifest.checkpoint}`,
+        message: `找不到 checkpoint: models/comfyui/${manifest.checkpoint_dir ?? "checkpoints"}/${manifest.checkpoint}`,
       });
     }
     if (!files.clip) {

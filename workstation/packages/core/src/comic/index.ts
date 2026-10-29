@@ -94,3 +94,35 @@ export {
   startJob,
 } from "./jobs.ts";
 export type { ComicJob, ComicJobAction, ComicJobEvent, ComicJobStatus } from "./jobs.ts";
+export {
+  DEFAULT_ANIMATE,
+  DEFAULT_AUDIO,
+  DEFAULT_SUBTITLE,
+  EASE_MODES,
+  MOTION_MODES,
+  animatePath,
+  loadAnimateConfig,
+  normalizeAnimateConfig,
+  normalizeAudioConfig,
+  normalizeEase,
+  normalizeMotion,
+  normalizeSubtitleConfig,
+  saveAnimateConfig,
+} from "./animate.ts";
+export type {
+  AnimateAudioConfig,
+  AnimateAudioMode,
+  AnimateAudioOverflow,
+  AnimateConfig,
+  AnimateEase,
+  AnimateMotion,
+  AnimatePanelOverride,
+  AnimateSubtitleConfig,
+  AnimateSubtitleMode,
+} from "./animate.ts";
+export { absoluteSubtitleCues, panelAudioSummary, probeDuration } from "./animate-audio.ts";
+export { burnAnimateSubtitles, extractFrame } from "./animate-subtitle.ts";
+export { DEFAULT_INTERP, interpVideo } from "./animate-interp.ts";
+export type { AnimateInterpConfig, AnimateInterpMode } from "./animate-interp.ts";
+export { DEFAULT_BGM, bgmDir, listBgmFiles, mixBgm, normalizeBgm, resolveBgmFile } from "./bgm.ts";
+export type { BgmConfig, BgmFile, BgmMode } from "./bgm.ts";

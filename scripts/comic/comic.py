@@ -608,20 +608,59 @@ def cmd_contact(args):
     return 0
 
 
-def _draw_bottom_center(layer, text, load_font, oy, nh, ink, start, line_gap):
-    """把中文写在整幅视频的底部正中。优先落在下衬底里，衬底不够就贴着画面底边。"""
-    bottom = 1920 - (oy + nh)
+def draw_subtitle_block(
+    layer,
+    text,
+    load_font,
+    canvas_w,
+    canvas_h,
+    oy,
+    nh,
+    ink,
+    start,
+    line_gap,
+    align="center",
+    max_width=None,
+    bottom_margin=16,
+):
+    """字幕排版：与 frames 里的底部字幕 / 中文 gloss **同一套** `_fit_block`。
+
+    align=center → 底边正中（bubble 模式 gloss）；
+    align=left   → 左对齐写在下衬底（subtitle 模式）。
+    衬底不够高时贴着画布底边。
+    """
+    text = (text or "").strip()
+    if not text:
+        return
+    bottom = canvas_h - (oy + nh)
     d = ImageDraw.Draw(layer)
-    max_h = bottom - 16 if bottom >= 36 else 120
-    font, lines, lh = _fit_block(text, load_font, 1080 - 80, max_h, start, line_gap, d)
+    side = 80 if align == "center" else 72
+    max_w = max_width if max_width is not None else max(40, canvas_w - side)
+    max_h = bottom - 12 if bottom >= 36 else max(40, int(canvas_h * 0.12))
+    font, lines, lh = _fit_block(text, load_font, max_w, max_h, start, line_gap, d)
     block_h = lh * len(lines)
+    margin = max(0, int(bottom_margin))
     if bottom >= block_h + 12:
         ty = oy + nh + max(0, (bottom - block_h) / 2)
     else:
-        ty = 1920 - 16 - block_h
+        ty = canvas_h - margin - block_h
+        if ty < 0:
+            ty = 0
+    if align == "left":
+        x, anchor = 36, "la"
+    else:
+        x, anchor = canvas_w / 2.0, "ma"
     for line in lines:
-        d.text((540, ty), line, font=font, fill=ink, anchor="ma")
+        d.text((x, ty), line, font=font, fill=ink, anchor=anchor)
         ty += lh
+
+
+def _draw_bottom_center(layer, text, load_font, oy, nh, ink, start, line_gap):
+    """把中文写在整幅视频的底部正中。优先落在下衬底里，衬底不够就贴着画面底边。"""
+    draw_subtitle_block(
+        layer, text, load_font, 1080, 1920, oy, nh, ink, start, line_gap,
+        align="center", max_width=1080 - 80, bottom_margin=16,
+    )
 
 
 def _ink(bg):
@@ -739,20 +778,73 @@ def cmd_frames(args):
             subtitle = (frame.get("subtitle") or "").strip()
             bottom = 1920 - (oy + nh)
             if subtitle and bottom >= 20:
-                d = ImageDraw.Draw(layer)
                 start = max(16, int(round(float(sizes.get("speech", 30)) * scale)))
-                font, lines, lh = _fit_block(subtitle, load_font, 1080 - 72, bottom - 12, start, max(2, line_gap // 2), d)
-                block_h = lh * len(lines)
-                ty = oy + nh + max(0, (bottom - block_h) / 2)
-                for line in lines:
-                    d.text((36, ty), line, font=font, fill=ink, anchor="la")
-                    ty += lh
+                draw_subtitle_block(
+                    layer, subtitle, load_font, 1080, 1920, oy, nh, ink, start,
+                    max(2, line_gap // 2), align="left", max_width=1080 - 72, bottom_margin=12,
+                )
 
         out = os.path.join(out_dir, frame["file"])
         Image.alpha_composite(canvas.convert("RGBA"), layer).convert("RGB").save(out, quality=95)
         made += 1
 
     print("静帧 %d 张 -> %s" % (made, out_dir))
+    return 0
+
+
+def cmd_subtitle(args):
+    """渲染透明底字幕条 PNG（可批量），字体/断行与 frames 共用 `_fit_block`。
+
+    plan.json::
+      {
+        "outDir": "...",
+        "fonts": [...],
+        "width": 896, "height": 1152,
+        "fontSize": 45, "lineGap": 4,
+        "maxWidth": 820, "bottomMargin": 24,
+        "align": "center",
+        "background": [252, 250, 246],
+        "items": [{"file": "p09_0.png", "text": "咲季：……"}]
+      }
+    """
+    plan = json.load(open(args.plan, encoding="utf-8"))
+    out_dir = plan.get("outDir") or os.path.dirname(os.path.abspath(args.plan))
+    os.makedirs(out_dir, exist_ok=True)
+    load_font = _font_loader(plan.get("fonts") or DEFAULT_FONTS)
+    bg = tuple(plan.get("background") or [252, 250, 246])
+    if len(bg) >= 3:
+        bg = (int(bg[0]), int(bg[1]), int(bg[2]))
+    else:
+        bg = (252, 250, 246)
+    ink = _ink(bg)
+    width = max(64, int(plan.get("width") or 1080))
+    height = max(64, int(plan.get("height") or 1920))
+    font_size = max(16, int(round(float(plan.get("fontSize") or 30))))
+    line_gap = max(1, int(plan.get("lineGap") or 4))
+    max_width = plan.get("maxWidth")
+    max_width = int(max_width) if max_width is not None else max(40, width - 80)
+    bottom_margin = max(0, int(plan.get("bottomMargin") or 16))
+    align = "left" if plan.get("align") == "left" else "center"
+    made = 0
+    skipped = 0
+    for item in plan.get("items") or []:
+        text = (item.get("text") or "").strip()
+        name = item.get("file") or ("sub_%04d.png" % made)
+        try:
+            layer = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+            if text:
+                # 动画分格视频铺满画布：oy=0、nh=height，文字贴底（与 frames 衬底逻辑同一函数）
+                draw_subtitle_block(
+                    layer, text, load_font, width, height, 0, height, ink, font_size,
+                    line_gap, align=align, max_width=max_width, bottom_margin=bottom_margin,
+                )
+            out = os.path.join(out_dir, name)
+            layer.save(out, format="PNG", optimize=True)
+            made += 1
+        except Exception as err:
+            skipped += 1
+            print("字幕跳过 %s：%s" % (name, err), file=sys.stderr)
+    print("字幕 %d 张（跳过 %d）-> %s" % (made, skipped, out_dir))
     return 0
 
 
@@ -866,6 +958,10 @@ def main():
     fr = sub.add_parser("frames", help="有声漫画静帧（1080×1920）")
     fr.add_argument("plan", help="镜头清单 JSON")
     fr.set_defaults(func=cmd_frames)
+
+    sb = sub.add_parser("subtitle", help="透明底字幕 PNG（与 frames 同一套字体排版）")
+    sb.add_argument("plan", help="字幕清单 JSON")
+    sb.set_defaults(func=cmd_subtitle)
 
     args = ap.parse_args()
     if getattr(args, "fonts", None):

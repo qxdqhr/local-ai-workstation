@@ -1,10 +1,13 @@
 /**
  * 作业产物。查询参数 job / kind / name，文件位置交给 review.mediaFile。
+ * ComfyUI 直出见 media-external.ts（/media/external）。
  */
 
 import fs from "node:fs";
 import path from "node:path";
 import { mediaFile } from "./review.ts";
+
+export { externalMediaFileGet, externalMediaListGet } from "./media-external.ts";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -12,6 +15,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".wav": "audio/wav",
+  ".mp4": "video/mp4",
   ".glb": "model/gltf-binary",
 };
 

@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { PATHS } from "./paths";
+import { PATHS, jobDir } from "./paths";
 import { readJob, updateJob } from "./store";
 import type { SliceClip, SliceManifest } from "./types";
 import { voiceDir } from "./voices";
@@ -103,7 +103,11 @@ export function mediaFile(jobId: string, kind: string, name: string) {
   if (!job) throw new Error("作业不存在");
   const safe = safeName(name);
   if (kind === "output") {
-    return path.join(PATHS.workJobs, jobId, "output", safe);
+    const candidates = [path.join(jobDir(job), "output", safe)];
+    const stored = typeof job.output?.dir === "string" ? job.output.dir : "";
+    if (stored) candidates.push(path.join(stored, safe));
+    const hit = candidates.find((file) => fs.existsSync(file));
+    return hit ?? candidates[0];
   }
   if (kind === "passed" || kind === "rejected_pitch") {
     return path.join(String(job.input.batchDir), "slices", kind, safe);

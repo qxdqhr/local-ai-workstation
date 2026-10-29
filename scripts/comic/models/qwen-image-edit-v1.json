@@ -1,0 +1,23 @@
+{
+  "id": "qwen-image-edit-v1",
+  "label": "Qwen-Image-Edit v1（参考编辑）",
+  "base": "qwen-image-edit",
+  "checkpoint": "qwen_image_edit_fp8_e4m3fn.safetensors",
+  "checkpoint_dir": "diffusion_models",
+  "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+  "clip_type": "qwen_image",
+  "clip_device": "default",
+  "vae": "qwen_image_vae.safetensors",
+  "sampling": {
+    "steps": 20,
+    "cfg": 4,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "denoise": 1
+  },
+  "canvas": {
+    "width": 896,
+    "height": 1152
+  },
+  "notes": "参考编辑（文字 + 参考图 → 新图）。checkpoint 在 diffusion_models/（走 UNETLoader，不是 CheckpointLoaderSimple），clip 在 text_encoders/，vae 用现有的 qwen_image_vae。采样参数与 anima 那一版完全不同，不能混用。"
+}

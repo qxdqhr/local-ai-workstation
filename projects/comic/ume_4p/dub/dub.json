@@ -1,0 +1,59 @@
+{
+  "textLang": "ja",
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "ライブまで、あと3日",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "お姉ちゃん……来られないの？",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "大丈夫、一人でもやる！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "お姉ちゃんの席……空いてる。",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "この歌、一番大切な人に！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "あの席……誰か手を振ってる！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "ありがとう……みんな、ありがとう！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "初めての舞台、客席にお姉ちゃん",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p08",
+      "index": 1,
+      "text": "了",
+      "speaker": "ume"
+    }
+  ]
+}

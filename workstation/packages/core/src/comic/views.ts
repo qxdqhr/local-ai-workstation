@@ -1,3 +1,4 @@
+import { listLoraPresets, presetIssues } from './lora-presets.ts';
 /**
  * 「视图」= 基准项目 或 它的某个 run（变体）
  *
@@ -99,6 +100,8 @@ export function resolveView(project: string, run?: string | null): ComicView {
 export interface RunSummary {
   id: string;
   title: string;
+  loraPreset?: {id:string;name:string;revision:number};
+  loraCount?: number;
   styleTag: string;
   characterTag: string;
   panelCount: number;
@@ -149,6 +152,8 @@ export function countSpecDir(dir: string, spec: ComicSpec, id: string): RunSumma
   return {
     id,
     title: spec.title ?? id,
+    loraPreset: spec.loraPreset,
+    loraCount: spec.loras?.length ?? 0,
     styleTag: spec.style_tag,
     characterTag: spec.character_tag,
     panelCount: spec.panels?.length ?? 0,
@@ -188,6 +193,9 @@ export interface CreateRunsInput {
   project: string;
   /** 每种风格建一组 */
   styles: string[];
+  presetIds?: string[];
+  sourceRun?: string | null;
+  copyCurrent?: boolean;
   /** 把基准的剧情段与对白复制过去（默认 true：只换风格，其它保持一致才好比） */
   copyScenes?: boolean;
   /** 覆盖各格种子；不传则沿用基准（基准没设就仍是继承） */
@@ -212,11 +220,12 @@ function stamp(): string {
  * 彼此不会互相覆盖。
  */
 export function createRuns(input: CreateRunsInput): RunSummary[] {
-  const styles = input.styles.filter(Boolean);
+  const presets=(input.presetIds??[]).map(id=>{const p=listLoraPresets().find(p=>p.id===id);if(!p)throw new SpecError('组合不存在');return p;});
+  const styles = presets.length ? presets.map(p=>p.name) : input.copyCurrent ? ['当前配置'] : input.styles.filter(Boolean);
   if (!styles.length) throw new SpecError("至少要选一种风格");
   if (styles.length > 12) throw new SpecError("一次最多建 12 组");
 
-  const base = resolveView(input.project, null);
+  const base = resolveView(input.project, input.sourceRun);
   const baseSpec = loadSpec(base.specPath).spec;
   const baseLayout = loadLayout(base.specPath);
 
@@ -224,7 +233,8 @@ export function createRuns(input: CreateRunsInput): RunSummary[] {
   const createdIds: string[] = [];
   const now = stamp();
 
-  for (const style of styles) {
+  for(const preset of presets) { const issues=presetIssues(preset,baseSpec.modelVersion); if(issues.length)throw new SpecError(preset.name+'：'+issues.join('；')); }
+  for (const [index,style] of styles.entries()) {
     let id = `${safeSlug(style)}-${now}`;
     let n = 2;
     while (fs.existsSync(path.join(runsRoot(input.project), id))) {
@@ -238,7 +248,8 @@ export function createRuns(input: CreateRunsInput): RunSummary[] {
     fs.mkdirSync(path.join(dir, "exports"), { recursive: true });
 
     const spec: ComicSpec = structuredClone(baseSpec);
-    spec.style_tag = style;
+    if(presets[index]) { const p=presets[index]; spec.loras=structuredClone(p.loras); spec.loraPreset={id:p.id,name:p.name,revision:p.revision}; }
+    else if(!input.copyCurrent) spec.style_tag = style;
     if (input.titlePrefix) spec.title = `${input.titlePrefix} · ${style}`;
     else spec.title = `${baseSpec.title ?? input.project} · ${style}`;
 

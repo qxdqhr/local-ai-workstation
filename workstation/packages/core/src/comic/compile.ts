@@ -112,13 +112,14 @@ export function resolveLoras(
   const triggers: string[] = [];
   const dropped: { name: string; reason: string }[] = [];
   for (const l of configured) {
+    if (l.enabled === false) continue;
     const opt = byName.get(l.name);
     if (version && opt && !opt.compatibleWith(version)) {
       const bases = opt.baseModels.length ? opt.baseModels.join(", ") : "空";
       dropped.push({ name: l.name, reason: `与模型版本 ${version} 不兼容（baseModels: ${bases}）` });
       continue;
     }
-    const trigger = opt?.trigger ?? lib.lora?.available?.find((item) => item.name === l.name)?.trigger;
+    const trigger = l.trigger ?? opt?.trigger ?? lib.lora?.available?.find((item) => item.name === l.name)?.trigger;
     loras.push({
       name: l.name,
       // 四舍五入到 3 位：滑块给的是 0.05 步进，浮点乘完会留 0.30000000000000004

@@ -1,4 +1,4 @@
-import { TaskCenter } from '../shared/tasks/task-center';
+
 import { CurrentProjectProvider, ProjectNavigation } from './current-project';
 import { useEffect } from 'react';
 import { routeReducer, restoreRouteState, routeHref, parseRoute } from './route-state';
@@ -7,7 +7,7 @@ import { SectionActiveContext } from './section-active';
 import { useCallback, useReducer, useRef, useState } from 'react';
 import { SECTION_DEFS, SECTION_KEYS, initialTabState, tabReducer, type SectionKey } from '../tabs';
 import { ShellProvider } from '../shell';
-import { useWorkstationRuntime } from '../hub/runtime';
+import { WorkstationRuntimeContext, useWorkstationRuntime } from '../hub/runtime';
 import { SectionRoute } from './section-route';
 export interface WorkstationHost {
   windowUrl: string;
@@ -111,6 +111,7 @@ export function WorkstationApp({
 
 
   return (
+    <WorkstationRuntimeContext.Provider value={runtime}>
     <ShellProvider navigate={navigate}>
       <CurrentProjectProvider route={state.paths[state.active]}>
       <div className="ws-scope flex h-full min-h-0 flex-col bg-ws-canvas font-ws-sans text-ws-text">
@@ -160,7 +161,7 @@ export function WorkstationApp({
             </div>
           )}
         </div>
-        <TaskCenter jobs={runtime.jobs} />
+
         <ProjectNavigation route={state.paths[state.active]} />
         {popoutError ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-ws-border bg-ws-surface px-3 py-1 text-[11.5px] text-ws-warn">
@@ -228,5 +229,6 @@ export function WorkstationApp({
       </div>
     </CurrentProjectProvider>
     </ShellProvider>
+    </WorkstationRuntimeContext.Provider>
   );
 }

@@ -65,31 +65,37 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
   }
 
   return (
-    <section className="card stack">
+    <section className="rounded-xl border border-ws-border bg-ws-surface p-3.5 grid gap-2">
       <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
       <header>
         <strong>角色库</strong>
-        <span className="muted">全局。一个人是一对已经训好的权重。</span>
+        <span className="text-ws-dim">全局。一个人是一对已经训好的权重。</span>
       </header>
       {refMissing.length ? (
-        <p className="error">
+        <p className="text-ws-bad">
           还不能开声：{refMissing.join("；")}。把固定参考音写进{" "}
           <code>tools/GPT-SoVITS/GPT_SoVITS/configs/tts_infer.yaml</code> 的 custom 段。
         </p>
       ) : (
-        <p className="muted">推理配置里的固定参考音已就绪。界面不管理 wav。</p>
+        <p className="text-ws-dim">推理配置里的固定参考音已就绪。界面不管理 wav。</p>
       )}
       {!weights.gpt.length || !weights.sovits.length ? (
-        <p className="muted">
+        <p className="text-ws-dim">
           权重目录是空的。先在 GPT-SoVITS 原来的 WebUI 里训练，训完再回到这里登记。
         </p>
       ) : null}
       {Object.keys(list).length ? (
-        <ul className="stack dub-speakers">
+        <ul className="m-0 list-none p-0 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {Object.entries(list).map(([speakerId, speaker]) => (
-            <li key={speakerId} className="row between">
-              <span>
-                <strong>{speaker.name}</strong> <code>{speakerId}</code>
+            <li
+              key={speakerId}
+              className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-ws-border bg-ws-surface p-3 shadow-ws-soft"
+            >
+              <span className="min-w-0">
+                <strong className="block truncate text-[12.5px]">{speaker.name}</strong>
+                <code className="mt-0.5 block truncate text-ws-dim" title={speakerId}>
+                  {speakerId}
+                </code>
               </span>
               <button
                 type="button"
@@ -109,12 +115,12 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
           ))}
         </ul>
       ) : (
-        <p className="muted">还没有说话人。</p>
+        <p className="text-ws-dim">还没有说话人。</p>
       )}
-      <details className="dub-register">
-        <summary>登记新的说话人</summary>
-      <form className="stack" onSubmit={addSpeaker}>
-        <div className="row">
+      <details className="">
+        <summary className="cursor-pointer text-ws-brand hover:underline">登记新的说话人</summary>
+      <form className="grid gap-2" onSubmit={addSpeaker}>
+        <div className="flex flex-wrap items-center gap-2">
           <label>
             id
             <input value={id} onChange={(event) => setId(event.target.value)} placeholder="ume" required />
@@ -148,7 +154,7 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
         </label>
         {error ? <PageError>{error}</PageError> : null}
         <div>
-          <button className="primary" type="submit" disabled={busy || !weights.gpt.length || !weights.sovits.length}>
+          <button className="btn-strong" type="submit" disabled={busy || !weights.gpt.length || !weights.sovits.length}>
             登记说话人
           </button>
         </div>

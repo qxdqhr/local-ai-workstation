@@ -154,15 +154,36 @@ ${body}
 
 writeFileSync(join(distDir, 'client.js'), wrapped);
 
+/* ------------------------------------------------------- standalone window */
+
+/**
+ * 独立浏览器窗口：自带 React，不依赖宿主 ModuleLoader。
+ * 这不是 DSH 的第二个面板，而是同一套 API 的另一个视图。
+ */
+await build({
+  entryPoints: [join(pkgDir, 'src/client/window.tsx')],
+  outfile: join(distDir, 'window.js'),
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  target: 'es2022',
+  jsx: 'automatic',
+  plugins: [wsWorkspace],
+  logLevel: 'warning',
+});
+
 /* ----------------------------------------------------------------- verify */
 
 const hostText = readFileSync(join(distDir, 'host.js'), 'utf8');
 const clientText = readFileSync(join(distDir, 'client.js'), 'utf8');
+const windowText = readFileSync(join(distDir, 'window.js'), 'utf8');
 if (!/export\s*\{[^}]*apply/.test(hostText) && !/export\s+(async\s+)?function\s+apply/.test(hostText))
   fail('dist/host.js 没有导出 apply');
 if (!clientText.includes('__ModuleLoader__.load')) fail('dist/client.js 缺少 ModuleLoader 外壳');
 if (!clientText.includes('data-plugin-css')) fail('dist/client.js 没有带上样式注入逻辑');
 if (clientText.length < 10_000) fail(`dist/client.js 只有 ${clientText.length} 字节，样式可能没打进去`);
+if (!windowText.includes('ws-window-root')) fail('dist/window.js 缺少独立窗口挂载点');
+if (windowText.length < 20_000) fail(`dist/window.js 只有 ${windowText.length} 字节，React 可能没有打进去`);
 
 console.log(
   [
@@ -170,6 +191,7 @@ console.log(
     '[build] ok',
     `  dist/host.js    ${(hostText.length / 1024).toFixed(1)} KB`,
     `  dist/client.js  ${(clientText.length / 1024).toFixed(1)} KB`,
+    `  dist/window.js  ${(windowText.length / 1024).toFixed(1)} KB`,
     `  tailwind.css    ${(css.length / 1024).toFixed(1)} KB (无 preflight)`,
     '',
   ].join('\n'),

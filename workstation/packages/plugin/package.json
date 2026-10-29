@@ -35,5 +35,8 @@
         "@deepseek-ai/dsh-client-ui-layout"
       ]
     }
+  },
+  "dependencies": {
+    "undici": "^6.29.1"
   }
 }

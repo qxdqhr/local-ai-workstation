@@ -129,5 +129,61 @@ console.log("\nimg2img 不传 denoise 用 0.55 起点");
   check("denoise = 0.55", g["19"].inputs.denoise, 0.55);
 }
 
+console.log("\ninpaint —— 遮罩挂在 VAEEncode 的潜变量上，denoise 默认 0.9");
+{
+  const g = apiGraph(lib, "POS", "NEG", 1, {
+    mode: "inpaint",
+    inputImage: "ref.png",
+    maskImage: "mask.png",
+  }) as unknown as G;
+  check("70 是 LoadImage", g["70"].class_type, "LoadImage");
+  check("72 是 LoadImageMask", g["72"].class_type, "LoadImageMask");
+  check("遮罩读红通道", g["72"].inputs.channel, "red");
+  check("73 是 SetLatentNoiseMask", g["73"].class_type, "SetLatentNoiseMask");
+  check("73.samples <- 71（先编码参考图）", g["73"].inputs.samples, ["71", 0]);
+  check("73.mask <- 72", g["73"].inputs.mask, ["72", 0]);
+  check("KSampler.latent_image <- 73", g["19"].inputs.latent_image, ["73", 0]);
+  check("denoise 默认 0.9（低了等于没改）", g["19"].inputs.denoise, 0.9);
+}
+
+console.log("\ninpaint 缺遮罩必须抛错");
+{
+  let threw = false;
+  try {
+    apiGraph(lib, "POS", "NEG", 1, { mode: "inpaint", inputImage: "ref.png" });
+  } catch {
+    threw = true;
+  }
+  check("抛错", threw, true);
+}
+
+console.log("\nedit —— 换整套加载器（UNETLoader + qwen 编码器 + TextEncodeQwenImageEdit）");
+{
+  const editLib = {
+    ...lib,
+    model: { ...(lib as { model: object }).model, clip_type: "qwen_image" },
+    sampling: { steps: 20, cfg: 4, sampler_name: "euler", scheduler: "simple", denoise: 1 },
+  } as unknown as PromptLibrary;
+  const g = apiGraph(editLib, "把背景换成海边", "NEG", 1, { mode: "edit", inputImage: "ref.png" }) as unknown as G;
+  check("53 是 UNETLoader", g["53"].class_type, "UNETLoader");
+  check("45 的 type 是 qwen_image", g["45"].inputs.type, "qwen_image");
+  check("11 是 TextEncodeQwenImageEdit", g["11"].class_type, "TextEncodeQwenImageEdit");
+  check("11.image <- 70", g["11"].inputs.image, ["70", 0]);
+  check("28 是 EmptySD3LatentImage", g["28"].class_type, "EmptySD3LatentImage");
+  check("采样器跟清单走（euler）", g["19"].inputs.sampler_name, "euler");
+  check("没有 CheckpointLoaderSimple 残留", g["53"].inputs.ckpt_name, undefined);
+}
+
+console.log("\nedit 缺参考图必须抛错");
+{
+  let threw = false;
+  try {
+    apiGraph(lib, "POS", "NEG", 1, { mode: "edit" });
+  } catch {
+    threw = true;
+  }
+  check("抛错", threw, true);
+}
+
 console.log(`\n通过 ${pass}，失败 ${fail}`);
 if (fail) process.exit(1);

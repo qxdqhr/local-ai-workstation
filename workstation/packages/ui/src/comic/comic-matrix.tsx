@@ -50,12 +50,12 @@ export default function ComicMatrix({
   for (const c of cells) index.set(`${c.panelId}\u0000${c.runId}`, c);
 
   if (!columns.length || !panelIds.length) {
-    return <p className="muted">还没有可以对比的分格。</p>;
+    return <p className="text-ws-dim">还没有可以对比的分格。</p>;
   }
 
   return (
     <div className="matrix-wrap">
-      <p className="muted matrix-hint">
+      <p className="text-ws-dim matrix-hint">
         行 = 分格，列 = 组（基准 + 各变体）。点任意一格跳到那一组的这一格 —— 矩阵只用来对比，
         不做跨组改写（跨组采用会连风格段一起换掉，要换请到那一组里去换）。
       </p>
@@ -90,7 +90,7 @@ export default function ComicMatrix({
               <tr key={pid}>
                 <th scope="row" className="mx-row">
                   <span className="mx-row-id">{pid}</span>
-                  <span className="muted">#{rowIndex + 1}</span>
+                  <span className="text-ws-dim">#{rowIndex + 1}</span>
                 </th>
                 {columns.map((col) => {
                   const cell = index.get(`${pid}\u0000${col.runId}`);

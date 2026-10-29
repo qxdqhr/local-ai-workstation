@@ -147,6 +147,8 @@ export function spawnService(
 
 export function resolveUserPython(): string {
   const candidates: string[] = [];
+  const bundled = (process.env.COMFY_PYTHON ?? "").trim();
+  if (bundled && fs.existsSync(bundled)) candidates.push(bundled);
   for (const name of ["python", "py"]) {
     try {
       const out = execFileSync("where", [name], { encoding: "utf8", windowsHide: true });

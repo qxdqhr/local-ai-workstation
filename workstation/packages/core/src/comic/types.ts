@@ -18,6 +18,8 @@
  * 加载会在 ComfyUI 侧直接失败，而不是「效果差一点」。
  */
 export interface LoraSpec {
+  trigger?: string;
+  enabled?: boolean;
   /** 文件名，须位于 ComfyUI 枚举到的 loras 目录（本机是 models/comfyui/loras/） */
   name: string;
   /** 0 = 不生效。角色 LoRA 常用 0.6~0.9 */
@@ -34,7 +36,7 @@ export interface LoraOption {
   name: string;
   label?: string;
   /** 画风 / 角色 / 其他，界面用来分组或加提示 */
-  kind?: "style" | "character" | "other";
+  kind?: "style" | "character" | "detail" | "slider" | "other";
   /**
    * 触发词。caption 是 trigger 式训练的 LoRA，提示词里不写触发词基本不生效，
    * 所以由 resolveLoras 自动注入人设段 —— 不指望人记得手写。
@@ -93,8 +95,14 @@ export interface ReferenceImage {
   note?: string;
 }
 
-/** 生成方式。t2i = 纯文生图；img2img = 带参考图重画 */
-export type GenerationMode = "t2i" | "img2img";
+/**
+ * 生成方式。
+ *   t2i      纯文生图
+ *   img2img  带参考图重画（构图会被继承，靠 denoise 放松）
+ *   inpaint  局部重画（遮罩外的像素原样保留）
+ *   edit     参考编辑（只继承人物/画风，构图由文字决定）
+ */
+export type GenerationMode = "t2i" | "img2img" | "inpaint" | "edit";
 
 export interface GenerationConfig {
   mode?: GenerationMode;
@@ -253,6 +261,12 @@ export interface Panel {
   /** 只覆盖这一格的 denoise */
   denoise?: number;
   /**
+   * 局部重画用的遮罩（项目内相对路径，落在 masks/<id>.png）。
+   * 只有 mode = "inpaint" 时才看它：白色区域会被重画，黑色原样保留。
+   * 缺遮罩时 runner 直接报错，不静默退回 img2img。
+   */
+  mask?: string;
+  /**
    * 只缩放这一格挂的 LoRA 强度（乘在 model.lora 的 strength 上）。
    * **不提供逐格更换 LoRA** —— 换哪条 LoRA 是全局决策，逐格换会让
    * 「这一格为什么长得不一样」无从追查。这一层只解决「这格淡一点」。
@@ -313,6 +327,7 @@ export interface ComicSpec {
    * 界面的保存只写 comic.json，没有任何接口能保存 promptlib.json，
    * 放在库级会导致「界面勾完存不下来」。库级 model.lora 退为兜底。
    */
+  loraPreset?: { id:string; name:string; revision:number };
   loras?: LoraSpec[];
   /** 角色设定图。外部图片登记在这里，供 img2img 当参考（"ref:<id>"） */
   references?: ReferenceImage[];

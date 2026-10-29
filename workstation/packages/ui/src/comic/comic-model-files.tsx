@@ -46,8 +46,13 @@ export default function ModelFiles() {
   const [busy, setBusy] = useState('');
   const [polling, setPolling] = useState(false);
   const resource = useDomainResource(modelFilesClient.list, 'models', undefined, polling ? 1000 : 0);
-  const items = resource.data;
-  const running = !!items?.some(item => item.download?.state === 'running' || item.download?.state === 'queued');
+  /*
+   * VAE 与 LoRA 各自有独立的页（「VAE」/「LoRA」）。
+   * 这里只留「出图时要按文件名找到的其余权重」：底模、文本编码器、运镜深度。
+   * 不然同一件东西在两页各有一个下载按钮，谁装没装看得人眼花。
+   */
+  const items = resource.data ? resource.data.filter((item) => item.kind !== "lora" && item.kind !== "vae") : null;
+  const running = !!resource.data?.some(item => item.download?.state === 'running' || item.download?.state === 'queued');
   useEffect(() => setPolling(running), [running]);
   const load = () => resource.refresh();
 
@@ -79,6 +84,9 @@ export default function ModelFiles() {
       {error || resource.error ? <PageError>{error || resource.error}</PageError> : null}
       {items == null ? <PageLoading>读取模型目录…</PageLoading> : null}
       {items && !items.length ? <PageEmpty>还没有模型目录。</PageEmpty> : null}
+      <p className="m-0 leading-relaxed text-ws-dim">
+        这里只留出图要按文件名找到的其余权重：底模、文本编码器、运镜深度。LoRA 在「LoRA」页登记与下载，VAE 在「VAE」页管理。已安装的条目只提供校验，不再给下载按钮。
+      </p>
       <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
         {(items ?? []).map((item) => {
           const state = stateText(item);
@@ -120,7 +128,7 @@ export default function ModelFiles() {
                   <Button onClick={() => void action(item, "DELETE")} busy={busy === item.id}>
                     取消
                   </Button>
-                ) : (
+                ) : item.status === "installed" ? null : (
                   <Button
                     tone="primary"
                     disabled={!item.urls.length}

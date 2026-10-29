@@ -5,6 +5,8 @@
  */
 
 import {
+  dubBgmGet,
+  dubBgmPost,
   dubCollectionDelete,
   dubCollectionGet,
   dubCollectionPost,
@@ -69,6 +71,14 @@ export async function handleDub(req: any, res: any, path: string): Promise<boole
     return method === 'POST'
       ? send(res, await dubExportPost(await nodeRequest(req), decodeURIComponent(exp[1])))
       : notAllowed(res, method);
+  }
+
+  const bgm = /^\/dub\/([^/]+)\/bgm$/.exec(path);
+  if (bgm) {
+    const name = decodeURIComponent(bgm[1]);
+    if (method === 'GET') return send(res, dubBgmGet(name));
+    if (method === 'POST') return send(res, await dubBgmPost(await nodeRequest(req), name));
+    return notAllowed(res, method);
   }
 
   const project = /^\/dub\/([^/]+)$/.exec(path);

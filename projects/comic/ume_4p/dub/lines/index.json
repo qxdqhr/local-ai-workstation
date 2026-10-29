@@ -1,0 +1,83 @@
+{
+  "p01:0": {
+    "text": "ライブまで、あと3日",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p02:0": {
+    "text": "お姉ちゃん……来られないの？",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p03:0": {
+    "text": "大丈夫、一人でもやる！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p04:0": {
+    "text": "お姉ちゃんの席……空いてる。",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p05:0": {
+    "text": "この歌、一番大切な人に！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p06:0": {
+    "text": "あの席……誰か手を振ってる！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p07:0": {
+    "text": "ありがとう……みんな、ありがとう！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p08:0": {
+    "text": "初めての舞台、客席にお姉ちゃん",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  },
+  "p08:1": {
+    "text": "了",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\GPT_weights_v2ProPlus\\\\ume.ckpt",
+    "sovits": "D:\\\\Local_AI\\\\tools\\\\GPT-SoVITS\\\\SoVITS_weights_v2ProPlus\\\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738
+  }
+}

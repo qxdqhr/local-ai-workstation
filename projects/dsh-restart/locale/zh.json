@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "一键重启",
+    "description": "设置页一个按钮 + /restart 命令，把整个 DSH 桌面应用关掉再自动拉起。"
+  }
+}

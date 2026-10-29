@@ -15,20 +15,22 @@
   .\start_rvc.ps1 -Port 7865 -NoAutoOpen
 #>
 param(
-    [int]$Port = 7865,
+    [int]$Port = 0,
     [switch]$NoAutoOpen
 )
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "_config.ps1")
+$Root = Get-LocalAiRoot
 $App = Join-Path $Root "tools\RVC"
-$Py = "D:\anaconda3\envs\rvc\python.exe"
+$Py = Get-LocalAiPython "rvc"
 $Assets = Join-Path $Root "models\rvc\assets"
 $Weights = Join-Path $Root "models\rvc\weights"
 $Indexes = Join-Path $Root "models\rvc\indexes"
+if ($Port -le 0) { $Port = [int](Get-LocalAiConfig "services.rvc.port" 7865) }
 
-if (-not (Test-Path $Py)) {
-    throw "找不到 rvc 环境: $Py"
+if (-not $Py -or -not (Test-Path $Py)) {
+    throw "找不到 RVC Python，请在 config.json 设置 python.rvc: $Py"
 }
 if (-not (Test-Path $App)) {
     throw "找不到 RVC 程序目录: $App"
@@ -54,12 +56,15 @@ Ensure-Junction (Join-Path $App "assets") $Assets
 Ensure-Junction (Join-Path $Assets "weights") $Weights
 Ensure-Junction (Join-Path $Assets "indices") $Indexes
 
-# ffmpeg.exe / ffprobe.exe 需在 RVC 根目录
-$ffBin = "C:\Users\95166\AppData\Local\ffmpeg\ffmpeg-9.0.2-essentials_build\bin"
-foreach ($exe in @("ffmpeg.exe", "ffprobe.exe")) {
-    $dst = Join-Path $App $exe
-    if (-not (Test-Path $dst)) {
-        Copy-Item (Join-Path $ffBin $exe) $dst -Force
+# ffmpeg.exe / ffprobe.exe 固定从 tools/ffmpeg/bin 拷进 RVC 根目录
+$ffBin = Join-Path $Root "tools\ffmpeg\bin"
+fmpegin"
+if ($ffBin) {
+    foreach ($exe in @("ffmpeg.exe", "ffprobe.exe")) {
+        $dst = Join-Path $App $exe
+        if (-not (Test-Path $dst)) {
+            Copy-Item (Join-Path $ffBin $exe) $dst -Force
+        }
     }
 }
 
@@ -74,7 +79,7 @@ $env:is_half = "True"
 $env:PYTHONUNBUFFERED = "1"
 $env:PIP_CACHE_DIR = Join-Path $Root "cache\pip"
 
-$condaBin = "D:\anaconda3\envs\rvc"
+$condaBin = Split-Path -Parent $Py
 $env:PATH = "$App;$ffBin;$condaBin;$(Join-Path $condaBin 'Scripts');$(Join-Path $condaBin 'Library\bin');$env:PATH"
 
 Write-Host "RVC port=$Port half=True"

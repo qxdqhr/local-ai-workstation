@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "anima-base-v1.0",
+      "label": "Anima Base v1.0",
+      "kind": "checkpoint",
+      "target": "comfyui/checkpoints/anima-base-v1.0.safetensors",
+      "bytes": 4182218328,
+      "sha256": "bd43b7cffe1ed1153d9c41e7beb2f18cb1273eafbaa3af3edd6a173dc90a006e",
+      "urls": [
+        "https://hf-mirror.com/circlestone-labs/Anima/resolve/main/split_files/diffusion_models/anima-base-v1.0.safetensors"
+      ],
+      "source": "https://huggingface.co/circlestone-labs/Anima",
+      "license": "CircleStone Labs Non-Commercial",
+      "features": ["comic", "animation"],
+      "required": true,
+      "note": "漫画分格 / 2.5D 的底模。非商用许可，分发前请核对上游条款。"
+    },
+    {
+      "id": "qwen-3-06b-base",
+      "label": "Qwen3 0.6B 文本编码器",
+      "kind": "text-encoder",
+      "target": "comfyui/text_encoders/qwen_3_06b_base.safetensors",
+      "bytes": 1192135096,
+      "sha256": "cd2a512003e2f9f3cd3c32a9c3573f820bb28c940f73c57b1ddaa983d9223eba",
+      "urls": [
+        "https://hf-mirror.com/circlestone-labs/Anima/resolve/main/split_files/text_encoders/qwen_3_06b_base.safetensors"
+      ],
+      "source": "https://huggingface.co/circlestone-labs/Anima",
+      "license": "Apache-2.0",
+      "features": ["comic", "animation"],
+      "required": true
+    },
+    {
+      "id": "qwen-image-vae",
+      "label": "Qwen Image VAE",
+      "kind": "vae",
+      "target": "comfyui/vae/qwen_image_vae.safetensors",
+      "bytes": 253806246,
+      "sha256": "a70580f0213e67967ee9c95f05bb400e8fb08307e017a924bf3441223e023d1f",
+      "urls": [
+        "https://hf-mirror.com/circlestone-labs/Anima/resolve/main/split_files/vae/qwen_image_vae.safetensors"
+      ],
+      "source": "https://huggingface.co/circlestone-labs/Anima",
+      "license": "Apache-2.0",
+      "features": ["comic", "animation"],
+      "required": true
+    },
+    {
+      "id": "depth-anything-v2-small",
+      "label": "Depth-Anything-V2 Small",
+      "kind": "depth-model",
+      "target": "comic-motion/dav2-small/model.safetensors",
+      "bytes": 99173660,
+      "sha256": "3152477ce0d8d6978d76b995120de97cb5b928701fd0f817769f59e249a16b70",
+      "urls": [],
+      "source": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small",
+      "license": "Apache-2.0",
+      "features": ["animation"],
+      "required": true,
+      "note": "2.5D 运镜的深度模型；当前仓库不提供直链时，可按 source 手动放到目标路径。"
+    },
+    {
+      "id": "irvinetope-style",
+      "label": "尔湾 / irvinetope 画风",
+      "kind": "lora",
+      "target": "comfyui/loras/irvinetope_lora.safetensors",
+      "bytes": 138792240,
+      "sha256": "14ce62f5cc01a5f33203cd26ec0171e19d880a51fb6f7a1835e681bc8be3238a",
+      "urls": [],
+      "source": "https://civitai.com/models/2833952/anima-art-style-irvinetope",
+      "license": "见 Civitai 页面",
+      "features": ["comic"],
+      "required": false,
+      "note": "演示用 LoRA；下载页需要登录/同意作者条款，不提供直链。"
+    }
+  ]
+}

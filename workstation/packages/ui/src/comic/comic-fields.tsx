@@ -46,7 +46,7 @@ export function Coord({  label,
   return (
     <label className="coord">
       {label}
-      <span className="row">
+      <span className="flex flex-wrap items-center gap-2">
         <input
           type="number"
           step="0.01"
@@ -82,9 +82,9 @@ export function Coord({  label,
   }
 
   return (
-    <div className="stack">
-      <div className="row between">
-        <span className="muted">对白 {dialogue.length} 条（落版时叠加）</span>
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-2 justify-between">
+        <span className="text-ws-dim">对白 {dialogue.length} 条（落版时叠加）</span>
         <button
           onClick={() =>
             /*
@@ -106,7 +106,7 @@ export function Coord({  label,
         const [gw, gh] = bubble.size ?? [0.58, 0.18];
         return (
         <div key={i} className="bubble-edit">
-          <div className="row">
+          <div className="flex flex-wrap items-center gap-2">
             <select
               value={bubble.kind ?? "speech"}
               onChange={(e) => patch(i, { kind: e.target.value as Dialogue["kind"] })}
@@ -136,7 +136,7 @@ export function Coord({  label,
               勾选框写的是正向的「有」，存进 comic.json 的是 no_fill / no_tail，
               这样老项目（两个字段都没有）自动就是「有白底、有尾巴」。
             */}
-            <label className="row check" title="不勾 = 不画气泡，文字带白描边直接压在画面上">
+            <label className="flex flex-wrap items-center gap-2 check" title="不勾 = 不画气泡，文字带白描边直接压在画面上">
               <input
                 type="checkbox"
                 checked={!bubble.no_fill}
@@ -144,7 +144,7 @@ export function Coord({  label,
               />
               <span>白底</span>
             </label>
-            <label className="row check" title="不勾 = 这一条不画尾巴（坐标保留，随时勾回来）">
+            <label className="flex flex-wrap items-center gap-2 check" title="不勾 = 这一条不画尾巴（坐标保留，随时勾回来）">
               <input
                 type="checkbox"
                 checked={!bubble.no_tail}
@@ -192,9 +192,9 @@ export function Coord({  label,
             )}
           </div>
           {bubble.no_tail ? (
-            <p className="muted coord-hint">尾巴起点 / 终点 / 粗细在这条关掉尾巴时先藏起来，勾上「尾巴」就回来。</p>
+            <p className="text-ws-dim coord-hint">尾巴起点 / 终点 / 粗细在这条关掉尾巴时先藏起来，勾上「尾巴」就回来。</p>
           ) : !bubble.tail_from ? (
-            <p className="muted coord-hint">
+            <p className="text-ws-dim coord-hint">
               尾巴起点还没定过：成品会自动贴「离终点最近的那条边」，图上那个圆点就是它 —— 拖一下就固定下来。
               起点到终点那条虚线就是尾巴三角形的正中线。
             </p>
@@ -202,7 +202,7 @@ export function Coord({  label,
         </div>
         );
       })}
-      {!dialogue.length ? <p className="muted">这一格还没有对白。</p> : null}
+      {!dialogue.length ? <p className="text-ws-dim">这一格还没有对白。</p> : null}
     </div>
   );
 }

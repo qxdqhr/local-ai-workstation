@@ -47,7 +47,7 @@
 | 任务 | 状态 |
 |---|---|
 | `M3-dub-panel.md`（有声漫画面板，客户端） | ✅ `c7278a3`，实时接口已验证 |
-| `M3-live2d-panel.md`（Live2D 面板，host + 客户端） | ✅ `9b2bccf`，实时接口已验证 |
+| `M3-live2d-panel.md`（Live2D 面板，host + 客户端） | ~~已完成~~ **2026-10-22 整体移除** |
 | `M3-hub-and-fixes.md`（概览页签 + 三处缺陷） | ✅ `ab1be11` |
 | `M3-retire-next.md`（退役 Next 外壳） | ✅ `97d4984`，npm test 15 组全绿 |
 | `M4-media-voices.md`（作业产物 / 角色列表 + 面板预览） | ✅ `ba9787d`，`/voices` 实时 200 |

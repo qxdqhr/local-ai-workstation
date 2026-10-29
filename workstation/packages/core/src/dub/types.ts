@@ -38,6 +38,8 @@ export interface DubFile {
   /** 台词语言。缺省是中文。日文版写 ja，合成时交给 GPT-SoVITS。 */
   textLang?: "zh" | "ja";
   lines: DubBinding[];
+  /** 背景音乐（可选，老文件没有这一段） */
+  bgm?: import("../comic/bgm.ts").BgmConfig;
 }
 
 export interface WeightChoice {

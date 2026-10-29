@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   启动 GPT-SoVITS 主 WebUI。
 
@@ -13,17 +13,19 @@
 param(
     [ValidateSet("zh_CN", "en_US", "ja_JP", "ko_KR", "Auto")]
     [string]$Language = "zh_CN",
-    [int]$Port = 9874
+    [int]$Port = 0
 )
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "_config.ps1")
+$Root = Get-LocalAiRoot
 $App = Join-Path $Root "tools\GPT-SoVITS"
-$Py = "D:\anaconda3\envs\GPTSoVits\python.exe"
+$Py = Get-LocalAiPython "gptsovits"
 $Models = Join-Path $Root "models\gptsovits"
+if ($Port -le 0) { $Port = [int](Get-LocalAiConfig "services.gptsovits.port" 9874) }
 
-if (-not (Test-Path $Py)) {
-    throw "找不到 GPTSoVits 环境: $Py"
+if (-not $Py -or -not (Test-Path $Py)) {
+    throw "找不到 GPT-SoVITS Python，请在 config.json 设置 python.gptsovits: $Py"
 }
 if (-not (Test-Path $App)) {
     throw "找不到 GPT-SoVITS 程序目录: $App"
@@ -56,7 +58,7 @@ $env:PYTHONIOENCODING = "utf-8"
 $env:is_half = "True"
 
 # 优先使用项目根目录的 ffmpeg.exe / conda env Scripts
-$condaBin = "D:\anaconda3\envs\GPTSoVits"
+$condaBin = Split-Path -Parent $Py
 $env:PATH = "$App;$condaBin;$(Join-Path $condaBin 'Library\bin');$(Join-Path $condaBin 'Scripts');$env:PATH"
 
 $env:WEBUI_PORT_MAIN = "$Port"

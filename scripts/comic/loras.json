@@ -18,7 +18,8 @@
       "kind": "other",
       "trigger": "",
       "baseModels": [
-        "anima-v1.0"
+        "anima-v1.0",
+        "anima-turbo-v1.1"
       ],
       "note": "circlestone-labs/Anima-Official-LoRAs。略微提高完成度，不指定某一种画风。在 preview3 上训练，与 base v1.0 同架构。无触发词，建议强度 1.0。本机画布 896×1152，高分辨率那部分用不上。文件 SHA256 已与官方发布页核对。",
       "strengthHint": {
@@ -31,7 +32,8 @@
       "kind": "other",
       "trigger": "",
       "baseModels": [
-        "anima-v1.0"
+        "anima-v1.0",
+        "anima-turbo-v1.1"
       ],
       "note": "circlestone-labs/Anima-Official-LoRAs。加强细节和整体观感，不指定画风。在 preview3 上训练。无触发词，建议强度 1.0。文件 SHA256 已与 Civitai AutoV2 前缀核对。",
       "strengthHint": {
@@ -86,7 +88,9 @@
       "baseModels": [
         "*"
       ],
-      "note": "[ANIMA] Artist:尔湾/尔宛/尓宛トペ/irvinetope/trotonope。"
+      "note": "[ANIMA] Artist:尔湾/尔宛/尓宛トペ/irvinetope/trotonope。",
+      "downloadUrl": "https://civitai.com/models/2833952/anima-art-style-irvinetope",
+      "downloadNote": "Civitai · v1.0 fp16 54.82 MB · 本地为同一画风的 138 MB 版本"
     },
     "anzuame_style_lora.safetensors": {
       "label": "杏飴 / anzuame 画风",
@@ -172,6 +176,579 @@
         "anima-v1.0"
       ],
       "note": "在 Anima base v1.0 上训练。作者测试设置是 CFG 4–5、er_sde、30 步，和当前漫画采样一致。"
+    },
+    "FComic1to1000_Anima_V1.safetensors": {
+      "label": "Hentai Comic Random Generator (FULL COLOR) Anima / Pony / IL XL | フルカラーエロ漫画ランダムジ",
+      "kind": "style",
+      "trigger": "Hentai comic style. Multi-view with 3-5 or more panels displaying text, speech bubbles, focus lines, vibration lines, comic-style facial expressions, and sound effects",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "downloadUrl": "https://civitai.red/models/585589/hentai-comic-random-generator-full-color-anima-pony-il-xl-or"
+    },
+    "BuAnime_NSFW_Style_Anima_Bu_HF_V1,5.safetensors": {
+      "label": "BuAnime NSFW Style Pack Anima · Bu_HF V1,5",
+      "kind": "style",
+      "baseModels": [
+        "Anima"
+      ],
+      "note": "Improved prompt flexibility and better compatibility with other LoRAs and base models Follows prompts more naturally without forcing the composition to match the training images Preserves the base model's style and character features more e",
+      "downloadUrl": "https://civitai.red/api/download/models/3420124?fileId=3313943"
+    },
+    "fellatio and masturbation.safetensors": {
+      "label": "フェラチオとオナニー（角色动作）",
+      "kind": "concept",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 凌晨侦察任务自动下载（Civitai，132MB）。NSFW 内容，只在明确需要时挂。触发词未核对，靠英文动作描述引导。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "scout:2026-10-29"
+    },
+    "Hentai_Studio_Quality_Anima-step00001300.safetensors": {
+      "label": "Hentai Studio 画质（Anima 版）",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 凌晨侦察任务自动下载（Civitai，132MB）。画质向，提高完成度与光泽，不指定具体画风。可与 habeli 平涂叠加，但别和别的画质 LoRA 一起堆。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "scout:2026-10-29"
+    },
+    "realistic-anima-nikastyle-anima-base-epoch-08.safetensors": {
+      "label": "Realistic Skin & Face（写实皮肤/脸部）",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 凌晨侦察任务自动下载（Civitai，264MB）。偏写实的皮肤与面部质感，和 flat 平涂风格冲突，别同时挂 habeli。",
+      "strengthHint": {
+        "model": 0.7,
+        "clip": 0.7
+      },
+      "addedAt": "2026-10-29",
+      "source": "scout:2026-10-29"
+    },
+    "grabbing breasts_anima_V1.1.safetensors": {
+      "label": "乳もみ（动作）",
+      "kind": "concept",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 凌晨侦察任务自动下载（Civitai，132MB）。NSFW 动作向，单人和双人都可能触发，构图容易乱，建议配 2girls 人设串并提高负向权重。",
+      "strengthHint": {
+        "model": 0.75,
+        "clip": 0.75
+      },
+      "addedAt": "2026-10-29",
+      "source": "scout:2026-10-29"
+    },
+    "pole dancing_anima_V1.0.safetensors": {
+      "label": "ポールダンス（钢管舞动作）",
+      "kind": "concept",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 凌晨侦察任务自动下载（Civitai，132MB）。动作向，会带入钢管这个道具，画面里要留出竖向空间。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "scout:2026-10-29"
+    },
+    "AddMicroDetails_Anima_v1.safetensors": {
+      "label": "AddMicroDetails Anima v1",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "AnimaB1-NP45iV2.safetensors": {
+      "label": "AnimaB1 NP45iV2",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "AnimaHyperdetailedColoredPencil-step00006000.safetensors": {
+      "label": "AnimaHyperdetailedColoredPencil step00006000",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "AnimaMythSmo0thL1nes.safetensors": {
+      "label": "AnimaMythSmo0thL1nes",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Anima_NIJI_SWEET_SPOT_v5.safetensors": {
+      "label": "Anima NIJI SWEET SPOT v5",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Anima_colorfix_v1_by_Volnovik.safetensors": {
+      "label": "Anima colorfix v1 by Volnovik",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Breasts_Size_SliderAnima6.safetensors": {
+      "label": "Breasts Size SliderAnima6",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Dark_Slider_Anima.safetensors": {
+      "label": "Dark Slider Anima",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Flar_ANIMA_BASE.safetensors": {
+      "label": "Flar ANIMA BASE",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "MatureFemaleSliderAnima.safetensors": {
+      "label": "MatureFemaleSliderAnima",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "S1_Dramatic Lighting Anima_V2.safetensors": {
+      "label": "S1 Dramatic Lighting Anima V2",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Smooth_Booster_Anima.safetensors": {
+      "label": "Smooth Booster Anima",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "age_slider000200.safetensors": {
+      "label": "age slider000200",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "anima-base-1-masterpiece-v51.safetensors": {
+      "label": "anima base 1 masterpiece v51",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "anima-turbo-lora-v0.2.safetensors": {
+      "label": "anima turbo lora v0.2",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "anima_base_slider_step800.safetensors": {
+      "label": "anima base slider step800",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "anima_context_detailer_base10.safetensors": {
+      "label": "anima context detailer base10",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "incase23_lora.safetensors": {
+      "label": "incase23 lora",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "lenovo_ultrareal_anima_base1.safetensors": {
+      "label": "lenovo ultrareal anima base1",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "nicegirls_anima.safetensors": {
+      "label": "nicegirls anima",
+      "kind": "concept",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "rdbt_v3.0.1_base_anima_b1_lora.safetensors": {
+      "label": "rdbt v3.0.1 base anima b1 lora",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "sagging-anima-v4.1.safetensors": {
+      "label": "sagging anima v4.1",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Retro_Sci-fi_90_s_anime_style_Anima_v2_anima_3296384_epoch_15.safetensors": {
+      "label": "Retro Sci fi 90 s anime style Anima v2 anima 3296384 epoch 1",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Studio_Ghibli_Dark_FairytaleV2-step00006000.safetensors": {
+      "label": "Studio Ghibli Dark FairytaleV2 step00006000",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "fucked_sensless_Anima_epoch_8.safetensors": {
+      "label": "fucked sensless Anima epoch 8",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "granblue-anima.safetensors": {
+      "label": "granblue anima",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "torn clothes_anima_V1.0.safetensors": {
+      "label": "torn clothes anima V1.0",
+      "kind": "concept",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "AfroBullStyle_ANIMAv1.safetensors": {
+      "label": "AfroBullStyle ANIMAv1",
+      "kind": "style",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Asura_epoch_20.safetensors": {
+      "label": "Asura epoch 20",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "HumanOnahole-Anima_epoch_9.safetensors": {
+      "label": "HumanOnahole Anima epoch 9",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "Turbo-ANIMA-v4-29B.safetensors": {
+      "label": "Turbo ANIMA v4 29B",
+      "kind": "other",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
+    },
+    "maid bikini_anima_V1.0.safetensors": {
+      "label": "maid bikini anima V1.0",
+      "kind": "concept",
+      "trigger": "",
+      "baseModels": [
+        "anima-v1.0"
+      ],
+      "note": "2026-10-29 自动补登记（磁盘已有，来源与触发词待核）。",
+      "strengthHint": {
+        "model": 0.8,
+        "clip": 0.8
+      },
+      "addedAt": "2026-10-29",
+      "source": "sync:auto"
     }
   }
 }

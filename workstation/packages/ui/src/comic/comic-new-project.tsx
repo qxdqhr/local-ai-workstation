@@ -70,21 +70,21 @@ export default function NewComicProject() {
 
   if (!open) {
     return (
-      <Button tone="primary" onClick={() => setOpen(true)}>
+      <Button tone="primary" className="justify-self-start" onClick={() => setOpen(true)}>
         ＋ 新建漫画项目
       </Button>
     );
   }
 
   return (
-    <Card className="grid gap-[9px]">
+    <Card className="rounded-xl border border-ws-border bg-ws-surface p-3.5 grid gap-[9px]">
       <header>
         <strong>新建漫画项目</strong>
         <Button onClick={() => setOpen(false)}>收起</Button>
       </header>
       <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
       {error || loadError ? <PageError>{error || loadError}</PageError> : null}
-      <div className="two">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <label>
           项目名（= 目录名，建好不能改）
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="my_comic" />
@@ -96,7 +96,7 @@ export default function NewComicProject() {
       </div>
       {options ? (
         <>
-          <div className="two">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label>
               角色
               <Select value={character} onChange={(e) => setCharacter(e.target.value)}>
@@ -114,7 +114,7 @@ export default function NewComicProject() {
               </Select>
             </label>
           </div>
-          <div className="two">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <label>
               负向
               <Select value={negative} onChange={(e) => setNegative(e.target.value)}>
@@ -142,11 +142,11 @@ export default function NewComicProject() {
         种子（全篇统一）
         <Input value={seed} onChange={(e) => setSeed(e.target.value)} />
       </label>
-      <p className="muted">
+      <p className="text-ws-dim">
         建好后每格是空的，写了画面描述才能出图（校验会把空格挡下来，避免拿占位文字白烧 GPU）。
       </p>
-      <div className="row">
-        <Button tone="primary" disabled={busy || !name.trim() || !options} onClick={() => void create()}>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button className="btn-strong" disabled={busy || !name.trim() || !options} onClick={() => void create()}>
           {busy ? "建立中…" : "建立并进入"}
         </Button>
       </div>

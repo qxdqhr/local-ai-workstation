@@ -4,6 +4,8 @@
  */
 
 import {
+  comicAnimateGet,
+  comicAnimatePut,
   comicAssetsGet,
   comicCollectionGet,
   comicCollectionPost,
@@ -30,7 +32,7 @@ import {
 
 const ASSET_BASE = '/dsh-local/ws/comic';
 
-async function nodeToRequest(req: any): Promise<Request> {
+export async function nodeToRequest(req: any): Promise<Request> {
   const method = String(req.method ?? 'GET');
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers ?? {})) {
@@ -109,6 +111,7 @@ export async function handleComic(req: any, res: any, path: string): Promise<boo
     const runs = /^\/comic\/([^/]+)\/runs$/.exec(path);
     const run = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path);
     const detail = /^\/comic\/([^/]+)\/detail$/.exec(path);
+    const animate = /^\/comic\/([^/]+)\/animate$/.exec(path);
     const preview = /^\/comic\/([^/]+)\/preview$/.exec(path);
     const exp = /^\/comic\/([^/]+)\/export$/.exec(path);
     const reference = /^\/comic\/([^/]+)\/reference$/.exec(path);
@@ -124,6 +127,8 @@ export async function handleComic(req: any, res: any, path: string): Promise<boo
     else if (run && method === 'PUT') response = await comicRunPut(request, run[1], run[2]);
     else if (run && method === 'DELETE') response = await comicRunDelete(run[1], run[2]);
     else if (detail && method === 'GET') response = await comicDetailGet(request, detail[1], ASSET_BASE);
+    else if (animate && method === 'GET') response = await comicAnimateGet(request, animate[1]);
+    else if (animate && method === 'PUT') response = await comicAnimatePut(request, animate[1]);
     else if (preview && method === 'POST') response = await comicPreviewPost(request, preview[1]);
     else if (exp && method === 'GET') response = await comicExportGet(request, exp[1]);
     else if (exp && method === 'HEAD') response = await comicExportHead(request, exp[1]);

@@ -6,7 +6,7 @@ export type ServiceId =
   | "uvr"
   | "gptsovits";
 
-export type JobType = "image" | "model" | "tts" | "character";
+export type JobType = "image" | "model" | "tts" | "character" | "animate";
 
 export type JobStatus =
   | "queued"
@@ -54,6 +54,7 @@ export interface ServiceView {
   port: number;
   url: string | null;
   gpu: boolean;
+  enabled: boolean;
   listening: boolean;
   owned: boolean;
   pinned: boolean;

@@ -31,10 +31,13 @@ export function Button({ tone = 'default', busy = false, disabled, className, ch
       type="button"
       disabled={inactive}
       className={cx(
-        'ws-btn',
-        tone === 'primary' && 'ws-btn-primary',
-        tone === 'danger' && 'ws-btn-danger',
-        inactive ? 'cursor-default text-ws-dim' : 'cursor-pointer',
+        'box-border inline-flex appearance-none items-center justify-center gap-1.5 rounded-lg border bg-transparent px-3.5 py-[7px] text-[12.5px] transition-colors',
+        'enabled:hover:border-ws-border-strong enabled:hover:bg-ws-raised',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ws-brand',
+        tone === 'default' && 'border-ws-border',
+        tone === 'primary' && 'border-ws-brand',
+        tone === 'danger' && 'border-ws-bad',
+        inactive ? 'cursor-default text-ws-dim' : cx('cursor-pointer', tone === 'danger' ? 'text-ws-bad' : tone === 'primary' ? 'text-ws-brand' : 'text-ws-text'),
         className,
       )}
       {...rest}
@@ -55,7 +58,12 @@ export function IconButton({ label, className, children, ...rest }: IconButtonPr
       type="button"
       aria-label={label}
       title={label}
-      className={cx('ws-btn cursor-pointer px-2 py-1.5', className)}
+      className={cx(
+        'box-border inline-flex appearance-none cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-ws-border bg-transparent px-2 py-1.5 text-ws-text transition-colors',
+        'hover:border-ws-border-strong hover:bg-ws-raised',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ws-brand',
+        className,
+      )}
       {...rest}
     >
       {children}
@@ -65,17 +73,20 @@ export function IconButton({ label, className, children, ...rest }: IconButtonPr
 
 /* ------------------------------------------------------------------- input */
 
+const fieldClass =
+  'box-border w-full appearance-none rounded-lg border border-ws-border bg-ws-bg px-2.5 py-1.5 font-ws-mono text-[12.5px] text-ws-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ws-brand';
+
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={cx('ws-field', className)} {...rest} />;
+  return <input className={cx(fieldClass, className)} {...rest} />;
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cx('ws-field font-ws-sans leading-relaxed', className)} {...rest} />;
+  return <textarea className={cx(fieldClass, 'font-ws-sans leading-relaxed', className)} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cx('ws-field cursor-pointer', className)} {...rest}>
+    <select className={cx(fieldClass, 'cursor-pointer', className)} {...rest}>
       {children}
     </select>
   );
@@ -105,12 +116,12 @@ export interface FieldProps {
 export function Field({ label, htmlFor, hint, error, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[12px] text-ws-dim">
+      <label htmlFor={htmlFor} className="text-ws-dim">
         {label}
       </label>
       {children}
-      {error ? <p className="m-0 text-[11.5px] text-ws-bad">{error}</p> : null}
-      {!error && hint ? <p className="m-0 text-[11.5px] text-ws-dim">{hint}</p> : null}
+      {error ? <p className="m-0 text-ws-bad">{error}</p> : null}
+      {!error && hint ? <p className="m-0 text-ws-dim">{hint}</p> : null}
     </div>
   );
 }
@@ -128,9 +139,9 @@ export interface CardProps {
 
 export function Card({ title, actions, status, className, children }: CardProps) {
   return (
-    <section className={cx('ws-card min-w-0', className)}>
+    <section className={cx('box-border min-w-0 rounded-[10px] border border-ws-border bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-ws-surface)_96%,var(--color-ws-brand)_4%),var(--color-ws-surface))] px-3.5 py-3 shadow-ws-card', className)}>
       {title ? (
-        <header className="ws-eyebrow justify-between">
+        <header className="mb-2 flex items-center justify-between font-semibold uppercase tracking-[0.08em] text-ws-dim">
           <span className="flex items-center">
             {status === undefined ? null : (
               <span
@@ -169,7 +180,7 @@ export interface TabsProps {
 export function Tabs({ items, value, onChange, label }: TabsProps) {
   const id = useId();
   return (
-    <div role="tablist" aria-label={label} className="flex gap-1 border-b border-ws-border" onKeyDown={(event) => {
+    <div role="tablist" aria-label={label} className="ws-tabbar" onKeyDown={(event) => {
       const current = items.findIndex((item) => item.key === value);
       const next = event.key === 'ArrowRight' ? (current + 1) % items.length
         : event.key === 'ArrowLeft' ? (current - 1 + items.length) % items.length
@@ -188,15 +199,13 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
             role="tab"
             id={`${id}-${item.key}`}
             aria-selected={active}
+            aria-controls={`ws-tabpanel-${item.key}`}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.key)}
-            className={cx(
-              '-mb-px cursor-pointer border-b-2 px-3 py-2 text-[12.5px]',
-              active ? 'border-ws-brand text-ws-text' : 'border-transparent text-ws-dim',
-            )}
+            className={active ? 'ws-tab is-active' : 'ws-tab'}
           >
             {item.label}
-            {typeof item.count === 'number' ? <span className="ml-1.5 text-ws-dim">{item.count}</span> : null}
+            {typeof item.count === 'number' ? <span className="ws-tab-count">{item.count}</span> : null}
           </button>
         );
       })}
@@ -244,8 +253,8 @@ export function Dialog({ open, title, onClose, children, footer }: DialogProps) 
         aria-label={title}
         className="w-full max-w-[560px] rounded-xl border border-ws-border bg-ws-surface p-5 outline-none"
       >
-        <h2 className="m-0 text-[15px] font-semibold text-ws-text">{title}</h2>
-        <div className="mt-3 text-[12.5px] text-ws-text">{children}</div>
+        <h2 className="m-0 font-semibold text-ws-text">{title}</h2>
+        <div className="mt-3 text-ws-text">{children}</div>
         {footer ? <div className="mt-4 flex justify-end gap-2">{footer}</div> : null}
       </div>
     </div>
@@ -271,8 +280,8 @@ const TOAST_TONE: Record<ToastTone, string> = {
 export function Toast({ tone = 'ok', title, description }: ToastProps) {
   return (
     <div role="status" className={cx('rounded-[10px] border bg-ws-surface px-3 py-2', TOAST_TONE[tone])}>
-      <p className="m-0 text-[12.5px] text-ws-text">{title}</p>
-      {description ? <p className="mt-0.5 mb-0 text-[11.5px] text-ws-dim">{description}</p> : null}
+      <p className="m-0 text-ws-text">{title}</p>
+      {description ? <p className="mt-0.5 mb-0 text-ws-dim">{description}</p> : null}
     </div>
   );
 }
@@ -281,7 +290,14 @@ export function Toast({ tone = 'ok', title, description }: ToastProps) {
 
 export function Pill({ state, children }: { state?: 'on' | 'off'; children: ReactNode }) {
   return (
-    <span className={cx('ws-pill', state === 'on' && 'ws-pill-on', state === 'off' && 'ws-pill-off')}>
+    <span
+      className={cx(
+        'box-border inline-flex items-center rounded-full border border-ws-border px-2 py-px text-[11px] text-ws-dim',
+        state === 'on' &&
+          'border-[color-mix(in_srgb,var(--color-ws-ok)_55%,var(--color-ws-dim))] text-[color-mix(in_srgb,var(--color-ws-ok)_55%,var(--color-ws-text))]',
+        state === 'off' && 'border-ws-border text-ws-dim',
+      )}
+    >
       {children}
     </span>
   );

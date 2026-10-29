@@ -8,14 +8,17 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { listProjects } from '../comic/index.ts';
+import { normalizeBgm } from '../comic/bgm.ts';
 import {
   clearBinding,
   deleteSpeaker,
   dubDir,
   dubHomeSummary,
   getDubJob,
+  loadDub,
   loadSpeakers,
   projectView,
+  saveDubBgm,
   saveSpeaker,
   scanWeights,
   setBinding,
@@ -132,6 +135,29 @@ export async function dubExportPost(request: Request, name: string): Promise<Res
     const mode = String(body.mode ?? '');
     if (mode !== 'bubble' && mode !== 'subtitle') return json({ error: '画面样式只能是气泡或字幕' }, 400);
     return json({ job: startExport(name, mode as DubMode) });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+
+/** GET /dub/<name>/bgm —— 读背景音乐配置。 */
+export function dubBgmGet(name: string): Response {
+  try {
+    const dub = loadDub(name);
+    return json({ ok: true, bgm: dub.bgm ?? null });
+  } catch (error) {
+    return json({ error: messageOf(error) }, 400);
+  }
+}
+
+/** POST /dub/<name>/bgm —— 写背景音乐配置；body.bgm=null 表示清掉。 */
+export async function dubBgmPost(request: Request, name: string): Promise<Response> {
+  try {
+    const body = await bodyOf(request);
+    const raw = body.bgm;
+    const next = raw === null || raw === undefined ? null : normalizeBgm(raw as Record<string, unknown>);
+    const saved = saveDubBgm(name, next);
+    return json({ ok: true, bgm: saved ?? null });
   } catch (error) {
     return json({ error: messageOf(error) }, 400);
   }

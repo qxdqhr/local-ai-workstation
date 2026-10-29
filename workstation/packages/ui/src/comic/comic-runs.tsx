@@ -1,3 +1,6 @@
+import { loraPresetsClient } from '../shared/api/lora-presets-client';
+import { useDomainResource } from '../shared/api/use-domain-resource';
+import { Link } from '../shell';
 "use client";
 
 
@@ -18,6 +21,8 @@ import { useState } from "react";
 export interface RunSummary {
   id: string;
   title: string;
+  loraPreset?: {id:string;name:string;revision:number};
+  loraCount?:number;
   styleTag: string;
   characterTag: string;
   panelCount: number;
@@ -106,7 +111,8 @@ export function ViewSwitcher({
       key: v.id,
       run: v.id,
       ...runLabel(v.id, v.createdAt, v.styleTag),
-      style: v.styleTag,
+      name: v.loraPreset?.name ?? v.title ?? v.id,
+      style: v.loraPreset ? 'LoRA '+(v.loraCount??0)+' 项 · v'+v.loraPreset.revision : '项目自定义配置',
       panelCount: v.panelCount,
       generated: v.generated,
       composed: v.composed,
@@ -193,17 +199,19 @@ export function ViewSwitcher({
 export function CreateRunsForm({
   project,
   styles,
+  sourceRun,
   onCreated,
   onClose,
 }: {
   project: string;
   styles: string[];
+  sourceRun?: string | null;
   onCreated: (runIds: string[]) => void;
   onClose: () => void;
 }) {
-  // comic_page 是「让模型画整页四格」的风格，与本流程相冲，默认不选
-  const recommended = styles.filter((s) => s !== "comic_page");
-  const [picked, setPicked] = useState<string[]>(recommended.slice(0, 2));
+  const presets = useDomainResource(loraPresetsClient.list, 'models');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [copyCurrent, setCopyCurrent] = useState(false);
   const [copyScenes, setCopyScenes] = useState(true);
   const [reshuffleSeed, setReshuffleSeed] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -220,7 +228,7 @@ export function CreateRunsForm({
       const res = await fetch(api(`/comic/${encodeURIComponent(project)}/runs`), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ styles: picked, copyScenes, reshuffleSeed }),
+        body: JSON.stringify({ presetIds: picked, sourceRun, copyCurrent, copyScenes, reshuffleSeed }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "建组失败");
@@ -233,61 +241,38 @@ export function CreateRunsForm({
   }
 
   return (
-    <div className="card create-runs">
+    <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 create-runs">
       <header>
-        <strong>按风格建组</strong>
+        <strong>按 LoRA 组合建组</strong>
         <button onClick={onClose}>收起</button>
       </header>
-      <p className="muted">
-        每种风格建一组：各自有独立的 <code>panels/</code>、<code>pages/</code>、
+      <p className="text-ws-dim">
+        每个组合建一组：各自有独立的 <code>panels/</code>、<code>pages/</code>、
         <code>exports/</code>，所以各组出图、拼页、导出互不覆盖。建好后在下面切组编辑。
       </p>
-      <div className="style-picker">
-        {styles.map((style) => {
-          const on = picked.includes(style);
-          return (
-            <button
-              key={style}
-              type="button"
-              className={on ? "style-chip on" : "style-chip"}
-              onClick={() => toggle(style)}
-              /* 选中态原来只有颜色，没有程序化状态 —— 读屏听不出选没选 */
-              aria-pressed={on}
-              aria-label={
-                style === "comic_page"
-                  ? `${style}（整页四格风格，与一格一图流程相冲）`
-                  : style
-              }
-            >
-              {style}
-              {style === "comic_page" ? <span className="warn-dot" aria-hidden="true">!</span> : null}
-            </button>
-          );
-        })}
-      </div>
-      {picked.includes("comic_page") ? (
-        <p className="warn-line">
-          你选了 <code>comic_page</code>：它让模型自己画一整页四格，格数每次都不一样，
-          跟本流程「一格一图 + 程序拼页」相冲。可以建来对比，但别指望能对齐格子。
-        </p>
-      ) : null}
-      <div className="row">
-        <label className="row check">
+      <p>复制当前组已保存的剧情、对白、布局、画面描述和种子；每个组合创建独立分组。若有未保存编辑，请先保存再建组。</p>
+      <Link href="/models?tab=presets">管理 LoRA 组合 →</Link>
+      {presets.error?<p role="alert">{presets.error}</p>:null}
+      <div className="grid gap-2">{presets.data?.map(p=><label key={p.id}><input type="checkbox" checked={picked.includes(p.id)} disabled={!!p.issues?.length||copyCurrent} onChange={()=>toggle(p.id)}/>{p.name} · {p.loras.length} 项 · {p.modelVersion}{p.issues?.length?' · '+p.issues.join('；'):''}</label>)}</div>
+      {!presets.data?.length?<p>尚无组合，请先在 LoRA 页将搭配另存为组合。</p>:null}
+      <label><input type="checkbox" checked={copyCurrent} onChange={e=>{setCopyCurrent(e.target.checked);setPicked([]);}}/>复制当前配置建组（不使用公共组合）</label>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="flex flex-wrap items-center gap-2 check">
           <input type="checkbox" checked={copyScenes} onChange={(e) => setCopyScenes(e.target.checked)} />
           <span>复制基准的剧情与对白（只换风格，便于对比）</span>
         </label>
-        <label className="row check">
+        <label className="flex flex-wrap items-center gap-2 check">
           <input type="checkbox" checked={reshuffleSeed} onChange={(e) => setReshuffleSeed(e.target.checked)} />
           <span>给每格换新随机种子</span>
         </label>
       </div>
-      <div className="row">
-        <button className="primary" disabled={busy || !picked.length} onClick={() => void submit()}>
-          {busy ? "建立中…" : `建 ${picked.length} 组`}
+      <div className="flex flex-wrap items-center gap-2">
+        <button className="btn-strong" disabled={busy || (!picked.length && !copyCurrent)} onClick={() => void submit()}>
+          {busy ? "建立中…" : `建 ${copyCurrent ? 1 : picked.length} 组`}
         </button>
-        {!picked.length ? <span className="muted">先选至少一种风格。</span> : null}
+        {!picked.length ? <span className="text-ws-dim">请选择组合或复制当前配置。</span> : null}
       </div>
-      {error ? <p className="error">{error}</p> : null}
+      {error ? <p className="text-ws-bad">{error}</p> : null}
     </div>
   );
 }

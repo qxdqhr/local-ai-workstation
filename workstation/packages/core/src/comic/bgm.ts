@@ -1,0 +1,217 @@
+/**
+ * 背景音乐：两个工作流（有声漫画 / 有声动画）共用。
+ *
+ * 素材目录：`<Local_AI>/media/bgm`，扫描常见音频后缀。
+ * 合轨只重编音频（`-c:v copy`），所以不会把视频再压一遍。
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
+
+import { ffmpegExe } from "../services.ts";
+
+export type BgmMode = "none" | "file";
+
+export interface BgmConfig {
+  mode: BgmMode;
+  file: string;
+  /** 0–1 */
+  volume: number;
+  loop: boolean;
+  fadeIn: number;
+  fadeOut: number;
+  /** 有人声时压低音乐 */
+  duck: boolean;
+}
+
+export const DEFAULT_BGM: BgmConfig = {
+  mode: "none",
+  file: "",
+  volume: 0.25,
+  loop: true,
+  fadeIn: 1,
+  fadeOut: 2,
+  duck: true,
+};
+
+const AUDIO_EXT = [".mp3", ".wav", ".m4a", ".flac", ".ogg", ".aac"];
+
+/**
+ * 背景音乐目录。
+ *
+ * 只有项目级：`projects/comic/<项目>/media/bgm`。
+ * 没有全局共用库——不同片子配不同音乐，混在一起反而容易选错。
+ */
+export function bgmDirs(projectDir?: string | null): string[] {
+  if (!projectDir) return [];
+  return [path.join(projectDir, "media", "bgm")];
+}
+
+export function bgmDir(projectDir?: string | null): string {
+  return bgmDirs(projectDir)[0] ?? "";
+}
+
+export interface BgmFile {
+  name: string;
+  bytes: number;
+  /** 固定为 project（已取消全局库） */
+  scope: "project";
+}
+
+export function listBgmFiles(projectDir?: string | null): BgmFile[] {
+  const seen = new Map<string, BgmFile>();
+  const dirs = bgmDirs(projectDir);
+  for (const [index, dir] of dirs.entries()) {
+    if (!fs.existsSync(dir)) continue;
+    const scope: BgmFile["scope"] = "project";
+    for (const name of fs.readdirSync(dir)) {
+      if (!AUDIO_EXT.includes(path.extname(name).toLowerCase())) continue;
+      // 同名时项目优先
+      if (seen.has(name)) continue;
+      seen.set(name, { name, bytes: fs.statSync(path.join(dir, name)).size, scope });
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function finiteOr(value: unknown, fallback: number): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export function normalizeBgm(raw: Partial<BgmConfig> | null | undefined): BgmConfig {
+  const mode = raw?.mode === "file" ? "file" : "none";
+  return {
+    mode,
+    file: typeof raw?.file === "string" ? raw.file.trim() : "",
+    volume: Math.max(0, Math.min(1, finiteOr(raw?.volume, DEFAULT_BGM.volume))),
+    loop: raw?.loop === undefined ? DEFAULT_BGM.loop : Boolean(raw.loop),
+    fadeIn: Math.max(0, finiteOr(raw?.fadeIn, DEFAULT_BGM.fadeIn)),
+    fadeOut: Math.max(0, finiteOr(raw?.fadeOut, DEFAULT_BGM.fadeOut)),
+    duck: raw?.duck === undefined ? DEFAULT_BGM.duck : Boolean(raw.duck),
+  };
+}
+
+/** 解析成绝对路径；项目目录优先，其次全局库；都没有返回 null。 */
+export function resolveBgmFile(config: BgmConfig, projectDir?: string | null): string | null {
+  if (config.mode !== "file" || !config.file) return null;
+  const base = path.basename(config.file);
+  for (const dir of bgmDirs(projectDir)) {
+    const full = path.join(dir, base);
+    if (fs.existsSync(full)) return full;
+  }
+  return null;
+}
+
+function run(command: string, args: string[]): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let err = "";
+    child.stderr?.on("data", (chunk: Buffer) => {
+      err += chunk.toString("utf8");
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) resolve(err);
+      else reject(new Error(`${path.basename(command)} 退出码 ${code ?? "未知"}\n${err.slice(-1500)}`));
+    });
+  });
+}
+
+export interface BgmMixResult {
+  ok: boolean;
+  applied: boolean;
+  message: string;
+  fellBack?: boolean;
+}
+
+function filterGraph(config: BgmConfig, duration: number): string {
+  const vol = config.volume.toFixed(3);
+  const fadeIn = Math.min(config.fadeIn, Math.max(0, duration / 2));
+  const fadeOut = Math.min(config.fadeOut, Math.max(0, duration / 2));
+  const parts = [`[1:a]volume=${vol}`];
+  if (fadeIn > 0) parts.push(`afade=t=in:st=0:d=${fadeIn.toFixed(2)}`);
+  if (fadeOut > 0 && duration > fadeOut) {
+    parts.push(`afade=t=out:st=${Math.max(0, duration - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}`);
+  }
+  const music = `${parts.join(",")}[bgm]`;
+
+  if (!config.duck) {
+    return `${music};[0:a][bgm]amix=inputs=2:duration=first:normalize=0[aout]`;
+  }
+  // 人声当侧链：有人说话时把音乐压下去。参数刻意温和——压太狠音乐会听不见。
+  return [
+    music,
+    `[0:a]asplit=2[voice][sc]`,
+    `[bgm][sc]sidechaincompress=threshold=0.12:ratio=1.8:attack=35:release=600[ducked]`,
+    `[voice][ducked]amix=inputs=2:duration=first:normalize=0[aout]`,
+  ].join(";");
+}
+
+/**
+ * 给成片混入背景音乐。失败时不抛错，保留原片。
+ */
+export async function mixBgm(options: {
+  video: string;
+  out: string;
+  config: BgmConfig;
+  durationSeconds: number;
+  log: (msg: string) => void;
+  workDir: string;
+  /** 工程目录：优先从这里找曲目（<工程>/media/bgm） */
+  projectDir?: string | null;
+}): Promise<BgmMixResult> {
+  const { video, out, config, durationSeconds, log, workDir, projectDir } = options;
+  if (config.mode !== "file") return { ok: true, applied: false, message: "没有背景音乐" };
+  const music = resolveBgmFile(config, projectDir);
+  if (!music) {
+    log(`背景音乐找不到：${config.file}（找过 ${bgmDirs(projectDir).join(" 和 ")}）`);
+    return { ok: false, applied: false, message: `找不到背景音乐 ${config.file}` };
+  }
+  fs.mkdirSync(workDir, { recursive: true });
+  const tmp = path.join(workDir, `bgm-${Date.now()}.mp4`);
+  const duration = Math.max(0.1, durationSeconds);
+
+  const attempt = async (duck: boolean) => {
+    const cfg = { ...config, duck };
+    const args = ["-y", "-i", video];
+    if (config.loop) args.push("-stream_loop", "-1");
+    args.push("-i", music, "-filter_complex", filterGraph(cfg, duration), "-map", "0:v:0", "-map", "[aout]");
+    args.push("-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", tmp);
+    await run(ffmpegExe(), args);
+  };
+
+  log(`混入背景音乐：${config.file}（音量 ${config.volume}，循环 ${config.loop ? "开" : "关"}，duck ${config.duck ? "开" : "关"}）`);
+  try {
+    await attempt(config.duck);
+    if (!fs.existsSync(tmp)) throw new Error("产物没生成");
+    fs.copyFileSync(tmp, out);
+    fs.unlinkSync(tmp);
+    return { ok: true, applied: true, message: "已混入背景音乐" };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (config.duck) {
+      log(`带 duck 的合轨失败，降级成固定音量：${message}`);
+      try {
+        await attempt(false);
+        if (fs.existsSync(tmp)) {
+          fs.copyFileSync(tmp, out);
+          fs.unlinkSync(tmp);
+          return { ok: true, applied: true, message: "已混入背景音乐（duck 降级）", fellBack: true };
+        }
+      } catch (second) {
+        const msg2 = second instanceof Error ? second.message : String(second);
+        log(`背景音乐合轨失败，保留原片：${msg2}`);
+        return { ok: false, applied: false, message: msg2 };
+      }
+    }
+    log(`背景音乐合轨失败，保留原片：${message}`);
+    try {
+      if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    } catch {
+      /* 忽略 */
+    }
+    return { ok: false, applied: false, message };
+  }
+}

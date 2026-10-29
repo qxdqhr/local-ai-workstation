@@ -1,4 +1,10 @@
+> **2026-10-22 更新：`comic-legacy.css` 已删除。** 通用/脚本/有声/排队等类已改成 Tailwind utility；
+> 漫画工作台剩下的内部样式并入 `packages/ui/src/styles.css` 的 `@layer components`，不再有独立遗留文件。
+
 # 任务：M3 Live2D 面板（host + 客户端）
+
+> **2026-10-22：Live2D 已整体移除**（源码、路由、工具、页面、预设脚本）。本文仅作历史记录。
+
 
 > 这是目前最大的一块：host 侧还没有 `/live2d` 路由，客户端也还没迁。
 > 按 A → B 顺序做，A 做完先自己跑一次 build 再动 B。

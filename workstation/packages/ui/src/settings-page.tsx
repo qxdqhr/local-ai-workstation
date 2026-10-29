@@ -1,3 +1,4 @@
+import { request } from './shared/api/request';
 "use client";
 
 import { useCallback, useState } from "react";
@@ -7,7 +8,7 @@ import { useDomainResource } from './shared/api/use-domain-resource';
 import { useEditorDraft } from './shared/drafts/use-editor-draft';
 import { ListPage } from './shared/ui/page-layout';
 import { PageError, PageLoading } from './shared/ui/page-feedback';
-import { Button, Card, Field, Input, Pill } from "./primitives";
+import { Button, Card, Field, Input, Pill, Tabs } from "./primitives";
 
 const SERVICE_LABELS: Record<string, string> = {
   comfyui: "ComfyUI",
@@ -31,6 +32,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
   const setSettings = draft.setValue;
   const file = initial.file ?? '';
   const [issues, setIssues] = useState<ConfigIssue[]>(initial.issues ?? []);
+  const [tab, setTab] = useState('路径');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -118,8 +120,10 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
         </div>
       ) : null}
 
-      <div className="grid gap-3 grid-cols-1 items-start xl:grid-cols-2">
-        <Card title="路径">
+      <Tabs label="设置分区" value={tab} onChange={setTab} items={['路径','服务端口','下载','Civitai','配置文件','环境检查'].map(key => ({key,label:key}))} />
+      <div className="grid gap-3">
+        <div hidden={tab !== 'Civitai'}><CivitaiTokenSettings /></div>
+        <Card className={tab === '路径' ? '' : 'hidden'} title="路径">
           <div className="flex flex-col gap-3">
             <Field label="根目录（含 models / tools / projects / config.json）" hint="换 root 后需要重启 DSH。">
               <Input value={settings.root} onChange={(event) => patch({ ...settings, root: event.target.value })} />
@@ -133,7 +137,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
           </div>
         </Card>
 
-        <Card title="服务端口">
+        <Card className={tab === '服务端口' ? '' : 'hidden'} title="服务端口">
           <div className="grid gap-3 grid-cols-1 sm:grid-cols-2">
             {Object.keys(SERVICE_LABELS).map((id) => {
               const item = settings.services[id] ?? { port: 0, enabled: true };
@@ -163,7 +167,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
           </div>
         </Card>
 
-        <Card title="下载">
+        <Card className={tab === '下载' ? '' : 'hidden'} title="下载">
           <div className="flex flex-col gap-3">
             <Field label="代理" hint="留空表示直连；支持 http://host:port。">
               <Input
@@ -193,7 +197,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
           </div>
         </Card>
 
-        <Card title="配置文件">
+        <Card className={tab === '配置文件' ? '' : 'hidden'} title="配置文件">
           <p className="m-0 break-all text-ws-dim">{file || "（还没生成）"}</p>
           <p className="mt-2 mb-0 text-ws-dim">
             这是项目内唯一配置源。旧的 <code>launcher-ports.json</code> 不再读取；端口以这里为准。
@@ -209,6 +213,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
         </Card>
 
         <Card
+          className={tab === '环境检查' ? '' : 'hidden'}
           title="环境检查"
           actions={
             <span className="flex items-center gap-2 normal-case tracking-normal">
@@ -254,4 +259,33 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
       </div>
     </div>
   );
+}
+
+function CivitaiTokenSettings() {
+  const resource = useDomainResource((signal) => request<{configured:boolean}>('/config/civitai-token', {signal}), 'settings');
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  async function save(value: string) {
+    setBusy(true); setMessage(''); setError('');
+    try {
+      await request('/config/civitai-token', {method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({token:value})});
+      setToken(''); resource.refresh(); setMessage(value ? 'Token 已保存，下一次导入立即使用。' : 'Token 已清除。');
+    } catch (problem) { setError(problem instanceof Error ? problem.message : '保存失败'); }
+    finally { setBusy(false); }
+  }
+  return <Card title="Civitai 下载认证">
+    <p>{resource.data?.configured ? '已配置 Token（不回显）' : '尚未配置 Token'}</p>
+    {resource.error ? <PageError>{resource.error}</PageError> : null}
+    <Field label="API Token" hint="从 Civitai 账号设置获取。单独保存在本机，不进入设置草稿；保存后无需重启。">
+      <Input type="password" autoComplete="off" value={token} onChange={event => setToken(event.target.value)} placeholder="输入新的 Token" />
+    </Field>
+    <div className="mt-3 flex gap-2">
+      <Button tone="primary" busy={busy} disabled={!token.trim()} onClick={() => void save(token)}>保存 Token</Button>
+      <Button tone="danger" busy={busy} disabled={!resource.data?.configured} onClick={() => void save('')}>清除 Token</Button>
+    </div>
+    {message ? <p role="status">{message}</p> : null}
+    {error ? <PageError>{error}</PageError> : null}
+  </Card>;
 }

@@ -6,6 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { localAiRoot } from "../config.ts";
+import { readLoraIndex, localLoraFiles, previewFile, validLoraName } from "../models/lora-store.ts";
 import { COMIC_PATHS } from "./paths.ts";
 
 export interface LoraStrengthHint {
@@ -15,12 +16,19 @@ export interface LoraStrengthHint {
 
 export interface LoraEntry {
   name: string;
+  createdAt?: string; updatedAt?: string; sizeBytes: number; source: string; downloads: number;
   label?: string;
-  kind?: "style" | "character" | "other";
+  kind?: "style" | "character" | "detail" | "slider" | "other";
   trigger?: string;
   baseModels: string[];
   strengthHint?: LoraStrengthHint;
   note?: string;
+  /** 下载页（Civitai / Hugging Face 等）；没有登记就不显示下载入口 */
+  downloadUrl?: string;
+  /** 下载地址的补充说明，例如版本、文件大小、是否需登录 */
+  downloadNote?: string;
+  /** 是否存在 `*.preview.jpg` / `*.preview.png` 风格图 */
+  preview: boolean;
   /** 文件是否在 models/comfyui/loras/ */
   present: boolean;
   /** 清单里登记过（不是扫目录临时补上的） */
@@ -31,18 +39,20 @@ export interface LoraEntry {
 
 interface LoraFileItem {
   label?: string;
-  kind?: "style" | "character" | "other";
+  kind?: "style" | "character" | "detail" | "slider" | "other";
   trigger?: string;
   baseModels?: string[];
   strengthHint?: LoraStrengthHint;
   note?: string;
+  downloadUrl?: string;
+  downloadNote?: string;
 }
 
 function lorasFile(): string {
   return path.join(COMIC_PATHS.scripts, "loras.json");
 }
 
-function lorasWeightDir(): string {
+export function lorasWeightDir(): string {
   return path.join(localAiRoot(), "models", "comfyui", "loras");
 }
 
@@ -85,6 +95,11 @@ function specFiles(): { project: string; file: string }[] {
 
 function readSpecRefs(): SpecRef[] {
   const refs: SpecRef[] = [];
+  const presetFile=path.join(COMIC_PATHS.scripts,'lora-presets.json');
+  if(fs.existsSync(presetFile)) {
+    const presets=JSON.parse(fs.readFileSync(presetFile,'utf8')) as {items?:{name:string;modelVersion:string;loras:{name:string}[]}[]};
+    for(const preset of presets.items??[])refs.push({project:'LoRA组合：'+preset.name,modelVersion:preset.modelVersion,names:preset.loras.map(l=>l.name)});
+  }
   for (const { project, file } of specFiles()) {
     try {
       const raw = JSON.parse(fs.readFileSync(file, "utf8")) as {
@@ -115,7 +130,10 @@ export function loraProjectRefs(): { project: string; modelVersion?: string; lor
 }
 
 export function listLoras(): LoraEntry[] {
-  const catalog = readCatalog();
+  const index = readLoraIndex();
+  const legacy = readCatalog();
+  const catalog = { ...legacy, ...index.items };
+  const files = localLoraFiles();
   const refs = readSpecRefs();
   const used = new Map<string, string[]>();
   for (const ref of refs) {
@@ -127,27 +145,27 @@ export function listLoras(): LoraEntry[] {
   }
 
   const names = new Set<string>([...Object.keys(catalog), ...used.keys()]);
-  const dir = lorasWeightDir();
-  if (fs.existsSync(dir)) {
-    for (const name of fs.readdirSync(dir)) {
-      if (name.startsWith(".")) continue;
-      const full = path.join(dir, name);
-      if (fs.statSync(full).isFile()) names.add(name);
-    }
-  }
-
-  return [...names].sort((a, b) => a.localeCompare(b)).map((name) => {
-    const meta = catalog[name];
+  for (const name of files.keys()) names.add(name);
+  return [...names].filter(name => validLoraName(name) && !index.deleted.includes(name)).sort((a, b) => a.localeCompare(b)).map((name) => {
+    const meta = catalog[name] ? { ...legacy[name], ...catalog[name] } : undefined;
     const baseModels = meta ? (Array.isArray(meta.baseModels) ? meta.baseModels.map(String) : []) : ["*"];
     const entry: LoraEntry = {
       name,
+      createdAt: meta?.createdAt ?? files.get(name)?.stat.birthtime.toISOString() ?? (fs.existsSync(lorasFile()) ? fs.statSync(lorasFile()).birthtime.toISOString() : new Date(0).toISOString()),
+      updatedAt: meta?.updatedAt ?? files.get(name)?.stat.mtime.toISOString() ?? (fs.existsSync(lorasFile()) ? fs.statSync(lorasFile()).mtime.toISOString() : new Date(0).toISOString()),
+      sizeBytes: files.get(name)?.stat.size ?? 0,
+      source: meta?.source ?? (meta?.downloadUrl ? 'remote' : 'local'),
+      downloads: meta?.downloads ?? 0,
       label: meta?.label,
       kind: meta?.kind,
       trigger: meta?.trigger,
       baseModels,
       strengthHint: meta?.strengthHint,
       note: meta?.note ?? (meta ? undefined : "清单未登记，按通用 LoRA 处理"),
-      present: fs.existsSync(path.join(dir, name)),
+      downloadUrl: meta?.downloadUrl,
+      downloadNote: meta?.downloadNote,
+      preview: meta?.previewRemoved ? false : !!previewFile(name),
+      present: files.has(name),
       catalogued: !!meta,
       usedBy: used.get(name) ?? [],
       compatibleWith(modelId: string) {

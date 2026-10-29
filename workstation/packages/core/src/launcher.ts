@@ -2,7 +2,9 @@ import { execFile, spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import { killPid, portOpen } from "./proc";
+import { configuredServices, getSettings, persistSettings } from "./config";
 import { localAiRoot, PATHS, workstationRoot } from "./paths";
+import type { ServiceId } from "./types";
 
 export interface Launcher {
   id: string;
@@ -24,32 +26,25 @@ function scriptsDir(): string {
   return path.join(localAiRoot(), "scripts");
 }
 
-function portsFile(): string {
-  return path.join(workstationRoot(), "data", "launcher-ports.json");
-}
-
-function readSaved(): Record<string, number> {
-  try {
-    const raw = JSON.parse(fs.readFileSync(portsFile(), "utf8")) as Record<string, unknown>;
-    const saved: Record<string, number> = {};
-    for (const [id, value] of Object.entries(raw)) {
-      const port = Number(value);
-      if (Number.isInteger(port)) saved[id] = port;
-    }
-    return saved;
-  } catch {
-    return {};
-  }
-}
-
-function writeSaved(ports: Record<string, number>) {
-  fs.mkdirSync(path.dirname(portsFile()), { recursive: true });
-  fs.writeFileSync(portsFile(), JSON.stringify(ports, null, 2), "utf8");
-}
+/**
+ * launcher 的 id 与统一配置里的服务 id 的映射。
+ * TripoSG 是第二个 ComfyUI 实例，端口固定 8189，不占 services 里的一项。
+ */
+const CONFIG_SERVICE: Record<string, ServiceId | null> = {
+  "comfyui-anima": "comfyui",
+  "comfyui-triposg": null,
+  indextts: "indextts",
+  gptsovits: "gptsovits",
+  uvr5: "uvr",
+  rvc: "rvc",
+};
 
 export function launchers(): Launcher[] {
-  const saved = readSaved();
-  return DEFAULTS.map((item) => ({ ...item, port: saved[item.id] ?? item.port }));
+  const configured = configuredServices();
+  return DEFAULTS.map((item) => {
+    const service = CONFIG_SERVICE[item.id];
+    return service ? { ...item, port: configured[service].port } : item;
+  });
 }
 
 function find(id: string) {
@@ -67,9 +62,11 @@ export function assertPort(id: string, port: number) {
 export function savePort(id: string, port: number) {
   find(id);
   assertPort(id, port);
-  const saved = readSaved();
-  saved[id] = port;
-  writeSaved(saved);
+  const service = CONFIG_SERVICE[id];
+  if (!service) throw new Error("这个启动项的端口固定，不在 config.json 里配置");
+  const settings = getSettings();
+  settings.services[service] = { ...settings.services[service], port };
+  persistSettings(settings);
 }
 
 function pidsOnPort(port: number): Promise<number[]> {

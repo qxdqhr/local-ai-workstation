@@ -1,3 +1,6 @@
+> **2026-10-22 更新：`comic-legacy.css` 已删除。** 通用/脚本/有声/排队等类已改成 Tailwind utility；
+> 漫画工作台剩下的内部样式并入 `packages/ui/src/styles.css` 的 `@layer components`，不再有独立遗留文件。
+
 # 任务：M3 有声漫画面板（客户端）
 
 > 交给实现的 agent：按本文件做完，跑完 §5 的四条命令，把结果贴回来。

@@ -8,3 +8,4 @@
 
 export * from './config.ts';
 export * from './paths.ts';
+export * from './doctor.ts';

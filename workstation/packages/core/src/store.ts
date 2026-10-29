@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { PATHS } from "./paths.ts";
+import { PATHS, jobDir } from "./paths.ts";
 import type { Job } from "./types.ts";
 
 const jobsDir = PATHS.jobsDir;
@@ -59,7 +59,10 @@ export function updateJob(id: string, change: (job: Job) => Job): Promise<Job> {
 }
 
 export function logPath(id: string) {
-  return path.join(PATHS.workJobs, id, "log.txt");
+  // 日志跟着作业目录走：有工程的作业在 projects/comic/<项目>/jobs/<id>/ 下
+  const job = readJob(id);
+  const dir = job ? jobDir(job) : path.join(PATHS.workJobs, id);
+  return path.join(dir, "log.txt");
 }
 
 export function appendLog(id: string, text: string) {
@@ -80,4 +83,13 @@ export function newJobId() {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
   const rand = Math.random().toString(36).slice(2, 6);
   return `${stamp}-${rand}`;
+}
+
+/** 只删除已结束作业的索引，保留工程、日志和产物。 */
+export function deleteJobRecord(id: string): boolean {
+  const job = readJob(id);
+  if (!job) return false;
+  if (!['succeeded', 'failed', 'cancelled'].includes(job.status)) throw new Error('进行中的作业不能删除，请先取消');
+  fs.unlinkSync(fileOf(id));
+  return true;
 }

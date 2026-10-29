@@ -1,4 +1,4 @@
-﻿import { useCallback, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { scriptClient, dubClient, animateClient } from '../shared/api/domain-clients';
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { ListPage } from '../shared/ui/page-layout';
@@ -7,11 +7,12 @@ import { Link } from '../shell';
 import ScriptEditor from '../script/script-editor';
 import DubProject from '../dub/dub-project';
 import AnimateProject from '../animate/animate-project';
-function ProjectPage({ name, section, error, loading, children }: {
-  name: string; section: string; error: string; loading: boolean; children?: ReactNode;
+function ProjectPage({ name, section, error, loading, flush = false, children }: {
+  name: string; section: string; error: string; loading: boolean; flush?: boolean; children?: ReactNode;
 }) {
-  return <ListPage className="h-full min-h-0 overflow-auto">
-    <header className="mb-3 flex flex-wrap items-center justify-between gap-2"><h1>{name}</h1><Link href={`/${section}`}>{'\u8fd4\u56de\u5217\u8868'}</Link></header>
+  /* flush：页面自己管的滚动交给子组件（脚本编辑器就是一列 flex），这里不再开一层滚动 */
+  return <ListPage className={flush ? 'flex h-full min-h-0 flex-col overflow-hidden pb-4' : 'h-full min-h-0 overflow-auto'}>
+    <header className="mb-3 flex flex-none flex-wrap items-center justify-between gap-2"><h1>{name}</h1><Link href={`/${section}`}>{'\u8fd4\u56de\u5217\u8868'}</Link></header>
     {error ? <PageError>{error}</PageError> : null}
     {loading && !error ? <PageLoading>{'\u8bfb\u53d6\u5de5\u7a0b\u2026'}</PageLoading> : null}
     {children}
@@ -24,7 +25,7 @@ export function ScriptWorkspacePage({ name }: { name: string }) {
     return { ...detail, options: list.options ?? { characters: [], styles: [], negatives: [] } };
   }, [name]);
   const { data, error } = useDomainResource(load, 'script', name);
-  return <ProjectPage name={data?.script.title || name} section="script" error={error} loading={!data}>
+  return <ProjectPage name={data?.script.title || name} section="script" error={error} loading={!data} flush>
     {data ? <ScriptEditor name={name} initial={data.script} initialHandedOff={data.handedOff} options={data.options} /> : null}
   </ProjectPage>;
 }

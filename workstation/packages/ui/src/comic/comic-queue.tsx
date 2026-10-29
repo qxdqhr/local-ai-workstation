@@ -56,9 +56,9 @@ export default function ComicQueue({
 }) {
   if (!entries.length) {
     return (
-      <div className="queue done">
-        <span className="queue-head">全部出齐</span>
-        <span className="muted">
+      <div className="grid gap-[7px] rounded-[10px] border border-ws-border bg-ws-surface p-3 done">
+        <span className="flex flex-wrap items-baseline gap-2">全部出齐</span>
+        <span className="text-ws-dim">
           所有分组都已有完整分格图，接下来是拼页 / 导出。
         </span>
       </div>
@@ -70,10 +70,10 @@ export default function ComicQueue({
   const running = queued.length > 0;
 
   return (
-    <div className="queue">
-      <div className="queue-head">
+    <div className="grid gap-[7px] rounded-[10px] border border-ws-border bg-ws-surface p-3">
+      <div className="flex flex-wrap items-baseline gap-2">
         <strong>待办</strong>
-        <span className="muted">
+        <span className="text-ws-dim">
           {entries.length} 组还缺图 · 共 {totalMissing} 格 · 约 {minutes} 分钟
         </span>
       </div>
@@ -84,14 +84,14 @@ export default function ComicQueue({
         跨组大作业才会换风格段，那条规则不能被这个功能绕过。
       */}
       {running ? (
-        <div className="row queue-actions">
-          <span className="pill on">排队中 · 还剩 {queued.length} 组</span>
+        <div className="flex flex-wrap items-center gap-2 queue-actions">
+          <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full px-2 py-0.5 text-ws-ok border-[#3f5a38]">排队中 · 还剩 {queued.length} 组</span>
           <button type="button" onClick={onClearQueue}>
             停止排队
           </button>
         </div>
       ) : (
-        <div className="row queue-actions">
+        <div className="flex flex-wrap items-center gap-2 queue-actions">
           <button type="button" onClick={onQueueAll} disabled={!entries.length}>
             依次跑完这 {entries.length} 组（约 {minutes} 分钟）
           </button>
@@ -105,13 +105,13 @@ export default function ComicQueue({
         （别关标签页）只在点击**之前**说过一次。
         这一行常驻挂载（不是在条件分支里新建），所以读屏能稳定播报它的变化。
       */}
-      <p className="queue-live" role="status" aria-live="polite">
+      <p className="m-0 text-[12.5px] text-ws-brand" role="status" aria-live="polite">
         {running
           ? `正在跑 ${runningLabel ?? "（读不到）"}；还剩 ${queued.length} 组，结束后自动开始下一组。请保持这个标签页开着。`
           : ""}
       </p>
 
-      <ul className="queue-list">
+      <ul className="m-0 grid list-none gap-1 p-0">
         {entries.map((e) => {
           const mins = Math.max(1, Math.round((e.missing.length * secondsPerPanel) / 60));
           const isQueued = queued.includes(e.runId);
@@ -120,27 +120,27 @@ export default function ComicQueue({
             <li key={e.runId || "__base__"}>
               <button
                 type="button"
-                className="queue-item"
+                className="flex w-full items-baseline gap-2 rounded-lg border border-transparent bg-ws-surface px-2 py-1.5 text-left text-[12.5px] hover:border-ws-brand"
                 onClick={() => onOpen(e.runId)}
                 title={`切到${e.label}，还差 ${e.missing.join("、")}`}
               >
-                <span className="queue-name">{e.label}</span>
+                <span className="flex-none font-ws-mono text-[12px] font-semibold">{e.label}</span>
                 {/*
                   列出**具体缺哪几格**，不只是「缺 2 格」。
                   用户要的是「点进去重跑那两格」，格 id 就是他要找的东西。
                 */}
-                <span className="queue-missing">
+                <span className="flex-1 font-ws-mono text-[12px] text-ws-dim">
                   缺 {e.missing.join("、")}
                 </span>
-                {isDone ? <span className="pill on">已跑</span> : null}
-                {isQueued ? <span className="pill wait">排队中</span> : null}
-                <span className="queue-eta">约 {mins} 分</span>
+                {isDone ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full px-2 py-0.5 text-ws-ok border-[#3f5a38]">已跑</span> : null}
+                {isQueued ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">排队中</span> : null}
+                <span className="flex-none text-[11.5px] text-ws-dim">约 {mins} 分</span>
               </button>
             </li>
           );
         })}
       </ul>
-      <p className="muted queue-note">
+      <p className="text-ws-dim m-0 text-[12.5px]">
         {running
           ? "排队期间请保持这个标签页开着 —— 作业在服务端跑，但「下一组什么时候开始」由这个页面驱动。"
           : "点任一项切到那一组，再在组内生成。排队会依次替你做这件事，不会改动任何组的风格段。"}

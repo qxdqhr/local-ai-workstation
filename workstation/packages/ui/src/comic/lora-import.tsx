@@ -1,3 +1,4 @@
+import { lt as t } from '../shared/lora-locale';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { loraImportClient, type LoraImportJob } from '../shared/api/lora-import-client';
 import { useDomainResource } from '../shared/api/use-domain-resource';
@@ -34,7 +35,7 @@ export function LoraImport({ requested, onBusyChange }: { requested?: { url: str
   async function start(input = draft.value.url) {
     if (lock.current || jobId) return;
     const url = input.trim();
-    if (!/^(?:https?:\/\/)?(?:[\w-]+\.)*civitai\.(?:com|red)(?:\/|$)/i.test(url)) { setError('请填写 Civitai 模型链接'); return; }
+    if (!/^(?:https?:\/\/)?(?:[\w-]+\.)*civitai\.(?:com|red)(?:\/|$)/i.test(url)) { setError(t('invalidLink')); return; }
     lock.current = true; setSubmitting(true); setError(''); submitted.current = draft.value;
     try { const next = await loraImportClient.start(url); setJob(next); setJobId(next.id); remember(next.id); }
     catch (problem) { setError(errorMessage(problem)); }
@@ -48,16 +49,16 @@ export function LoraImport({ requested, onBusyChange }: { requested?: { url: str
     void start(requested.url);
   }, [requested]);
   return <div className="mb-3 grid gap-2 rounded-lg border border-ws-border p-3">
-    {draft.recovered ? <PageLoading>已恢复未提交的 LoRA 链接。</PageLoading> : null}
-    {draft.conflict ? <PageError>另一窗口修改了链接草稿，已暂停自动写入。</PageError> : null}
+    {draft.recovered ? <PageLoading>{t('recovered')}</PageLoading> : null}
+    {draft.conflict ? <PageError>{t('conflict')}</PageError> : null}
     <form className="flex flex-wrap gap-2" onSubmit={event => { event.preventDefault(); void start(); }}>
-      <Input aria-label="Civitai 模型链接" className="min-w-0 flex-1 basis-64" value={draft.value.url} onChange={event => draft.setValue({ url: event.target.value })} disabled={busy} placeholder="https://civitai.com/models/…" />
-      <Button type="submit" tone="primary" disabled={busy || !draft.value.url.trim()}>{busy ? '导入中…' : '校验并下载'}</Button>
+      <Input aria-label={t('civitaiLink')} className="min-w-0 flex-1 basis-64" value={draft.value.url} onChange={event => draft.setValue({ url: event.target.value })} disabled={busy} placeholder="https://civitai.com/models/…" />
+      <Button type="submit" tone="primary" disabled={busy || !draft.value.url.trim()}>{busy ? t('importing') : t('download')}</Button>
     </form>
     {error || resource.error ? <PageError>{error || resource.error}</PageError> : null}
-    {job ? <PageLoading>{job.phase === 'failed' ? `导入失败：${job.error ?? ''}` : job.phase === 'completed' ? `已下载 ${job.result?.name ?? job.name ?? 'LoRA'}` : `${job.phase} · ${job.name ?? 'LoRA'}`}</PageLoading> : null}
-    {jobId ? <Progress label="LoRA 下载进度" done={job?.bytes ?? 0} total={job?.totalBytes ?? 0} /> : null}
-    {resource.error && jobId ? <Button onClick={() => { setJobId(null); remember(null); }}>停止观察（远端任务继续）</Button> : null}
-    {job?.phase === 'failed' && !busy ? <Button onClick={() => void start(job.url)}>重试导入</Button> : null}
+    {job ? <PageLoading>{job.phase === 'failed' ? `${t('failed')}: ${job.error ?? ''}` : job.phase === 'completed' ? `${t('local')} ${job.result?.name ?? job.name ?? 'LoRA'}` : `${job.phase} · ${job.name ?? 'LoRA'}`}</PageLoading> : null}
+    {jobId ? <Progress label={t('progress')} done={job?.bytes ?? 0} total={job?.totalBytes ?? 0} /> : null}
+    {resource.error && jobId ? <Button onClick={() => { setJobId(null); remember(null); }}>{t('stop')}</Button> : null}
+    {job?.phase === 'failed' && !busy ? <Button onClick={() => void start(job.url)}>{t('retry')}</Button> : null}
   </div>;
 }

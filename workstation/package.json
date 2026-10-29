@@ -3,13 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "test:loras": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/loras-import.test.ts && node --test tests/loras-ui.test.mjs",
     "build:plugin": "node packages/plugin/scripts/build.mjs",
     "build:css": "node packages/plugin/scripts/build.mjs",
     "smoke": "node packages/plugin/scripts/smoke.mjs",
     "comic": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON packages/core/src/comic/cli.ts",
     "check:bubbles": "python ../scripts/comic/bubble_check.py",
     "check:boundaries": "depcruise packages --config .dependency-cruiser.cjs",
-    "test": "npm run check:boundaries && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/compose-fingerprint.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-blocker.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/page-reference.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-script.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/script-logic.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/owned-reap.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/live2d-project.test.ts"
+    "test": "npm run check:boundaries && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dialogue-drag.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/compose-fingerprint.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-blocker.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/validate-issue.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/view-match.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/takes-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/promote-archive.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/page-reference.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/dub-script.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/script-logic.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/owned-reap.test.ts && node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/lora-management.test.ts",
+    "test:lora-presets": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/lora-presets.test.ts"
   },
   "dependencies": {
     "react": "19.1.0"

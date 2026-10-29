@@ -226,6 +226,7 @@ export function loadDub(project: string): DubFile {
         typeof line.text === "string" &&
         typeof line.speaker === "string",
     ),
+    ...(raw.bgm ? { bgm: raw.bgm } : {}),
   };
 }
 
@@ -360,7 +361,18 @@ export function clearBinding(project: string, panel: string, index: number) {
 function saveDub(project: string, dub: DubFile) {
   const body: DubFile = { lines: dub.lines };
   if (dub.textLang === "ja") body.textLang = "ja";
+  if (dub.bgm) body.bgm = dub.bgm;
   writeJson(dubFilePath(project), body);
+}
+
+/** 只改背景音乐，不动绑定。传 null 表示清掉。 */
+export function saveDubBgm(project: string, bgm: DubFile["bgm"] | null): DubFile["bgm"] | undefined {
+  const dub = loadDub(project);
+  const next: DubFile = { lines: dub.lines };
+  if (dub.textLang === "ja") next.textLang = "ja";
+  if (bgm) next.bgm = bgm;
+  saveDub(project, next);
+  return next.bgm;
 }
 
 interface CacheEntry {

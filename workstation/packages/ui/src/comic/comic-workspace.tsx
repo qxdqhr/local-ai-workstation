@@ -1,3 +1,5 @@
+import { ProjectModelPicker } from './project-model-picker';
+import { LoraConfig } from './lora-config';
 import { draftKey, readDraft, useDraftPersistence } from '../shared/drafts/draft-store';
 import { useWorkspaceRoute } from '../app/route-context';
 import { parseRoute, viewUrl, writeViewUrl } from '../app/route-state';
@@ -30,6 +32,10 @@ import ComicQueue from './comic-queue.tsx';
 import { composeFingerprint } from './compose-fingerprint.ts';
 import { sameView } from './view-match.ts';
 
+/**
+ * ComfyUI 没在监听时，在左栏顶部给一个直接拉起的按钮。
+ * 每 15 秒复查一次，起来了就自己消失。
+ */
 // ---------------------------------------------------------------- 接口类型
 
 type Tab = "panels" | "pages" | "contact" | "matrix";
@@ -945,25 +951,25 @@ export default function ComicWorkspace({ project }: { project: string }) {
         <div>
           <h1>
             {detail?.spec.title ?? project}
-            {currentRun ? <span className="pill wait spaced">变体组</span> : null}
+            {currentRun ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn spaced">变体组</span> : null}
           </h1>
           {/*
             头部在数据回来之前就要显示（它是两栏的公共标题行），
             所以这里全部用可选链 —— 参数那行读不到就先不显示。
           */}
           {detail ? (
-            <p className="muted">
+            <p className="text-ws-dim">
               {project}
               {currentRun ? ` / ${currentRun}` : "（基准）"} · 角色 {detail.spec.character_tag} · 风格{" "}
-              {detail.spec.style_tag} · {detail.options.canvas.width}×{detail.options.canvas.height} ·{" "}
+              {detail.spec.style_tag} · 底模 {detail.spec.modelVersion || '全局默认'} · {detail.options.canvas.width}×{detail.options.canvas.height} ·{" "}
               {detail.options.sampling.steps} 步 / cfg {detail.options.sampling.cfg} ·{" "}
               {detail.options.sampling.sampler_name}
             </p>
           ) : (
-            <p className="muted">{project}</p>
+            <p className="text-ws-dim">{project}</p>
           )}
         </div>
-        <span className="row">
+        <span className="flex flex-wrap items-center gap-2">
           <Link href="/comic">← 漫画列表</Link>
           <Link href="/">首页</Link>
         </span>
@@ -971,18 +977,18 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
       {/* aria-live：屏幕阅读器要能听到通知与错误，否则这些反馈对它们完全静默 */}
       {error ? (
-        <p className="error" role="alert">
+        <p className="text-ws-bad" role="alert">
           {error}
         </p>
       ) : null}
       {notice ? (
-        <p className="muted" role="status" aria-live="polite">
+        <p className="text-ws-dim" role="status" aria-live="polite">
           {notice}
         </p>
       ) : null}
         {!detail || !draft ? (
           <section className="comic-main">
-            <p className="muted">{error ? error : "读取项目…"}</p>
+            <p className="text-ws-dim">{error ? error : "读取项目…"}</p>
           </section>
         ) : (
           <>
@@ -1014,6 +1020,8 @@ export default function ComicWorkspace({ project }: { project: string }) {
               放在最顶上 —— 它回答的是「现在该动哪一组」，
               是每次回到这个页面第一个要决定的事（critique 方向）。
             */}
+            <ComfyGuard />
+
             <ComicQueue
               entries={queueEntries}
               secondsPerPanel={progress.avg > 0 ? progress.avg : 55}
@@ -1032,7 +1040,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
             />
 
             {/* 子 tab 栏。键盘左右键可切换 —— 见 onLeftTabKeyDown */}
-            <div className="tabs left-tabs" role="tablist" aria-label="左栏分区" onKeyDown={onLeftTabKeyDown}>
+            <div className="tabs left-tabs ws-tabbar" role="tablist" aria-label="左栏分区" onKeyDown={onLeftTabKeyDown}>
               {LEFT_TABS.map((t) => (
                 <button
                   key={t.key}
@@ -1042,31 +1050,31 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   aria-selected={leftTab === t.key}
                   aria-controls={"leftpanel-" + t.key}
                   tabIndex={leftTab === t.key ? 0 : -1}
-                  className={leftTab === t.key ? "active" : ""}
+                  className={leftTab === t.key ? "ws-tab is-active" : "ws-tab"}
                   onClick={() => setLeftTab(t.key)}
                   ref={(el) => { leftTabRefs.current[t.key] = el; }}
                 >
                   {t.label}
                   {t.key === "lora" && (draft.loras?.length ?? 0) > 0 ? (
-                    <span className="lora-tabcount">{draft.loras!.length}</span>
+                    <span className="ws-tab-count">{draft.loras!.length}</span>
                   ) : null}
                 </button>
               ))}
             </div>
 
             <div
-              className="tab-body left-tabbody"
+              className="min-h-[200px] left-tabbody"
               role="tabpanel"
               id={"leftpanel-" + "group"}
               aria-labelledby={"lefttab-" + "group"}
               hidden={leftTab !== "group"}
             >
-<div className="view-block">
-                <div className="row between baseline">
-                  <strong>风格分组</strong>
-                  <span className="row">
-                    <button onClick={() => setCreatingRuns((v) => !v)}>{creatingRuns ? "收起" : "＋ 按风格建组"}</button>
-                    <span className="muted">
+<div className="mb-1 mt-3.5 grid gap-2">
+                <div className="flex flex-wrap items-center gap-2 justify-between items-baseline">
+                  <strong>生成分组 · LoRA 配置</strong>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <button onClick={() => setCreatingRuns((v) => !v)}>{creatingRuns ? "收起" : "＋ 按 LoRA 组合建组"}</button>
+                    <span className="text-ws-dim">
                       共 {detail.runs.length} 组 · 各组图/成品/导出互相隔离
                     </span>
                   </span>
@@ -1082,12 +1090,13 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   <CreateRunsForm
                     project={project}
                     styles={detail.options.styles}
+                    sourceRun={currentRun}
                     onCreated={(ids) => void afterCreateRuns(ids)}
                     onClose={() => setCreatingRuns(false)}
                   />
                 ) : null}
                 {currentRun ? (
-                  <div className="row">
+                  <div className="flex flex-wrap items-center gap-2">
                     {/*
                       两步内联确认，与「删历史版本」用同一套模式。
                       原先是 window.confirm —— 阻塞、样式不属于这个界面、
@@ -1096,7 +1105,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     {confirmDeleteRun ? (
                       <>
                         <button
-                          className="danger"
+                          className="btn-danger"
                           disabled={Boolean(busy)}
                           onClick={() => {
                             setConfirmDeleteRun(false);
@@ -1108,20 +1117,20 @@ export default function ComicWorkspace({ project }: { project: string }) {
                         <button disabled={Boolean(busy)} onClick={() => setConfirmDeleteRun(false)}>
                           取消
                         </button>
-                        <span className="muted">
+                        <span className="text-ws-dim">
                           这一组的分格图、成品页、导出会一起删除，无法恢复。
                         </span>
                       </>
                     ) : (
                       <>
                         <button
-                          className="danger"
+                          className="btn-danger"
                           disabled={Boolean(busy)}
                           onClick={() => setConfirmDeleteRun(true)}
                         >
                           删除这一组
                         </button>
-                        <span className="muted">整组删掉：它的分格图、成品页、导出都会一起删除。</span>
+                        <span className="text-ws-dim">整组删掉：它的分格图、成品页、导出都会一起删除。</span>
                       </>
                     )}
                   </div>
@@ -1136,13 +1145,13 @@ export default function ComicWorkspace({ project }: { project: string }) {
               */}
             </div>
             <div
-              className="tab-body left-tabbody"
+              className="min-h-[200px] left-tabbody"
               role="tabpanel"
               id={"leftpanel-" + "settings"}
               aria-labelledby={"lefttab-" + "settings"}
               hidden={leftTab !== "settings"}
             >
-<div className="card settings-block" id="block-settings">
+<div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 settings-block" id="block-settings">
                 <header>
                   {/* 标题本身是折叠开关：整行可点，命中区域够大 */}
                   {/*
@@ -1151,13 +1160,14 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     留着按钮会变成点了没反应的死控件。
                   */}
                   <strong>项目设定</strong>
-                  <span className="muted">
+                  <span className="text-ws-dim">
                     改角色/风格会改变<strong>还没出图</strong>的格的提示词；已经出好的图不会自动重画
                   </span>
                 </header>
 
-                <div id="block-settings-body" className="block-body">
-                <div className="two">
+                <div id="block-settings-body" className="grid gap-2">
+                <ProjectModelPicker value={draft.modelVersion ?? detail.spec.modelVersion ?? ''} loras={draft.loras??[]} onChange={modelVersion=>{setDraft(prev=>prev?{...prev,modelVersion}:prev);setDirty(true);}} />
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label>
                     标题（只影响界面显示）
                     <input
@@ -1184,7 +1194,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   </label>
                 </div>
 
-                <div className="two">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label>
                     角色 tag
                     <select
@@ -1199,8 +1209,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                       ))}
                     </select>
                   </label>
+                  <details><summary>高级：画面描述预设</summary>
                   <label>
-                    风格 tag
+                    画面描述预设（辅助）
                     <select
                       value={draft.style_tag}
                       onChange={(e) => {
@@ -1208,11 +1219,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
                         setDirty(true);
                       }}
                     >
-                      {detail.options.styles.map((s) => (
+                      {detail.options.styles.filter(s=>s !== "comic_page" || s === draft.style_tag).map((s) => (
                         <option key={s}>{s}</option>
                       ))}
                     </select>
                   </label>
+                  </details>
                 </div>
 
                 {/* 风格串是一长串英文词，整行铺满会到 120+ 字符 —— 眼睛会丢行。
@@ -1223,11 +1235,11 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   这个串纹丝不动 —— 它显示的是上一次保存的真相。
                   风格是全篇属性，与哪一格无关，所以这里也不需要看 panel。
                 */}
-                <p className="muted style-string">
-                  当前风格串（<strong>编辑态</strong>，切换即变）：
+                <p className="text-ws-dim style-string">
+                  画面描述提示词（<strong>编辑态</strong>，切换即变）：
                   <code>{detail.options.styleStrings[draft.style_tag] ?? "（这个词库里没有）"}</code>
                 </p>
-                <p className="muted">
+                <p className="text-ws-dim">
                   注意：这里只是预览。真正的提示词要<strong>保存之后</strong>才会更新，
                   已出图的格也不会自动重画。
                 </p>
@@ -1239,7 +1251,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   所以它天然是逐格的（「拿 p01 当参考」），这里只给全篇默认，
                   单格覆盖在每一格的详情里。
                 */}
-                <div className="two">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <label>
                     生成方式
                     <select
@@ -1270,7 +1282,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   {(draft.generation?.mode ?? "t2i") === "img2img" ? (
                     <label>
                       改动幅度 denoise
-                      <span className="row denoise-row">
+                      <span className="flex flex-wrap items-center gap-2 denoise-row">
                         <input
                           type="range"
                           min={0.1}
@@ -1289,14 +1301,14 @@ export default function ComicWorkspace({ project }: { project: string }) {
                       </span>
                     </label>
                   ) : (
-                    <p className="muted">
+                    <p className="text-ws-dim">
                       逐格出图，靠种子与提示词控制。要「以某张图为基础重画」再切到图生图。
                     </p>
                   )}
                 </div>
 
                 {(draft.generation?.mode ?? "t2i") === "img2img" ? (
-                  <p className="muted">
+                  <p className="text-ws-dim">
                     <strong>低</strong>（约 0.3）＝ 基本保留原图，会连瑕疵一起继承；
                     <strong>高</strong>（约 0.8）＝ 趋近文生图，参考的作用接近消失。
                     参考图默认取<strong>这一格自己已有的图</strong>（等于「把这张重画一遍」）；
@@ -1312,7 +1324,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 */}
                 <fieldset className="ref-box">
                   <legend>角色设定图（可复用参考）</legend>
-                  <p className="muted">
+                  <p className="text-ws-dim">
                     把外部图片（立绘、设定图、手绘草图）登记进项目，就能在
                     <strong>图生图</strong>里当参考 —— 包括<strong>第一格</strong>，
                     以及全篇锚定同一张脸。
@@ -1324,7 +1336,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                         <li key={r.id}>
                           <code>ref:{r.id}</code>
                           <span>{r.label || r.id}</span>
-                          <span className="muted">{r.file}</span>
+                          <span className="text-ws-dim">{r.file}</span>
                           <button
                             type="button"
                             disabled={Boolean(busy)}
@@ -1337,10 +1349,10 @@ export default function ComicWorkspace({ project }: { project: string }) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="muted">还没有登记设定图。</p>
+                    <p className="text-ws-dim">还没有登记设定图。</p>
                   )}
 
-                  <div className="two">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     <label>
                       选择图片
                       <input
@@ -1367,7 +1379,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     检测器的 broken-image 规则正是盯这一点。
                   */}
                   {refFile && refPreview ? (
-                    <div className="ref-picked">
+                    <div className="my-1.5 flex items-center gap-2.5 text-[12.5px]">
                       {/*
                         本地 objectURL 预览，用原生图片标签。
                         这个地址是 blob: 临时对象，图片优化器拿不到它；
@@ -1376,12 +1388,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
                         是拿正则扫原文的，不排除注释，会被这段文字误伤。）
                       */}
                       <img src={refPreview} alt={`待登记的设定图 ${refFile.name}`} />
-                      <span className="muted">
+                      <span className="text-ws-dim">
                         {refFile.name} · {(refFile.size / 1024).toFixed(0)} KB
                       </span>
                     </div>
                   ) : null}
-                  <div className="row">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       disabled={Boolean(busy) || !refFile}
@@ -1389,12 +1401,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     >
                       登记这张设定图
                     </button>
-                    {refMsg ? <span className="muted">{refMsg}</span> : null}
+                    {refMsg ? <span className="text-ws-dim">{refMsg}</span> : null}
                   </div>
                 </fieldset>
 
                 {draft.style_tag === "comic_page" ? (
-                  <p className="warn-line">
+                  <p className="m-0 rounded-lg border border-ws-warn/45 bg-ws-warn/10 px-2.5 py-2 text-[12.5px] leading-[1.55]">
                     注意：<code>comic_page</code> 是「让模型画一整页四格」的风格，与本流程
                     「一格一图 + 程序拼页」相冲 —— 模型会自己排版，格数每次都不一样。建议改用{" "}
                     <code>comic_panel</code>。
@@ -1408,152 +1420,48 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 它是一条要你动手的警告，不是常驻参考 —— 折起来等于把它藏了。
               */}
               {needsSeedCleanup ? (
-                <div className="card">
+                <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
                   <header>
                     <strong>这个项目带着旧版遗留</strong>
-                    <span className="pill wait">建议清理</span>
+                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">建议清理</span>
                   </header>
-                  <p className="muted">
+                  <p className="text-ws-dim">
                     旧版新建项目时会把全篇种子抄进每一格（{seedCleanupPanels.join("、")}），
                     导致「留空 = 继承全篇」失效：改全篇种子带不动它们，而且同种子 + 同提示词会出一样的图。
                     清理后这些格改为继承全篇种子；要让每格拿到不同种子，用操作区的「重跑 / 换种子」。
                   </p>
-                  <button className="primary" disabled={Boolean(busy)} onClick={() => void cleanupSeeds()}>
+                  <button className="btn-strong" disabled={Boolean(busy)} onClick={() => void cleanupSeeds()}>
                     清理各格重复的种子
                   </button>
                 </div>
               ) : null}
             </div>
             <div
-              className="tab-body left-tabbody"
+              className="min-h-[200px] left-tabbody"
               role="tabpanel"
               id={"leftpanel-" + "lora"}
               aria-labelledby={"lefttab-" + "lora"}
               hidden={leftTab !== "lora"}
             >
-              <div className="card settings-block">
-                <header>
-                  <strong>LoRA</strong>
-                  <span className="muted">
-                    可同时勾多条，按勾选顺序叠加。保存后才会进下一次出图
-                  </span>
-                </header>
-                <div className="block-body">
-                  {(draft.loras?.length ?? 0) > 0 ? (
-                    <p className="muted">
-                      当前 {draft.loras!.length} 条：
-                      {draft.loras!
-                        .map((l) => {
-                          const label =
-                            detail.options.lora.available.find((o) => o.name === l.name)?.label || l.name;
-                          return `${label} ${l.strength_model.toFixed(2)}`;
-                        })
-                        .join("、")}
-                    </p>
-                  ) : (
-                    <p className="muted">当前没有挂任何 LoRA，出图只用底模和提示词。</p>
-                  )}
-                  {detail.options.lora.available.length === 0 ? (
-                    <p className="muted">
-                      词库里还没有声明可选的 LoRA。把 <code>.safetensors</code> 放进{" "}
-                      <code>models/comfyui/loras/</code> 后，在{" "}
-                      <code>scripts/comic/loras.json</code> 里登记文件名即可出现在这里。
-                    </p>
-                  ) : (
-                    (["style", "character", "other"] as const).map((kind) => {
-                      const title = kind === "style" ? "画风" : kind === "character" ? "角色" : "其他";
-                      const items = detail.options.lora.available.filter((opt) =>
-                        kind === "other" ? opt.kind !== "style" && opt.kind !== "character" : opt.kind === kind,
-                      );
-                      if (items.length === 0) return null;
-                      return (
-                        <div key={kind} className="lora-group">
-                          <strong>{title}</strong>
-                          {items.map((opt) => {
-                            const on = (draft.loras ?? []).find((l) => l.name === opt.name);
-                            return (
-                              <div key={opt.name} className="lora-row">
-                                <label className="lora-on">
-                                  <input
-                                    type="checkbox"
-                                    checked={Boolean(on)}
-                                    onChange={(e) => {
-                                      const cur = draft.loras ?? [];
-                                      const next = e.target.checked
-                                        ? [...cur, { name: opt.name, strength_model: 0.8, strength_clip: 0.8 }]
-                                        : cur.filter((l) => l.name !== opt.name);
-                                      setDraft((prev) => (prev ? { ...prev, loras: next } : prev));
-                                      setDirty(true);
-                                    }}
-                                  />
-                                  <span>{opt.label || opt.name}</span>
-                                </label>
-                                {on ? (
-                                  <span className="row lora-strength">
-                                    <input
-                                      type="range"
-                                      min={0}
-                                      max={1.2}
-                                      step={0.05}
-                                      aria-label={`${opt.label || opt.name} 强度`}
-                                      value={on.strength_model}
-                                      onChange={(e) => {
-                                        const v = Number(e.target.value);
-                                        const cur = draft.loras ?? [];
-                                        setDraft((prev) =>
-                                          prev
-                                            ? {
-                                                ...prev,
-                                                loras: cur.map((l) =>
-                                                  l.name === opt.name
-                                                    ? { ...l, strength_model: v, strength_clip: v }
-                                                    : l,
-                                                ),
-                                              }
-                                            : prev,
-                                        );
-                                        setDirty(true);
-                                      }}
-                                    />
-                                    <code>{on.strength_model.toFixed(2)}</code>
-                                  </span>
-                                ) : null}
-                                {opt.trigger ? (
-                                  <span className="muted lora-trigger">
-                                    触发词 <code>{opt.trigger}</code>（自动加进人设段最前面）
-                                  </span>
-                                ) : null}
-                                {opt.note ? <span className="muted lora-note">{opt.note}</span> : null}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      );
-                    })
-                  )}
-                  <p className="muted">
-                    逐格只有<strong>强度缩放</strong>，不能逐格换 LoRA。单格缩放在该格详情里。
-                  </p>
-                </div>
-              </div>
+              <LoraConfig value={draft.loras ?? []} modelVersion={draft.modelVersion ?? detail.spec.modelVersion ?? ''} source={draft.loraPreset} onChange={(loras,loraPreset)=>{setDraft(prev=>prev?{...prev,loras,loraPreset}:prev);setDirty(true);}} />
             </div>
             <div
-              className="tab-body left-tabbody"
+              className="min-h-[200px] left-tabbody"
               role="tabpanel"
               id={"leftpanel-" + "persona"}
               aria-labelledby={"lefttab-" + "persona"}
               hidden={leftTab !== "persona"}
             >
-<div className="card prompt-block" id="block-persona">
+<div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 prompt-block" id="block-persona">
                 <header>
 <strong>人设提示词（全篇）</strong>
-                  <span className="muted">
+                  <span className="text-ws-dim">
                     每一格都会把它拼在最前面，后面才接这一格的剧情段和风格段
                   </span>
                 </header>
 
-                <div id="block-persona-body" className="block-body">
-                <p className="muted">
+                <div id="block-persona-body" className="grid gap-2">
+                <p className="text-ws-dim">
                   拼装规则：<code>人设段 + 剧情段 + 风格段</code>。人设段就是下面这个框，
                   剧情段在每格的「画面/剧情」里改 —— <strong>出图的差异全部来自剧情段</strong>。
                   默认人设取自 <code>promptlib.json</code> 的 <code>_persona</code>
@@ -1563,9 +1471,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 <label>
                   全篇人设段{" "}
                   {positiveOverridden ? (
-                    <span className="pill wait">已覆盖默认</span>
+                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">已覆盖默认</span>
                   ) : (
-                    <span className="pill off">用词库默认</span>
+                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-dim">用词库默认</span>
                   )}
                   <textarea
                     rows={5}
@@ -1581,9 +1489,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 <label>
                   全篇负向提示词{" "}
                   {negativeOverridden ? (
-                    <span className="pill wait">已覆盖默认</span>
+                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">已覆盖默认</span>
                   ) : (
-                    <span className="pill off">用词库默认</span>
+                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-dim">用词库默认</span>
                   )}
                   <textarea
                     rows={3}
@@ -1596,7 +1504,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   />
                 </label>
 
-                <div className="row">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={() => {
@@ -1619,7 +1527,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               </div>
             </div>
             <div
-              className="tab-body left-tabbody"
+              className="min-h-[200px] left-tabbody"
               role="tabpanel"
               id={"leftpanel-" + "actions"}
               aria-labelledby={"lefttab-" + "actions"}
@@ -1686,8 +1594,8 @@ export default function ComicWorkspace({ project }: { project: string }) {
             {job && !jobInThisView && jobStatus === "running" ? (
               <div className="validate-panel">
                 <div className="vp-head">
-                  <span className="pill wait">别处有作业在跑</span>
-                  <span className="muted">
+                  <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">别处有作业在跑</span>
+                  <span className="text-ws-dim">
                     {job.project} 正在跑「{job.action}」，所以这一组暂时不能提交新作业。
                   </span>
                   {/*
@@ -1696,7 +1604,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     它同时清空排队，免得用户以为还有下一组会自动开始。
                   */}
                   <button
-                    className="vp-jump"
+                    className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand"
                     onClick={() => void stopAll()}
                     title="停掉正在跑的作业；排队的组也不会再自动开始"
                   >
@@ -1726,7 +1634,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               原来只是三个 <button>，屏幕阅读器会把「分格 8」整个念成按钮名，
               也读不出「哪个是当前选中的」。计数移到 aria-label 之外，避免混进可访问名。
             */}
-             <div className="tabs" role="tablist" aria-label="漫画工作台视图" onKeyDown={onTabKeyDown}>
+             <div className="tabs ws-tabbar" role="tablist" aria-label="漫画工作台视图" onKeyDown={onTabKeyDown}>
               {/*
                 每件事都为了满足 tablist 的约定：
                 - 三个 tab 的 aria-controls 必须指向**真实存在**的面板，
@@ -1744,14 +1652,14 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   aria-selected={tab === t.key}
                   aria-controls={`tabpanel-${t.key}`}
                   tabIndex={tab === t.key ? 0 : -1}
-                  className={tab === t.key ? "active" : ""}
+                  className={tab === t.key ? "ws-tab is-active" : "ws-tab"}
                   onClick={() => setTab(t.key)}
                   ref={(el) => {
                     tabRefs.current[t.key] = el;
                   }}
                 >
                   {t.label}{" "}
-                  <span className="muted" aria-hidden="true">
+                  <span className="ws-tab-count" aria-hidden="true">
                     {t.count}
                   </span>
                   <span className="sr-only">{t.srCount}</span>
@@ -1766,7 +1674,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               里有 2 个解析不到）。hidden 同时让读屏和 Tab 都跳过它。
             */}
             <div
-              className="tab-body"
+              className="min-h-[200px]"
               role="tabpanel"
               id="tabpanel-panels"
               aria-labelledby="tab-panels"
@@ -1894,7 +1802,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
 
             <div
-              className="tab-body"
+              className="min-h-[200px]"
               role="tabpanel"
               id="tabpanel-pages"
               aria-labelledby="tab-pages"
@@ -1910,7 +1818,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
             </div>
 
             <div
-              className="tab-body"
+              className="min-h-[200px]"
               role="tabpanel"
               id="tabpanel-contact"
               aria-labelledby="tab-contact"
@@ -1920,7 +1828,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
             </div>
 
             <div
-              className="tab-body"
+              className="min-h-[200px]"
               role="tabpanel"
               id="tabpanel-matrix"
               aria-labelledby="tab-matrix"
@@ -1966,12 +1874,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
 function JobPanel({ job }: { job: Job }) {
   const tail = job.events.slice(-40);
   return (
-    <div className="card">
+    <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
       <header>
         <strong>
           作业 {job.action} · {job.project}
         </strong>
-        <span className={job.status === "running" ? "pill wait" : job.status === "succeeded" ? "pill on" : "pill bad"}>
+        <span className={job.status === "running" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-warn" : job.status === "succeeded" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-bad"}>
           {job.status === "running"
             ? `进行中 ${job.progress.done}/${job.progress.total || "?"}`
             : job.status === "succeeded"
@@ -1981,15 +1889,15 @@ function JobPanel({ job }: { job: Job }) {
                 : "失败"}
         </span>
       </header>
-      {job.error ? <p className="error">{job.error}</p> : null}
+      {job.error ? <p className="text-ws-bad">{job.error}</p> : null}
       {job.result ? (
-        <p className="muted">
+        <p className="text-ws-dim">
           {job.result.generated != null ? `新生成 ${job.result.generated} 格 · 失败 ${job.result.failed ?? 0} 格 · ` : ""}
           {job.result.pages != null ? `${job.result.pages} 页 · ` : ""}
           {job.result.seconds != null ? `${job.result.seconds}s` : ""}
         </p>
       ) : null}
-      <pre className="log">
+      <pre className="m-0 max-h-[280px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-raised text-ws-text border border-ws-border px-2.5 py-2.5 font-ws-mono text-[12px]">
         {tail
           .map((e) => {
             const head = e.panelId ? `[${e.index}/${e.total}] ${e.panelId}` : "";
@@ -2010,14 +1918,14 @@ function JobPanel({ job }: { job: Job }) {
 
 function DriftPanel({ report }: { report: DriftReport }) {
   return (
-    <div className="card">
+    <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
       <header>
         <strong>配色漂移</strong>
-        <span className={report.verdict === "一致" ? "pill on" : report.verdict === "有漂移" ? "pill bad" : "pill off"}>
+        <span className={report.verdict === "一致" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : report.verdict === "有漂移" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-bad" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim"}>
           {report.verdict}
         </span>
       </header>
-      <p className="muted">
+      <p className="text-ws-dim">
         红棕发像素的色相圆统计，只在发像素占比够高的格之间比较。判据：圆标准差 ≤ {report.thresholdDeg}° 为一致。
         {report.hairHueCircularSd != null ? ` 本次 ${report.hairHueCircularSd}°，集中度 R=${report.concentration}。` : ""}
         {report.distinctSeeds > 1 ? ` 用了 ${report.distinctSeeds} 个种子，独立种子的格最可能漂。` : ""}
@@ -2036,7 +1944,7 @@ function DriftPanel({ report }: { report: DriftReport }) {
           {report.panels.map((p) => (
             <tr key={p.panel}>
               <td>{p.panel}</td>
-              <td className="muted">{p.seed}</td>
+              <td className="text-ws-dim">{p.seed}</td>
               <td>{p.hairPct.toFixed(2)}</td>
               <td>{p.hue == null ? "—" : `${p.hue}°`}</td>
               <td>{p.concentration}</td>
@@ -2044,7 +1952,7 @@ function DriftPanel({ report }: { report: DriftReport }) {
           ))}
         </tbody>
       </table>
-      <p className="muted">色相紧只说明配色一致；发型结构、脸型、比例不在指标内，那部分靠人眼看联络表。</p>
+      <p className="text-ws-dim">色相紧只说明配色一致；发型结构、脸型、比例不在指标内，那部分靠人眼看联络表。</p>
     </div>
   );
 }

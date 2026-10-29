@@ -1,5 +1,5 @@
 import { continueCharacter } from "./review";
-import { runCharacterPrepare, runCharacterTrain, runImage, runModel, runTts } from "./runners";
+import { runAnimate, runCharacterPrepare, runCharacterTrain, runImage, runModel, runTts } from "./runners";
 import { ensureCharacterDefaults } from "./voices";
 import { releaseIdle, gpuBlocker } from "./services";
 import { Cancelled } from "./proc";
@@ -83,6 +83,7 @@ async function startJob(job: Job) {
     if (job.type === "image") await runImage(job, controller.signal);
     else if (job.type === "model") await runModel(job, controller.signal);
     else if (job.type === "tts") await runTts(job, controller.signal);
+    else if (job.type === "animate") await runAnimate(job, controller.signal);
     else if (job.phase === "train") await runCharacterTrain(job, controller.signal);
     else await runCharacterPrepare(job, controller.signal);
   } catch (err) {
@@ -104,6 +105,7 @@ async function startJob(job: Job) {
 function needOf(job: Job): Parameters<typeof gpuBlocker>[0] {
   if (job.type === "image" || job.type === "model") return "comfyui";
   if (job.type === "tts") return "indextts-worker";
+  // animate / character：纯子进程，不占 ComfyUI
   return "subprocess";
 }
 

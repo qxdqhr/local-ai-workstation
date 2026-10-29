@@ -1,3 +1,7 @@
+import { listLoraPresets, saveLoraPreset, presetIssues, loraPresetUsage } from '@ws/core/comic/lora-presets';
+import { getCivitaiToken, saveCivitaiToken } from '@ws/core/civitai-token';
+import { loraManage } from "@ws/core/models/lora-management";
+import { nodeToRequest } from "./comic-route";
 /**
  * Host half of `@local/local-ai-workstation`（M1：读 + 写）。
  *
@@ -7,42 +11,196 @@
  * 写操作与 Agent 工具共用 `actions.ts`。启停会真的拉起本机进程，冒烟测试只打拒绝路径。
  */
 
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { basename, join as joinPath, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import fs from 'node:fs';
+import os from 'node:os';
 import z from 'schemastery';
-import { configureCore, localAiRoot } from '@ws/core';
+import {
+  configureCore,
+  currentSettings,
+  getSettings,
+  localAiRoot,
+  mergeSettings,
+  reloadSettings,
+  saveSettings,
+} from '@ws/core';
 import { recoverInterruptedJobs } from '@ws/core/queue';
 import { failureOf, reapOwned, serviceViews, stopOwnedAll } from '@ws/core/services';
 import { createJob } from '@ws/core/create-job';
-import { jobMediaGet } from '@ws/core/media-http';
-import { listJobs } from '@ws/core/store';
+import { externalMediaFileGet, externalMediaListGet, jobMediaGet } from '@ws/core/media-http';
+import { deleteJobRecord, listJobs, readJob } from '@ws/core/store';
+import { jobDir, jobWorkDir } from '@ws/core/paths';
 import { voicesGet } from '@ws/core/voices-http';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, type ServiceAction } from './actions';
 import { rawRequest } from './body';
-import { lorasGet } from '@ws/core/comic/loras-http';
+import { lorasGet, loraPreviewGet } from '@ws/core/comic/loras-http';
+import { startLoraImport, getLoraImport } from '@ws/core/comic/loras-import';
 import { modelsGet, modelsPost } from '@ws/core/comic/models-http';
+import { catalogDownloadCancel, catalogDownloadStart, catalogGet, catalogVerify } from '@ws/core/models';
+import { runDoctor } from '@ws/core/doctor';
 import { handleComic, writeWebResponse } from './comic-route';
+import { handleCloud } from './cloud-route';
+import { bgmDirs, listBgmFiles } from '@ws/core/comic/bgm';
 import { handleDub } from './dub-route';
-import { handleLive2d } from './live2d-route';
 import { handleScript } from './script-route';
-import { wsComicTool, wsDubTool, wsJobTool, wsLive2dTool, wsScriptTool, wsServiceTool } from './tools';
+import { wsComicTool, wsDubTool, wsJobTool, wsScriptTool, wsServiceTool } from './tools';
 
 export const name = '@local/local-ai-workstation';
+
+const PWSH_FALLBACK = joinPath(
+  process.env.USERPROFILE ?? os.homedir(),
+  '.dsh', 'profiles', 'desktop', 'node_modules', '@dsh-ops', 'pwsh-win32-x64', 'bin', 'pwsh.exe',
+);
 export const inject = ['webServer', 'tools'];
 
 const VERSION = '0.1.0';
 const PREFIX = '/dsh-local/ws';
 
+/**
+ * 插件在目录链接安装时的仓库根：
+ * `<root>/workstation/packages/plugin/dist/host.js` → 上四级。
+ * 只作为 Config.root 的默认值，不写死盘符。
+ */
+const PLUGIN_ROOT = resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
+const DIST_DIR = path.dirname(fileURLToPath(import.meta.url));
+const WINDOW_JS = path.join(DIST_DIR, 'window.js');
+
+const WINDOW_HTML = `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local_AI 工作站</title>
+<style>html,body,#ws-window-root{height:100%;margin:0;background:#111}</style>
+</head>
+<body><div id="ws-window-root"></div><script src="/dsh-local/ws/window.js"></script></body>
+</html>`;
+
+/** 独立窗口最近一次心跳；用于尽量只保留一个。 */
+let windowAliveUntil = 0;
+/** 最近一次从 DSH 主题采集到的别名颜色；只保存在内存里。 */
+let windowTheme: Record<string, string> = {};
+
+/** 缺任何一个关键色，就不用这套主题，整份回退到独立窗口兜底。 */
+const REQUIRED_THEME = [
+  '--dsw-alias-bg-base',
+  '--dsw-alias-bg-layer-1',
+  '--dsw-alias-border-l1',
+  '--dsw-alias-label-primary',
+  '--dsw-alias-brand-primary',
+];
+
+function sanitizeTheme(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^--dsw-alias-[a-z0-9-]+$/.test(key)) continue;
+    if (typeof value !== 'string') continue;
+    if (value.length > 120 || /[;{}<>]/.test(value)) continue;
+    if (!/^(rgb|rgba|hsl|hsla|oklch|oklab|lab|lch|hwb|color|color-mix)\(/i.test(value) && !/^#[0-9a-f]{3,8}$/i.test(value)) continue;
+    out[key] = value;
+  }
+  return REQUIRED_THEME.every((key) => key in out) ? out : {};
+}
+
+function windowHtml(): string {
+  const style = Object.entries(windowTheme)
+    .map(([key, value]) => `${key}:${value};`)
+    .join('');
+  return WINDOW_HTML.replace('</head>', `${style ? `<style>:root{${style}}</style>` : ''}</head>`).replace(
+    '<body>',
+    `<body${style ? ' data-dsh-theme="1"' : ''}>`,
+  );
+}
+
+function browserCandidates(): string[] {
+  const local = process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local');
+  const pf = process.env.ProgramFiles ?? 'C:\\Program Files';
+  const pf86 = process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)';
+  return [
+    path.join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    path.join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    path.join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    path.join(local, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    path.join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    path.join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+  ];
+}
+
+function findBrowser(): string | null {
+  return browserCandidates().find((file) => fs.existsSync(file)) ?? null;
+}
+
+function spawnDetached(command: string, args: string[], options: Record<string, unknown>): void {
+  try {
+    const child = spawn(command, args, options);
+    child.on('error', () => {});
+    child.unref();
+  } catch {
+    /* 启动失败由调用方/用户重试处理 */
+  }
+}
+
+function focusWindow(): void {
+  const script = "$w=New-Object -ComObject WScript.Shell; $null=$w.AppActivate('Local_AI 工作站')";
+  spawnDetached('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
+    detached: true,
+    stdio: 'ignore',
+    windowsHide: true,
+  });
+}
+
+/** 由宿主拉起独立浏览器窗口；绕过 DSH/浏览器对 window.open 的拦截。 */
+function openWindow(req: any): { ok: boolean; mode?: string; already?: boolean; error?: string } {
+  if (Date.now() < windowAliveUntil) {
+    focusWindow();
+    return { ok: true, already: true };
+  }
+  const hostPort = Number(String(req?.headers?.host ?? '').split(':').pop());
+  const port = req?.socket?.localPort || (Number.isInteger(hostPort) ? hostPort : 0);
+  if (!port) return { ok: false, error: '读不到宿主端口' };
+  const url = `http://127.0.0.1:${port}/dsh-local/ws/window`;
+  try {
+    const browser = findBrowser();
+    if (browser) {
+      const profile = path.join(localAiRoot(), 'cache', 'window-profile');
+      fs.mkdirSync(profile, { recursive: true });
+      spawnDetached(
+        browser,
+        [
+          `--app=${url}`,
+          `--user-data-dir=${profile}`,
+          '--window-size=1280,900',
+          '--no-first-run',
+          '--no-default-browser-check',
+        ],
+        { detached: true, stdio: 'ignore' },
+      );
+      // 给窗口一个加载宽限期，防止双击开出两个。
+      windowAliveUntil = Date.now() + 3000;
+      return { ok: true, mode: 'app' };
+    }
+    spawnDetached('cmd.exe', ['/d', '/c', 'start', '', url], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    });
+    windowAliveUntil = Date.now() + 3000;
+    return { ok: true, mode: 'default-browser' };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 /** 宿主在 apply 之前用它补默认值。空串留给 apply 转成 undefined。 */
 export const Config = z.object({
-  root: z.string().default('D:\\Local_AI')
-    .description('Local_AI 根目录（含 models/、tools/、projects/）'),
+  root: z.string().default(PLUGIN_ROOT)
+    .description('Local_AI 根目录（含 models/、tools/、projects/、config.json）'),
   workstation: z.string().default('')
     .description('workstation 目录，留空表示 root/workstation'),
-  ffmpegDir: z.string().default('')
-    .description('ffmpeg 所在目录，留空用内置默认值'),
-  rvcPython: z.string().default('')
-    .description('RVC 的 python.exe，留空用 D:\\anaconda3\\envs\\rvc\\python.exe'),
-  gptsovitsPython: z.string().default('')
-    .description('GPT-SoVITS 的 python.exe，留空用 D:\\anaconda3\\envs\\GPTSoVits\\python.exe'),
   manageProcesses: z.boolean().default(true)
     .description('是否在启动/卸载时对账并回收本插件拉起过的进程'),
 });
@@ -64,6 +222,28 @@ function sendJson(res: any, status: number, body: unknown): void {
   res.end(text);
 }
 
+function sendHtml(res: any, html: string): void {
+  res.statusCode = 200;
+  res.setHeader('content-type', 'text/html; charset=utf-8');
+  res.setHeader('cache-control', 'no-store');
+  res.setHeader('content-length', Buffer.byteLength(html));
+  res.end(html);
+}
+
+
+function sendWindowJs(res: any): void {
+  try {
+    const body = fs.readFileSync(WINDOW_JS);
+    res.statusCode = 200;
+    res.setHeader('content-type', 'text/javascript; charset=utf-8');
+    res.setHeader('cache-control', 'no-store');
+    res.setHeader('content-length', body.length);
+    res.end(body);
+  } catch {
+    sendJson(res, 404, { ok: false, error: 'window.js 还没构建' });
+  }
+}
+
 async function readJson(req: any): Promise<unknown> {
   if (req.body != null && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
   let text = '';
@@ -82,6 +262,32 @@ async function route(req: any, res: any): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname.slice(PREFIX.length).replace(/\/+$/, '') || '/';
 
+  if (path === '/catalog' && req.method === 'GET') {
+    await writeWebResponse(req, res, catalogGet());
+    return;
+  }
+  const catalogDownload = /^\/catalog\/([\w.-]+)\/download$/.exec(path);
+  if (catalogDownload && req.method === 'POST') {
+    await writeWebResponse(req, res, catalogDownloadStart(catalogDownload[1]));
+    return;
+  }
+  if (catalogDownload && req.method === 'DELETE') {
+    await writeWebResponse(req, res, catalogDownloadCancel(catalogDownload[1]));
+    return;
+  }
+  const catalogCheck = /^\/catalog\/([\w.-]+)\/verify$/.exec(path);
+  if (catalogCheck && req.method === 'POST') {
+    await writeWebResponse(req, res, await catalogVerify(catalogCheck[1]));
+    return;
+  }
+
+  if (path === '/lora-presets' && req.method === 'GET') {
+    sendJson(res,200,{items:listLoraPresets().map(p=>({...p,issues:presetIssues(p),usedBy:loraPresetUsage(p.id)}))}); return;
+  }
+  if (path === '/lora-presets' && req.method === 'POST') {
+    try { sendJson(res,200,{item:saveLoraPreset(await readJson(req))}); }
+    catch(error) { sendJson(res,400,{error:error instanceof Error?error.message:String(error)}); } return;
+  }
   if (path === '/models' && req.method === 'GET') {
     await writeWebResponse(req, res, modelsGet());
     return;
@@ -102,15 +308,131 @@ async function route(req: any, res: any): Promise<void> {
     await writeWebResponse(req, res, await modelsPost(request));
     return;
   }
+  const loraPreview = /^\/loras\/preview\/(.+)$/.exec(path);
+  if (loraPreview && req.method === 'GET') {
+    let name = loraPreview[1];
+    try {
+      name = decodeURIComponent(name);
+    } catch {
+      name = '';
+    }
+    await writeWebResponse(req, res, loraPreviewGet(name));
+    return;
+  }
+  const loraImport = /^\/loras\/import\/([a-zA-Z0-9-]+)$/.exec(path);
+  if (loraImport && req.method === 'GET') {
+    const job = getLoraImport(loraImport[1]);
+    res.setHeader('cache-control', 'no-store');
+    sendJson(res, job ? 200 : 404, job ? { ok: true, job } : { ok: false, error: '导入任务已失效，请重新导入链接' });
+    return;
+  }
+  /** POST /loras/import —— 启动校验 → 下载 → 登记，立即返回任务编号。 */
+  if (path === '/loras/import' && req.method === 'POST') {
+    try {
+      const body = (await readJson(req)) as { url?: string };
+      const url = typeof body?.url === 'string' ? body.url.trim() : '';
+      if (!url) {
+        sendJson(res, 400, { ok: false, error: '缺 url' });
+        return;
+      }
+      const job = startLoraImport(url);
+      sendJson(res, 202, { ok: true, job });
+    } catch (error) {
+      sendJson(res, 400, { ok: false, error: error instanceof Error ? error.message : String(error) });
+    }
+    return;
+  }
+
   if (path === '/loras' && req.method === 'GET') {
     await writeWebResponse(req, res, lorasGet());
     return;
   }
 
+  if (path === '/loras' || path.startsWith('/loras/')) {
+    const response = await loraManage(await nodeToRequest(req), path);
+    if (response) { await writeWebResponse(req, res, response); return; }
+  }
+  if (await handleCloud(req, res, path)) return;
   if (await handleComic(req, res, path)) return;
   if (await handleScript(req, res, path)) return;
   if (await handleDub(req, res, path)) return;
-  if (await handleLive2d(req, res, path)) return;
+
+  if (req.method === 'POST' && path === '/window/open') {
+    try {
+      const body = (await readJson(req)) as { theme?: unknown };
+      windowTheme = sanitizeTheme(body.theme);
+    } catch {
+      /* 没带主题也能打开；用兜底配色 */
+    }
+    const result = openWindow(req);
+    sendJson(res, result.ok ? 200 : 500, result);
+    return;
+  }
+  if (req.method === 'GET' && path === '/window-heartbeat') {
+    windowAliveUntil = Date.now() + 6000;
+    sendJson(res, 200, { ok: true });
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/window') {
+    sendHtml(res, windowHtml());
+    return;
+  }
+  if (req.method === 'GET' && path === '/window.js') {
+    sendWindowJs(res);
+    return;
+  }
+  if (req.method === 'GET' && path === '/window-version') {
+    try {
+      const stat = fs.statSync(WINDOW_JS);
+      sendJson(res, 200, { version: String(stat.mtimeMs) });
+    } catch {
+      sendJson(res, 404, { error: 'window.js 还没构建' });
+    }
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/doctor') {
+    await writeWebResponse(req, res, Response.json(await runDoctor()));
+    return;
+  }
+
+  if (path === '/config/civitai-token' && req.method === 'GET') {
+    sendJson(res, 200, {configured: Boolean(getCivitaiToken())}); return;
+  }
+  if (path === '/config/civitai-token' && req.method === 'PUT') {
+    try { const body = await readJson(req); saveCivitaiToken(body && typeof body === 'object' && 'token' in body ? body.token : undefined); sendJson(res, 200, {ok:true, configured:Boolean(getCivitaiToken())}); }
+    catch { sendJson(res, 400, {ok:false,error:'Token 保存失败，请检查格式或本地文件写入权限'}); }
+    return;
+  }
+  if (req.method === 'GET' && path === '/config') {
+    const loaded = currentSettings();
+    sendJson(res, 200, {
+      ok: true,
+      file: loaded.file,
+      exists: loaded.exists,
+      settings: loaded.settings,
+      issues: loaded.issues,
+    });
+    return;
+  }
+
+  if (req.method === 'PUT' && path === '/config') {
+    try {
+      const current = currentSettings();
+      const { next, issues } = mergeSettings(current.settings, await readJson(req));
+      if (issues.length) {
+        sendJson(res, 400, { ok: false, error: issues[0], issues });
+        return;
+      }
+      const file = saveSettings(next, current.file);
+      reloadSettings();
+      sendJson(res, 200, { ok: true, file, settings: getSettings(), issues: [] });
+    } catch (error) {
+      sendJson(res, 400, { ok: false, error: error instanceof Error ? error.message : String(error) });
+    }
+    return;
+  }
 
   if (req.method === 'GET' && (path === '/' || path === '/ping')) {
     sendJson(res, 200, {
@@ -143,15 +465,35 @@ async function route(req: any, res: any): Promise<void> {
     return;
   }
 
+  if (req.method === 'GET' && path === '/media/external') {
+    const href = new URL(req.url ?? '/', 'http://127.0.0.1').href;
+    await writeWebResponse(req, res, externalMediaListGet(new Request(href)));
+    return;
+  }
+
+  if (req.method === 'GET' && path === '/media/external/file') {
+    const href = new URL(req.url ?? '/', 'http://127.0.0.1').href;
+    await writeWebResponse(req, res, externalMediaFileGet(new Request(href)));
+    return;
+  }
+
   if (req.method === 'GET' && path === '/voices') {
     await writeWebResponse(req, res, voicesGet());
     return;
   }
 
+  const deleteJob = /^\/jobs\/([\w-]+)$/.exec(path);
+  if (req.method === 'DELETE' && deleteJob) {
+    try { sendJson(res, deleteJobRecord(deleteJob[1]) ? 200 : 404, {ok: true}); }
+    catch (error) { sendJson(res, 409, {ok: false, error: error instanceof Error ? error.message : String(error)}); }
+    return;
+  }
   if (req.method === 'GET' && path === '/jobs') {
     const limit = Math.min(Number.parseInt(url.searchParams.get('limit') ?? '20', 10) || 20, 100);
-    const jobs = listJobs().slice(0, limit);
-    sendJson(res, 200, { ok: true, total: jobs.length, jobs });
+    // 产物目录被手动清掉的作业不再出现在「最近作业」里
+    const alive = listJobs().filter((job) => fs.existsSync(jobDir(job)));
+    const jobs = alive.slice(0, limit);
+    sendJson(res, 200, { ok: true, total: alive.length, jobs });
     return;
   }
 
@@ -187,10 +529,193 @@ async function route(req: any, res: any): Promise<void> {
     return;
   }
 
+  if (req.method === 'GET' && path === '/bgm') {
+    // 支持 ?project=<项目名>：先找项目自己的 media/bgm，再回退全局库
+    let project = '';
+    try {
+      project = new URL(String(req.url ?? '/bgm'), 'http://127.0.0.1').searchParams.get('project') ?? '';
+    } catch {
+      project = '';
+    }
+    const projectDir = project ? joinPath(localAiRoot(), 'projects', 'comic', project) : null;
+    sendJson(res, 200, {
+      ok: true,
+      dirs: bgmDirs(projectDir),
+      files: listBgmFiles(projectDir),
+    });
+    return;
+  }
+
+  /** POST /bgm/upload?project=&name= —— 把浏览器选中的音乐写进项目的 media/bgm。 */
+  if (req.method === 'POST' && path === '/bgm/upload') {
+    const project = url.searchParams.get('project') ?? '';
+    const rawName = url.searchParams.get('name') ?? '';
+    if (!project) {
+      sendJson(res, 400, { ok: false, error: '缺项目名' });
+      return;
+    }
+    const name = joinPath(rawName).replace(/[\\/]/g, '');
+    if (!name || name.startsWith('.')) {
+      sendJson(res, 400, { ok: false, error: '文件名不合法' });
+      return;
+    }
+    const ext = name.slice(name.lastIndexOf('.')).toLowerCase();
+    if (!['.mp3', '.wav', '.m4a', '.flac', '.ogg', '.aac'].includes(ext)) {
+      sendJson(res, 400, { ok: false, error: `不支持的格式 ${ext || '(无扩展名)'}` });
+      return;
+    }
+    const projectDir = joinPath(localAiRoot(), 'projects', 'comic', project);
+    if (!fs.existsSync(projectDir)) {
+      sendJson(res, 404, { ok: false, error: '项目不存在' });
+      return;
+    }
+    const dir = joinPath(projectDir, 'media', 'bgm');
+    fs.mkdirSync(dir, { recursive: true });
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for await (const chunk of req as AsyncIterable<Uint8Array>) {
+      total += chunk.length;
+      if (total > 80 * 1024 * 1024) {
+        sendJson(res, 413, { ok: false, error: '文件超过 80 MB' });
+        return;
+      }
+      chunks.push(chunk);
+    }
+    if (!total) {
+      sendJson(res, 400, { ok: false, error: '文件是空的' });
+      return;
+    }
+    fs.writeFileSync(joinPath(dir, name), Buffer.concat(chunks));
+    sendJson(res, 200, { ok: true, name, dir, files: listBgmFiles(projectDir) });
+    return;
+  }
+
+  /** POST /bgm/reveal?project= —— 在资源管理器里打开项目的音乐目录。 */
+  if (req.method === 'POST' && path === '/bgm/reveal') {
+    const project = url.searchParams.get('project') ?? '';
+    if (!project) {
+      sendJson(res, 400, { ok: false, error: '缺项目名' });
+      return;
+    }
+    const dir = joinPath(localAiRoot(), 'projects', 'comic', project, 'media', 'bgm');
+    fs.mkdirSync(dir, { recursive: true });
+    spawn('explorer.exe', [dir], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    sendJson(res, 200, { ok: true, dir });
+    return;
+  }
+
   const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path);
   if (req.method === 'GET' && jobDetail) {
     const result = jobStatus(jobDetail[1]);
     sendJson(res, result.status, result.body);
+    return;
+  }
+
+  /** 用系统默认程序打开作业的产物文件（body.name 可选，缺省取首个产物）。 */
+  const jobOpen = /^\/jobs\/([\w-]+)\/open$/.exec(path);
+  if (req.method === 'POST' && jobOpen) {
+    const job = readJob(jobOpen[1]);
+    if (!job) {
+      sendJson(res, 404, { ok: false, error: '作业不存在' });
+      return;
+    }
+    let body: Record<string, unknown> = {};
+    try {
+      body = (await rawRequest(req)) as unknown as Record<string, unknown>;
+    } catch {
+      body = {};
+    }
+    const outDir =
+      typeof job.output?.dir === 'string' ? String(job.output.dir) : joinPath(jobDir(job), 'output');
+    const wanted = typeof body.name === 'string' && body.name.trim() ? basename(String(body.name)) : '';
+    const listed = Array.isArray(job.output?.files)
+      ? (job.output.files as unknown[]).filter((n): n is string => typeof n === 'string' && Boolean(n))
+      : [];
+    const single = typeof job.output?.file === 'string' ? String(job.output.file) : '';
+    const name = wanted || single || listed[0] || '';
+    if (!name) {
+      sendJson(res, 400, { ok: false, error: '这个作业没有可打开的产物' });
+      return;
+    }
+    const file = resolve(outDir, name);
+    const root = resolve(localAiRoot());
+    if (file !== root && !file.startsWith(root + sep)) {
+      sendJson(res, 400, { ok: false, error: '路径越界' });
+      return;
+    }
+    if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      sendJson(res, 404, { ok: false, error: '文件不存在' });
+      return;
+    }
+    spawn('explorer.exe', [file], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    sendJson(res, 200, { ok: true, file });
+    return;
+  }
+
+  /** 在资源管理器中打开作业产物目录（仅限 Local_AI 根下）。 */
+  const jobReveal = /^\/jobs\/([\w-]+)\/reveal$/.exec(path);
+  if (req.method === 'POST' && jobReveal) {
+    const job = readJob(jobReveal[1]);
+    if (!job) {
+      sendJson(res, 404, { ok: false, error: '作业不存在' });
+      return;
+    }
+    const candidates = [
+      typeof job.output?.dir === 'string' ? String(job.output.dir) : '',
+      joinPath(jobDir(job), 'output'),
+      joinPath(jobWorkDir(job.id), 'output'),
+    ].filter(Boolean);
+    const root = resolve(localAiRoot());
+    let target = '';
+    for (const candidate of candidates) {
+      const abs = resolve(candidate);
+      if (abs !== root && !abs.startsWith(root + sep)) continue;
+      if (fs.existsSync(abs)) {
+        target = abs;
+        break;
+      }
+    }
+    if (!target) {
+      // 目录被清掉了：退到最近一个还存在的上级，至少让用户看到位置
+      for (const candidate of candidates) {
+        let abs = resolve(candidate);
+        while (abs.startsWith(root + sep) && !fs.existsSync(abs)) abs = path.dirname(abs);
+        if (fs.existsSync(abs) && abs.startsWith(root)) {
+          target = abs;
+          break;
+        }
+      }
+    }
+    if (!target) {
+      sendJson(res, 404, { ok: false, error: '这个作业的目录已经被删了' });
+      return;
+    }
+    // 用 cmd start 打开：比直接 spawn explorer 更容易把窗口提到前台
+    spawn('cmd.exe', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    sendJson(res, 200, { ok: true, dir: target });
+    return;
+  }
+
+  /**
+   * POST /restart —— 重启 DSH 本体。
+   *
+   * 直接用子进程重启会「关了不回来」：Electron 退出时把自己的进程树一起收走。
+   * 所以这里只是去跑 scripts/launch-restart.ps1，由它用 WMI 创建真正干活的进程。
+   */
+  if (req.method === 'POST' && path === '/restart') {
+    const launcher = joinPath(localAiRoot(), 'scripts', 'launch-restart.ps1');
+    if (!fs.existsSync(launcher)) {
+      sendJson(res, 404, { ok: false, error: `找不到 ${launcher}` });
+      return;
+    }
+    // Windows PowerShell 在 WMI 上下文里会「拒绝访问」，统一走 pwsh
+    const shell = fs.existsSync(PWSH_FALLBACK) ? PWSH_FALLBACK : 'pwsh';
+    spawn(shell, ['-NoProfile', '-File', launcher], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true,
+    }).unref();
+    sendJson(res, 200, { ok: true, message: '重启任务已投递，大约 10 秒后窗口会关掉再打开' });
     return;
   }
 
@@ -233,13 +758,10 @@ async function releaseManaged(): Promise<void> {
 }
 
 export function apply(ctx: any, config: any) {
-  // configureCore 后写覆盖，空串也算值，会把 workstation / ffmpeg 盖成 ''。
+  // configureCore 后写覆盖，空串也算值，会把 workstation 盖成 ''。
   configureCore({
-    root: config.root,
+    root: config.root || undefined,
     workstation: config.workstation || undefined,
-    ffmpegDir: config.ffmpegDir || undefined,
-    rvcPython: config.rvcPython || undefined,
-    gptsovitsPython: config.gptsovitsPython || undefined,
   });
 
   // 冒烟测试传入 manageProcesses: false，避免对真实作业和已记录的 pid 动手。
@@ -261,5 +783,4 @@ export function apply(ctx: any, config: any) {
   ctx.tools.register(wsComicTool());
   ctx.tools.register(wsScriptTool());
   ctx.tools.register(wsDubTool());
-  ctx.tools.register(wsLive2dTool());
 }

@@ -9,10 +9,11 @@ import { dubActionsClient } from '../shared/api/dub-actions-client';
 import { useTaskPolling } from '../shared/api/use-task-polling';
 import { invalidate, isCancelled, errorMessage } from '../shared/api/request';
 import { useFormDraft } from '../shared/drafts/use-form-draft';
-import { Button, Card, Select, Pill } from '../primitives';
+import { Button, Card, Select, Pill, Tabs } from '../primitives';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { DubBgm } from './dub-bgm';
 import type { DubJob, DubMode, DubProjectView, DubRow, LineStatus } from "@ws/core/dub/types";
+
 
 const KIND: Record<string, string> = { speech: "对白", thought: "内心", narration: "旁白" };
 
@@ -90,6 +91,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
   usePresentedTask(job ? presentDub(job) : null);
   const [audio, setAudio] = useState("");
   const [audioKey, setAudioKey] = useState("");
+  const [pageIndex, setPageIndex] = useState(0);
   const pages = useMemo(() => groupRows(view.rows), [view.rows]);
 
   const busy = submitting || job?.status === "running";
@@ -218,8 +220,8 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-4 max-[860px]:grid-cols-1">
-      <Card className="grid min-w-0 gap-2 col-start-2 row-start-1 max-[860px]:col-start-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <Card className="rounded-xl border border-ws-border bg-ws-surface p-3.5 grid gap-2 col-start-2 row-start-1 min-w-0 shadow-ws-soft max-[860px]:static max-[860px]:col-start-1 max-[860px]:row-start-1">
+        <div className="flex flex-wrap items-center gap-2 justify-between">
           <strong>成片</strong>
           <span className="text-ws-dim">1080×1920，只有人声</span>
         </div>
@@ -238,7 +240,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
         </Button>
         <div aria-live="polite">
           {view.blockers.length ? (
-            <ul className="m-0 pl-5 text-ws-bad">
+            <ul className="m-0 pl-[18px] text-ws-bad">
               {view.blockers.map((item) => (
                 <li key={item}>{item}</li>
               ))}
@@ -260,7 +262,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
             </p>
           ) : null}
           {failure?.scope === "export" ? (
-            <div className="grid gap-1.5 rounded-lg border border-ws-bad p-2" role="alert">
+            <div className="grid justify-items-start gap-1.5 rounded-r-lg border-l-[3px] border-ws-bad bg-[rgb(180_85_85_/_10%)] px-2.5 py-2" role="alert">
               <PageError>{failure.message}</PageError>
               {failure.blocker ? (
                 <>
@@ -277,7 +279,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
           {busy ? <p className="text-ws-dim">{job?.kind === "export" ? "正在导出，这一页先留着。" : "正在试听。"}</p> : null}
         </div>
         {videoStamp ? (
-          <video
+          <video className="mx-auto block max-h-[46vh] max-w-full object-contain"
             controls
             preload="metadata"
             src={api(`/dub/${encodeURIComponent(view.name)}/media?file=${videoName}&v=${videoStamp}`)}
@@ -285,12 +287,18 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
         ) : (
           <p className="text-ws-dim">还没有这一版成片。</p>
         )}
-        {job ? <pre className="m-0 max-h-[220px] overflow-auto whitespace-pre-wrap font-ws-mono text-xs text-ws-dim">{job.logs.join("\n") || (busy ? "进行中…" : "")}</pre> : null}
+        {job ? <pre className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-surface px-2.5 py-2 font-ws-mono text-[12px]">{job.logs.join("\n") || (busy ? "进行中…" : "")}</pre> : null}
       </Card>
 
-      <div className="grid min-w-0 gap-2 col-start-1 row-start-1 max-[860px]:row-start-2">
-        {pages.map((page) => (
-          <article key={page.page} className="rounded-lg border border-ws-border bg-ws-surface p-3">
+      <div className="grid gap-2 col-start-1 row-start-1 min-w-0 max-[860px]:col-start-1 max-[860px]:row-start-2">
+        <Tabs label="配音页码" value={String(Math.min(pageIndex, Math.max(0, pages.length - 1)))} onChange={key => setPageIndex(Number(key))} items={pages.map((page,index) => ({key:String(index),label:'第 ' + page.page + ' 页'}))} />
+        <div className="flex items-center gap-3">
+          <Button disabled={pageIndex <= 0} onClick={() => setPageIndex(index => Math.max(0,index - 1))}>上一页</Button>
+          <span>{Math.min(pageIndex + 1,pages.length)} / {pages.length}</span>
+          <Button disabled={pageIndex >= pages.length - 1} onClick={() => setPageIndex(index => Math.min(pages.length - 1,index + 1))}>下一页</Button>
+        </div>
+        {pages.map((page,index) => (
+          <article hidden={index !== Math.min(pageIndex, pages.length - 1)} key={page.page} className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
             <header>
               <h2>
                 第 {page.page} 页
@@ -298,8 +306,8 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
               </h2>
             </header>
             {page.shots.map((shot) => (
-              <div key={shot.panel} className="mt-3 grid grid-cols-[92px_minmax(0,1fr)] gap-3 border-t border-ws-border pt-3">
-                <img
+              <div key={shot.panel} className="mt-3 grid grid-cols-[92px_minmax(0,1fr)] gap-3.5 border-t border-ws-border pt-3">
+                <img className="h-auto w-[92px] rounded-md border border-ws-border bg-[#10130d]"
                   alt={shot.panel}
                   src={api(`/comic/${encodeURIComponent(view.name)}/assets?name=${encodeURIComponent(shot.imageRel)}&w=160`)}
                   width={76}
@@ -312,7 +320,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                     const previewing = busy && job?.kind === "preview" && audioKey === key;
                     return (
                       <div key={key} className="grid gap-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 justify-between">
                           <span className="text-ws-dim">
                             {shot.panel}
                             {shot.lines.length > 1 ? ` · 第 ${row.index + 1} 句` : ""}
@@ -323,8 +331,8 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                         {row.silent ? (
                           <p className="text-ws-dim">{row.reason}</p>
                         ) : (                          <>
-                            <p className="m-0 text-base leading-normal">{row.text}</p>
-                            {row.zh ? <p className="m-0 text-ws-dim">字幕 {row.zh}</p> : null}
+                            <p className="m-0 text-[16px] leading-[1.5]">{row.text}</p>
+                            {row.zh ? <p className="text-ws-dim m-0">字幕 {row.zh}</p> : null}
                             {row.lead ? <p className="text-ws-dim">念之前停 {row.lead} 秒</p> : null}
                             {row.reason ? <PageError>{row.reason}</PageError> : null}
                             <div className="flex flex-wrap items-end gap-2">
@@ -395,12 +403,12 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                               只靠左边卡片里那几行日志，用户会以为又什么都没发生。
                             */}
                             {previewing ? (
-                              <p className="text-ws-brand" role="status" aria-live="polite">
+                              <p className="text-ws-dim text-ws-brand" role="status" aria-live="polite">
                                 {lastLog || "正在准备 GPT-SoVITS（首次约 1~2 分钟）…"}
                               </p>
                             ) : null}
                             {(failure?.scope === "preview" || failure?.scope === "bind") && failure.key === key ? (
-                              <div className="grid gap-1.5 rounded-lg border border-ws-bad p-2" role="alert">
+                              <div className="grid justify-items-start gap-1.5 rounded-r-lg border-l-[3px] border-ws-bad bg-[rgb(180_85_85_/_10%)] px-2.5 py-2" role="alert">
                                 <PageError>{failure.message}</PageError>
                                 {failure.blocker ? (
                                   <>

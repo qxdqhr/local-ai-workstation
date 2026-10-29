@@ -3,6 +3,7 @@
 
 import { api } from '../api';
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ImageLightbox, type LightboxImage } from "../image-lightbox";
 import { DialogueEditor } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";
 import { atFromCenter, dragResult, followOrigin, followTransform, normFromLocal, resizeAboutCenter, resizeBox } from "./dialogue-drag.ts";
@@ -40,15 +41,17 @@ export interface PanelState {
    * 生成方式。本格覆盖值为 null/"" 表示「继承」—— 与 seed 同理，
    * 只回本格自己的值，不把继承来的写死。
    */
-  mode?: "t2i" | "img2img" | null;
+  mode?: "t2i" | "img2img" | "inpaint" | "edit" | null;
   /** 参考图取自哪一格；"" = 用这一格自己的当前图 */
   reference_panel?: string;
+  /** 局部重画的遮罩（项目内相对路径，白色=重画） */
+  mask?: string | null;
   /** 本格 denoise 覆盖；null = 继承 */
   denoise?: number | null;
   /** 本格 LoRA 强度缩放；null/undefined = 不覆盖（按 1 算） */
   lora_scale?: number | null;
   /** 解析后的生效值（格 > 篇 > 库），界面只用于显示 */
-  resolvedMode?: "t2i" | "img2img";
+  resolvedMode?: "t2i" | "img2img" | "inpaint" | "edit";
   resolvedDenoise?: number;
   /** 历史版本（重跑前的旧图），新的在前 */
   takes?: {
@@ -107,8 +110,8 @@ export function PanelOverview({
   const failed = panels.filter((p) => runtime.get(p.id) === "failed").map((p) => p.id);
 
   return (
-    <div className="stack">
-      <div className="row">
+    <div className="grid gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button onClick={onSelectAll}>全选</button>
         <button onClick={onClearSelection} disabled={!selected.length}>
           清空选择
@@ -116,7 +119,7 @@ export function PanelOverview({
         {failed.length ? (
           <button
             type="button"
-            className="primary"
+            className="btn-strong"
             disabled={busy}
             onClick={() => onRerunOne(failed[0])}
             title="逐个重跑失败的格"
@@ -124,13 +127,13 @@ export function PanelOverview({
             有 {failed.length} 格失败
           </button>
         ) : null}
-        <span className="muted">
+        <span className="text-ws-dim">
           {panels.filter((p) => p.generated).length}/{panels.length} 格已出图 · 点缩略图进详细编辑 ·
           卡片操作行可单独重跑
         </span>
       </div>
 
-      <div className="grid overview">
+      <div className="grid gap-[10px] grid-cols-[repeat(auto-fill,minmax(190px,1fr))]">
         {panels.map((panel, index) => {
           const c = byId.get(panel.id);
           const rt = runtime.get(panel.id);
@@ -174,7 +177,7 @@ export function PanelOverview({
                 {panel.thumb ? (
                   <img alt={panel.id} src={panel.thumb} loading="lazy" />
                 ) : (
-                  <span className="muted">无图</span>
+                  <span className="text-ws-dim">无图</span>
                 )}
                 {rt ? (
                   <span className={`ov-badge ${rt}`}>
@@ -195,7 +198,7 @@ export function PanelOverview({
                 ) : null}
               </button>
               <div className="ov-meta">
-                <label className="row tight">
+                <label className="flex flex-wrap items-center gap-[5px]">
                   <input
                     type="checkbox"
                     checked={selectedSet.has(panel.id)}
@@ -203,11 +206,11 @@ export function PanelOverview({
                     aria-label={`选中 ${panel.id}`}
                   />
                   <strong>{panel.id}</strong>
-                  <span className="muted">#{index + 1}</span>
+                  <span className="text-ws-dim">#{index + 1}</span>
                 </label>
-                <span className="row snug">
+                <span className="flex flex-wrap items-center gap-1">
                   <span
-                    className={panel.generated ? "pill on" : panel.unfilled ? "pill wait" : "pill off"}
+                    className={panel.generated ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : panel.unfilled ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-warn" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim"}
                   >
                     {panel.generated ? "已出图" : panel.unfilled ? "未填写" : "待生成"}
                   </span>
@@ -269,7 +272,7 @@ export function PanelOverview({
               <p className="ov-scene" title={panel.scene}>
                 {panel.unfilled ? "（还没填画面描述）" : panel.scene}
               </p>
-              <p className="muted ov-sub">
+              <p className="text-ws-dim ov-sub">
                 种子 {c?.seed ?? panel.seed ?? "继承全篇"} · 对白 {panel.dialogue.length}
                 {c?.personaSource === "panel" || panel.persona
                   ? " · 本格人设覆盖"
@@ -321,7 +324,7 @@ function TakesStrip({
     <div className="takes">
       <div className="takes-head">
         <strong>历史版本</strong>
-        <span className="muted">重跑前的旧图，最多留 5 版。点「采用」把这一版换回当前。</span>
+        <span className="text-ws-dim">重跑前的旧图，最多留 5 版。点「采用」把这一版换回当前。</span>
       </div>
       <div className="takes-strip">
         {takes.map((t) => (
@@ -329,15 +332,15 @@ function TakesStrip({
             {/* 缩略图走同一套 assets 口，宽度限制住，不拉原图 */}
             <img src={t.thumb} alt={`${panelId} 的历史版本，种子 ${t.seed ?? "未知"}`} loading="lazy" />
             <figcaption>
-              <span className="muted">种子 {t.seed ?? "未知"}</span>
+              <span className="text-ws-dim">种子 {t.seed ?? "未知"}</span>
               {t.at ? (
-                <span className="muted">{new Date(t.at).toLocaleString("zh-CN", { hour12: false })}</span>
+                <span className="text-ws-dim">{new Date(t.at).toLocaleString("zh-CN", { hour12: false })}</span>
               ) : null}
             </figcaption>
             <div className="take-actions">
               <button
                 type="button"
-                className="vp-jump"
+                className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand"
                 onClick={() => onAdopt(t.id)}
                 title="把这一版换回当前（旧的当前版会留在历史里）"
               >
@@ -345,17 +348,17 @@ function TakesStrip({
               </button>
               {confirming === t.id ? (
                 <>
-                  <button type="button" className="vp-jump" onClick={() => onRemove(t.id)} title="确认删除这一版">
+                  <button type="button" className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand" onClick={() => onRemove(t.id)} title="确认删除这一版">
                     确认删
                   </button>
-                  <button type="button" className="vp-jump" onClick={() => setConfirming(null)}>
+                  <button type="button" className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand" onClick={() => setConfirming(null)}>
                     取消
                   </button>
                 </>
               ) : (
                 <button
                   type="button"
-                  className="vp-jump"
+                  className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand"
                   onClick={() => setConfirming(t.id)}
                   title="删掉这一版，腾出磁盘"
                 >
@@ -466,6 +469,7 @@ export function PanelDetail({
     if (typeof window === "undefined") return false;
     return new URLSearchParams(window.location.search).get("cmp") === "1";
   });
+  const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
   /** 预览里切换版本。抽成函数只为可读性，逻辑就是 setDisplay。 */
   const onDisplayChange = (takeId: string | null) => setDisplay(takeId);
 
@@ -487,6 +491,7 @@ export function PanelDetail({
       prevPanelRef.current = panel.id;
       setDisplay(null);
       setComparePane(false);
+      setLightbox(null);
     }
   }, [panel.id]);
 
@@ -500,10 +505,10 @@ export function PanelDetail({
           */}
           {takes.length ? (
             <>
-              <span className="cmp-label">版本</span>
+              <span className="text-[11.5px] text-ws-dim">版本</span>
               <button
                 type="button"
-                className={display === null ? "cmp-chip on" : "cmp-chip"}
+                className={display === null ? "min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-brand" : "min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-dim"}
                 onClick={() => onDisplayChange(null)}
                 aria-pressed={display === null}
               >
@@ -513,7 +518,7 @@ export function PanelDetail({
                 <button
                   key={t.id}
                   type="button"
-                  className={display === t.id ? "cmp-chip on" : "cmp-chip"}
+                  className={display === t.id ? "min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-brand" : "min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-dim"}
                   onClick={() => onDisplayChange(t.id)}
                   aria-pressed={display === t.id}
                   title={`第 ${i + 1} 个旧版本 · 种子 ${t.seed ?? "未知"}${t.at ? ` · ${new Date(t.at).toLocaleString("zh-CN", { hour12: false })}` : ""}`}
@@ -523,7 +528,7 @@ export function PanelDetail({
               ))}
             </>
           ) : (
-            <span className="cmp-label">还没有旧版本（换种子重跑一次就会出现）</span>
+            <span className="text-[11.5px] text-ws-dim">还没有旧版本（换种子重跑一次就会出现）</span>
           )}
           <span className="cmp-spacer" />
           {/*
@@ -534,7 +539,7 @@ export function PanelDetail({
           */}
           <button
             type="button"
-            className="cmp-chip rerun"
+            className="min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-dim rerun"
             disabled={busy || panel.unfilled}
             onClick={onRerunOne}
             title={
@@ -555,7 +560,7 @@ export function PanelDetail({
               */}
               <button
                 type="button"
-                className="cmp-chip cmp-side"
+                className="min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-dim cmp-side"
                 onClick={() => setComparePane((v) => !v)}
                 aria-pressed={comparePane}
                 title="左右并排看两版（窄屏不可用，用版本切换闪切更有效）"
@@ -566,7 +571,7 @@ export function PanelDetail({
                 <>
                   <button
                     type="button"
-                    className="cmp-chip"
+                    className="min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-dim"
                     onClick={() => onDisplayChange(null)}
                     title="看回当前版"
                   >
@@ -574,7 +579,7 @@ export function PanelDetail({
                   </button>
                   <button
                     type="button"
-                    className="cmp-chip adopt"
+                    className="min-h-[26px] rounded-full border border-ws-border bg-ws-surface px-[9px] py-[3px] text-[12px] text-ws-dim adopt"
                     onClick={() => onAdoptTake(display)}
                     title="把正在看的这一版换成正式版（当前版会进历史，可再换回）"
                   >
@@ -596,9 +601,10 @@ export function PanelDetail({
                 display={display}
                 project={project}
                 run={run}
+                onFullscreen={setLightbox}
               />
             ) : (
-              <span className="muted">这一格还没有图</span>
+              <span className="text-ws-dim">这一格还没有图</span>
             )}
           </div>
           {/*
@@ -617,12 +623,13 @@ export function PanelDetail({
                   readOnly
                   project={project}
                   run={run}
+                  onFullscreen={setLightbox}
                 />
               ) : null}
             </div>
           ) : null}
         </div>
-        <div className="row">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             className={showBubbles ? "toggle on" : "toggle"}
@@ -638,17 +645,17 @@ export function PanelDetail({
           >
             {showBubbles ? "隐藏对白位置" : "显示对白位置"}
           </button>
-          <span className="muted">{panel.dialogue.length} 条</span>
+          <span className="text-ws-dim">{panel.dialogue.length} 条</span>
         </div>
-        <p className="muted">
+        <p className="text-ws-dim">
           第 {index + 1} / {total} 格 · {panel.id}
           {panel.bytes ? ` · ${(panel.bytes / 1024).toFixed(0)} KB` : ""}
         </p>
       </div>
 
       <div className="detail-right">
-        <div className="row between">
-          <span className="row">
+        <div className="flex flex-wrap items-center gap-2 justify-between">
+          <span className="flex flex-wrap items-center gap-2">
             <button onClick={onBack} title="回概览">
               ← 概览
             </button>
@@ -659,7 +666,7 @@ export function PanelDetail({
               下一格
             </button>
           </span>
-          <span className={panel.generated ? "pill on" : panel.unfilled ? "pill wait" : "pill off"}>
+          <span className={panel.generated ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : panel.unfilled ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-warn" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim"}>
             {panel.generated ? "已出图" : panel.unfilled ? "未填写" : "待生成"}
           </span>
         </div>
@@ -685,7 +692,7 @@ export function PanelDetail({
           （critique 的 P2-8 明确点了这条）。改成独立 label + htmlFor。
         */}
         <label htmlFor={`seed-${panel.id}`}>种子（留空 = 继承全篇）</label>
-        <span className="row seed-row">
+        <span className="flex flex-wrap items-center gap-2 seed-row">
           <input
             id={`seed-${panel.id}`}
             value={ownSeed}
@@ -723,10 +730,10 @@ export function PanelDetail({
           必须说出来，否则这个输入框看起来就是坏的（critique 第二轮 P1-1）。
         */}
         {panel.fixed?.seed != null ? (
-          <p className="warn-line seed-locked">
+          <p className="m-0 rounded-lg border border-ws-warn/45 bg-ws-warn/10 px-2.5 py-2 text-[12.5px] leading-[1.55] seed-locked">
             这一格的种子被 <code>fixes.json</code> 锁定为 <code>{String(panel.fixed.seed)}</code>，
             优先级高于 <code>comic.json</code> —— 在这里直接改<strong>不会生效</strong>。
-            <button type="button" className="vp-jump" onClick={onClearFix}>
+            <button type="button" className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand" onClick={onClearFix}>
               解除锁定
             </button>
           </p>
@@ -780,7 +787,7 @@ export function PanelDetail({
                 </optgroup>
               ) : null}
             </select>
-            <span className="muted">
+            <span className="text-ws-dim">
               本页所有格共用同一个参考；某一格自己填了 reference_panel 则以逐格为准。
             </span>
           </label>
@@ -800,17 +807,43 @@ export function PanelDetail({
               onEdit({
                 mode: (v || null) as PanelState["mode"],
                 // 本格没填过 denoise 就落一个和全篇相同的起点，免得显示成继承值却算不出来
-                denoise: v === "img2img" ? (panel.denoise ?? panel.resolvedDenoise ?? 0.55) : panel.denoise,
+                denoise:
+                  v === "img2img"
+                    ? (panel.denoise ?? panel.resolvedDenoise ?? 0.55)
+                    : v === "inpaint"
+                      ? (panel.denoise ?? 0.9)
+                      : panel.denoise,
               });
             }}
           >
-            <option value="">跟随全篇（{panel.resolvedMode === "img2img" ? "图生图" : "文生图"}）</option>
+            <option value="">
+              跟随全篇（{panel.resolvedMode === "img2img" ? "图生图" : panel.resolvedMode === "inpaint" ? "局部重画" : panel.resolvedMode === "edit" ? "参考编辑" : "文生图"}）
+            </option>
             <option value="t2i">本格：文生图</option>
-            <option value="img2img">本格：图生图</option>
+            <option value="img2img">本格：图生图（保构图）</option>
+            <option value="inpaint">本格：局部重画（只改遮罩内）</option>
+            <option value="edit">本格：参考编辑（保人物/画风）</option>
           </select>
         </label>
 
-        {panel.resolvedMode === "img2img" ? (
+        {panel.mode === "inpaint" || panel.resolvedMode === "inpaint" ? (
+          <label>
+            遮罩（项目内相对路径，白色=重画）
+            <input
+              type="text"
+              value={(panel as { mask?: string }).mask ?? ""}
+              placeholder="masks/p01.png"
+              onChange={(e) => onEdit({ mask: e.target.value } as Partial<PanelState>)}
+            />
+          </label>
+        ) : null}
+
+        {(panel.mode === "img2img" ||
+          panel.mode === "inpaint" ||
+          panel.mode === "edit" ||
+          panel.resolvedMode === "img2img" ||
+          panel.resolvedMode === "inpaint" ||
+          panel.resolvedMode === "edit") ? (
           <>
             <label>
               参考图取自（留空 = 这一格自己的图）
@@ -842,7 +875,7 @@ export function PanelDetail({
             </label>
 
             {!panel.generated && !(panel.reference_panel ?? "") ? (
-              <p className="warn-line">
+              <p className="m-0 rounded-lg border border-ws-warn/45 bg-ws-warn/10 px-2.5 py-2 text-[12.5px] leading-[1.55]">
                 这一格还没有图，也没有指定参考格 —— 图生图无处可依，先去出图或指定一个参考格。
               </p>
             ) : null}
@@ -864,7 +897,7 @@ export function PanelDetail({
               value={panel.lora_scale ?? 1}
               onChange={(e) => onEdit({ lora_scale: Number(e.target.value) })}
             />
-            <span className="muted">
+            <span className="text-ws-dim">
               实得：{compiled?.loras?.map((l) => `${l.label || l.name} ${l.strength_model.toFixed(2)}`).join("、")}
               {panel.lora_scale == null ? "（未覆盖，跟随全篇）" : ""}
             </span>
@@ -884,7 +917,7 @@ export function PanelDetail({
         {compiled ? (
           <details className="compiled" open>
             <summary>这一格最终提交的提示词</summary>
-            <p className="muted">
+            <p className="text-ws-dim">
               种子 {compiled.seed} · 人设段来自
               {compiled.personaSource === "panel"
                 ? "本格覆盖"
@@ -892,12 +925,13 @@ export function PanelDetail({
                   ? "全篇框"
                   : "词库默认"}
             </p>
-            <pre className="log">{`[POSITIVE]\n${compiled.persona}\n+ ${compiled.scene}\n+ ${compiled.style}\n\n= ${compiled.positive}\n\n[NEGATIVE]\n${compiled.negative}`}</pre>
+            <pre className="m-0 max-h-[280px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-raised text-ws-text border border-ws-border px-2.5 py-2.5 font-ws-mono text-[12px]">{`[POSITIVE]\n${compiled.persona}\n+ ${compiled.scene}\n+ ${compiled.style}\n\n= ${compiled.positive}\n\n[NEGATIVE]\n${compiled.negative}`}</pre>
           </details>
         ) : null}
 
         <DialogueBlock dialogue={panel.dialogue} onChange={onDialogue} />
       </div>
+      {lightbox ? <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} /> : null}
     </div>
   );
 }
@@ -1011,6 +1045,7 @@ function BubblePreview({
   readOnly = false,
   project,
   run,
+  onFullscreen,
 }: {
   panel: PanelState;
   visible: boolean;
@@ -1033,6 +1068,8 @@ function BubblePreview({
   /** 预览接口要的项目名与组名 */
   project: string;
   run: string | null;
+  /** 点击图片或右上角按钮时打开全屏 */
+  onFullscreen?: (image: LightboxImage) => void;
 }) {
   const imgRef = useRef<HTMLImageElement>(null);
   const [box, setBox] = useState({ left: 0, top: 0, width: 0, height: 0 });
@@ -1300,12 +1337,21 @@ function BubblePreview({
   const active = drag !== null;
   const stageClass = [
     "bubble-stage",
+    "group",
     active ? "dragging" : "",
     drag?.kind === "resize" ? `resize-${drag.edge}` : "",
     readOnly ? "readonly" : "",
   ]
     .filter(Boolean)
     .join(" ");
+
+  const openFullscreen = () => {
+    if (!shownImage || !onFullscreen) return;
+    onFullscreen({
+      src: shownImage,
+      alt: shown ? `${panel.id} 的历史版本` : panel.id,
+    });
+  };
 
   return (
     <div
@@ -1320,13 +1366,28 @@ function BubblePreview({
         src={shownImage ?? ""}
         draggable={false}
         onLoad={measure}
+        onClick={openFullscreen}
+        className="cursor-zoom-in"
       />
+      {shownImage && onFullscreen ? (
+        <button
+          type="button"
+          onClick={openFullscreen}
+          className="absolute right-2 top-2 z-10 inline-flex size-8 items-center justify-center rounded-md border-ws-border bg-ws-surface text-ws-text transition-colors hover:bg-ws-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          aria-label="全屏查看这张图"
+          title="全屏查看（也可以直接点图片）"
+        >
+          <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+            <path d="M7.5 3.5H3.5v4M12.5 3.5h4v4M7.5 16.5H3.5v-4M12.5 16.5h4v-4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      ) : null}
       {/*
         闪切时不能有过渡动画 —— 任何淡入都会把"两张图的差别"糊掉，
         而看出差别正是这个交互唯一的用途。
       */}
-      {shown ? <span className="stage-tag">历史版</span> : null}
-      {shotBusy && visible ? <span className="stage-tag preview-busy">预览更新中…</span> : null}
+      {shown ? <span className="absolute left-1.5 top-1.5 text-[11px] font-semibold">历史版</span> : null}
+      {shotBusy && visible ? <span className="absolute left-1.5 top-1.5 text-[11px] font-semibold preview-busy">预览更新中…</span> : null}
       {overlaid ? (
         <div
           className="bubble-guides"

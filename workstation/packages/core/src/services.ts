@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { PATHS, localAiRoot } from "./paths.ts";
+import { configuredDevice, configuredServices } from "./config.ts";
 import {
   baseEnv,
   killPid,
@@ -26,6 +27,7 @@ interface ServiceDef {
   port: number;
   url: string | null;
   gpu: boolean;
+  enabled?: boolean;
 }
 
 export const SERVICES: ServiceDef[] = [
@@ -36,6 +38,16 @@ export const SERVICES: ServiceDef[] = [
   { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
   { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true },
 ];
+
+/** 把用户配置里的端口/启用状态叠到基础定义上。 */
+function serviceDefs(): ServiceDef[] {
+  const configured = configuredServices();
+  return SERVICES.map((svc) => ({
+    ...svc,
+    port: configured[svc.id]?.port ?? svc.port,
+    enabled: configured[svc.id]?.enabled ?? true,
+  }));
+}
 
 const procs = new Map<ServiceId, ProcRec>();
 
@@ -98,13 +110,13 @@ export async function stopOwnedAll() {
 }
 
 function defOf(id: ServiceId) {
-  const found = SERVICES.find((item) => item.id === id);
+  const found = serviceDefs().find((item) => item.id === id);
   if (!found) throw new Error(`未知服务 ${id}`);
   return found;
 }
 
 export async function syncServices() {
-  for (const svc of SERVICES) {
+  for (const svc of serviceDefs()) {
     const open = await portOpen(svc.port);
     if (!open) {
       procs.delete(svc.id);
@@ -119,7 +131,7 @@ export async function syncServices() {
 
 export async function serviceViews(): Promise<ServiceView[]> {
   await syncServices();
-  return SERVICES.map((svc) => {
+  return serviceDefs().map((svc) => {
     const rec = procs.get(svc.id);
     return {
       id: svc.id,
@@ -127,6 +139,7 @@ export async function serviceViews(): Promise<ServiceView[]> {
       port: svc.port,
       url: svc.url,
       gpu: svc.gpu,
+      enabled: svc.enabled ?? true,
       listening: Boolean(rec),
       owned: Boolean(rec?.owned),
       pinned: Boolean(rec?.pinned),
@@ -138,6 +151,7 @@ function ffmpegDir() {
   return fs.existsSync(path.join(PATHS.ffmpegDir, "ffmpeg.exe")) ? PATHS.ffmpegDir : "";
 }
 
+
 function prependPath(env: NodeJS.ProcessEnv, parts: string[]) {
   env.PATH = [...parts.filter(Boolean), env.PATH ?? ""].join(";");
   return env;
@@ -145,6 +159,7 @@ function prependPath(env: NodeJS.ProcessEnv, parts: string[]) {
 
 async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }) {
   const svc = defOf(id);
+  if (svc.enabled === false) throw new Error(`${svc.label} 已在设置里禁用`);
   if (await portOpen(svc.port)) {
     const rec = procs.get(id) ?? {
       pid: (await listeningPid(svc.port)) ?? 0,
@@ -163,39 +178,41 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
 
   if (id === "comfyui") {
     const python = resolveUserPython();
-    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", "8188", "--disable-auto-launch"], {
+    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", String(svc.port), "--disable-auto-launch"], {
       cwd: PATHS.comfy,
       env,
       logFile,
     });
   } else if (id === "indextts") {
-    if (!fs.existsSync(PATHS.indexPython)) throw new Error(`找不到 IndexTTS 环境: ${PATHS.indexPython}`);
+    if (!PATHS.indexPython || !fs.existsSync(PATHS.indexPython)) throw new Error(`找不到 IndexTTS 环境，请在 config.json 设置 python.indextts：${PATHS.indexPython || "(空)"}`);
     const modelDir = path.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
     child = spawnService(
       PATHS.indexPython,
-      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", "7860", "--fp16"],
+      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", String(svc.port), "--fp16"],
       { cwd: PATHS.indexTts, env, logFile },
     );
   } else if (id === "indextts-worker") {
-    if (!fs.existsSync(PATHS.indexPython)) throw new Error(`找不到 IndexTTS 环境: ${PATHS.indexPython}`);
+    if (!PATHS.indexPython || !fs.existsSync(PATHS.indexPython)) throw new Error(`找不到 IndexTTS 环境，请在 config.json 设置 python.indextts：${PATHS.indexPython || "(空)"}`);
     const lang = opts?.lang ?? "ZH";
     child = spawnService(
       PATHS.indexPython,
-      [path.join(PATHS.pythonDir, "tts_worker.py"), "--port", "7861", "--lang", lang],
+      [path.join(PATHS.pythonDir, "tts_worker.py"), "--port", String(svc.port), "--lang", lang],
       { cwd: PATHS.indexTts, env, logFile },
     );
   } else if (id === "rvc") {
     ensureRvcFfmpeg();
-    const conda = "D:\\anaconda3\\envs\\rvc";
+    if (!PATHS.rvcPython || !fs.existsSync(PATHS.rvcPython)) throw new Error(`找不到 RVC 的 Python（自动探测 conda 环境 rvc 失败），可用环境变量 RVC_PYTHON 指定：${PATHS.rvcPython || "(空)"}`);
+    const conda = path.dirname(PATHS.rvcPython);
     prependPath(env, [PATHS.rvc, ffmpegDir(), conda, path.join(conda, "Scripts"), path.join(conda, "Library", "bin")]);
     env.is_half = "True";
-    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", "7865", "--noautoopen"], {
+    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", String(svc.port), "--noautoopen"], {
       cwd: PATHS.rvc,
       env,
       logFile,
     });
   } else if (id === "uvr") {
-    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+    if (!PATHS.gptsovitsPython || !fs.existsSync(PATHS.gptsovitsPython)) throw new Error(`找不到 GPT-SoVITS 的 Python（自动探测 conda 环境 GPTSoVits 失败），可用环境变量 GPTSOVITS_PYTHON 指定：${PATHS.gptsovitsPython || "(空)"}`);
+    const conda = path.dirname(PATHS.gptsovitsPython);
     prependPath(env, [
       PATHS.gptsovits,
       ffmpegDir(),
@@ -203,15 +220,17 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
       path.join(conda, "Library", "bin"),
       path.join(conda, "Scripts"),
     ]);
-    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", "cuda:0", "True", "9873", "False"], {
+    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", configuredDevice(), "True", String(svc.port), "False"], {
       cwd: PATHS.gptsovits,
       env,
       logFile,
     });
   } else if (id === "gptsovits") {
-    const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+    if (!PATHS.gptsovitsPython || !fs.existsSync(PATHS.gptsovitsPython)) throw new Error(`找不到 GPT-SoVITS Python，请在 config.json 设置 python.gptsovits：${PATHS.gptsovitsPython || "(空)"}`);
+    const conda = path.dirname(PATHS.gptsovitsPython);
     prependPath(env, [PATHS.gptsovits, conda, path.join(conda, "Library", "bin"), path.join(conda, "Scripts")]);
     env.is_half = "True";
+    env.WEBUI_PORT_MAIN = String(svc.port);
     child = spawnService(PATHS.gptsovitsPython, ["webui.py", "zh_CN"], {
       cwd: PATHS.gptsovits,
       env,
@@ -277,7 +296,7 @@ export async function startService(id: ServiceId) {
 
 async function stopOwnedExcept(keep?: ServiceId) {
   await syncServices();
-  for (const svc of SERVICES) {
+  for (const svc of serviceDefs()) {
     if (svc.id === keep) continue;
     const rec = procs.get(svc.id);
     if (rec?.owned && !rec.pinned) await stopService(svc.id);
@@ -308,7 +327,7 @@ export class GpuBusyError extends Error {
 
 export async function gpuBlockerDetail(need: ServiceId | "subprocess"): Promise<GpuBlockerInfo | null> {
   await syncServices();
-  for (const svc of SERVICES) {
+  for (const svc of serviceDefs()) {
     if (need !== "subprocess" && svc.id === need) continue;
     const rec = procs.get(svc.id);
     if (!rec) continue;
@@ -391,7 +410,7 @@ export async function releaseIdle() {
   const active = listJobs().some((job) => job.status === "queued" || job.status === "running");
   if (active) return;
   await syncServices();
-  for (const svc of SERVICES) {
+  for (const svc of serviceDefs()) {
     const rec = procs.get(svc.id);
     if (rec?.owned && !rec.pinned) await stopService(svc.id);
   }
@@ -404,10 +423,12 @@ export function ffmpegExe() {
 
 export function childEnvFor(kind: "rvc" | "uvr") {
   const env = baseEnv();
-  const conda =
-    kind === "rvc" ? "D:\\anaconda3\\envs\\rvc" : "D:\\anaconda3\\envs\\GPTSoVits";
+  const python = kind === "rvc" ? PATHS.rvcPython : PATHS.gptsovitsPython;
+  const conda = python ? path.dirname(python) : "";
   const head = kind === "rvc" ? PATHS.rvc : PATHS.gptsovits;
-  prependPath(env, [head, ffmpegDir(), conda, path.join(conda, "Scripts"), path.join(conda, "Library", "bin")]);
+  const parts = [head, ffmpegDir(), conda];
+  if (conda) parts.push(path.join(conda, "Scripts"), path.join(conda, "Library", "bin"));
+  prependPath(env, parts);
   if (kind === "rvc") {
     env.PYTHONPATH = PATHS.rvc;
     env.is_half = "True";

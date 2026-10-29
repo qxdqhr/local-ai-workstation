@@ -53,25 +53,30 @@ export default function ScriptView({ name }: { name: string }) {
   if (error) {
     return (
       <div className="px-7 pt-5 pb-10">
-        <div className="row between baseline">
+        <div className="flex flex-wrap items-center gap-2 justify-between items-baseline">
           <h1>漫画脚本</h1>
-          <span className="muted">
+          <span className="text-ws-dim">
             <Link href="/script">← 全部脚本</Link>
           </span>
         </div>
-        <p className="error">{error}</p>
+        <p className="text-ws-bad">{error}</p>
       </div>
     );
   }
 
-  if (!state) return <p className="muted px-7 pt-5">读取脚本…</p>;
+  if (!state) return <p className="text-ws-dim px-7 pt-5">读取脚本…</p>;
 
   return (
     <WorkspacePage>
-      <div className="h-full overflow-auto">
-      <div className="row between baseline px-7 pt-5">
+      {/*
+        改成一列 flex：标题 flex-none，编辑器 flex-1 自己管滚动。
+        原来这里是 `h-full overflow-auto`，整页滚 + 编辑器内部 sticky 页签，
+        两个滚动层叠在一起，页签就被内容压住了。
+      */}
+      <div className="flex h-full min-h-0 flex-col px-7 pt-5 pb-4">
+      <div className="flex flex-none flex-wrap items-center gap-2 justify-between items-baseline pb-2">
         <h1>{state.script.title.trim() || name}</h1>
-        <span className="muted">
+        <span className="text-ws-dim">
           <Link href="/script">← 全部脚本</Link>
         </span>
       </div>

@@ -103,20 +103,20 @@ export function PagesTab({
   }
 
   return (
-    <div className="stack">
-      <div className="card export-bar">
+    <div className="grid gap-2">
+      <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 export-bar">
         <header>
           <strong>导出成品</strong>
-          <span className={done ? "pill on" : "pill off"}>
+          <span className={done ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim"}>
             {done}/{pages.length} 页可导出
           </span>
         </header>
-        <p className="muted">
+        <p className="text-ws-dim">
           打包成 zip 下载：成品页 + <code>manifest.txt</code>
           （记着角色/风格/种子/每格剧情与对白，过几天还能查出这版是用什么出的）。
         </p>
-        <div className="row">
-          <label className="row check">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex flex-wrap items-center gap-2 check">
             <input
               type="checkbox"
               checked={includePanels}
@@ -124,12 +124,12 @@ export function PagesTab({
             />
             <span>连分格原图一起打</span>
           </label>
-          <label className="row check">
+          <label className="flex flex-wrap items-center gap-2 check">
             <input type="checkbox" checked={includeSpec} onChange={(e) => setIncludeSpec(e.target.checked)} />
             <span>连 comic.json / layout.json 一起打</span>
           </label>
         </div>
-        <div className="row">
+        <div className="flex flex-wrap items-center gap-2">
           {/*
             过期时**不再**给出同样醒目的导出按钮。
             左栏此刻正明确劝用户先重新拼页；这里再放一个强调按钮，就是同一屏两个
@@ -137,7 +137,7 @@ export function PagesTab({
             所以过期时降级 + 写清原因。
           */}
           <button
-            className={pagesStale ? "wide" : "primary"}
+            className={pagesStale ? "w-full text-center" : "btn-strong"}
             disabled={!done || busy || pagesStale}
             onClick={exportNow}
             title={
@@ -152,32 +152,32 @@ export function PagesTab({
                 ? `重新拼页后再导出（${done} 页）`
                 : `导出成品（${done} 页）`}
           </button>
-          {pagesStale ? <span className="pill wait">已过期</span> : null}
-          {!done ? <span className="muted">还没有成品页，先点操作区的「拼页」。</span> : null}
+          {pagesStale ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">已过期</span> : null}
+          {!done ? <span className="text-ws-dim">还没有成品页，先点操作区的「拼页」。</span> : null}
           {pagesStale && done ? (
-            <span className="muted">
+            <span className="text-ws-dim">
               {staleReason ?? "成品页过期了"} —— 先拼页，否则导出的是改动之前那一版。
             </span>
           ) : null}
         </div>
         {/* 加上 live region：否则导出开始/失败对读屏完全静默（critique 第二轮 B） */}
         {error ? (
-          <p className="error" role="alert">
+          <p className="text-ws-bad" role="alert">
             {error}
           </p>
         ) : null}
         {notice ? (
-          <p className="muted" role="status" aria-live="polite">
+          <p className="text-ws-dim" role="status" aria-live="polite">
             {notice}
           </p>
         ) : null}
       </div>
 
-      <p className="muted">
+      <p className="text-ws-dim">
         成品页 {done}/{pages.length}。每页是「两格竖排 + 顶部标题带」，中文对白由落版时叠上去。
         刚重跑完分格的话，这里要按一次「拼页」才会更新。
       </p>
-      <div className="grid pages">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
         {pages.map((page) => (
           <figure key={page.page} className="page-fig">
             {page.image ? (
@@ -185,9 +185,9 @@ export function PagesTab({
                 <img alt={page.caption || `第${page.page}页`} src={page.thumb ?? page.image} loading="lazy" />
               </a>
             ) : (
-              <div className="page-empty muted">还没拼第{page.page}页</div>
+              <div className="page-empty text-ws-dim">还没拼第{page.page}页</div>
             )}
-            <figcaption className="muted">
+            <figcaption className="text-ws-dim">
               {page.caption} · {page.panels.join(" + ")}
               {page.mtime ? ` · ${new Date(page.mtime).toLocaleString()}` : ""}
             </figcaption>
@@ -202,8 +202,8 @@ export function PagesTab({
 export function ContactTab({ thumb, full }: { thumb: string | null; full: string | null }) {
   if (!full) {
     return (
-      <div className="stack">
-        <p className="muted">
+      <div className="grid gap-2">
+        <p className="text-ws-dim">
           还没有联络表。点操作区的「联络表」会全部重新生成 —— 它会按当前
           panels/ 目录里的图重拼，所以重跑过某几格之后要再点一次才会反映出来。
         </p>
@@ -211,8 +211,8 @@ export function ContactTab({ thumb, full }: { thumb: string | null; full: string
     );
   }
   return (
-    <div className="stack">
-      <p className="muted">
+    <div className="grid gap-2">
+      <p className="text-ws-dim">
         全部分格的总览图，用来一眼找出哪格构图崩了，好决定重跑哪几格。它不改动任何原图。
         重跑分格后需要重新点「联络表」才会更新。
       </p>

@@ -49,11 +49,11 @@ export default function ValidationPanel({
       <div className="vp-head">
         <strong>校验</strong>
         {errors.length ? (
-          <span className="pill bad">{errors.length} 个错误</span>
+          <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-bad">{errors.length} 个错误</span>
         ) : (
-          <span className="pill on">契约成立</span>
+          <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full px-2 py-0.5 text-ws-ok border-[#3f5a38]">契约成立</span>
         )}
-        <span className="muted">
+        <span className="text-ws-dim">
           人设段 {report.distinctSegments.persona} · 风格段 {report.distinctSegments.style} · 剧情段{" "}
           {report.distinctSegments.scene} · 种子 {report.distinctSegments.seed}
         </span>
@@ -63,13 +63,13 @@ export default function ValidationPanel({
         <ul className="vp-list">
           {errors.map((issue, i) => (
             <li key={`e${i}`}>
-              <span className="vp-mark bad" aria-hidden="true">
+              <span className="vp-mark text-ws-bad" aria-hidden="true">
                 !</span>
               {issue.panelId ? (
                 <>
                   <button
                     type="button"
-                    className="vp-jump"
+                    className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand"
                     onClick={() => onJump(issue.panelId!)}
                     title={`跳到 ${issue.panelId} 的详细编辑`}
                   >
@@ -100,7 +100,7 @@ export default function ValidationPanel({
                     <>
                       <button
                         type="button"
-                        className="vp-jump"
+                        className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand"
                         onClick={() => onJump(issue.panelId!)}
                         title={`跳到 ${issue.panelId} 的详细编辑`}
                       >

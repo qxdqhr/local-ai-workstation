@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 /**
  * 两个半身的冒烟测试：不启动 DSH，直接在 Node 里把产物跑一遍。
  *
@@ -19,6 +20,8 @@ import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url));
 const pkgDir = resolve(here, '..');
 const pkg = JSON.parse(readFileSync(join(pkgDir, 'package.json'), 'utf8'));
+
+execFileSync(process.execPath, [resolve(here, '../../../tests/lora-management-smoke.mjs')], { stdio: 'inherit' });
 
 const failures = [];
 function check(name, condition, detail) {
@@ -184,29 +187,6 @@ await route.handler(
 );
 check('未知配音作业返回 404', dubJobMissing.statusCode === 404, String(dubJobMissing.statusCode));
 
-/* ---------------------------------------------------------- Live2D（M3） */
-
-const live2dRes = fakeRes();
-await route.handler({ method: 'GET', url: '/dsh-local/ws/live2d', socket: { remoteAddress: '127.0.0.1' } }, live2dRes);
-let live2dBody = null;
-try {
-  live2dBody = JSON.parse(live2dRes.body);
-} catch {
-  /* 下面断言会报错 */
-}
-check(
-  '/live2d 返回 200，带 projects 与 presets 数组',
-  live2dRes.statusCode === 200 && Array.isArray(live2dBody?.projects) && Array.isArray(live2dBody?.presets),
-  `${live2dRes.statusCode} ${live2dRes.body.slice(0, 160)}`,
-);
-
-const live2dJobMissing = fakeRes();
-await route.handler(
-  { method: 'GET', url: '/dsh-local/ws/live2d/jobs/nope', socket: { remoteAddress: '127.0.0.1' } },
-  live2dJobMissing,
-);
-check('/live2d/jobs/nope 返回 404', live2dJobMissing.statusCode === 404, String(live2dJobMissing.statusCode));
-
 const mediaMissingJob = fakeRes();
 await route.handler(
   { method: 'GET', url: '/dsh-local/ws/media?job=nope&kind=output&name=x', socket: { remoteAddress: '127.0.0.1' } },
@@ -220,6 +200,38 @@ await route.handler(
   mediaMissingParams,
 );
 check('缺参数的 /media 返回 400', mediaMissingParams.statusCode === 400, String(mediaMissingParams.statusCode));
+
+const mediaExternal = fakeRes();
+await route.handler(
+  { method: 'GET', url: '/dsh-local/ws/media/external', socket: { remoteAddress: '127.0.0.1' } },
+  mediaExternal,
+);
+let mediaExternalBody = null;
+try {
+  mediaExternalBody = JSON.parse(mediaExternal.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check(
+  '/media/external 返回 200 且 items 是数组',
+  mediaExternal.statusCode === 200 && Array.isArray(mediaExternalBody?.items),
+  `${mediaExternal.statusCode} ${String(mediaExternal.body).slice(0, 160)}`,
+);
+
+const mediaExternalBad = fakeRes();
+await route.handler(
+  {
+    method: 'GET',
+    url: '/dsh-local/ws/media/external/file?path=..%2F..%2Fwindows%2Fwin.ini',
+    socket: { remoteAddress: '127.0.0.1' },
+  },
+  mediaExternalBad,
+);
+check(
+  '/media/external/file 越界路径返回 400',
+  mediaExternalBad.statusCode === 400,
+  String(mediaExternalBad.statusCode),
+);
 
 const voicesRes = fakeRes();
 await route.handler(
@@ -486,6 +498,9 @@ const sandbox = {
   console,
   setTimeout,
   clearTimeout,
+  // client 里 shared/api/request 顶层会 new EventTarget()；vm 沙箱默认不带这些全局
+  EventTarget,
+  CustomEvent,
   fetch: () => {
     throw new Error('冒烟测试不应发请求');
   },

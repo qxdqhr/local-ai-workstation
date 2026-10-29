@@ -27,11 +27,11 @@ function apiSlot(): { current: ApiProc | null } {
 
 function apiEnv(): NodeJS.ProcessEnv {
   const env = baseEnv();
-  const conda = "D:\\anaconda3\\envs\\GPTSoVits";
+  const conda = PATHS.gptsovitsPython ? path.dirname(PATHS.gptsovitsPython) : "";
   const head = PATHS.gptsovits;
-  env.PATH = [head, path.dirname(ffmpegExe()), conda, path.join(conda, "Library", "bin"), path.join(conda, "Scripts"), env.PATH]
-    .filter(Boolean)
-    .join(path.delimiter);
+  const parts = [head, path.dirname(ffmpegExe()), conda];
+  if (conda) parts.push(path.join(conda, "Library", "bin"), path.join(conda, "Scripts"));
+  env.PATH = [...parts, env.PATH].filter(Boolean).join(path.delimiter);
   env.is_half = "True";
   return env;
 }

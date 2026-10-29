@@ -1,7 +1,11 @@
 ﻿$ErrorActionPreference = "Stop"
 
-function Get-LocalAIRoot {
-    Split-Path -Parent $PSScriptRoot
+function Get-ComfyRoot {
+    $root = Split-Path -Parent $PSScriptRoot
+    if (Get-Command Get-LocalAiConfig -ErrorAction SilentlyContinue) {
+        $root = [string](Get-LocalAiConfig "root" $root)
+    }
+    return [IO.Path]::GetFullPath($root)
 }
 
 function Test-ComfyPython {
@@ -31,6 +35,13 @@ function Test-ComfyPython {
 
 function Resolve-ComfyPython {
     # py.exe 在本机没有登记解释器，会直接打印 No installed Python found!
+    $configured = ""
+    if (Get-Command Get-LocalAiConfig -ErrorAction SilentlyContinue) {
+        $configured = [string](Get-LocalAiConfig "python.comfyui" "")
+    }
+    if ($configured -and (Test-Path $configured) -and (Test-ComfyPython $configured "import torch")) {
+        return $configured
+    }
     $candidates = @()
     foreach ($cmd in @(Get-Command python -All -ErrorAction SilentlyContinue)) {
         $src = [string]$cmd.Source
@@ -55,7 +66,7 @@ function Start-LocalComfyUIWorkflow {
         [int]$Port = 8188
     )
 
-    $root = Get-LocalAIRoot
+    $root = Get-ComfyRoot
     $comfy = Join-Path $root "tools\ComfyUI"
     $workflow = Join-Path $comfy "user\default\workflows\$WorkflowFileName"
     if (-not (Test-Path (Join-Path $comfy "main.py"))) {

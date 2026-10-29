@@ -1,0 +1,235 @@
+{
+ "title": "花海佑芽 · 第一次的舞台（四页小漫画）",
+ "character_tag": "hanami_ume",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel",
+ "_note": "一格一张图。人设段逐字唯一（spec.persona），风格段取自 promptlib.json 的 comic_panel；scene 只写这一格的内容，pages 决定哪两格拼成一页。",
+ "seed": 20260214,
+ "persona": "hanami ume, gakuen idolmaster, 1girl, solo, light brown hair, green eyes, long hair, ahoge, cheerful, little sister, teenage girl, idol, hatsuboshi gakuen school uniform",
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, multiple girls, 2girls, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "练习室",
+   "scene": "wide shot of the girl practicing a dance routine alone in a mirrored dance studio, one arm raised high, light sweat on her forehead, determined cheerful smile, wooden floor, large mirror wall behind her, warm late afternoon sunlight through tall windows",
+   "dialogue": [
+    {
+     "kind": "narration",
+     "at": [
+      0.03,
+      0.03
+     ],
+     "size": [
+      0.5,
+      0.13
+     ],
+     "text": "ライブまで、あと3日"
+    }
+   ]
+  },
+  {
+   "id": "p02",
+   "title": "手机上的消息",
+   "scene": "medium close-up of the girl standing in the dance studio holding her smartphone in both hands, her smile gone, sad disappointed expression, eyebrows raised in worry, small frown, faint blue screen light on her face, mirror wall softly blurred behind her",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.28,
+      0.03
+     ],
+     "size": [
+      0.68,
+      0.17
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "お姉ちゃん……来られないの？"
+    }
+   ]
+  },
+  {
+   "id": "p03",
+   "title": "镜子前",
+   "scene": "medium shot of the girl in a backstage dressing room facing a brightly lit vanity mirror, both hands adjusting her collar, eyes closed taking a deep breath, small sweat drop on her cheek, warm round light bulbs around the mirror, dark backstage behind her",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.04,
+      0.04
+     ],
+     "size": [
+      0.7,
+      0.18
+     ],
+     "tail": [
+      0.42,
+      0.4
+     ],
+     "text": "大丈夫、一人でもやる！"
+    }
+   ]
+  },
+  {
+   "id": "p04",
+   "title": "幕布后",
+   "scene": "the girl peeking out from behind a heavy stage curtain, seen in profile from the side, only her head and shoulders visible, one hand gripping the curtain edge, eyebrows drawn together in worry, anxious tense wide eyes, mouth closed tight, bright stage light flooding in from the right, dark backstage on the left",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.05,
+      0.04
+     ],
+     "size": [
+      0.72,
+      0.18
+     ],
+     "tail": [
+      0.4,
+      0.42
+     ],
+     "text": "お姉ちゃんの席……空いてる。"
+    }
+   ]
+  },
+  {
+   "id": "p05",
+   "title": "舞台中央",
+   "scene": "hero low angle shot of the girl singing at center stage, both hands holding a microphone close to her chest, eyes shining, energetic open smile, one bright spotlight from above, dark stage around her, scattered out-of-focus penlight dots glowing in the darkness beyond the stage edge",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.13,
+      0.03
+     ],
+     "size": [
+      0.74,
+      0.18
+     ],
+     "tail": [
+      0.45,
+      0.3
+     ],
+     "text": "この歌、一番大切な人に！"
+    }
+   ]
+  },
+  {
+   "id": "p06",
+   "title": "那一瞬间",
+   "scene": "close-up of the girl's face while singing, eyes suddenly going wide with surprise, faint blush, mouth slightly open, microphone at the edge of the frame, a spotlight sweeping across her face, dark blurred background",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.05,
+      0.04
+     ],
+     "size": [
+      0.7,
+      0.18
+     ],
+     "tail": [
+      0.4,
+      0.42
+     ],
+     "text": "あの席……誰か手を振ってる！"
+    }
+   ]
+  },
+  {
+   "id": "p07",
+   "title": "谢幕",
+   "scene": "full body shot of the girl bowing deeply at the front edge of the stage, arms held at her sides, hair falling forward, bright stage lights flaring behind her, dark auditorium in front of her",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.15,
+      0.03
+     ],
+     "size": [
+      0.7,
+      0.17
+     ],
+     "tail": [
+      0.5,
+      0.32
+     ],
+     "text": "ありがとう……みんな、ありがとう！"
+    }
+   ]
+  },
+  {
+   "id": "p08",
+   "title": "抬头",
+   "scene": "medium close-up of the girl on stage lifting her head again with teary shining eyes and a bright relieved smile, one hand pressed to her chest, warm spotlight from above, sparkling light particles floating, dark stage behind her",
+   "dialogue": [
+    {
+     "kind": "narration",
+     "at": [
+      0.05,
+      0.7
+     ],
+     "size": [
+      0.8,
+      0.14
+     ],
+     "text": "初めての舞台、客席にお姉ちゃん"
+    },
+    {
+     "kind": "narration",
+     "at": [
+      0.3,
+      0.86
+     ],
+     "size": [
+      0.5,
+      0.12
+     ],
+     "text": "了"
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "① 告知",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "② 打气",
+   "panels": [
+    "p03",
+    "p04"
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "③ 开唱",
+   "panels": [
+    "p05",
+    "p06"
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "④ 谢幕",
+   "panels": [
+    "p07",
+    "p08"
+   ]
+  }
+ ],
+ "modelVersion": "anima-v1.0"
+}

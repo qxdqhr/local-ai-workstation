@@ -1,0 +1,475 @@
+{
+ "title": "共享耳机",
+ "character_tag": "miku_and_luka",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "megurine luka(vocaloid),pink long hair ",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, black thighhighs, corner of a school music room, a girl with very long teal twintails sitting alone at a keyboard, DAW waveform on the monitor, wired earphones hanging around her neck, warm late-afternoon sunlight through the window, sheet music scattered on the desk, medium shot from the side, only the teal-haired girl is in frame, single girl composition",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.05,
+      0.014
+     ],
+     "size": [
+      0.55,
+      0.162
+     ],
+     "text": "master 发来的新曲子……",
+     "tail": [
+      0.3,
+      0.15
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n01",
+   "title": "她走进来",
+   "scene": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, walking into the music room holding a thin folder against her chest, pushing the door open with one hand, warm sunset light behind her in the corridor, medium-wide shot from inside the room, quiet gentle expression",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0,
+      0.02
+     ],
+     "size": [
+      0.5,
+      0.105
+     ],
+     "text": "打扰了——",
+     "tail": [
+      0.28,
+      0.18
+     ],
+     "tail_from": [
+      0.19,
+      0.1
+     ]
+    }
+   ],
+   "seed": 62453691824041
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, a girl with long pink hair leaning in from the music room doorway and waving hello, holding a folder against her chest, gentle smile, corridor and golden sunset behind her, medium shot from inside the room, only the pink-haired girl is in frame, single girl composition",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.5,
+      0.01
+     ],
+     "size": [
+      0.46,
+      0.169
+     ],
+     "text": "还没走呀，初音？",
+     "tail": [
+      0.66,
+      0.15
+     ]
+    }
+   ],
+   "seed": 278202315299811
+  },
+  {
+   "id": "n02",
+   "title": "空出一半",
+   "scene": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, black thighhighs, sitting at the keyboard, turning her head back over her shoulder toward the door, one hand still resting on the keyboard, the other pulling the chair beside her slightly outward to leave space, late afternoon light, medium shot",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.44,
+      0.032
+     ],
+     "size": [
+      0.52,
+      0.105
+     ],
+     "text": "……嗯，坐吧。",
+     "tail": [
+      0.6,
+      0.14
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, two girls sitting side by side on a long bench in the music room, the teal-haired girl holding out one earbud toward the pink-haired girl, the pink-haired girl reaching to take it with a slightly surprised expression, classroom background softly out of focus, medium shot",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.06,
+      0
+     ],
+     "size": [
+      0.6,
+      0.169
+     ],
+     "text": "教室里只剩这一副耳机了——要一起听吗？",
+     "tail": [
+      0.4,
+      0.14
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n03",
+   "title": "那根线",
+   "scene": "extreme close-up of a thin white earphone cable hanging in a gentle curve between two unseen people, dust motes floating in the warm sunlight, shallow depth of field, no faces, no hands, only the cable and blurred classroom background",
+   "dialogue": [
+    {
+     "kind": "narration",
+     "at": [
+      0.08,
+      0
+     ],
+     "size": [
+      0.62,
+      0.159
+     ],
+     "text": "线只有这么长，只好再靠近一点。",
+     "tail": [
+      0.36,
+      0.11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "extreme close-up of two girls' hands lightly touching the same white wired earbud, clean short nails, warm sunset light spots on the backs of the hands, shallow depth of field, hands only, no faces in frame",
+   "dialogue": [
+    {
+     "kind": "narration",
+     "at": [
+      0.06,
+      0
+     ],
+     "size": [
+      0.55,
+      0.159
+     ],
+     "text": "指尖碰到的那一下，谁都没说话。",
+     "tail": [
+      0.33,
+      0.12
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n04",
+   "title": "等拍子",
+   "scene": "close-up of a girl's fingers resting on her own knee just above a black thighhigh sock, fingertips lightly tapping an unheard rhythm, the hem of a navy pleated skirt above, one white earbud lying beside them, soft warm classroom light, hands only, no faces in frame",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.08,
+      0
+     ],
+     "size": [
+      0.54,
+      0.162
+     ],
+     "text": "（这首曲子，她也在听。）",
+     "tail": [
+      0.32,
+      0.11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, waist-up shot of two girls sitting so close their shoulders almost touch, one shared earphone cable hanging from the teal-haired girl's ear to the pink-haired girl's ear, both staring straight ahead at the monitor, faint blush on both cheeks, classroom behind them",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.05,
+      0.044
+     ],
+     "size": [
+      0.52,
+      0.101
+     ],
+     "text": "……好近。",
+     "tail": [
+      0.28,
+      0.15
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n05",
+   "title": "没按下去",
+   "scene": "close-up of a girl's hand hovering still above a black computer keyboard, fingers slightly curled and hesitating, monitor glow on the back of the hand, blurred desk and sheet music, hands only, no faces in frame",
+   "dialogue": [
+    {
+     "kind": "narration",
+     "at": [
+      0.08,
+      0
+     ],
+     "size": [
+      0.6,
+      0.159
+     ],
+     "text": "手停在琴键上，忘了按下去。",
+     "tail": [
+      0.34,
+      0.11
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, black thighhighs, close-up side profile of the teal-haired girl pretending to focus on editing the arrangement on the monitor, eyes glancing slightly to the side, lips pressed together, tips of her ears turning pink, only the teal-haired girl is in frame, single girl composition",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.05,
+      0.004
+     ],
+     "size": [
+      0.52,
+      0.162
+     ],
+     "text": "别看过来，专心听混音。",
+     "tail": [
+      0.28,
+      0.14
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n06",
+   "title": "屏幕里的两个人",
+   "scene": "close-up of a computer monitor showing a slowly scrolling audio waveform, the faint reflected silhouettes of two girls sitting side by side visible on the glass, they are megurine luka(vocaloid) and hatsune miku (vocaloid) in warm dark room, screen only, no clear faces in reflection，only two girls",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.08,
+      0
+     ],
+     "size": [
+      0.62,
+      0.162
+     ],
+     "text": "（屏幕上，映出两个人的影子。）",
+     "tail": [
+      0.36,
+      0.11
+     ]
+    }
+   ],
+   "unfilled": false,
+   "seed": 137044473860329
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "close-up of a girl's fingers gently turning a volume knob down on a small audio player lying on a wooden school desk in the music room, blurred wooden school desks and a blackboard in the background, warm dim classroom light, hands only, no faces in frame",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.44,
+      0.01
+     ],
+     "size": [
+      0.52,
+      0.169
+     ],
+     "text": "声音……再小一点点吧。",
+     "tail": [
+      0.62,
+      0.15
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n07",
+   "title": "光变了",
+   "scene": "empty music room with nobody inside, a school upright piano against the wall, a blackboard with erased chalk marks, rows of wooden school desks, music stands and scattered sheet music, a long wooden bench, the last red sunlight coming through the tall classroom window, long shadows on the floor, wide establishing shot, quiet melancholy, no people, no train, no corridor",
+   "dialogue": [
+    {
+     "kind": "narration",
+     "at": [
+      0.12,
+      0
+     ],
+     "size": [
+      0.62,
+      0.159
+     ],
+     "text": "太阳沉下去，教室只剩一点红色。",
+     "tail": [
+      0.38,
+      0.12
+     ]
+    }
+   ]
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, profile shot of the two girls facing each other at a very short distance without touching, backlit by low sunset light, the shared earphone cable hanging in a curve between them, the pink-haired girl speaking softly, the teal-haired girl's eyes wide open, intimate quiet mood",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.04,
+      0
+     ],
+     "size": [
+      0.58,
+      0.169
+     ],
+     "text": "这样，就只听得见你了。",
+     "tail": [
+      0.34,
+      0.12
+     ]
+    }
+   ]
+  },
+  {
+   "id": "n08",
+   "title": "各自移开",
+   "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, sitting side by side on the long bench, both looking away from each other now, the teal-haired girl gazing out the window, the pink-haired girl looking down at her own hands, the shared earphone cable still hanging between them, faint blush, medium shot, quiet and restrained",
+   "dialogue": [
+    {
+     "kind": "thought",
+     "at": [
+      0.05,
+      0
+     ],
+     "size": [
+      0.58,
+      0.162
+     ],
+     "text": "（谁都没有先站起来。）",
+     "tail": [
+      0.32,
+      0.12
+     ]
+    }
+   ]
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "n01",
+    "n02"
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p03",
+    "n03"
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p04",
+    "n04"
+   ]
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p05",
+    "n05"
+   ]
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p06",
+    "n06"
+   ]
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p07",
+    "n07"
+   ]
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p08",
+    "n08"
+   ]
+  }
+ ],
+ "loras": [
+  {
+   "name": "anima-highres-aesthetic-boost.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8
+  },
+  {
+   "name": "anima-rl-v0.1.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8
+  },
+  {
+   "name": "habeli_flat_style_v4.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8
+  },
+  {
+   "name": "鬼针草2.safetensors",
+   "strength_model": 0.6,
+   "strength_clip": 0.6
+  }
+ ],
+ "modelVersion": "anima-turbo-v1.1",
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw"
+}

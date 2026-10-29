@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   启动 IndexTTS WebUI，支持语言参数。
 
@@ -21,19 +21,21 @@ param(
     [string]$Version = "auto",
 
     [string]$HostAddress = "127.0.0.1",
-    [int]$Port = 7860,
+    [int]$Port = 0,
     [switch]$NoFp16,
     [switch]$QwenEmo,
     [switch]$DownloadIfMissing
 )
 
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot "_config.ps1")
+$Root = Get-LocalAiRoot
 $App = Join-Path $Root "tools\IndexTTS"
-$Py = Join-Path $App ".venv\Scripts\python.exe"
+$Py = Get-LocalAiPython "indextts" (Join-Path $App ".venv\Scripts\python.exe")
+if ($Port -le 0) { $Port = [int](Get-LocalAiConfig "services.indextts.port" 7860) }
 
 if (-not (Test-Path $Py)) {
-    throw "找不到 IndexTTS 环境: $Py"
+    throw "找不到 IndexTTS Python，请在 config.json 设置 python.indextts: $Py"
 }
 
 function Resolve-IndexTTSLang([string]$raw) {

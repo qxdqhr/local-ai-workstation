@@ -44,7 +44,7 @@ export async function runServiceAction(id: string, action: ServiceAction): Promi
   }
 }
 
-const JSON_JOB_TYPES = new Set(['image', 'tts', 'character', 'model']);
+const JSON_JOB_TYPES = new Set(['image', 'tts', 'character', 'model', 'animate']);
 
 export async function submitJob(body: Record<string, unknown>): Promise<ActionResult> {
   const kind = String(body.type ?? '');

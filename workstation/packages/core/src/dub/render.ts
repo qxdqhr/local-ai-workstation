@@ -12,6 +12,7 @@ import { COMIC_PATHS } from "../comic/paths.ts";
 import { resolvePython } from "../comic/python.ts";
 import { ffmpegExe } from "../services.ts";
 import { layoutOf, linesDir, loadDub, videoPath } from "./disk.ts";
+import { mixBgm, normalizeBgm } from "../comic/bgm.ts";
 import { GAP_SECONDS, SILENT_SECONDS, wavFileName } from "./script.ts";
 import type { DubMode, DubProjectView, DubRow } from "./types.ts";
 
@@ -251,7 +252,24 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
   ]);
   const dest = videoPath(project, mode);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  replaceFile(tmp, dest);
+
+  let final = tmp;
+  const bgm = normalizeBgm(loadDub(project).bgm);
+  if (bgm.mode === "file") {
+    const totalSeconds = segments.reduce((sum, segment) => sum + segment.duration, 0);
+    const bgmOut = path.join(work, "out-bgm.mp4");
+    const res = await mixBgm({
+      video: tmp,
+      out: bgmOut,
+      config: bgm,
+      durationSeconds: totalSeconds,
+      workDir: work,
+      projectDir: dir,
+      log: (msg) => console.log(`[dub] ${msg}`),
+    });
+    if (res.applied) final = bgmOut;
+  }
+  replaceFile(final, dest);
   return dest;
 }
 

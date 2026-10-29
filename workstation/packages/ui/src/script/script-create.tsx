@@ -32,14 +32,14 @@ export default function ScriptCreate() {
   }
 
   return (
-    <Card className="grid gap-[9px]">
+    <Card className="rounded-xl border border-ws-border bg-ws-surface p-3.5 grid gap-[9px]">
       <header>
         <strong>开题</strong>
       </header>
-      <p className="muted">项目名就是目录名，建好不能改。已有稿会直接打开。已有漫画、但没有这份稿的名字不能用。</p>
+      <p className="text-ws-dim">项目名就是目录名，建好不能改。已有稿会直接打开。已有漫画、但没有这份稿的名字不能用。</p>
       <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
       {error ? <PageError>{error}</PageError> : null}
-      <div className="row">
+      <div className="flex flex-wrap items-center gap-2">
         <label>
           项目名
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="my_comic" />

@@ -53,10 +53,19 @@ export async function comfyAlive(opts?: ComfyOptions): Promise<boolean> {
  */
 /** 图的输入：图生图要有参考图，以及「改多少」 */
 export interface GraphOptions {
-  mode?: "t2i" | "img2img";
+  /**
+   * 生成方式。四种走同一条主干，只在「latent 来源」与「denoise」上分叉：
+   *   t2i      EmptyLatentImage
+   *   img2img  LoadImage → VAEEncode
+   *   inpaint  LoadImage → VAEEncode → SetLatentNoiseMask（多一张遮罩）
+   *   edit     Qwen-Image-Edit 那条 DiT 链（换整套加载器）
+   */
+  mode?: "t2i" | "img2img" | "inpaint" | "edit";
   /** 已上传到 ComfyUI 的参考图文件名（LoadImage 的 image 参数） */
   inputImage?: string;
-  /** img2img 的改动幅度；t2i 下忽略 */
+  /** inpaint 的遮罩文件名（已上传；白色=重画，黑色=保留） */
+  maskImage?: string;
+  /** img2img / inpaint 的改动幅度；t2i 下忽略 */
   denoise?: number;
   /**
    * 实际要挂的 LoRA（强度已由 resolveLoras 算好，含逐格缩放）。
@@ -75,7 +84,13 @@ export function apiGraph(
 ) {
   const { model, sampling, canvas } = lib;
   const loras = opts?.loras ?? model.lora ?? [];
-  const img2img = opts?.mode === "img2img";
+  const mode = opts?.mode ?? "t2i";
+
+  // 参考编辑是另一套加载器（DiT + qwen_vl 文本编码器），单独构造，不混进下面那条 SD 风格主干。
+  if (mode === "edit") return editGraph(lib, positive, negative, seed, opts);
+
+  const img2img = mode === "img2img" || mode === "inpaint";
+  const inpaint = mode === "inpaint";
 
   const graph: Record<string, { class_type: string; inputs: Record<string, unknown> }> = {
     "53": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: model.checkpoint } },
@@ -138,7 +153,7 @@ export function apiGraph(
   graph["12"].inputs.clip = clipRef;
 
   if (img2img) {
-    if (!opts?.inputImage) throw new ComfyError("img2img 需要参考图，但没给 inputImage");
+    if (!opts?.inputImage) throw new ComfyError(`${mode} 需要参考图，但没给 inputImage`);
     graph["70"] = { class_type: "LoadImage", inputs: { image: opts.inputImage, upload: "image" } };
     graph["71"] = { class_type: "VAEEncode", inputs: { pixels: ["70", 0], vae: ["15", 0] } };
   } else {
@@ -148,25 +163,111 @@ export function apiGraph(
     };
   }
 
+  /*
+   * 局部重画：遮罩从 LoadImageMask 进来，挂在 VAEEncode 的潜变量上。
+   *
+   * 用的是 SetLatentNoiseMask（在潜空间压噪声），不是像素空间的遮罩合成：
+   * 后者会把「遮罩边缘」留成一条硬缝，模型没有机会把过渡画顺。
+   */
+  let latentRef: [string, number] = img2img ? ["71", 0] : ["28", 0];
+  if (inpaint) {
+    if (!opts?.maskImage) throw new ComfyError("inpaint 需要遮罩，但没给 maskImage");
+    graph["72"] = {
+      class_type: "LoadImageMask",
+      inputs: { image: opts.maskImage, channel: "red", upload: "image" },
+    };
+    graph["73"] = {
+      class_type: "SetLatentNoiseMask",
+      inputs: { samples: latentRef, mask: ["72", 0] },
+    };
+    latentRef = ["73", 0];
+  }
+
   graph["19"] = {
     class_type: "KSampler",
     inputs: {
       model: modelRef,
       positive: ["11", 0],
       negative: ["12", 0],
-      latent_image: img2img ? ["71", 0] : ["28", 0],
+      latent_image: latentRef,
       seed,
       steps: sampling.steps,
       cfg: sampling.cfg,
       sampler_name: sampling.sampler_name,
       scheduler: sampling.scheduler,
-      // t2i 必须 1：EmptyLatentImage 是纯噪声，降 denoise 只会出噪声图
-      denoise: img2img ? (opts?.denoise ?? 0.55) : sampling.denoise,
+      // t2i 必须 1：EmptyLatentImage 是纯噪声，降 denoise 只会出噪声图。
+      // inpaint 反过来要接近 1，否则遮罩区只擦掉一点、等于没改。
+      denoise: inpaint ? (opts?.denoise ?? 0.9) : img2img ? (opts?.denoise ?? 0.55) : sampling.denoise,
     },
   };
 
   graph["8"].inputs.samples = ["19", 0];
   graph["8"].inputs.vae = ["15", 0];
+  return graph;
+}
+
+/**
+ * 参考编辑（Qwen-Image-Edit）：文字 + 参考图 → 新图。
+ *
+ * 与上面那条主干的区别是**整套加载器**都不同：
+ *   - 底模走 UNETLoader（diffusion_models 里的单文件），不是 CheckpointLoaderSimple
+ *   - 文本编码器是 qwen_2.5_vl 7B，CLIPLoader 的 type 必须是 qwen_image
+ *   - 正向条件由 TextEncodeQwenImageEdit 生成（它把参考图编码进 conditioning）
+ *
+ * 采样参数也完全不同：euler / simple / cfg 2.5~4 / denoise 1.0。
+ * 这些值来自底模清单（scripts/comic/models/qwen-image-edit-v1.json），
+ * 不在这里写死，免得换一版权重就失效。
+ */
+export function editGraph(
+  lib: PromptLibrary,
+  positive: string,
+  negative: string,
+  seed: number,
+  opts?: GraphOptions,
+) {
+  const { model, sampling, canvas } = lib;
+  if (!opts?.inputImage) throw new ComfyError("edit 需要参考图，但没给 inputImage");
+
+  const graph: Record<string, { class_type: string; inputs: Record<string, unknown> }> = {
+    "53": { class_type: "UNETLoader", inputs: { unet_name: model.checkpoint, weight_dtype: "default" } },
+    "45": {
+      class_type: "CLIPLoader",
+      inputs: { clip_name: model.clip_name, type: model.clip_type ?? "qwen_image", device: "default" },
+    },
+    "15": { class_type: "VAELoader", inputs: { vae_name: model.vae } },
+    "70": { class_type: "LoadImage", inputs: { image: opts.inputImage, upload: "image" } },
+    "11": {
+      class_type: "TextEncodeQwenImageEdit",
+      inputs: {
+        clip: ["45", 0],
+        vae: ["15", 0],
+        image: ["70", 0],
+        prompt: positive,
+      },
+    },
+    "12": { class_type: "CLIPTextEncode", inputs: { text: negative, clip: ["45", 0] } },
+    "28": {
+      class_type: "EmptySD3LatentImage",
+      inputs: { width: canvas.width, height: canvas.height, batch_size: 1 },
+    },
+    "19": {
+      class_type: "KSampler",
+      inputs: {
+        model: ["53", 0],
+        positive: ["11", 0],
+        negative: ["12", 0],
+        latent_image: ["28", 0],
+        seed,
+        steps: sampling.steps,
+        cfg: sampling.cfg,
+        sampler_name: sampling.sampler_name,
+        scheduler: sampling.scheduler,
+        denoise: sampling.denoise ?? 1,
+      },
+    },
+    "8": { class_type: "VAEDecode", inputs: { samples: ["19", 0], vae: ["15", 0] } },
+    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: "comic/_tmp" } },
+  };
   return graph;
 }
 

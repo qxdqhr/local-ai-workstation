@@ -1,0 +1,101 @@
+{
+ "title": "初音未来 · 报考初星学园",
+ "character_tag": "hatsune_miku",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel",
+ "persona": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, sleeveless, necktie, black skirt, thighhighs",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide establishing shot from a high corner of a school entrance hall during an enrollment fair, rows of empty chairs, folding tables with paper forms, one girl with very long teal twintails standing alone in the middle of the aisle holding a paper form, late afternoon light through tall windows, polished floor",
+   "seed": 250442328721974
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "eye-level medium close-up over the shoulder of someone at a registration desk, the girl with very long teal twintails facing the desk, both hands holding a paper form that is slightly bent from squeezing, shy nervous smile, cheeks faintly pink, school entrance hall blurred behind her"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "medium shot inside an empty school dance studio seen from a doorway, the girl with very long teal twintails trying to copy a dance step, one arm and one leg awkwardly raised, off balance, embarrassed laughing expression, wooden floor, mirror wall on one side, bright daylight"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "close-up of the girl's upper body reflected in a dance studio mirror, she has just stumbled and is looking at her own reflection, wide surprised aqua eyes, mouth open in a small laugh, one hand on the mirror frame for balance, reflection slightly darker than the room"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "hero low angle shot of the girl with very long teal twintails standing alone at a microphone stand in the center of an empty classroom-sized stage, one hand on the stand, eyes closed while singing, calm confident expression, one spotlight from above, empty seats barely visible in the dark"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "close-up of the girl opening her eyes after singing, looking slightly off camera toward the viewer, lips still parted, surprised quiet expression, faint blush, microphone stand edge in the foreground, warm stage light on her face, dark blurred hall behind"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "full body shot of the girl with very long teal twintails bowing politely in a bright school corridor, both hands holding a crumpled paper form against her chest, hair falling forward over her shoulders, afternoon sunlight striping the floor and wall"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "medium close-up of the girl lifting her head with teary shining aqua eyes and a bright relieved smile, one hand still pressed to the paper form at her chest, school corridor softly blurred behind her, warm sunlight rim light on her hair"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ]
+  }
+ ],
+ "loras": [
+  {
+   "name": "anima-highres-aesthetic-boost.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8
+  },
+  {
+   "name": "anima-rl-v0.1.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8
+  },
+  {
+   "name": "habeli_flat_style_v4.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8
+  }
+ ]
+}

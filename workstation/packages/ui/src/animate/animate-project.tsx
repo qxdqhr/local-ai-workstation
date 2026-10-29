@@ -9,7 +9,7 @@ import { useTaskPolling } from '../shared/api/use-task-polling';
 import { invalidate, isCancelled, errorMessage } from '../shared/api/request';
 import { useEditorDraft } from '../shared/drafts/use-editor-draft';
 import { isAnimateConfig } from './animate-draft';
-import { Button, Card, Input, Select, cx } from '../primitives';
+import { Button, Card, Input, Select, Tabs, cx } from '../primitives';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { Progress } from '../shared/ui/page-frame';
 
@@ -162,6 +162,7 @@ function progressPercent(log: string, status?: string): number {
 }
 
 export default function AnimateProject({ initial }: { initial: AnimateProjectView }) {
+  const [tab, setTab] = useState('分格');
   const [view, setView] = useState(initial);
   const draft = useEditorDraft<AnimateConfig>('animate', initial.project + ":" + (initial.run ?? ""), {
     ...initial.config,
@@ -476,13 +477,14 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   }
 
   return (
-    <div className="mx-auto grid w-full max-w-[1680px] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,460px)]">
+    <div className="mx-auto grid w-full max-w-[1680px] items-start gap-4">
       <div className="col-span-full">
         {draft.recovered ? <PageLoading>已恢复动画配置草稿。</PageLoading> : null}
         {draft.conflict ? <PageError>配置或草稿已被另一窗口修改，已暂停自动写入。</PageError> : null}
         {bgmResource.error ? <PageError>{bgmResource.error}</PageError> : null}
       </div>
-      <Card className="grid gap-2">
+      <Tabs label="动画生成分区" value={tab} onChange={setTab} items={['分格','运镜参数','声音','字幕','补帧','背景音乐','完成'].map(key => ({key,label:key}))} />
+      <div hidden={tab !== '分格'}><Card className="grid gap-2">
         <header className="flex flex-wrap items-center gap-2 justify-between">
           <h2 className="m-0">分格</h2>
           <span className="text-ws-dim">
@@ -544,9 +546,10 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           })}
         </div>
         {!readyPanels.length ? <p className="text-ws-dim">这部还没有分格图，先去漫画页出图。</p> : null}
-      </Card>
+      </Card></div>
 
       <Card className="grid gap-2">
+        <div hidden={tab !== "运镜参数"}><div className="grid gap-2">
         <h2 className="m-0">运镜参数</h2>
         <label className="grid gap-1.5 text-ws-dim">
           每格时长（秒）
@@ -683,7 +686,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           <p className="text-ws-dim">点左侧一格可单独改时长 / 强度 / 运镜。</p>
         )}
 
-        <div className="grid gap-2 border-t border-ws-border pt-2.5">
+        </div></div>
+        <div hidden={tab !== '声音'}><div className="grid gap-2">
           <h2 className="m-0">声音</h2>
           <label className="grid gap-1.5 text-ws-dim">
             音轨来源
@@ -723,7 +727,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           ) : null}
         </div>
 
-        <div className="grid gap-2 border-t border-ws-border pt-2.5">
+        </div>
+        <div hidden={tab !== '字幕'}><div className="grid gap-2">
           <h2 className="m-0">字幕</h2>
           <label className="flex flex-wrap items-center gap-2" style={{ gap: 8, alignItems: "center" }}>
             <input className="size-3.5 accent-[var(--color-ws-brand)]" type="checkbox"
@@ -764,7 +769,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           <p className="text-ws-dim">字幕叠在画面底部正中；字体与断行与有声漫画 frames 共用同一套逻辑。</p>
         </div>
 
-        <div className="grid gap-2 border-t border-ws-border pt-2.5">
+        </div>
+        <div hidden={tab !== '补帧'}><div className="grid gap-2">
           <h2 className="m-0">补帧</h2>
           <label className="grid gap-1.5 text-ws-dim">
             补帧方式
@@ -792,7 +798,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           <p className="text-ws-dim">补帧在字幕烧录之后做，音频原样保留；运动补偿最慢，长片要等一会儿。</p>
         </div>
 
-        <div className="grid gap-2 border-t border-ws-border pt-2.5">
+        </div>
+        <div hidden={tab !== '背景音乐'}><div className="grid gap-2">
           <h2 className="m-0">背景音乐</h2>
           <label className="flex flex-wrap items-center gap-2" style={{ gap: 8, alignItems: "center" }}>
             <input className="size-3.5 accent-[var(--color-ws-brand)]" type="checkbox"
@@ -877,6 +884,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           <p className="text-ws-dim">只重编音频，视频不二次压缩；duck 失败会自动降级成固定音量。</p>
         </div>
 
+        </div>
+        <div hidden={tab !== '完成'}><h2 className="m-0">完成</h2></div>
         <div className="flex flex-wrap items-center gap-2" style={{ gap: 8, flexWrap: "wrap" }}>
           <Button type="button" disabled={saving || busy} onClick={() => void saveConfig()}>
             {saving ? "保存中…" : "保存参数"}
