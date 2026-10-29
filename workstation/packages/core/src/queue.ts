@@ -1,7 +1,7 @@
 import { continueCharacter } from "./review";
 import { runAnimate, runCharacterPrepare, runCharacterTrain, runImage, runModel, runTts } from "./runners";
 import { ensureCharacterDefaults } from "./voices";
-import { releaseIdle, gpuBlocker, stopOwnedAll } from "./services";
+import { releaseIdle, gpuBlocker, stopOwnedAll, withGpuLease, GpuLeaseBusyError } from "./services";
 import { Cancelled } from "./proc";
 import { appendLog, listJobs, readJob, updateJob } from "./store";
 import type { Job } from "./types";
@@ -96,32 +96,38 @@ async function startJob(job: Job) {
   const controller = new AbortController();
   controllers.set(job.id, controller);
   try {
-    const blocker = await gpuBlocker(needOf(job));
-    if (controller.signal.aborted) throw new Cancelled();
-    if (blocker) {
+    await withGpuLease({ owner: 'queue', task: job.id, phase: job.phase ?? job.type }, async () => {
+      const blocker = await gpuBlocker(needOf(job));
+      if (controller.signal.aborted) throw new Cancelled();
+      if (blocker) {
+        await updateJob(job.id, (current) => ({
+          ...current,
+          status: "queued",
+          waitReason: blocker,
+        }));
+        return;
+      }
       await updateJob(job.id, (current) => ({
         ...current,
-        status: "queued",
-        waitReason: blocker,
+        status: "running",
+        waitReason: undefined,
+        error: undefined,
       }));
-      return;
-    }
-    await updateJob(job.id, (current) => ({
-      ...current,
-      status: "running",
-      waitReason: undefined,
-      error: undefined,
-    }));
-    if (controller.signal.aborted) throw new Cancelled();
-    if (job.type === "image") await runImage(job, controller.signal);
-    else if (job.type === "model") await runModel(job, controller.signal);
-    else if (job.type === "tts") await runTts(job, controller.signal);
-    else if (job.type === "animate") await runAnimate(job, controller.signal);
-    else if (job.phase === "train") await runCharacterTrain(job, controller.signal);
-    else await runCharacterPrepare(job, controller.signal);
+      if (controller.signal.aborted) throw new Cancelled();
+      if (job.type === "image") await runImage(job, controller.signal);
+      else if (job.type === "model") await runModel(job, controller.signal);
+      else if (job.type === "tts") await runTts(job, controller.signal);
+      else if (job.type === "animate") await runAnimate(job, controller.signal);
+      else if (job.phase === "train") await runCharacterTrain(job, controller.signal);
+      else await runCharacterPrepare(job, controller.signal);
+    });
   } catch (err) {
     const cancelled = err instanceof Cancelled || controller.signal.aborted;
     const message = err instanceof Error ? err.message : String(err);
+    if (!cancelled && err instanceof GpuLeaseBusyError) {
+      await updateJob(job.id, current => ({ ...current, status: 'queued', waitReason: message }));
+      return;
+    }
     appendLog(job.id, cancelled ? "已取消" : message);
     await updateJob(job.id, (current) => ({
       ...current,

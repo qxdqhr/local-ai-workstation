@@ -8,7 +8,7 @@ import { cachedWav, findReadyRow, linesDir, loadDub, loadSpeakers, projectView, 
 import { releaseDubApi, resetLoadedWeights, synthesizeLine } from "./engine.ts";
 import { renderVideo } from "./render.ts";
 import { wavFileName } from "./script.ts";
-import { blockerOfError } from "../services.ts";
+import { blockerOfError, withGpuLease } from "../services.ts";
 import type { DubJob, DubMode, DubRow } from "./types.ts";
 
 interface Registry {
@@ -50,7 +50,6 @@ async function finish(job: DubJob, status: DubJob["status"], error?: string) {
   job.error = error;
   job.finishedAt = new Date().toISOString();
   job.updatedAt = job.finishedAt;
-  registry().running = false;
   try {
     await releaseDubApi();
   } catch (err) {
@@ -75,11 +74,11 @@ function launch(job: DubJob, task: () => Promise<void>) {
   if (reg.running) throw new Error("已有试听或导出在跑。等它结束再开始下一件。");
   reg.running = true;
   reg.jobs.set(job.id, job);
-  void task()
-    .then(async () => {
+  void withGpuLease({ owner: 'dub', task: job.id, phase: job.kind }, async () => {
+    try {
+      await task();
       if (job.status === "running") await finish(job, "succeeded");
-    })
-    .catch(async (err) => {
+    } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const blocker = blockerOf(err);
       if (blocker) {
@@ -87,7 +86,13 @@ function launch(job: DubJob, task: () => Promise<void>) {
         log(job, `显卡被 ${blocker.label} 占着，试听没法开声`);
       }
       await finish(job, "failed", message);
-    });
+    }
+  }).catch((err) => {
+    // Lease acquisition failed: this job never owned the API, so must not release it.
+    job.status = 'failed';
+    job.error = err instanceof Error ? err.message : String(err);
+    job.finishedAt = job.updatedAt = new Date().toISOString();
+  }).finally(() => { reg.running = false; });
   return job;
 }
 

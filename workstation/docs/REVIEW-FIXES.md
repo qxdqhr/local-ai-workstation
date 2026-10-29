@@ -70,3 +70,19 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 | `node tests/queue.test.mjs` | `scheduler: 5 passed, 0 failed`；`dispose during preflight: cancelled, drained, services released once; no restart`；`dispose during runner: cancelled, drained, services released once; no restart`；`dispose: 2 passed, 0 failed; intervals cleared: 3` | 两种卸载窗口均取消并等待；释放前等待 drain、重复 dispose 同一 Promise、卸载后 tick/boot 不启动任务、interval 清除 |
 
 未验证：DSH 宿主实际卸载、真实 GPU 子进程退出耗时；无界等待以 runner 遵守 AbortSignal/完成为前提，避免在任务仍使用服务时强行释放。
+
+## A04 统一 GPU lease
+
+`services.ts` 以同步取得的全局租约 + AsyncLocalStorage 统一记录 owner/task/phase。嵌套服务操作保留任务身份并临时更新 phase；独立调用相互排斥。queue 的获取冲突写 queued/waitReason，后续 interval 重试。漫画 generate 从开始到 runner settle 持有租约，取消请求不会提前释放。`releaseIdle` 改查租约，清理本身也持租约以封住异步停止窗口；open/start/ensure/stopOwnedAll 同样经过租约入口。
+
+修改 `dub/engine.ts` 和额外的 `dub/jobs.ts`：整次试听/导出以真实 job id 持有租约直到 API 清理完成；独立 synthesizeLine 调用自取租约并在 finally 关闭 API；API 关闭时清掉已载入权重缓存。任务因租约冲突失败时不清理他人的 API。新 `test:scheduler` 加入 npm test。
+
+| 命令（workstation 目录） | 实际输出 | 结论 |
+|---|---|---|
+| `npm run check:boundaries` | `✔ no dependency violations found (215 modules, 934 dependencies cruised)` | exit 0；新增 node:async_hooks 依赖 |
+| `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` | 无输出，exit 0，错误数 0 | 全部类型通过 |
+| `npm run test:scheduler` | `scheduler: 5 passed, 0 failed`；`dispose: 2 passed, 0 failed; intervals cleared: 3`；`GPU lease integration: 6 passed, 0 failed` | 调度/卸载原测试仍通过，新增六组集成通过 |
+| `node tests/gpu-lease.test.mjs`（包含于上条） | `comic lease: owner/task/phase recorded; idle preserves service; queue/dub/service excluded; queue resumes`；`comic cancellation/failure: lease retained until drain, then released`；`idle cleanup: lease excludes new tasks during asynchronous shutdown`；`dub direct synthesis: lease covers API startup, inference and process cleanup; output persisted`；`dub job: task identity retained across synthesis; idle/disposal cannot steal API; finish releases lease`；`dub inference failure: process cleaned, job failed, lease released` | 真实 services/queue/comic jobs/dub engine/dub jobs，受控 OS/推理 IO，无用户数据 |
+| PowerShell here-string 经 `node` 执行故障注入：暂将 `if (leases.active) return;` 改为 `if (false) return;`，spawn `node tests/gpu-lease.test.mjs`，finally 恢复源文件 | `idle lease regression injection: rejected (exit 1); original restored` | 缺失 active lease 保护会被集成测试拦住；恢复后上一条全部通过 |
+
+未验证：真实显存使用量、真实 ComfyUI/GPT-SoVITS 推理；集成测试保留真实租约和调度逻辑，只控制进程、探活、模型 IO。lease 属于单 Node 进程内协调，不声称实现跨 OS 进程分布式锁。

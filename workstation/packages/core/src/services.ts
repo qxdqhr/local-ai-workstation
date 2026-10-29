@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { PATHS, localAiRoot } from "./paths.ts";
 import { configuredDevice, configuredServices } from "./config.ts";
 import {
@@ -50,6 +51,57 @@ function serviceDefs(): ServiceDef[] {
 }
 
 const procs = new Map<ServiceId, ProcRec>();
+
+export interface GpuLease {
+  owner: string;
+  task: string;
+  phase: string;
+}
+
+// Shared across entry points, including separately bundled/hot-reloaded callers.
+interface LeaseState {
+  active: GpuLease | null;
+  context: AsyncLocalStorage<GpuLease>;
+}
+const leaseGlobal = globalThis as typeof globalThis & { __wsGpuLease?: LeaseState };
+const leases = leaseGlobal.__wsGpuLease ??= { active: null, context: new AsyncLocalStorage<GpuLease>() };
+
+export function currentGpuLease(): Readonly<GpuLease> | null {
+  return leases.active ? { ...leases.active } : null;
+}
+
+export function ownsGpuLease(): boolean {
+  return leases.active !== null && leases.context.getStore() === leases.active;
+}
+
+export class GpuLeaseBusyError extends Error {
+  readonly lease: Readonly<GpuLease>;
+  constructor(lease: GpuLease) {
+    super(`GPU 正由 ${lease.owner} / ${lease.task} 占用（${lease.phase}），请等待任务结束。`);
+    this.name = 'GpuLeaseBusyError';
+    this.lease = { ...lease };
+  }
+}
+
+/** Reserve synchronously before any await. Nested service operations retain task ownership. */
+export async function withGpuLease<T>(lease: GpuLease, operation: () => Promise<T>): Promise<T> {
+  const parent = leases.context.getStore();
+  if (leases.active) {
+    if (parent !== leases.active) throw new GpuLeaseBusyError(leases.active);
+    const previousPhase = parent.phase;
+    parent.phase = lease.phase;
+    try { return await operation(); }
+    finally { parent.phase = previousPhase; }
+  }
+  const record = { ...lease };
+  leases.active = record;
+  try { return await leases.context.run(record, operation); }
+  finally { if (leases.active === record) leases.active = null; }
+}
+
+function serviceOperation<T>(phase: string, operation: () => Promise<T>): Promise<T> {
+  return withGpuLease({ owner: 'service', task: phase, phase }, operation);
+}
 
 interface OwnedRec {
   pid: number;
@@ -105,8 +157,10 @@ export async function reapOwned() {
 
 /** 停掉这一进程自己拉起来的服务。外部占用的端口不动。 */
 export async function stopOwnedAll() {
-  const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
-  for (const [id] of owned) await stopService(id);
+  return serviceOperation('stop-owned', async () => {
+    const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
+    for (const [id] of owned) await stopService(id);
+  });
 }
 
 function defOf(id: ServiceId) {
@@ -277,21 +331,25 @@ export async function stopService(id: ServiceId) {
 }
 
 export async function openService(id: ServiceId) {
-  if (id === "indextts-worker") throw new Error("念稿进程没有页面");
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: true });
-  const url = defOf(id).url;
-  if (!url) throw new Error("该服务没有页面");
-  return url;
+  return serviceOperation(`open:${id}`, async () => {
+    if (id === "indextts-worker") throw new Error("念稿进程没有页面");
+    const blocker = await gpuBlockerDetail(id);
+    if (blocker) throw new GpuBusyError(blocker);
+    await stopOwnedExcept(id);
+    await startProcess(id, { pin: true });
+    const url = defOf(id).url;
+    if (!url) throw new Error("该服务没有页面");
+    return url;
+  });
 }
 
 export async function startService(id: ServiceId) {
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: false });
+  return serviceOperation(`start:${id}`, async () => {
+    const blocker = await gpuBlockerDetail(id);
+    if (blocker) throw new GpuBusyError(blocker);
+    await stopOwnedExcept(id);
+    await startProcess(id, { pin: false });
+  });
 }
 
 async function stopOwnedExcept(keep?: ServiceId) {
@@ -353,6 +411,7 @@ export async function gpuBlockerDetail(need: ServiceId | "subprocess"): Promise<
 
 /** Pinned or external listeners that we must not kill automatically. */
 export async function gpuBlocker(need: ServiceId | "subprocess"): Promise<string | null> {
+  if (leases.active && !ownsGpuLease()) return new GpuLeaseBusyError(leases.active).message;
   return (await gpuBlockerDetail(need))?.message ?? null;
 }
 
@@ -381,6 +440,9 @@ export function failureOf(err: unknown): {
       body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker },
     };
   }
+  if (err instanceof GpuLeaseBusyError) {
+    return { status: 409, body: { ok: false, error: err.message, code: 'gpu_busy' } };
+  }
   return {
     status: 400,
     body: { ok: false, error: err instanceof Error ? err.message : String(err) },
@@ -388,32 +450,37 @@ export function failureOf(err: unknown): {
 }
 
 export async function ensureExclusive() {
-  const blocker = await gpuBlockerDetail("subprocess");
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept();
+  return serviceOperation('exclusive', async () => {
+    const blocker = await gpuBlockerDetail("subprocess");
+    if (blocker) throw new GpuBusyError(blocker);
+    await stopOwnedExcept();
+  });
 }
 
 export async function ensureService(id: ServiceId, opts?: { lang?: Lang }) {
-  await syncServices();
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  const rec = procs.get(id);
-  if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
-    await stopService(id);
-  }
-  await stopOwnedExcept(id);
-  await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
+  return serviceOperation(`ensure:${id}`, async () => {
+    await syncServices();
+    const blocker = await gpuBlockerDetail(id);
+    if (blocker) throw new GpuBusyError(blocker);
+    const rec = procs.get(id);
+    if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
+      await stopService(id);
+    }
+    await stopOwnedExcept(id);
+    await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
+  });
 }
 
 export async function releaseIdle() {
-  const { listJobs } = await import("./store");
-  const active = listJobs().some((job) => job.status === "queued" || job.status === "running");
-  if (active) return;
-  await syncServices();
-  for (const svc of serviceDefs()) {
-    const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
-  }
+  if (leases.active) return;
+  // Hold the same lease while stopping services: a new task cannot enter mid-cleanup.
+  return serviceOperation('release-idle', async () => {
+    await syncServices();
+    for (const svc of serviceDefs()) {
+      const rec = procs.get(svc.id);
+      if (rec?.owned && !rec.pinned) await stopService(svc.id);
+    }
+  });
 }
 
 export function ffmpegExe() {

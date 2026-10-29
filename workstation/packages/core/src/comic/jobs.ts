@@ -17,6 +17,7 @@
 
 import { runComic } from "./";
 import type { PanelProgress } from "./";
+import { withGpuLease } from "../services.ts";
 
 export type ComicJobAction = "generate" | "compose" | "contact" | "validate" | "drift";
 
@@ -188,7 +189,7 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
   const reg = registry();
   try {
     if (job.action === "generate") {
-      const result = await runComic({
+      const result = await withGpuLease({ owner: 'comic', task: job.id, phase: 'generate' }, () => runComic({
         project: job.specPath,
         only: job.only.length ? job.only : undefined,
         force: job.force,
@@ -207,7 +208,7 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
             error: event.error,
           });
         },
-      });
+      }));
       job.result = {
         generated: result.generated,
         failed: result.failed,

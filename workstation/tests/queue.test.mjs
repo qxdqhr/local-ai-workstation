@@ -15,7 +15,7 @@ const result = await build({
         './proc': 'export class Cancelled extends Error {}',
         './review': 'export function continueCharacter() {}',
         './voices': 'export function ensureCharacterDefaults() {}',
-        './services': `export async function stopOwnedAll() {s.stops=(s.stops||0)+1;}
+        './services': `export class GpuLeaseBusyError extends Error {} export async function withGpuLease(lease, fn) {return fn();} export async function stopOwnedAll() {s.stops=(s.stops||0)+1;}
           export async function gpuBlocker() {if(s.preflightWait) await s.preflightWait; if(s.preflightError) {s.preflightError=false; throw Error('preflight');} return s.blocked ? 'busy' : null; }
           export async function releaseIdle() {if(s.idleError) {s.idleError=false; throw Error('idle');}}`,
         './store': `export function listJobs() {return s.jobs;}

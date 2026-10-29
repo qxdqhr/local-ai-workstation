@@ -9,7 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { PATHS } from "../paths.ts";
 import { baseEnv, killPid, listeningPid, portOpen, spawnService, waitForPort } from "../proc.ts";
-import { ensureExclusive, ffmpegExe } from "../services.ts";
+import { ensureExclusive, ffmpegExe, ownsGpuLease, withGpuLease } from "../services.ts";
 import { loadInferRef, loadSpeakers } from "./disk.ts";
 import type { Speaker } from "./types.ts";
 
@@ -37,6 +37,7 @@ function apiEnv(): NodeJS.ProcessEnv {
 }
 
 export async function ensureDubApi(): Promise<void> {
+  if (!ownsGpuLease()) throw new Error('启动配音 API 需要先取得 GPU lease');
   await ensureExclusive();
   const slot = apiSlot();
   if (await portOpen(DUB_API_PORT)) {
@@ -69,6 +70,7 @@ export async function releaseDubApi(): Promise<void> {
   const pid = slot.current?.pid || (await listeningPid(DUB_API_PORT)) || 0;
   if (slot.current && pid) await killPid(pid);
   slot.current = null;
+  loaded = null;
   const start = Date.now();
   while (Date.now() - start < 15000) {
     if (!(await portOpen(DUB_API_PORT))) return;
@@ -96,6 +98,13 @@ export async function synthesizeLine(
   textLang: "zh" | "ja" = "zh",
   refOverride?: { refAudioPath: string; promptText: string; promptLang: string } | null,
 ): Promise<void> {
+  if (!ownsGpuLease()) {
+    // Direct callers also hold the lease until the API has released its GPU memory.
+    return withGpuLease({ owner: 'dub', task: dest, phase: 'synthesize' }, async () => {
+      try { await synthesizeLine(speakerId, text, dest, textLang, refOverride); }
+      finally { await releaseDubApi(); }
+    });
+  }
   const speaker = loadSpeakers()[speakerId];
   if (!speaker) throw new Error(`角色库里没有 ${speakerId}`);
   const own =
