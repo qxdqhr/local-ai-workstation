@@ -134,3 +134,17 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` 实际尾行：`✔ no dependency violations found (216 modules, 940 dependencies cruised)`。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
 - 结论：受控远端测试验证两套客户端的三个取消窗口及未知状态；未连接真实 GPU。为避免误杀，共享 ComfyUI 上运行中的目标不会被全局强杀。
+
+## A10 — 打开目录回退（2026-10-29）
+- 现状：A01 已显式导入 dirname，修掉 TypeError；本项进一步移除 host 内的重复路径选择，新增 output-directory.ts，使用 relative 校验候选及每一级父目录，拒绝 root 同名前缀的兄弟目录，且只接受目录。无可用目录时返回可操作的 404。
+- `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/output-directory.test.ts`
+  实际输出：
+  ```text
+  PASS existing output: opens output directory
+  PASS deleted output: nearest in-root ancestor; existing alternate output takes precedence
+  PASS all candidates missing: root fallback if present; null triggers actionable 404 otherwise; no TypeError
+  PASS sibling-prefix and parent escape: rejected at every fallback step
+  ```
+- `npm run check:boundaries` 实际尾行：`✔ no dependency violations found (217 modules, 943 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
+- 结论：实际执行路径选择函数的四组断言通过；未在测试中拉起 Explorer 窗口。

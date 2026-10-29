@@ -16,6 +16,7 @@ import path from 'node:path';
 import { basename, dirname, join as joinPath, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import { findOutputDirectory } from './output-directory.ts';
 import os from 'node:os';
 import z from 'schemastery';
 import {
@@ -665,29 +666,9 @@ async function route(req: any, res: any): Promise<void> {
       joinPath(jobDir(job), 'output'),
       joinPath(jobWorkDir(job.id), 'output'),
     ].filter(Boolean);
-    const root = resolve(localAiRoot());
-    let target = '';
-    for (const candidate of candidates) {
-      const abs = resolve(candidate);
-      if (abs !== root && !abs.startsWith(root + sep)) continue;
-      if (fs.existsSync(abs)) {
-        target = abs;
-        break;
-      }
-    }
+      const target = findOutputDirectory(candidates, localAiRoot());
     if (!target) {
-      // 目录被清掉了：退到最近一个还存在的上级，至少让用户看到位置
-      for (const candidate of candidates) {
-        let abs = resolve(candidate);
-        while (abs.startsWith(root + sep) && !fs.existsSync(abs)) abs = dirname(abs);
-        if (fs.existsSync(abs) && abs.startsWith(root)) {
-          target = abs;
-          break;
-        }
-      }
-    }
-    if (!target) {
-      sendJson(res, 404, { ok: false, error: '这个作业的目录已经被删了' });
+        sendJson(res, 404, { ok: false, error: '找不到作业目录及根目录内的上级目录。请检查设置中的 Local_AI 根目录、恢复目录或重新生成产物。' });
       return;
     }
     // 用 cmd start 打开：比直接 spawn explorer 更容易把窗口提到前台
