@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import { Link } from "../shell";
 import { Button, Pill } from "../primitives";
 import { ArtifactNode, ProductRootNode, RouteStep, ServiceAccessory, ServiceNode } from "./flow";
 import { RuntimeNotice } from "./runtime-notice";
@@ -136,7 +137,7 @@ export default function HubIndex({
         <div className="min-w-0">
           <h1 className="m-0 text-[22px] font-semibold">概览</h1>
           <p className="mt-2 mb-0 max-w-[68ch] leading-relaxed text-ws-dim">
-            从主题提示词出发，每个产物一条纵向路线；服务节点就是中间的开关。同一时间只跑一个占 GPU 的服务。
+            选择制作入口开始，或继续配音与动画。技术路线和服务开关在下方。
           </p>
         </div>
         <div className="flex flex-none items-center gap-2">
@@ -147,6 +148,17 @@ export default function HubIndex({
         </div>
       </header>
 
+      <nav aria-label="开始制作" className="mb-5 grid gap-3 rounded-lg border border-ws-border bg-ws-surface p-4">
+        <div className="flex flex-wrap items-center gap-4"><strong>开始制作</strong>
+          <Link href="/script">脚本构建</Link><Link href="/comic">漫画构建</Link>
+          <Link href="/jobs">单次生成</Link><Link href="/cloud">云端生成 · 独立首帧视频</Link>
+        </div>
+        <div className="flex flex-wrap items-center gap-4"><strong>继续制作 / 资源与环境</strong>
+          <Link href="/dub">有声漫画</Link><Link href="/animate">动画生成</Link>
+          <Link href="/models">模型管理</Link><Link href="/settings">工作站设置</Link>
+        </div>
+      </nav>
+      <h2 className="mb-3 text-[16px] font-semibold">技术路线与服务</h2>
       <RuntimeNotice runtime={runtime} />
 
       <div className="min-w-0">

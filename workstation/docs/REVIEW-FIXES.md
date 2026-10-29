@@ -231,3 +231,13 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm test`：exit 0；原有测试全部通过；新增尾段实际输出包含 `全部通过（35 项）`、`boundaries: 3 passed, 0 failed; probes removed`、A08 PASS 及上述 P2 浏览器 8 组 PASS。末次补强 U06 为「编辑既有组合」后单独复跑仍为上述两行 PASS。
 - `impeccable.cmd detect --json packages/ui/src/primitives.tsx packages/ui/src/settings-page.tsx packages/ui/src/app/models-page.tsx packages/ui/src/comic/comic-index.tsx packages/ui/src/comic/lora-config.tsx`：`[]`，exit 0。
 - `git -C D:\Local_AI diff --check`：无 whitespace 错误，exit 0（仅换行格式提示）。未验证真实宿主主题、真实 GPU 推理；这两者不在本次 UI 行为断言范围。
+
+## UI 调整 · P1
+
+### UI01 — 概览入口
+- 修改 `packages/ui/src/hub/hub-index.tsx`：两行制作/资源入口先于技术路线；保留九区、既有路线与独立云端边界。
+- `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 950 dependencies cruised)`，exit 0。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
+- `impeccable.cmd detect --json packages/ui/src` → `[]`，exit 0。
+- `node tests/overview-browser.test.mjs ui01` → `PASS overview: eight entry links before technical routes; styled screenshots 1440/600; console errors=0`。
+- 截图：`tests/review-evidence/ui01-1440.png`、`ui01-600.png`。加载真实编译 CSS；缺少真实宿主颜色变量，主题/对比度未验收。结论：制作入口优先且窄屏可折行。
