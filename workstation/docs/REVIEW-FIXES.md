@@ -257,3 +257,11 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 953 dependencies cruised)`，exit 0。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
 - 截图：`tests/review-evidence/ui04-observer.png`；结论：观察跨区常驻且操作仍留原页。远端 IO 受控，未连接真实 GPU。
+
+### UI09 — 概览密度
+- 修改 `hub/flow.tsx`、`hub/hub-index.tsx`：辅助字最低11px，主服务控件12.5px；启动/停止二选一，保留打开；端口收至详情；路线按宽度1/2/3/5列。保留进程所有权与GPU提示，未改全站控件。
+- `node tests/overview-browser.test.mjs ui09` → `PASS overview: eight entry links before technical routes; styled screenshots 1440/600; console errors=0`。
+- `impeccable.cmd detect --json packages/ui/src` → `[]`，exit 0。
+- `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 953 dependencies cruised)`，exit 0。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
+- 截图：`tests/review-evidence/ui09-1440.png`、`ui09-600.png`；结论：入口/路线可折行，减少并列无效动作。真实宿主主题与200%缩放未验收。

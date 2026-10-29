@@ -162,7 +162,7 @@ export default function HubIndex({
       <RuntimeNotice runtime={runtime} />
 
       <div className="min-w-0">
-        <div className="grid grid-cols-1 items-start gap-[22px] min-[1241px]:grid-cols-5 min-[1241px]:gap-x-3.5 min-[1241px]:gap-y-[18px]">
+        <div className="grid grid-cols-1 items-start gap-[22px] min-[800px]:grid-cols-2 min-[1241px]:grid-cols-3 min-[1700px]:grid-cols-5">
           <section className="grid min-w-0 gap-1.5" aria-label="有声漫画路线">
             <ProductRootNode
               icon="dub"

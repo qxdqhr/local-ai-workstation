@@ -27,7 +27,7 @@ const PRODUCT_LINK = `${PRODUCT} no-underline transition-colors hover:border-ws-
 const PRODUCT_ICON = 'inline-flex flex-none text-ws-brand';
 const PRODUCT_COPY = 'flex min-w-0 flex-1 flex-col gap-px';
 const PRODUCT_TITLE = 'text-[13.5px] font-[650] leading-[1.3]';
-const PRODUCT_DETAIL = 'text-[10.5px] leading-[1.4] text-ws-dim';
+const PRODUCT_DETAIL = 'text-[11px] leading-[1.4] text-ws-dim';
 const PRODUCT_CTA = 'inline-flex flex-none items-center text-ws-brand';
 
 const ARTIFACT = 'box-border flex w-full items-center gap-2 rounded-lg border border-ws-border bg-ws-surface px-2.5 py-1.5 text-ws-text shadow-ws-soft';
@@ -37,7 +37,7 @@ const ARTIFACT_ICON = 'inline-flex flex-none text-ws-dim';
 const ARTIFACT_COPY = 'flex min-w-0 flex-1 flex-col gap-px';
 const ARTIFACT_TITLE = 'text-[12px] font-[650] leading-[1.35]';
 const ARTIFACT_DETAIL =
-  'truncate text-[10.5px] leading-[1.4] text-ws-dim max-[1240px]:whitespace-normal max-[600px]:break-words';
+  'truncate text-[11px] leading-[1.4] text-ws-dim max-[1240px]:whitespace-normal max-[600px]:break-words';
 const ARTIFACT_CTA = 'inline-flex flex-none items-center text-ws-brand';
 
 const SERVICE =
@@ -46,26 +46,26 @@ const SERVICE_HEAD = 'flex min-w-0 items-start gap-[7px]';
 const SERVICE_ICON = 'mt-px inline-flex flex-none text-ws-dim';
 const SERVICE_COPY = 'flex min-w-0 flex-col gap-px';
 const SERVICE_NAME = 'truncate text-[12.5px] font-[650] leading-[1.35]';
-const SERVICE_ROLE = 'text-[10.5px] leading-[1.35] text-ws-dim';
-const PORT = 'ml-auto flex-none pt-px font-ws-mono text-[10px] text-ws-dim tabular-nums';
-const STATE = 'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10.5px] leading-[1.4]';
+const SERVICE_ROLE = 'text-[11px] leading-[1.35] text-ws-dim';
+const PORT = 'ml-auto flex-none pt-px font-ws-mono text-[11px] text-ws-dim tabular-nums';
+const STATE = 'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] leading-[1.4]';
 const DOT =
   'size-[7px] flex-none rounded-full bg-ws-idle data-[state=listening]:bg-ws-ok data-[state=pinned]:bg-ws-warn';
 const STATE_LABEL =
   'font-semibold text-ws-text group-data-[state=stopped]:font-normal group-data-[state=stopped]:text-ws-dim group-data-[state=loading]:font-normal group-data-[state=loading]:text-ws-dim';
 const META = 'text-ws-dim';
-const HINT = 'm-0 text-[10px] leading-[1.45] text-[color-mix(in_srgb,var(--color-ws-warn)_55%,var(--color-ws-text))]';
-const ACTIONS = 'grid grid-cols-3 gap-1';
-const ACTION = 'w-full px-1 py-[3px] text-[10.5px]';
+const HINT = 'm-0 text-[11px] leading-[1.45] text-[color-mix(in_srgb,var(--color-ws-warn)_55%,var(--color-ws-text))]';
+const ACTIONS = 'grid grid-cols-2 gap-1';
+const ACTION = 'w-full px-1 py-[3px] text-[12.5px]';
 
 const ACCESSORY = 'mt-px border-t border-ws-border pt-[5px]';
-const ACCESSORY_ROW = 'flex flex-wrap items-center gap-x-[5px] gap-y-[3px] text-[10px] leading-[1.4]';
+const ACCESSORY_ROW = 'flex flex-wrap items-center gap-x-[5px] gap-y-[3px] text-[11px] leading-[1.4]';
 const ACCESSORY_NAME = 'text-ws-dim';
-const ACCESSORY_PORT = 'font-ws-mono text-[9.5px] text-ws-dim tabular-nums';
+const ACCESSORY_PORT = 'font-ws-mono text-[11px] text-ws-dim tabular-nums';
 const ACCESSORY_STATE = 'text-ws-dim';
 const ACCESSORY_ACTIONS = 'ml-auto flex flex-wrap gap-0.5';
 const ACCESSORY_BTN =
-  'box-border border-0 bg-transparent px-0.5 py-px text-[10px] leading-[1.3] text-ws-brand hover:underline disabled:cursor-not-allowed disabled:text-ws-idle disabled:no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ws-brand';
+  'box-border border-0 bg-transparent px-0.5 py-px text-[11px] leading-[1.3] text-ws-brand hover:underline disabled:cursor-not-allowed disabled:text-ws-idle disabled:no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ws-brand';
 
 export function FlowIcon({ kind, size = 16 }: { kind: FlowIconKind; size?: number }) {
   return (
@@ -197,11 +197,8 @@ export function ServiceAccessory({
       <span className={ACCESSORY_PORT}>{service ? `:${service.port}` : ''}</span>
       <span className={ACCESSORY_STATE}>{serviceStateLabel(service)}</span>
       <span className={ACCESSORY_ACTIONS}>
-        <button type="button" className={ACCESSORY_BTN} disabled={!service || listening || isPending} onClick={() => run('start')}>
-          启动
-        </button>
-        <button type="button" className={ACCESSORY_BTN} disabled={!service || !listening || isPending} onClick={() => run('stop')}>
-          停止
+        <button type="button" className={ACCESSORY_BTN} disabled={!service || isPending} onClick={() => run(listening ? 'stop' : 'start')}>
+          {listening ? '停止' : '启动'}
         </button>
         <button
           type="button"
@@ -298,7 +295,7 @@ export function ServiceNode({
           <strong className={SERVICE_NAME}>{label}</strong>
           <span className={SERVICE_ROLE}>{role || serviceRole(service?.id ?? '')}</span>
         </div>
-        <span className={PORT}>{service ? `:${service.port}` : '—'}</span>
+        <details className={PORT}><summary>连接</summary>{service ? `端口 ${service.port}` : "尚未读取"}</details>
       </div>
 
       <div className={STATE}>
@@ -311,11 +308,8 @@ export function ServiceNode({
       {hint ? <p className={HINT}>{hint}</p> : null}
 
       <div className={ACTIONS}>
-        <Button className={ACTION} disabled={!service || listening || isPending} onClick={() => run('start')}>
-          {pendingAction === 'start' ? '启动中…' : '启动'}
-        </Button>
-        <Button className={ACTION} disabled={!service || !listening || isPending} onClick={() => run('stop')}>
-          {pendingAction === 'stop' ? '停止中…' : '停止'}
+        <Button className={ACTION} disabled={!service || isPending} onClick={() => run(listening ? 'stop' : 'start')}>
+          {pendingAction === 'start' ? '启动中…' : pendingAction === 'stop' ? '停止中…' : listening ? '停止' : '启动'}
         </Button>
         <Button
           className={ACTION}
