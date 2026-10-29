@@ -241,3 +241,10 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `impeccable.cmd detect --json packages/ui/src` → `[]`，exit 0。
 - `node tests/overview-browser.test.mjs ui01` → `PASS overview: eight entry links before technical routes; styled screenshots 1440/600; console errors=0`。
 - 截图：`tests/review-evidence/ui01-1440.png`、`ui01-600.png`。加载真实编译 CSS；缺少真实宿主颜色变量，主题/对比度未验收。结论：制作入口优先且窄屏可折行。
+
+### UI03 — 操作范围
+- 修改 `comic-models.tsx`、`project-model-picker.tsx`、`lora-config.tsx`：明确全局默认、项目/风格组、公共组合范围；不改继承、快照或加载顺序。
+- `node tests/scope-browser.test.mjs` → `PASS UI03: global default, project/group picker and public preset scopes visible; public editor has no project claim; console errors=0`。
+- `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 950 dependencies cruised)`，exit 0。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
+- 截图：`tests/review-evidence/ui03-scopes.png`；结论：三个范围可见且公共编辑不冒充项目配置。首次本地运行发现文案编码问题，修正后上述断言通过；截图验证行为，不代表宿主主题验收。

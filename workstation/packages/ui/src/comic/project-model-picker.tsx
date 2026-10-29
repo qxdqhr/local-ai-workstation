@@ -8,7 +8,7 @@ export function ProjectModelPicker({value,loras,onChange}:{value:string;loras:{n
  const selected=models.data?.items?.find(m=>m.id===value);
  const incompatible=loras.filter(l=>l.enabled!==false).filter(l=>{const a=catalog.data?.find(a=>a.name===l.name);return a&&!a.baseModels.includes('*')&&!a.baseModels.includes(value);});
  return <div className="grid gap-2 rounded-lg border border-ws-border p-3">
- <strong>当前项目 / 分组底模</strong>
+ <strong>作用范围：仅当前项目 / 当前风格组底模</strong>
  <Select aria-label="项目底模" value={value} onChange={e=>onChange(e.target.value)}>
  {!models.data?.items?.some(m=>m.id===value)?<option value={value}>{value||'沿用全局默认'}</option>:null}
  {models.data?.items?.map(m=><option key={m.id} value={m.id}>{m.label||m.id} · {m.id}</option>)}

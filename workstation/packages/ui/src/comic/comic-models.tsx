@@ -74,6 +74,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
         </div>
       ) : null}
       <Card title="底模">
+        <p className="text-ws-dim">作用范围：全局默认。供未指定底模的新配置使用；已有项目和风格组显式保存的底模不变。</p>
         {models == null && !error ? <PageLoading>读取底模…</PageLoading> : null}
         <div className="flex flex-col gap-2">
           {(models?.items ?? []).map((item) => {
@@ -98,7 +99,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
                     ) : null}
                   </div>
                   <Button tone="primary" busy={busy === item.id} disabled={active || !!busy} onClick={() => void useModel(item.id)}>
-                    设为默认
+                    设为全局默认
                   </Button>
                 </div>
                 <p className="mt-2 mb-0 flex flex-wrap gap-y-1 text-[12.5px]">
