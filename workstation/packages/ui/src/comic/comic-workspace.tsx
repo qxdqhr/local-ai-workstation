@@ -1814,6 +1814,8 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 run={currentRun}
                 pagesStale={pagesStaleNow}
                 staleReason={detail.pagesStaleReason ?? null}
+                onCompose={() => void run("compose")}
+                composeDisabled={running || !!busy || generatedCount < draft.panels.length}
               />
             </div>
 
@@ -1824,7 +1826,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               aria-labelledby="tab-contact"
               hidden={tab !== "contact"}
             >
-              <ContactTab thumb={detail.contactSheetThumb} full={detail.contactSheet} />
+              <ContactTab thumb={detail.contactSheetThumb} full={detail.contactSheet} onContact={() => void run("contact")} disabled={running || !!busy || !generatedCount} />
             </div>
 
             <div
@@ -1854,6 +1856,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 panelIds={draft.panels.map((p) => p.id)}
                 cells={detail.matrix ?? []}
                 currentRun={currentRun ?? ""}
+                onPrepare={step => { setLeftTab(step === 'group' ? 'group' : 'actions'); if (step === 'group') setCreatingRuns(true); }}
                 onOpen={(runId, panelId) => {
                   // 跳到那一组的这一格：换视图 + 打开该格（只读对比，不在原地改写）
                   if ((runId || null) !== currentRun) switchView(runId || null);

@@ -1,4 +1,5 @@
 "use client";
+import { Link } from "../shell";
 
 import { useEffect, useState } from "react";
 import { modelFilesClient, type CatalogItem } from '../shared/api/model-files-client';
@@ -83,7 +84,7 @@ export default function ModelFiles() {
     >
       {error || resource.error ? <PageError>{error || resource.error}</PageError> : null}
       {items == null ? <PageLoading>读取模型目录…</PageLoading> : null}
-      {items && !items.length ? <PageEmpty>还没有模型目录。</PageEmpty> : null}
+      {items && !items.length ? <PageEmpty action={<Link href="/settings">检查工作站路径</Link>}>还没有模型目录。请核对根目录与模型目录配置。</PageEmpty> : null}
       <p className="m-0 leading-relaxed text-ws-dim">
         这里只留出图要按文件名找到的其余权重：底模、文本编码器、运镜深度。LoRA 在「LoRA」页登记与下载，VAE 在「VAE」页管理。已安装的条目只提供校验，不再给下载按钮。
       </p>

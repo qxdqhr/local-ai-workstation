@@ -53,7 +53,7 @@ export default function DubIndex() {
           ))}
         </div>
       ) : data ? (
-        <PageEmpty>还没有漫画项目。先在漫画构建里出图。</PageEmpty>
+        <PageEmpty title="还没有漫画项目" action={<Link href="/comic">打开漫画构建</Link>}>先创建漫画并生成分格，再来配音。</PageEmpty>
       ) : null}
 
       </div>

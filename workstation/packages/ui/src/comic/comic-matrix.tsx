@@ -1,4 +1,6 @@
 "use client";
+import { PageEmpty } from '../shared/ui/page-feedback';
+import { Button } from '../primitives';
 
 /**
  * 跨组矩阵：行 = 分格，列 = 组（基准 + 各变体）。
@@ -36,6 +38,7 @@ export default function ComicMatrix({
   cells,
   currentRun,
   onOpen,
+  onPrepare,
 }: {
   columns: MatrixColumn[];
   panelIds: string[];
@@ -44,13 +47,15 @@ export default function ComicMatrix({
   currentRun: string;
   /** 跳到某一组的某一格 */
   onOpen: (runId: string, panelId: string) => void;
+  onPrepare?: (step: 'group' | 'generate') => void;
 }) {
   // 按「格 → 组」建索引：O(1) 查，避免 N×M 次扫描
   const index = new Map<string, MatrixCell>();
   for (const c of cells) index.set(`${c.panelId}\u0000${c.runId}`, c);
 
-  if (!columns.length || !panelIds.length) {
-    return <p className="text-ws-dim">还没有可以对比的分格。</p>;
+  if (!columns.length || !panelIds.length || !cells.length) {
+    const step = columns.length < 2 ? 'group' : 'generate';
+    return <PageEmpty title="还没有可以对比的分格" action={onPrepare ? <Button onClick={() => onPrepare(step)}>{step === 'group' ? '创建风格组' : '前往出图'}</Button> : undefined}>{step === 'group' ? '先创建风格组，再生成分格进行对比。' : '风格组已就绪，先为当前组生成分格。'}</PageEmpty>;
   }
 
   return (

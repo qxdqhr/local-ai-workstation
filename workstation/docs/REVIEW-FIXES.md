@@ -265,3 +265,10 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 953 dependencies cruised)`，exit 0。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
 - 截图：`tests/review-evidence/ui09-1440.png`、`ui09-600.png`；结论：入口/路线可折行，减少并列无效动作。真实宿主主题与200%缩放未验收。
+
+### UI12 — 空态下一步
+- `page-feedback.tsx` 扩展标题/原因/CTA；`dub-index.tsx`、`animate-index.tsx` 给漫画入口；`comic-pages.tsx`、`comic-matrix.tsx` 与 `comic-workspace.tsx` 接原拼页/联络表/建组/出图回调；`lora-config.tsx` 给公共组合创建。`script-index.tsx` 聚焦开题输入；模型文件/VAE空态可去设置核对路径。
+- `node tests/empty-next-browser.test.mjs` → `PASS UI12: empty-list navigation, compose/contact prerequisite gates and callbacks, matrix group/generate branches, public preset creation; console errors=0`。
+- `npm run check:boundaries` → `✔ no dependency violations found (218 modules, 959 dependencies cruised)`，exit 0。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` → 无诊断，exit 0，0 错误。
+- 截图：`tests/review-evidence/ui12-next-step.png`；结论：计划列出的空态能直接开始下一步，保留运行/素材门槛、矩阵只读和过期禁止导出。浏览器使用真实组件，外部数据受控；未实际生成图像。

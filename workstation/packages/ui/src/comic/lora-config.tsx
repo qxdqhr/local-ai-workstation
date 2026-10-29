@@ -9,7 +9,7 @@ import { useShell } from '../shell';
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { loraCatalogClient } from '../shared/api/lora-catalog-client';
 import { loraPresetsClient, type LoraChoice, type LoraPreset } from '../shared/api/lora-presets-client';
-import { PageError, PageLoading } from '../shared/ui/page-feedback';
+import { PageError, PageLoading, PageEmpty } from '../shared/ui/page-feedback';
 export function LoraConfig({value,modelVersion,source,onChange,manageLink=true,scope="project"}:{scope?:"project"|"global";manageLink?:boolean;value:LoraChoice[];modelVersion:string;source?:{id:string;name:string;revision:number};onChange:(value:LoraChoice[],source?:{id:string;name:string;revision:number})=>void}) {
  const shell=useShell();
  const route=useWorkspaceRoute();
@@ -57,7 +57,7 @@ export function LoraPresetsPage(){
  async function save(){if(!selected)return;setBusy(true);setError('');try{setSelected(await loraPresetsClient.save(selected));}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
  return <div className="grid gap-3"><div className="flex gap-2"><Button onClick={()=>setSelected({id:'',revision:0,name:'新组合',modelVersion:models.data?.current??'',note:'',loras:[]})}>新建组合</Button><Button onClick={()=>shell.navigate(origin.returnTo)}>{origin.project?'返回漫画项目：'+origin.project:'返回漫画列表'}</Button></div><p>在漫画的 LoRA 页将当前搭配另存为组合；这里维护公共组合。更新不会自动修改已有项目。</p>{error?<PageError>{error}</PageError>:null}{resource.loading?<PageLoading>读取 LoRA 组合…</PageLoading>:null}{resource.error?<><PageError>{resource.error}{resource.data?'（显示上次成功读取的组合）':''}</PageError><Button onClick={resource.refresh}>重试组合</Button></>:null}
  {resource.data?.map(p=><Card key={p.id} title={p.name}><p>{p.modelVersion} · {p.loras.length} 项 · v{p.revision}</p><p>{p.note}</p><p>引用：{p.usedBy?.join('、')||'尚无项目使用'}</p>{p.issues?.length?<PageError>{p.issues.join('；')}</PageError>:null}<Button onClick={()=>setSelected(structuredClone(p))}>编辑组合</Button><Button onClick={()=>setSelected({...structuredClone(p),id:'',revision:0,name:p.name+' 副本'})}>复制组合</Button></Card>)}
- {!resource.loading&&!resource.error&&resource.data?.length===0?<p>还没有组合。打开漫画 → LoRA，选择资产后另存。</p>:null}
+ {!resource.loading&&!resource.error&&resource.data?.length===0?<PageEmpty title="还没有公共组合" action={<Button onClick={()=>setSelected({id:'',revision:0,name:'新组合',modelVersion:models.data?.current??'',note:'',loras:[]})}>创建第一个组合</Button>}>选择底模与 LoRA 后保存，项目可按需选用快照。</PageEmpty>:null}
  {selected?<Card title="编辑公共组合"><Select aria-label="组合底模版本" value={selected.modelVersion} onChange={e=>setSelected({...selected,modelVersion:e.target.value})}><option value="">选择底模版本</option>{models.data?.items?.map(m=><option key={m.id} value={m.id}>{m.label||m.id}</option>)}</Select><Input aria-label="组合名称" value={selected.name} onChange={e=>setSelected({...selected,name:e.target.value})}/><Textarea aria-label="组合说明" value={selected.note} onChange={e=>setSelected({...selected,note:e.target.value})}/><LoraConfig scope="global" manageLink={false} value={selected.loras} modelVersion={selected.modelVersion} onChange={loras=>setSelected({...selected,loras})}/><Button busy={busy} onClick={()=>void save()}>保存公共组合</Button><Button onClick={()=>setSelected(null)}>关闭</Button></Card>:null}
  </div>;
 }

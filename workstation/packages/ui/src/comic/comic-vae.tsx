@@ -1,4 +1,5 @@
 "use client";
+import { Link } from "../shell";
 
 import { useState } from "react";
 import { modelFilesClient, type CatalogItem } from '../shared/api/model-files-client';
@@ -78,7 +79,7 @@ export default function ComicVae() {
         </p>
         {error || catalogResource.error ? <PageError>{error || catalogResource.error}</PageError> : null}
         {vaes == null ? <PageLoading>读取 VAE 目录…</PageLoading> : null}
-        {vaes && !vaes.length ? <PageEmpty>catalog 里还没有 VAE 条目。</PageEmpty> : null}
+        {vaes && !vaes.length ? <PageEmpty action={<Link href="/settings">检查工作站路径</Link>}>catalog 里还没有 VAE 条目，请核对资源配置。</PageEmpty> : null}
         <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
           {(vaes ?? []).map((item) => {
             const state = stateText(item);
@@ -153,7 +154,7 @@ export default function ComicVae() {
         </p>
         {modelsResource.error ? <PageError>{modelsResource.error}</PageError> : null}
         {modelsResource.data == null ? <PageLoading>读取底模清单…</PageLoading> : null}
-        {modelsResource.data && !bases.length ? <PageEmpty>还没有底模清单。</PageEmpty> : null}
+        {modelsResource.data && !bases.length ? <PageEmpty action={<Link href="/settings">检查工作站路径</Link>}>还没有底模清单，请核对资源配置。</PageEmpty> : null}
         {bases.length ? (
           <table className="w-full border-collapse text-left text-[12.5px]">
             <thead>

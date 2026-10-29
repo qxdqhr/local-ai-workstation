@@ -3,6 +3,8 @@
 
 import { api } from '../api';
 import { useState } from "react";
+import { PageEmpty } from '../shared/ui/page-feedback';
+import { Button } from '../primitives';
 
 /** 成品图 tab：拼好页的成品页。点缩略图看原图。 */
 
@@ -23,6 +25,8 @@ export function PagesTab({
   run,
   pagesStale = false,
   staleReason = null,
+  onCompose,
+  composeDisabled = false,
 }: {
   pages: PageState[];
   project: string;
@@ -40,6 +44,8 @@ export function PagesTab({
   pagesStale?: boolean;
   /** 过期的人话原因，直接来自服务端 */
   staleReason?: string | null;
+  onCompose?: () => void;
+  composeDisabled?: boolean;
 }) {
   const done = pages.filter((p) => p.image).length;
   const [includePanels, setIncludePanels] = useState(false);
@@ -153,7 +159,7 @@ export function PagesTab({
                 : `导出成品（${done} 页）`}
           </button>
           {pagesStale ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">已过期</span> : null}
-          {!done ? <span className="text-ws-dim">还没有成品页，先点操作区的「拼页」。</span> : null}
+          {!done ? <PageEmpty title="还没有成品页" action={onCompose ? <Button disabled={composeDisabled} onClick={onCompose}>拼页</Button> : undefined}>分格齐全且当前任务结束后即可拼页。</PageEmpty> : null}
           {pagesStale && done ? (
             <span className="text-ws-dim">
               {staleReason ?? "成品页过期了"} —— 先拼页，否则导出的是改动之前那一版。
@@ -199,14 +205,11 @@ export function PagesTab({
 }
 
 /** 联络表 tab。 */
-export function ContactTab({ thumb, full }: { thumb: string | null; full: string | null }) {
+export function ContactTab({ thumb, full, onContact, disabled = false }: { thumb: string | null; full: string | null; onContact?: () => void; disabled?: boolean }) {
   if (!full) {
     return (
       <div className="grid gap-2">
-        <p className="text-ws-dim">
-          还没有联络表。点操作区的「联络表」会全部重新生成 —— 它会按当前
-          panels/ 目录里的图重拼，所以重跑过某几格之后要再点一次才会反映出来。
-        </p>
+        <PageEmpty title="还没有联络表" action={onContact ? <Button disabled={disabled} onClick={onContact}>生成联络表</Button> : undefined}>有分格图且当前任务结束后可生成总览；重跑分格后需重新生成，不改动原图。</PageEmpty>
       </div>
     );
   }

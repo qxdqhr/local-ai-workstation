@@ -26,7 +26,7 @@ export default function ScriptIndex() {
         </span>
       </div>
       <p className="max-w-[62ch] leading-[1.55]">先确认主题、大纲、每页剧情和每格提示词，再交给漫画构建出图。这里不写对白，也不出图。</p>
-      <ScriptCreate />
+      <div id="script-create"><ScriptCreate /></div>
       {error ? <PageError>读不到脚本列表：{error}</PageError> : null}
       <h2>稿</h2>
       {scripts == null && !error ? <PageLoading>读取脚本…</PageLoading> : null}
@@ -48,7 +48,7 @@ export default function ScriptIndex() {
           ))}
         </div>
       ) : scripts ? (
-        <PageEmpty>还没有脚本。上面开一个题。</PageEmpty>
+        <PageEmpty action={<a href="#script-create" onClick={() => document.querySelector<HTMLInputElement>("#script-create input")?.focus()}>填写项目名开题</a>}>还没有脚本，先填写项目名。</PageEmpty>
       ) : null}
     </ListPage>
   );
