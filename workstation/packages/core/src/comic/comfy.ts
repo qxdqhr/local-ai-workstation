@@ -110,7 +110,7 @@ export function apiGraph(
   };
 
   /*
-   * LoRA 链。节点号从 60 起，避开 53/45/15/11/12/19/28/8/9。
+   * LoRA 链使用独立 lora_ 命名空间，避免数量增长后覆盖参考图/遮罩节点 70–73。
    *
    * 用 LoraLoader（同时接 model 与 clip）而不是 LoraLoaderModelOnly：
    * 角色 LoRA 学到的触发词往往也编码在文本侧，只挂 UNet 会漏一半。
@@ -119,21 +119,27 @@ export function apiGraph(
    */
   let modelRef: [string, number] = ["53", 0];
   let clipRef: [string, number] = ["45", 0];
-  loras.forEach((lora, i) => {
-    const id = String(60 + i);
+  let nextLoraId = 0;
+  const addLora = (node: (typeof graph)[string]): string => {
+    const id = `lora_${nextLoraId++}`;
+    if (id in graph) throw new ComfyError(`重复的工作流节点：${id}`);
+    graph[id] = node;
+    return id;
+  };
+  for (const lora of loras) {
     if (lora.strength_clip === 0) {
-      graph[id] = {
+      const id = addLora({
         class_type: "LoraLoaderModelOnly",
         inputs: {
           model: modelRef,
           lora_name: lora.name,
           strength_model: lora.strength_model,
         },
-      };
+      });
       modelRef = [id, 0];
       // 不接 clip，clipRef 保持不变
     } else {
-      graph[id] = {
+      const id = addLora({
         class_type: "LoraLoader",
         inputs: {
           model: modelRef,
@@ -142,11 +148,11 @@ export function apiGraph(
           strength_model: lora.strength_model,
           strength_clip: lora.strength_clip,
         },
-      };
+      });
       modelRef = [id, 0];
       clipRef = [id, 1];
     }
-  });
+  }
 
   // 文本编码接在 LoRA 链的末端（挂在 clip 上的 LoRA 才会生效）
   graph["11"].inputs.clip = clipRef;

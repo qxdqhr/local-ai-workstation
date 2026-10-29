@@ -62,13 +62,13 @@ console.log("t2i 无 LoRA —— 既有行为不能变");
 console.log("\nt2i + 1 条 LoRA —— model 与 clip 都要接上");
 {
   const g = apiGraph(withLora([{ name: "ume.safetensors", strength_model: 0.8, strength_clip: 0.8 }]), "POS", "NEG", 1) as unknown as G;
-  check("60 是 LoraLoader", g["60"].class_type, "LoraLoader");
-  check("lora_name 传入", g["60"].inputs.lora_name, "ume.safetensors");
-  check("60.model <- 53", g["60"].inputs.model, ["53", 0]);
-  check("60.clip <- 45", g["60"].inputs.clip, ["45", 0]);
-  check("KSampler.model <- 60", g["19"].inputs.model, ["60", 0]);
-  check("正向 clip <- 60 的第 1 路输出", g["11"].inputs.clip, ["60", 1]);
-  check("负向也接 LoRA 后的 clip", g["12"].inputs.clip, ["60", 1]);
+  check("lora_0 是 LoraLoader", g["lora_0"].class_type, "LoraLoader");
+  check("lora_name 传入", g["lora_0"].inputs.lora_name, "ume.safetensors");
+  check("lora_0.model <- 53", g["lora_0"].inputs.model, ["53", 0]);
+  check("lora_0.clip <- 45", g["lora_0"].inputs.clip, ["45", 0]);
+  check("KSampler.model <- lora_0", g["19"].inputs.model, ["lora_0", 0]);
+  check("正向 clip <- lora_0 的第 1 路输出", g["11"].inputs.clip, ["lora_0", 1]);
+  check("负向也接 LoRA 后的 clip", g["12"].inputs.clip, ["lora_0", 1]);
   check("文本没被改动", g["11"].inputs.text, "POS");
 }
 
@@ -81,20 +81,20 @@ console.log("\n两条 LoRA 必须串联，不能并联");
     ]),
     "POS", "NEG", 1,
   ) as unknown as G;
-  check("60.model <- 53", g["60"].inputs.model, ["53", 0]);
-  check("61.model <- 60", g["61"].inputs.model, ["60", 0]);
+  check("lora_0.model <- 53", g["lora_0"].inputs.model, ["53", 0]);
+  check("lora_1.model <- lora_0", g["lora_1"].inputs.model, ["lora_0", 0]);
   // LoraLoader 的输出是 (MODEL, CLIP)，所以 clip 取第 1 路 —— 写 0 会接到 model 上
-  check("61.clip <- 60 的第 1 路输出", g["61"].inputs.clip, ["60", 1]);
-  check("KSampler.model <- 61（链尾）", g["19"].inputs.model, ["61", 0]);
-  check("clip <- 61（链尾）", g["11"].inputs.clip, ["61", 1]);
+  check("lora_1.clip <- lora_0 的第 1 路输出", g["lora_1"].inputs.clip, ["lora_0", 1]);
+  check("KSampler.model <- lora_1（链尾）", g["19"].inputs.model, ["lora_1", 0]);
+  check("clip <- lora_1（链尾）", g["11"].inputs.clip, ["lora_1", 1]);
 }
 
 console.log("\nstrength_clip=0 走 LoraLoaderModelOnly，且不动 clip");
 {
   const g = apiGraph(withLora([{ name: "m.safetensors", strength_model: 1, strength_clip: 0 }]), "POS", "NEG", 1) as unknown as G;
-  check("60 是 LoraLoaderModelOnly", g["60"].class_type, "LoraLoaderModelOnly");
-  check("ModelOnly 不带 clip 输入", g["60"].inputs.clip, undefined);
-  check("model 仍走 60", g["19"].inputs.model, ["60", 0]);
+  check("lora_0 是 LoraLoaderModelOnly", g["lora_0"].class_type, "LoraLoaderModelOnly");
+  check("ModelOnly 不带 clip 输入", g["lora_0"].inputs.clip, undefined);
+  check("model 仍走 lora_0", g["19"].inputs.model, ["lora_0", 0]);
   check("clip 保持 45", g["11"].inputs.clip, ["45", 0]);
 }
 

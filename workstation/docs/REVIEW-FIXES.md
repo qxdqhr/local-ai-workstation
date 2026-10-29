@@ -86,3 +86,22 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 | PowerShell here-string 经 `node` 执行故障注入：暂将 `if (leases.active) return;` 改为 `if (false) return;`，spawn `node tests/gpu-lease.test.mjs`，finally 恢复源文件 | `idle lease regression injection: rejected (exit 1); original restored` | 缺失 active lease 保护会被集成测试拦住；恢复后上一条全部通过 |
 
 未验证：真实显存使用量、真实 ComfyUI/GPT-SoVITS 推理；集成测试保留真实租约和调度逻辑，只控制进程、探活、模型 IO。lease 属于单 Node 进程内协调，不声称实现跨 OS 进程分布式锁。
+
+## A05 消除节点覆盖
+
+`comic/comfy.ts` 用 `lora_` 独立前缀分配器创建动态节点，model/clip 引用直接取分配结果；固定参考图和遮罩 70–73 不再被第 11–14 条 LoRA 覆盖。`i2i-graph.test.ts` 的 54 条断言全部保留，LoRA ID 期望从 60/61 改为 lora_0/lora_1，原因是修复明确改变了动态节点身份，连线语义不变。新增 Node 直接构图断言测试并加入 package.json 的 npm test。
+
+| 命令（workstation 目录） | 实际输出 | 结论 |
+|---|---|---|
+| `npm run check:boundaries` | `✔ no dependency violations found (215 modules, 934 dependencies cruised)` | exit 0，构建产物还原后的最终树 |
+| `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` | 无输出，exit 0，错误数 0 | 全部类型通过 |
+| `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/lora-allocation.test.mjs` | `LoRA 0: 9 graphs passed (t2i/img2img/inpaint x full/model-only/mixed); chains intact, no missing nodes or cycles`；10、11、14 各同样 9 graphs passed；`LoRA allocation: 36 passed, 0 failed` | 0/10/11/14 个 LoRA，三模式 × 全 clip/仅 model/混合强度：节点数、串联、链尾、参考图/遮罩引用、无悬空引用和无环全部通过 |
+| `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/i2i-graph.test.ts` | `通过 54，失败 0` | 既有断言保留且通过 |
+| PowerShell here-string 经 `node` 执行回归注入：暂把分配器 `const id = \`lora_${nextLoraId++}\`;` 改为 `const id = String(60 + nextLoraId++);`，spawn 上述 Node 构图命令，finally 恢复源文件 | `numeric LoRA ID regression: rejected (exit 1); AssertionError [ERR_ASSERTION]: img2img/11: LoRA nodes must not be overwritten` | 测试确实检出原节点覆盖问题 |
+| `npm test` | exit 0；`通过 54，失败 0`；`scheduler: 5 passed, 0 failed`；`dispose: 2 passed, 0 failed; intervals cleared: 3`；`GPU lease integration: 6 passed, 0 failed`；末尾 `LoRA allocation: 36 passed, 0 failed` | 完整项目测试链全部通过，无跳过/删除测试 |
+| `node packages/plugin/scripts/build.mjs` | `[build] checking boundaries` → `[build] checking types` → `[build] ok`；host 499.9 KB / client 663.5 KB / window 1671.9 KB / css 70.4 KB | 最终完整构建通过 |
+| `node tests/build-gates.test.mjs` | `boundaries: rejected injected error; artifacts unchanged`；`types: rejected injected error; artifacts unchanged`；`build gates: 2 passed, 0 failed` | 最终 gate 再次拒绝两种注入错误 |
+| `git -C D:/Local_AI diff --check` | 无输出，exit 0（仅 Git 换行格式提示） | 无 whitespace 错误 |
+
+构建后 boundaries 曾显示 `215 modules, 935 dependencies cruised`，来自临时生成的 dist/host.js 新依赖；本次生成的两个 tracked dist 文件已恢复，不提交生成物，最终为上表 934。
+未验证：真实 ComfyUI 接收与推理；按要求用 Node 直接验证完整图结构。A01–A05 无未完成项，无 UI 修改，因此无截图。
