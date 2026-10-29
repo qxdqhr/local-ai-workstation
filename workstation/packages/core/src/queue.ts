@@ -1,7 +1,7 @@
 import { continueCharacter } from "./review";
 import { runAnimate, runCharacterPrepare, runCharacterTrain, runImage, runModel, runTts } from "./runners";
 import { ensureCharacterDefaults } from "./voices";
-import { releaseIdle, gpuBlocker } from "./services";
+import { releaseIdle, gpuBlocker, stopOwnedAll } from "./services";
 import { Cancelled } from "./proc";
 import { appendLog, listJobs, readJob, updateJob } from "./store";
 import type { Job } from "./types";
@@ -10,13 +10,36 @@ const controllers = new Map<string, AbortController>();
 let timer: NodeJS.Timeout | null = null;
 let ticking = false;
 let activeId: string | null = null;
+let disposed = false;
+let disposal: Promise<void> | null = null;
+const inFlight = new Set<Promise<void>>();
 
 function reportError(error: unknown) {
   console.error('[workstation scheduler]', error);
 }
 
 function requestTick() {
-  void tick().catch(reportError);
+  if (!disposed) track(tick());
+}
+
+function track(promise: Promise<void>) {
+  const handled = promise.catch(reportError).finally(() => inFlight.delete(handled));
+  inFlight.add(handled);
+}
+
+/** Terminal for this scheduler instance. Drain tasks before releasing their services. */
+export function dispose(): Promise<void> {
+  if (disposal) return disposal;
+  disposed = true;
+  if (timer) clearInterval(timer);
+  timer = null;
+  for (const controller of controllers.values()) controller.abort();
+  disposal = (async () => {
+    await Promise.all([...inFlight]);
+    await stopOwnedAll();
+    bootState().__wsBooted = false;
+  })();
+  return disposal;
 }
 
 function bootState() {
@@ -29,15 +52,16 @@ export function recoverInterruptedJobs() {
   for (const job of listJobs()) {
     if (job.status !== "running") continue;
     appendLog(job.id, "工作站进程重启，作业已中断");
-    void updateJob(job.id, (current) => ({
+    track(updateJob(job.id, (current) => ({
       ...current,
       status: "failed",
       error: "工作站进程重启，作业已中断",
-    })).catch(reportError);
+    })).then(() => undefined));
   }
 }
 
 export function boot() {
+  if (disposed) return;
   const state = bootState();
   if (state.__wsBooted) return;
   state.__wsBooted = true;
@@ -50,7 +74,7 @@ export function boot() {
 }
 
 async function tick() {
-  if (ticking || activeId) return;
+  if (disposed || ticking || activeId) return;
   ticking = true;
   try {
     if (activeId || listJobs().some((job) => job.status === "running")) return;
@@ -62,7 +86,7 @@ async function tick() {
       return;
     }
     activeId = next.id;
-    void startJob(next).catch(reportError);
+    track(startJob(next));
   } finally {
     ticking = false;
   }
@@ -73,6 +97,7 @@ async function startJob(job: Job) {
   controllers.set(job.id, controller);
   try {
     const blocker = await gpuBlocker(needOf(job));
+    if (controller.signal.aborted) throw new Cancelled();
     if (blocker) {
       await updateJob(job.id, (current) => ({
         ...current,
@@ -87,6 +112,7 @@ async function startJob(job: Job) {
       waitReason: undefined,
       error: undefined,
     }));
+    if (controller.signal.aborted) throw new Cancelled();
     if (job.type === "image") await runImage(job, controller.signal);
     else if (job.type === "model") await runModel(job, controller.signal);
     else if (job.type === "tts") await runTts(job, controller.signal);

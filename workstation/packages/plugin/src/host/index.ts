@@ -27,8 +27,8 @@ import {
   reloadSettings,
   saveSettings,
 } from '@ws/core';
-import { recoverInterruptedJobs } from '@ws/core/queue';
-import { failureOf, reapOwned, serviceViews, stopOwnedAll } from '@ws/core/services';
+import { dispose as disposeScheduler, recoverInterruptedJobs } from '@ws/core/queue';
+import { failureOf, reapOwned, serviceViews } from '@ws/core/services';
 import { createJob } from '@ws/core/create-job';
 import { externalMediaFileGet, externalMediaListGet, jobMediaGet } from '@ws/core/media-http';
 import { deleteJobRecord, listJobs, readJob } from '@ws/core/store';
@@ -750,7 +750,7 @@ async function startupReconcile(): Promise<void> {
 
 async function releaseManaged(): Promise<void> {
   try {
-    await stopOwnedAll();
+    await disposeScheduler();
     await reapOwned();
   } catch (error) {
     console.error('[local-ai-workstation] 释放托管进程失败', error);
@@ -773,9 +773,7 @@ export function apply(ctx: any, config: any) {
   );
 
   // 卸载时停掉本插件拉起的进程。effect 只持有 disposer，注册本身不放进回调。
-  ctx.effect(() => () => {
-    void releaseManaged();
-  }, 'local-ai-workstation: release owned');
+  ctx.effect(() => () => releaseManaged(), 'local-ai-workstation: release owned');
 
   // 在 apply 里直接注册。放进 effect 回调会把归属记成外壳。
   ctx.tools.register(wsServiceTool());

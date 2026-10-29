@@ -58,3 +58,15 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 | `node tests/queue.test.mjs` | `preflightError: job failed, next job completed`；`updateError: job failed, next job completed`；`runnerError: job failed, next job completed`；`blocked job: queued without spin, completed after unblock`；`detached idle rejection: reported, 0 unhandled rejections`；`scheduler: 5 passed, 0 failed` | 真实 scheduler + 故障 IO/runner fixture：三处异常均不锁队列，阻塞后可恢复，idle rejection 已接住 |
 
 未验证：真实 GPU/文件系统故障；测试通过受控故障验证调度器自身边界，不宣称验证替身所代表的服务或存储实现。
+
+## A03 scheduler.dispose
+
+`queue.ts` 增加幂等 terminal dispose：立即阻止 boot/tick，clearInterval，abort controller，等待已跟踪的 tick/recovery/runner Promise，再 stopOwnedAll。preflight 和 running 写入 await 后检查取消，避免卸载后才启动 runner。`plugin/src/host/index.ts` 的 effect disposer 返回 releaseManaged Promise，先等待 scheduler dispose，再 reapOwned。
+
+| 命令（workstation 目录） | 实际输出 | 结论 |
+|---|---|---|
+| `npm run check:boundaries` | `✔ no dependency violations found (214 modules, 933 dependencies cruised)` | exit 0 |
+| `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` | 无输出，exit 0，错误数 0 | 全部类型通过 |
+| `node tests/queue.test.mjs` | `scheduler: 5 passed, 0 failed`；`dispose during preflight: cancelled, drained, services released once; no restart`；`dispose during runner: cancelled, drained, services released once; no restart`；`dispose: 2 passed, 0 failed; intervals cleared: 3` | 两种卸载窗口均取消并等待；释放前等待 drain、重复 dispose 同一 Promise、卸载后 tick/boot 不启动任务、interval 清除 |
+
+未验证：DSH 宿主实际卸载、真实 GPU 子进程退出耗时；无界等待以 runner 遵守 AbortSignal/完成为前提，避免在任务仍使用服务时强行释放。

@@ -15,7 +15,8 @@ const result = await build({
         './proc': 'export class Cancelled extends Error {}',
         './review': 'export function continueCharacter() {}',
         './voices': 'export function ensureCharacterDefaults() {}',
-        './services': `export async function gpuBlocker() { if(s.preflightError) {s.preflightError=false; throw Error('preflight');} return s.blocked ? 'busy' : null; }
+        './services': `export async function stopOwnedAll() {s.stops=(s.stops||0)+1;}
+          export async function gpuBlocker() {if(s.preflightWait) await s.preflightWait; if(s.preflightError) {s.preflightError=false; throw Error('preflight');} return s.blocked ? 'busy' : null; }
           export async function releaseIdle() {if(s.idleError) {s.idleError=false; throw Error('idle');}}`,
         './store': `export function listJobs() {return s.jobs;}
           export function readJob(id) {return s.jobs.find(j=>j.id===id);}
@@ -23,7 +24,9 @@ const result = await build({
           export async function updateJob(id, fn) {const i=s.jobs.findIndex(j=>j.id===id); const next=fn(s.jobs[i]);
             if(s.updateError && next.status==='running') {s.updateError=false; throw Error('write running');}
             s.jobs[i]=next; return next;}`,
-        './runners': `async function run(job, signal) {s.runs.push(job.id); if(s.runnerError) {s.runnerError=false; throw Error('runner');}
+        './runners': `async function run(job, signal) {s.runs.push(job.id);
+          if(s.holdRunner) {await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true})); s.aborted=true; await s.runnerDrain; throw Error('aborted');}
+          if(s.runnerError) {s.runnerError=false; throw Error('runner');}
           s.jobs=s.jobs.map(j=>j.id===job.id ? {...j,status:'succeeded'} : j);}
           export {run as runImage,run as runModel,run as runTts,run as runAnimate,run as runCharacterTrain,run as runCharacterPrepare};`,
       };
@@ -33,8 +36,11 @@ const result = await build({
 });
 let interval;
 const realInterval = globalThis.setInterval;
+const realClear = globalThis.clearInterval;
+let cleared = 0;
 const realError = console.error;
 globalThis.setInterval = callback => { interval = callback; return 1; };
+globalThis.clearInterval = () => {cleared++;};
 console.error = (...args) => state.reports.push(args);
 const unhandled = [];
 const onUnhandled = error => unhandled.push(error);
@@ -68,8 +74,38 @@ try {
   assert.equal(unhandled.length, 0);
   console.log('detached idle rejection: reported, 0 unhandled rejections');
   console.log('scheduler: 5 passed, 0 failed');
+  await queue.dispose();
+  for (const phase of ['preflight', 'runner']) {
+    state.jobs = [];
+    let drain;
+    const gate = new Promise(resolve => {drain=resolve;});
+    state.preflightWait = phase==='preflight' ? gate : null;
+    state.holdRunner = phase==='runner';
+    state.runnerDrain = gate;
+    state.aborted = false;
+    const instance = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64') + '#' + phase);
+    instance.boot(); await settle();
+    state.jobs = [{id:'dispose-'+phase, type:'image', status:'queued', createdAt:'1'}];
+    interval(); await settle();
+    const stopsBefore = state.stops;
+    const runsBefore = state.runs.length;
+    const done = instance.dispose();
+    assert.equal(instance.dispose(), done);
+    instance.boot(); interval(); await settle();
+    assert.equal(state.stops, stopsBefore, 'must wait before releasing services');
+    if (phase==='runner') assert.equal(state.aborted, true);
+    drain(); await done; await settle();
+    assert.equal(state.jobs[0].status, 'cancelled');
+    assert.equal(state.stops, stopsBefore+1);
+    assert.equal(state.runs.length, runsBefore, 'no new runner after dispose');
+    console.log(`dispose during ${phase}: cancelled, drained, services released once; no restart`);
+  }
+  assert.equal(cleared, 3);
+  assert.equal(unhandled.length, 0);
+  console.log('dispose: 2 passed, 0 failed; intervals cleared: 3');
 } finally {
   globalThis.setInterval = realInterval;
+  globalThis.clearInterval = realClear;
   console.error = realError;
   process.off('unhandledRejection', onUnhandled);
   delete globalThis.__queueTest;
