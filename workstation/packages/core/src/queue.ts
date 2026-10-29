@@ -11,6 +11,14 @@ let timer: NodeJS.Timeout | null = null;
 let ticking = false;
 let activeId: string | null = null;
 
+function reportError(error: unknown) {
+  console.error('[workstation scheduler]', error);
+}
+
+function requestTick() {
+  void tick().catch(reportError);
+}
+
 function bootState() {
   const g = globalThis as { __wsBooted?: boolean };
   return g;
@@ -25,7 +33,7 @@ export function recoverInterruptedJobs() {
       ...current,
       status: "failed",
       error: "工作站进程重启，作业已中断",
-    }));
+    })).catch(reportError);
   }
 }
 
@@ -36,9 +44,9 @@ export function boot() {
   ensureCharacterDefaults();
   recoverInterruptedJobs();
   timer = setInterval(() => {
-    void tick();
+    requestTick();
   }, 1500);
-  void tick();
+  requestTick();
 }
 
 async function tick() {
@@ -54,32 +62,31 @@ async function tick() {
       return;
     }
     activeId = next.id;
-    void startJob(next);
+    void startJob(next).catch(reportError);
   } finally {
     ticking = false;
   }
 }
 
 async function startJob(job: Job) {
-  const blocker = await gpuBlocker(needOf(job));
-  if (blocker) {
-    await updateJob(job.id, (current) => ({
-      ...current,
-      status: "queued",
-      waitReason: blocker,
-    }));
-    activeId = null;
-    return;
-  }
   const controller = new AbortController();
   controllers.set(job.id, controller);
-  await updateJob(job.id, (current) => ({
-    ...current,
-    status: "running",
-    waitReason: undefined,
-    error: undefined,
-  }));
   try {
+    const blocker = await gpuBlocker(needOf(job));
+    if (blocker) {
+      await updateJob(job.id, (current) => ({
+        ...current,
+        status: "queued",
+        waitReason: blocker,
+      }));
+      return;
+    }
+    await updateJob(job.id, (current) => ({
+      ...current,
+      status: "running",
+      waitReason: undefined,
+      error: undefined,
+    }));
     if (job.type === "image") await runImage(job, controller.signal);
     else if (job.type === "model") await runModel(job, controller.signal);
     else if (job.type === "tts") await runTts(job, controller.signal);
@@ -98,7 +105,8 @@ async function startJob(job: Job) {
   } finally {
     controllers.delete(job.id);
     activeId = null;
-    void tick();
+    // Blocked jobs retry on the interval, rather than spinning a microtask loop.
+    if (readJob(job.id)?.status !== "queued") requestTick();
   }
 }
 

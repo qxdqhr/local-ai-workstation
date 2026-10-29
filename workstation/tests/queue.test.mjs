@@ -1,0 +1,77 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+
+// Exercise the real scheduler; controlled IO/runner failures need no GPU or user data.
+const state = globalThis.__queueTest = {
+  jobs: [], preflightError: false, updateError: false, runnerError: false,
+  blocked: false, runs: [], idleError: false, reports: [],
+};
+const result = await build({
+  entryPoints: ['packages/core/src/queue.ts'], bundle: true, write: false, platform: 'node', format: 'esm',
+  plugins: [{ name: 'scheduler-io', setup(build) {
+    build.onResolve({ filter: /^\.\/(review|runners|voices|services|store|proc)$/ }, args => ({ path: args.path, namespace: 'fixture' }));
+    build.onLoad({ filter: /.*/, namespace: 'fixture' }, args => {
+      const sources = {
+        './proc': 'export class Cancelled extends Error {}',
+        './review': 'export function continueCharacter() {}',
+        './voices': 'export function ensureCharacterDefaults() {}',
+        './services': `export async function gpuBlocker() { if(s.preflightError) {s.preflightError=false; throw Error('preflight');} return s.blocked ? 'busy' : null; }
+          export async function releaseIdle() {if(s.idleError) {s.idleError=false; throw Error('idle');}}`,
+        './store': `export function listJobs() {return s.jobs;}
+          export function readJob(id) {return s.jobs.find(j=>j.id===id);}
+          export function appendLog() {}
+          export async function updateJob(id, fn) {const i=s.jobs.findIndex(j=>j.id===id); const next=fn(s.jobs[i]);
+            if(s.updateError && next.status==='running') {s.updateError=false; throw Error('write running');}
+            s.jobs[i]=next; return next;}`,
+        './runners': `async function run(job, signal) {s.runs.push(job.id); if(s.runnerError) {s.runnerError=false; throw Error('runner');}
+          s.jobs=s.jobs.map(j=>j.id===job.id ? {...j,status:'succeeded'} : j);}
+          export {run as runImage,run as runModel,run as runTts,run as runAnimate,run as runCharacterTrain,run as runCharacterPrepare};`,
+      };
+      return { contents: 'const s=globalThis.__queueTest;\n' + sources[args.path], loader: 'js' };
+    });
+  }}],
+});
+let interval;
+const realInterval = globalThis.setInterval;
+const realError = console.error;
+globalThis.setInterval = callback => { interval = callback; return 1; };
+console.error = (...args) => state.reports.push(args);
+const unhandled = [];
+const onUnhandled = error => unhandled.push(error);
+process.on('unhandledRejection', onUnhandled);
+const settle = async () => { for (let i=0; i<10; i++) await new Promise(resolve => setImmediate(resolve)); };
+try {
+  const queue = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+  queue.boot();
+  await settle();
+  for (const flag of ['preflightError', 'updateError', 'runnerError']) {
+    state[flag] = true;
+    state.jobs = [{id: flag, type:'image', status:'queued', createdAt:'1'}];
+    interval(); await settle();
+    assert.equal(state.jobs[0].status, 'failed');
+    state.jobs.push({id:flag+'-next', type:'image', status:'queued', createdAt:'2'});
+    interval(); await settle();
+    assert.equal(state.jobs[1].status, 'succeeded');
+    console.log(`${flag}: job failed, next job completed`);
+  }
+  state.blocked = true;
+  state.jobs = [{id:'blocked', type:'image', status:'queued', createdAt:'1'}];
+  interval(); await settle();
+  assert.equal(state.jobs[0].waitReason, 'busy');
+  state.blocked = false;
+  interval(); await settle();
+  assert.equal(state.jobs[0].status, 'succeeded');
+  console.log('blocked job: queued without spin, completed after unblock');
+  state.jobs = []; state.idleError = true;
+  interval(); await settle();
+  assert.equal(state.reports.length, 1);
+  assert.equal(unhandled.length, 0);
+  console.log('detached idle rejection: reported, 0 unhandled rejections');
+  console.log('scheduler: 5 passed, 0 failed');
+} finally {
+  globalThis.setInterval = realInterval;
+  console.error = realError;
+  process.off('unhandledRejection', onUnhandled);
+  delete globalThis.__queueTest;
+  delete globalThis.__wsBooted;
+}

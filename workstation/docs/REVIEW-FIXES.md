@@ -46,3 +46,15 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 | `npm test` | exit 0；末尾 `ℹ tests 1` / `ℹ pass 1` / `ℹ fail 0` / `ℹ skipped 0` | 项目既有测试链通过 |
 
 未验证：真实 GPU 推理和宿主 UI（本项未改 UI 行为）；构建产物仅用于验证，不提交生成差异。
+
+## A02 调度异常窗口
+
+`queue.ts` 将 GPU preflight、running 状态更新、runner 纳入同一 try/catch/finally；controller 和 activeId 在 finally 清理。所有 detached tick/startJob/recovery Promise 显式 catch 并报告。被阻塞作业由 interval 重试，避免立即递归 tick 导致微任务空转。
+
+| 命令（workstation 目录） | 实际输出 | 结论 |
+|---|---|---|
+| `npm run check:boundaries` | `✔ no dependency violations found (214 modules, 933 dependencies cruised)` | exit 0 |
+| `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` | 无输出，exit 0，错误数 0 | 全部类型通过 |
+| `node tests/queue.test.mjs` | `preflightError: job failed, next job completed`；`updateError: job failed, next job completed`；`runnerError: job failed, next job completed`；`blocked job: queued without spin, completed after unblock`；`detached idle rejection: reported, 0 unhandled rejections`；`scheduler: 5 passed, 0 failed` | 真实 scheduler + 故障 IO/runner fixture：三处异常均不锁队列，阻塞后可恢复，idle rejection 已接住 |
+
+未验证：真实 GPU/文件系统故障；测试通过受控故障验证调度器自身边界，不宣称验证替身所代表的服务或存储实现。
