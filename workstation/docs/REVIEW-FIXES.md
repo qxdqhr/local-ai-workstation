@@ -184,3 +184,10 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `npm run check:boundaries` 尾行：`✔ no dependency violations found (217 modules, 944 dependencies cruised)`。
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
 - 结论：逐文件隔离解析/结构错误，scanJobs 返回路径诊断，listJobs 同时报告错误；损坏文件保持原样且拒绝覆盖。真实 store 与 queue 在 tests 临时目录完成调度，服务与 runner IO 受控，未访问用户数据或 GPU。
+
+## A09 — 边界与行为门禁（2026-10-29）
+- `npm run test:boundaries`：`PASS plugin-client-not-to-host: injected import rejected`；`PASS plugin-host-not-to-client: injected import rejected`；`PASS ui-not-to-plugin: injected import rejected`；`boundaries: 3 passed, 0 failed; probes removed`。
+- `npm run test:tabs`：`全部通过（35 项）`，失败 0；覆盖移除 live2d、cloud 分区与切区保留详情。
+- `npm run check:boundaries`：`✔ no dependency violations found (217 modules, 944 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`：无输出，exit 0，错误数 0。
+- 结论：跨半导入注入实际失败，正确依赖通过。tabs、边界负向检查与 A08 测试接入 npm test；既有 live2d/cloud 用例已符合现行分区，本次补充断言。

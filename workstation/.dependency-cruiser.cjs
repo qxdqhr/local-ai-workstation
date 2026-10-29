@@ -9,6 +9,10 @@
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    { name: 'plugin-client-not-to-host', severity: 'error', from: { path: '(^|/)packages/plugin/src/client/' }, to: { path: '(^|/)packages/plugin/src/host/' } },
+    { name: 'plugin-host-not-to-client', severity: 'error', from: { path: '(^|/)packages/plugin/src/host/' }, to: { path: '(^|/)packages/plugin/src/client/' } },
+    { name: 'ui-not-to-plugin', severity: 'error', from: { path: '(^|/)packages/ui/src/' }, to: { path: '(^|/)packages/plugin/' } },
+    { name: 'plugin-client-not-to-node', severity: 'error', from: { path: '(^|/)packages/plugin/src/client/' }, to: { dependencyTypes: ['core'] } },
     {
       name: 'core-not-to-view',
       severity: 'error',

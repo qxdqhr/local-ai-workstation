@@ -92,6 +92,10 @@ state = activateSectionTab(state, 'cloud');
 check('切回云端回到详情', state.paths.cloud, '/cloud/task_fixture');
 check('没访问过的有声仍然不挂载', state.visited.dub, false);
 
+check('cloud section', sectionForPath('/cloud/task_fixture'), 'cloud');
+check('removed live2d does not create section', Object.hasOwn(state.paths, 'live2d'), false);
+check('cloud active after restoration', state.active, 'cloud');
+
 console.log('\nreducer 与重复导航');
 state = navigateTab(initialTabState(), '/comic/a');
 const same = navigateTab(state, '/comic/a');
