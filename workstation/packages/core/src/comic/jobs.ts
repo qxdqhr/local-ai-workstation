@@ -17,11 +17,12 @@
 
 import { runComic } from "./";
 import type { PanelProgress } from "./";
+import { cancelOwnedPrompts, ownedPrompts, observeComfy, ComfyExecutionUnknown, type OwnedPrompt } from "../comfy-cancellation.ts";
 import { withGpuLease } from "../services.ts";
 
 export type ComicJobAction = "generate" | "compose" | "contact" | "validate" | "drift";
 
-export type ComicJobStatus = "running" | "succeeded" | "failed" | "cancelled";
+export type ComicJobStatus = "running" | "succeeded" | "failed" | "cancelling" | "unknown" | "cancelled";
 
 export interface ComicJobEvent {
   at: string;
@@ -47,6 +48,7 @@ export interface ComicJob {
   /** 生成时给各格换新随机种子并落盘 */
   reshuffleSeed: boolean;
   status: ComicJobStatus;
+  prompts?: OwnedPrompt[];
   createdAt: string;
   updatedAt: string;
   finishedAt?: string;
@@ -90,7 +92,7 @@ function sweep() {
   const reg = registry();
   const cutoff = Date.now() - KEEP_FINISHED_MS;
   for (const [id, job] of reg.jobs) {
-    if (job.status === "running") continue;
+    if (["running", "cancelling", "unknown"].includes(job.status)) continue;
     const ended = job.finishedAt ? Date.parse(job.finishedAt) : Date.parse(job.createdAt);
     if (Number.isFinite(ended) && ended < cutoff) {
       reg.jobs.delete(id);
@@ -110,7 +112,7 @@ export function getJob(id: string): ComicJob | null {
 }
 
 export function runningJob(): ComicJob | null {
-  return listJobs().find((job) => job.status === "running") ?? null;
+  return listJobs().find((job) => ["running", "cancelling", "unknown"].includes(job.status)) ?? null;
 }
 
 export function cancelJob(id: string): boolean {
@@ -118,8 +120,7 @@ export function cancelJob(id: string): boolean {
   const job = reg.jobs.get(id);
   if (!job || job.status !== "running") return false;
   reg.controllers.get(id)?.abort();
-  job.status = "cancelled";
-  job.finishedAt = nowIso();
+  job.status = "cancelling";
   touch(job, { at: nowIso(), phase: "log", message: "已请求取消" });
   return true;
 }
@@ -189,13 +190,14 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
   const reg = registry();
   try {
     if (job.action === "generate") {
-      const result = await withGpuLease({ owner: 'comic', task: job.id, phase: 'generate' }, () => runComic({
+      const result = await withGpuLease({ owner: 'comic', task: job.id, phase: 'generate' }, () => observeComfy(signal, () => runComic({
         project: job.specPath,
         only: job.only.length ? job.only : undefined,
         force: job.force,
         reshuffleSeed: job.reshuffleSeed,
         signal,
         onProgress: (event) => {
+          job.prompts = ownedPrompts(signal);
           job.progress = { done: event.index, total: event.total };
           touch(job, {
             at: nowIso(),
@@ -208,7 +210,7 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
             error: event.error,
           });
         },
-      }));
+      })));
       job.result = {
         generated: result.generated,
         failed: result.failed,
@@ -239,17 +241,31 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (signal.aborted || /已取消/.test(message)) {
-      job.status = "cancelled";
-      touch(job, { at: nowIso(), phase: "log", message: "已取消" });
+    if (err instanceof ComfyExecutionUnknown) {
+      job.status = "unknown";
+      job.error = message;
+    } else if (signal.aborted || /已取消/.test(message)) {
+      job.status = "cancelling";
+      touch(job, { at: nowIso(), phase: "log", message: "正在确认远端任务停止" });
     } else {
       job.status = "failed";
       job.error = message;
       touch(job, { at: nowIso(), phase: "log", message: `失败: ${message}` });
     }
   } finally {
-    job.finishedAt = nowIso();
-    job.updatedAt = job.finishedAt;
+    job.prompts = ownedPrompts(signal);
+    if (signal.aborted && job.status !== "unknown") {
+      job.status = "cancelling";
+      try {
+        await cancelOwnedPrompts(signal);
+        job.status = "cancelled";
+      } catch (error) {
+        job.status = "unknown";
+        job.error = error instanceof Error ? error.message : String(error);
+      }
+    }
+    if (job.status !== "unknown") job.finishedAt = nowIso();
+    job.updatedAt = nowIso();
     reg.controllers.delete(job.id);
   }
 }

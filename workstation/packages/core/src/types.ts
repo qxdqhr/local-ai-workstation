@@ -9,6 +9,8 @@ export type ServiceId =
 export type JobType = "image" | "model" | "tts" | "character" | "animate";
 
 export type JobStatus =
+  | "cancelling"
+  | "unknown"
   | "queued"
   | "running"
   | "awaiting_review"

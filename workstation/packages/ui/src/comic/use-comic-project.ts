@@ -13,7 +13,7 @@ export function useComicProject(project: string, runQuery: string) {
     if (scopeRef.current !== scope) throw new DOMException('Superseded project read', 'AbortError');
     setDetail(next);
     // 本地正有一个在跑的作业时，别用 detail 里的旧快照盖掉它 —— 进度归 SSE 管
-    if (jobRef.current?.status !== "running") setJob(next.runningJob ?? null);
+    if (jobRef.current?.status !== "running" && jobRef.current?.status !== "cancelling") setJob(next.runningJob ?? null);
     return next;
   }, [project, runQuery]);
   return { detail, setDetail, job, setJob, loadDetail };

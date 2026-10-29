@@ -25,6 +25,7 @@ import {
 } from "./comfy.ts";
 import { panelsDir, panelFile, promptDumpFile, specDir } from "./paths.ts";
 import { ensureService } from "../services.ts";
+import { ComfyExecutionUnknown } from "../comfy-cancellation.ts";
 import { archiveCurrent, sameBytes } from "./archive.ts";
 import { loadFixes, loadPromptLib, loadSpec, saveFixes, stamp } from "./spec.ts";
 import type { ComicSpec, PanelProgress, ProgressFn, PromptLibrary } from "./types.ts";
@@ -420,7 +421,7 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
       results.push({ panel: panel.id, seed, file: dest, archived, seconds: Math.round(seconds * 10) / 10 });
     } catch (err) {
       // 取消要向上传播，其余错误只记这一格
-      if (options.signal?.aborted) throw new Error("已取消");
+      if (options.signal?.aborted || err instanceof ComfyExecutionUnknown) throw err;
       emit({ phase: "failed", seed, error: explainPanelError(err) });
       results.push({ panel: panel.id, seed, error: explainPanelError(err) });
     }

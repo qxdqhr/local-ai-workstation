@@ -35,7 +35,7 @@ export interface Job {
    *  用来判断作业属不属于当前视图 —— 各分组的格 id 是同名的，不能只看 id。 */
   specPath: string;
   action: string;
-  status: "running" | "succeeded" | "failed" | "cancelled";
+  status: "running" | "cancelling" | "unknown" | "succeeded" | "failed" | "cancelled";
   progress: { done: number; total: number };
   events: JobEvent[];
   error?: string;

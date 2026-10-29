@@ -3,6 +3,7 @@ import { runAnimate, runCharacterPrepare, runCharacterTrain, runImage, runModel,
 import { ensureCharacterDefaults } from "./voices";
 import { releaseIdle, gpuBlocker, stopOwnedAll, withGpuLease, GpuLeaseBusyError } from "./services";
 import { Cancelled } from "./proc";
+import { ComfyExecutionUnknown, observeComfy, ownedPrompts } from "./comfy-cancellation.ts";
 import { appendLog, listJobs, readJob, updateJob } from "./store";
 import type { Job } from "./types";
 
@@ -114,15 +115,18 @@ async function startJob(job: Job) {
         error: undefined,
       }));
       if (controller.signal.aborted) throw new Cancelled();
+      await observeComfy(controller.signal, async () => {
       if (job.type === "image") await runImage(job, controller.signal);
       else if (job.type === "model") await runModel(job, controller.signal);
       else if (job.type === "tts") await runTts(job, controller.signal);
       else if (job.type === "animate") await runAnimate(job, controller.signal);
       else if (job.phase === "train") await runCharacterTrain(job, controller.signal);
       else await runCharacterPrepare(job, controller.signal);
+      });
     });
   } catch (err) {
-    const cancelled = err instanceof Cancelled || controller.signal.aborted;
+    const unknown = err instanceof ComfyExecutionUnknown;
+    const cancelled = !unknown && (err instanceof Cancelled || controller.signal.aborted);
     const message = err instanceof Error ? err.message : String(err);
     if (!cancelled && err instanceof GpuLeaseBusyError) {
       await updateJob(job.id, current => ({ ...current, status: 'queued', waitReason: message }));
@@ -131,7 +135,8 @@ async function startJob(job: Job) {
     appendLog(job.id, cancelled ? "已取消" : message);
     await updateJob(job.id, (current) => ({
       ...current,
-      status: cancelled ? "cancelled" : "failed",
+      status: unknown ? "unknown" : cancelled ? "cancelled" : "failed",
+      input: { ...current.input, comfyPrompts: ownedPrompts(controller.signal) },
       error: cancelled ? undefined : message,
     }));
   } finally {
@@ -159,6 +164,7 @@ export async function cancelJob(id: string) {
   }
   if (job.status !== "running") throw new Error("这个作业不能取消");
   controllers.get(id)?.abort();
+  await updateJob(id, current => current.status === 'running' ? { ...current, status: 'cancelling' } : current);
 }
 
 export function queueReady() {

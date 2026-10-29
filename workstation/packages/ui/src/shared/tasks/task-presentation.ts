@@ -4,14 +4,14 @@ import type { DubJob } from '@ws/core/dub/types';
 import { api } from '../../api';
 import { comicClient } from '../api/domain-clients';
 export type TaskDomain = 'single' | 'comic' | 'dub' | 'animate' | 'cloud';
-export type TaskStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled' | 'unknown';
+export type TaskStatus = 'queued' | 'running' | 'cancelling' | 'succeeded' | 'failed' | 'cancelled' | 'unknown';
 export interface TaskPresentation {
   id: string; domain: TaskDomain; title: string; status: TaskStatus; rawStatus: string;
   phase?: string; progress?: { done: number; total: number }; error?: string;
   href?: string; cancel?: () => Promise<unknown>; artifacts: { label: string; url: string }[];
 }
 export function taskStatus(raw: string): TaskStatus {
-  return ['queued','running','succeeded','failed','cancelled'].includes(raw) ? raw as TaskStatus : 'unknown';
+  return ['queued','running','cancelling','succeeded','failed','cancelled'].includes(raw) ? raw as TaskStatus : 'unknown';
 }
 export function presentJob(job: JobRow): TaskPresentation {
   const domain = job.type === 'animate' ? 'animate' : 'single';

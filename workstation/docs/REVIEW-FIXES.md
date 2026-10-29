@@ -115,3 +115,22 @@ Live2D 已在 d756625 移除，因此旧路由应回 hub，跨分区恢复改测
 - `.\node_modules\.bin\tsc.cmd --noEmit --incremental false`
   实际输出：无诊断，退出码 0；错误数 0。
 - 结论：18188 同时用于启动参数、探活、页面链接与两套默认客户端；受控 OS/HTTP 测试未启动真实 GPU 服务。
+
+## A07 — 取消状态机（2026-10-29）
+- 修改：新增共享 comfy-cancellation.ts，用 AbortSignal 保存 promptId/baseUrl 归属；取消仅删除自己的 pending prompt，再读取远端队列确认停止，绝不发全局 interrupt。运行中的目标自然结束前保持 cancelling，30 秒仍运行或清理请求失败则 unknown，并提供检查原页面队列的错误。提交请求保留响应以免 abort 丢失 promptId；提交网络失败标为未知。
+- 两套 comfy 客户端的 history/download abort 都进入清理。漫画 jobs 保留 prompts，终态延迟到清理完成；runner 保留原始错误；通用 runners 传递下载 signal，queue 区分 cancelling/unknown/cancelled，避免把清理失败误报为取消成功。GPU lease 覆盖正常取消清理。
+- `node tests/comfy-cancellation.test.mjs`
+  实际输出：
+  ```text
+  PASS core before-wait: cancelling until remote stop; cancelled after stop; owned prompt retained; unrelated untouched
+  PASS core history: cancelling until remote stop; cancelled after stop; owned prompt retained; unrelated untouched
+  PASS core download: cancelling until remote stop; cancelled after stop; owned prompt retained; unrelated untouched
+  PASS comic before-wait: cancelling until remote stop; cancelled after stop; owned prompt retained; unrelated untouched
+  PASS comic history: cancelling until remote stop; cancelled after stop; owned prompt retained; unrelated untouched
+  PASS comic download: cancelling until remote stop; cancelled after stop; owned prompt retained; unrelated untouched
+  PASS remote cleanup 503: unknown, never cancelled; prompt ownership retained
+  ```
+- `npm run test:scheduler` 实际汇总：`scheduler: 5 passed, 0 failed`；`dispose: 2 passed, 0 failed; intervals cleared: 3`；`GPU lease integration: 6 passed, 0 failed`。
+- `npm run check:boundaries` 实际尾行：`✔ no dependency violations found (216 modules, 940 dependencies cruised)`。
+- `.\node_modules\.bin\tsc.cmd --noEmit --incremental false` 实际输出：无诊断，退出码 0，错误数 0。
+- 结论：受控远端测试验证两套客户端的三个取消窗口及未知状态；未连接真实 GPU。为避免误杀，共享 ComfyUI 上运行中的目标不会被全局强杀。

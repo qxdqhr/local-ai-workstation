@@ -1,24 +1,23 @@
 import fs from "fs";
 import path from "path";
 
+import { submitRequest, rememberPrompt, observeComfy, cancelOwnedPrompts } from "./comfy-cancellation.ts";
 import { serviceUrl } from "./services.ts";
 
 export async function comfyPrompt(prompt: Record<string, unknown>, signal: AbortSignal) {
-  const res = await fetch(`${serviceUrl("comfyui")}/prompt`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, client_id: "local-ai-workstation" }),
-    signal,
-  });
+  signal.throwIfAborted();
+  const baseUrl = serviceUrl("comfyui");
+  const res = await submitRequest(baseUrl, JSON.stringify({ prompt, client_id: "local-ai-workstation" }));
   const body = (await res.json()) as { prompt_id?: string; error?: unknown; node_errors?: unknown };
   if (!res.ok || !body.prompt_id) {
     throw new Error(`ComfyUI 拒绝了工作流: ${JSON.stringify(body.error ?? body.node_errors ?? body)}`);
   }
+  rememberPrompt(signal, body.prompt_id, baseUrl);
   return body.prompt_id;
 }
 
-export async function comfyInterrupt() {
-  await fetch(`${serviceUrl("comfyui")}/interrupt`, { method: "POST" }).catch(() => undefined);
+export async function comfyInterrupt(signal: AbortSignal) {
+  await cancelOwnedPrompts(signal);
 }
 
 interface HistoryImage {
@@ -28,10 +27,11 @@ interface HistoryImage {
 }
 
 export async function comfyWait(promptId: string, signal: AbortSignal) {
+  return observeComfy(signal, async () => {
   const started = Date.now();
   while (Date.now() - started < 60 * 60 * 1000) {
     if (signal.aborted) {
-      await comfyInterrupt();
+      await comfyInterrupt(signal);
       throw new DOMException("Aborted", "AbortError");
     }
     const res = await fetch(`${serviceUrl("comfyui")}/history/${promptId}`, { signal });
@@ -52,23 +52,27 @@ export async function comfyWait(promptId: string, signal: AbortSignal) {
     await new Promise((resolve) => setTimeout(resolve, 1500));
   }
   throw new Error("ComfyUI 等待结果超时");
+  });
 }
 
 function hasFiles(outputs: Record<string, Record<string, unknown>> | undefined) {
   return collectOutputs(outputs ?? {}).length > 0;
 }
 
-export async function comfyDownload(file: HistoryImage, dest: string) {
+export async function comfyDownload(file: HistoryImage, dest: string, signal?: AbortSignal) {
+  return observeComfy(signal, async () => {
   const params = new URLSearchParams({
     filename: file.filename,
     subfolder: file.subfolder ?? "",
     type: file.type ?? "output",
   });
-  const res = await fetch(`${serviceUrl("comfyui")}/view?${params}`);
+  const res = await fetch(`${serviceUrl("comfyui")}/view?${params}`, {signal});
   if (!res.ok) throw new Error(`下载 ComfyUI 文件失败: ${file.filename}`);
   const buf = Buffer.from(await res.arrayBuffer());
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  signal?.throwIfAborted();
   fs.writeFileSync(dest, buf);
+  });
 }
 
 export async function comfyUploadImage(filePath: string, signal: AbortSignal) {

@@ -1886,7 +1886,7 @@ function JobPanel({ job }: { job: Job }) {
               ? "完成"
               : job.status === "cancelled"
                 ? "已取消"
-                : "失败"}
+                : job.status === "cancelling" ? "正在取消，等待远端停止" : job.status === "unknown" ? "执行状态未知" : "失败"}
         </span>
       </header>
       {job.error ? <p className="text-ws-bad">{job.error}</p> : null}

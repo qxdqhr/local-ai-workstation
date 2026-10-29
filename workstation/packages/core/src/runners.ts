@@ -178,7 +178,7 @@ export async function runImage(job: Job, signal: AbortSignal) {
   for (const [index, file] of files.entries()) {
     const ext = path.extname(file.filename) || ".png";
     const name = `image-${index}${ext}`;
-    await comfyDownload(file, path.join(dir, name));
+    await comfyDownload(file, path.join(dir, name), signal);
     saved.push(name);
   }
   await updateJob(job.id, (current) => ({
@@ -203,7 +203,7 @@ export async function runModel(job: Job, signal: AbortSignal) {
   const picked = files[0] ?? collectOutputs(outputs)[0];
   if (!picked) throw new Error("ComfyUI 没有返回 GLB");
   const dest = path.join(jobWorkDir(job.id), "output", "model.glb");
-  await comfyDownload(picked, dest);
+  await comfyDownload(picked, dest, signal);
   if (!fs.existsSync(dest)) throw new Error("GLB 下载失败");
   await updateJob(job.id, (current) => ({
     ...current,

@@ -435,7 +435,7 @@ export function comicJobStream(request: Request, id: string): Response {
           lastSignature = signature;
           if (!send("job", job)) return;
         }
-        if (job.status !== "running") finish(job);
+        if (job.status !== "running" && job.status !== "cancelling") finish(job);
       };
       timer = setInterval(tick, 1000);
       tick();

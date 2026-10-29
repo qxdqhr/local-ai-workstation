@@ -11,6 +11,7 @@
  * 两者打的是同一个 ComfyUI 实例、同一套 /prompt /history /view 接口。
  */
 
+import { submitRequest, rememberPrompt, observeComfy } from "../comfy-cancellation.ts";
 import fs from "node:fs";
 import path from "node:path";
 import type { LoraSpec, PromptLibrary } from "./types.ts";
@@ -349,21 +350,19 @@ export async function comfySubmit(
   opts?: ComfyOptions,
   graph?: GraphOptions,
 ): Promise<string> {
-  const res = await fetch(url(opts, "/prompt"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
+  opts?.signal?.throwIfAborted();
+  const baseUrl = opts?.baseUrl ?? serviceUrl("comfyui");
+  const res = await submitRequest(baseUrl, JSON.stringify({
       prompt: apiGraph(lib, positive, negative, seed, graph),
       client_id: "local-ai-comic",
-    }),
-    signal: opts?.signal,
-  });
+    }));
   const body = (await res.json()) as { prompt_id?: string; error?: unknown; node_errors?: unknown };
   if (!res.ok || !body.prompt_id) {
     throw new ComfyError(
       `ComfyUI 拒绝工作流: ${JSON.stringify(body.error ?? body.node_errors ?? body).slice(0, 900)}`,
     );
   }
+  rememberPrompt(opts?.signal, body.prompt_id, baseUrl);
   return body.prompt_id;
 }
 
@@ -381,6 +380,7 @@ export async function comfyWait(
   promptId: string,
   opts?: ComfyOptions & { timeoutMs?: number; pollMs?: number },
 ): Promise<WaitResult> {
+  return observeComfy(opts?.signal, async () => {
   const started = Date.now();
   const timeoutMs = opts?.timeoutMs ?? 60 * 60 * 1000;
   const pollMs = opts?.pollMs ?? 2000;
@@ -402,16 +402,18 @@ export async function comfyWait(
         if (files.length) return { files, seconds: (Date.now() - started) / 1000 };
       }
     } catch (err) {
-      if (err instanceof ComfyError) throw err;
+      if (opts?.signal?.aborted || err instanceof ComfyError) throw err;
       // 网络抖动不算失败，继续轮询
     }
     await new Promise((resolve) => setTimeout(resolve, pollMs));
   }
   throw new ComfyError(`等待 ComfyUI 结果超时: ${promptId}`);
+  });
 }
 
 /** 把结果文件下载到 dest。 */
 export async function comfyDownload(file: OutputFile, dest: string, opts?: ComfyOptions): Promise<void> {
+  return observeComfy(opts?.signal, async () => {
   const params = new URLSearchParams({
     filename: file.filename,
     subfolder: file.subfolder ?? "",
@@ -421,5 +423,7 @@ export async function comfyDownload(file: OutputFile, dest: string, opts?: Comfy
   if (!res.ok) throw new ComfyError(`下载 ComfyUI 文件失败: ${file.filename}`);
   const buffer = Buffer.from(await res.arrayBuffer());
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  opts?.signal?.throwIfAborted();
   fs.writeFileSync(dest, buffer);
+  });
 }

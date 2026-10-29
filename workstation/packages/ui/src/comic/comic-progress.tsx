@@ -12,7 +12,7 @@
 
 export interface ProgressJob {
   action: string;
-  status: "running" | "succeeded" | "failed" | "cancelled";
+  status: "running" | "cancelling" | "unknown" | "succeeded" | "failed" | "cancelled";
   events: { phase: string; panelId?: string; seconds?: number; error?: string }[];
   result?: {
     generated?: number;
@@ -95,7 +95,7 @@ export default function ProgressStrip({
               }
             >
               {" "}
-              {job.status === "succeeded" ? "完成" : job.status === "cancelled" ? "已取消" : "失败"}
+              {job.status === "cancelling" ? "正在取消，等待远端停止" : job.status === "unknown" ? "执行状态未知，请检查 ComfyUI 队列" : job.status === "succeeded" ? "完成" : job.status === "cancelled" ? "已取消" : "失败"}
             </span>
           ) : null}
         </span>

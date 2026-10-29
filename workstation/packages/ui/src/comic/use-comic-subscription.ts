@@ -7,7 +7,7 @@ export function useComicSubscription(job: Job | null, setJob: Dispatch<SetStateA
   const jobId = job?.id;
   const jobStatus = job?.status;
   useEffect(() => {
-    if (!active || !jobId || jobStatus !== "running") return;
+    if (!active || !jobId || (jobStatus !== "running" && jobStatus !== "cancelling")) return;
     let stop = false;
     const source = new EventSource(api(`/comic/jobs/${jobId}/stream`));
     source.addEventListener("job", (event) => {
