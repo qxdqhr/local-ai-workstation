@@ -66,6 +66,7 @@ check('初始只有概览被访问', state.visited, {
   models: false,
   jobs: false,
   settings: false,
+  prompts: false,
 });
 
 state = navigateTab(state, '/comic/hanamisaki_4p');

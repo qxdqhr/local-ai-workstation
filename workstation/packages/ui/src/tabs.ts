@@ -7,7 +7,7 @@
  * 渲染，测试可以在 Node 里直接验。
  */
 
-export const SECTION_KEYS = ['hub', 'jobs', 'script', 'comic', 'dub', 'animate', 'cloud', 'models', 'settings'] as const;
+export const SECTION_KEYS = ['hub', 'jobs', 'script', 'comic', 'dub', 'animate', 'cloud', 'models', 'settings', 'prompts'] as const;
 
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
@@ -28,6 +28,7 @@ export const SECTION_DEFS: readonly SectionDef[] = [
   { key: 'cloud', label: '云端生成', root: '/cloud' },
   { key: 'models', label: '模型管理', root: '/models' },
   { key: 'settings', label: '工作站设置', root: '/settings' },
+  { key: 'prompts', label: '提示词', root: '/prompts' },
 ];
 
 const SECTION_BY_KEY: Record<SectionKey, SectionDef> = Object.fromEntries(
@@ -73,6 +74,8 @@ export function sectionForPath(path: string): SectionKey {
       return 'jobs';
     case 'settings':
       return 'settings';
+    case 'prompts':
+      return 'prompts';
     default:
       return 'hub';
   }

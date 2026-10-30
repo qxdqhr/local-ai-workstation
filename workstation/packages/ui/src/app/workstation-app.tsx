@@ -149,7 +149,7 @@ export function WorkstationApp({
           <nav
             role="tablist"
             aria-label="工作站分区"
-            className="ws-tabbar ws-tabnav min-w-0 flex-1"
+            className="ws-tabbar ws-tabnav min-w-0 max-w-full flex-1"
             onKeyDown={onNavKeyDown}
           >
             {[...SECTION_DEFS, ...dynamicTabs].map((def) => {

@@ -14,6 +14,7 @@ import SingleJobPage from '../hub/single-job';
 import type { WorkstationRuntime } from '../hub/runtime';
 import type { SectionKey, TabState } from '../tabs';
 import { ModelsPage } from './models-page';
+import { PromptsPage } from '../prompts/prompts-page';
 interface RouteProps { section: SectionKey; state: TabState; runtime: WorkstationRuntime; buildStamp: string }
 interface RenderContext extends RouteProps { name: string }
 const routes: Record<SectionKey, (props: RenderContext) => ReactNode> = {
@@ -31,6 +32,7 @@ const routes: Record<SectionKey, (props: RenderContext) => ReactNode> = {
   </PageFrame>,
   cloud: () => <PageFrame legacy={false}><CloudIndex /></PageFrame>,
   models: () => <ModelsPage />,
+  prompts: () => <PromptsPage />,
   jobs: ({ runtime, buildStamp }) => <SingleJobPage runtime={runtime} buildStamp={buildStamp} buildId="b15" />,
   settings: () => <PageFrame legacy={false}><SettingsPage /></PageFrame>,
   hub: ({ runtime, buildStamp }) => <HubIndex runtime={runtime} buildStamp={buildStamp} buildId="b15" />,
