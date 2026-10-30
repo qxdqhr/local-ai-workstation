@@ -20,7 +20,7 @@ export function usePresentedTask(task: TaskPresentation | null) {
     for (const listener of listeners) listener();
   }, [serialized]);
 }
-export function TaskCenter({ jobs }: { jobs: JobsPayload | null }) {
+export function TaskCenter({ jobs, onPoll }: { jobs: JobsPayload | null; onPoll?: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [remote, setRemote] = useState<TaskPresentation[]>([]);
   const [unavailable, setUnavailable] = useState('');
@@ -60,11 +60,11 @@ export function TaskCenter({ jobs }: { jobs: JobsPayload | null }) {
       // Preserve last known remote values when one source fails; mark the read as incomplete.
       setRemote(previous => [...new Map([...previous, ...tasks].map(task => [`${task.domain}:${task.id}`, task])).values()]);
       setUnavailable([...results, ...dubResults].some((r) => r.status === 'rejected') ? '部分任务来源读取失败，正在自动重试；请回原页面检查。' : '');
-      timer = setTimeout(pull, 3000);
+      timer = setTimeout(() => { void onPoll?.(); void pull(); }, 3000);
     };
     void pull();
     return () => { controller.abort(); clearTimeout(timer); };
-  }, []);
+  }, [onPoll]);
   const all = [...new Map([...(jobs?.jobs ?? []).map(presentJob), ...remote, ...local].map((task) => [`${task.domain}:${task.id}`, task])).values()];
   const visible = all.filter(t => ['queued','running','cancelling','unknown'].includes(t.status));
   const running = visible.filter(t => t.status !== 'unknown').length;

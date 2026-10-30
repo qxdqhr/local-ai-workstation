@@ -111,7 +111,7 @@ export function useWorkstationRuntime() {
         if (!response.ok || data.ok === false) {
           setError(data.error || `HTTP ${response.status}`);
           if (data.code === 'gpu_busy' && data.blocker) setBlocker(data.blocker);
-          return;
+          return data.error || `HTTP ${response.status}`;
         }
         if (action === 'open' && data.url) window.open(data.url, '_blank', 'noopener');
         if (Array.isArray(data.services)) {
@@ -120,7 +120,9 @@ export function useWorkstationRuntime() {
           await load();
         }
       } catch (problem) {
-        setError(problem instanceof Error ? problem.message : String(problem));
+        const message = problem instanceof Error ? problem.message : String(problem);
+        setError(message);
+        return message;
       } finally {
         setPending(null);
       }

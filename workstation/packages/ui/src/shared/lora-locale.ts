@@ -1,4 +1,13 @@
 export const loraZh: Record<string,string> = {
+  "loras.servicePort": "端口",
+  "loras.serviceRefresh": "刷新",
+  "loras.serviceOpen": "在新窗口打开",
+  "loras.serviceUnavailable": "服务页面不存在，已返回概览。",
+  "loras.serviceStopped": "服务尚未运行",
+  "loras.serviceStarting": "启动中",
+  "loras.serviceStart": "启动",
+  "loras.serviceRetry": "重试启动",
+  "loras.serviceFailed": "启动失败",
   "loras.invalidLink": "请填写 Civitai 模型链接",
   "loras.recovered": "已恢复未提交的 LoRA 链接。",
   "loras.conflict": "另一窗口修改了链接草稿，已暂停自动写入。",
@@ -82,6 +91,15 @@ export const loraZh: Record<string,string> = {
   "loras.imported": "已登记"
 };
 export const loraEn: Record<string,string> = {
+  "loras.servicePort": "Port",
+  "loras.serviceRefresh": "Refresh",
+  "loras.serviceOpen": "Open in new window",
+  "loras.serviceUnavailable": "Service page unavailable. Returned to overview.",
+  "loras.serviceStopped": "Service is not running",
+  "loras.serviceStarting": "Starting",
+  "loras.serviceStart": "Start",
+  "loras.serviceRetry": "Retry start",
+  "loras.serviceFailed": "Start failed",
   "loras.invalidLink": "Enter a Civitai model URL",
   "loras.recovered": "Restored your unfinished LoRA link.",
   "loras.conflict": "Another window changed the draft. Automatic saving is paused.",

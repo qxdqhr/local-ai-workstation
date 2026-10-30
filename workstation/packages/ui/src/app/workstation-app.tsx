@@ -1,3 +1,5 @@
+import { ServiceFrame, runtimeTabs, serviceIdFromHash } from './service-frame';
+import { lt as t } from '../shared/lora-locale';
 
 import { TaskCenter } from '../shared/tasks/task-center';
 import { CurrentProjectProvider, ProjectNavigation } from './current-project';
@@ -6,7 +8,7 @@ import { routeReducer, restoreRouteState, routeHref, parseRoute } from './route-
 import { RouteContext } from './route-context';
 import { SectionActiveContext } from './section-active';
 import { useCallback, useReducer, useRef, useState } from 'react';
-import { SECTION_DEFS, SECTION_KEYS, initialTabState, tabReducer, type SectionKey } from '../tabs';
+import { SECTION_DEFS, SECTION_KEYS, type SectionKey } from '../tabs';
 import { ShellProvider } from '../shell';
 import { WorkstationRuntimeContext, useWorkstationRuntime } from '../hub/runtime';
 import { SectionRoute } from './section-route';
@@ -28,25 +30,42 @@ export function WorkstationApp({
 }) {
   const [state, dispatch] = useReducer(routeReducer, undefined, restoreRouteState);
   const runtime = useWorkstationRuntime();
+  const [serviceId, setServiceId] = useState<string | null>(() => serviceIdFromHash(window.location.hash));
+  const [serviceVisited, setServiceVisited] = useState<Record<string, boolean>>({});
+  const [serviceNotice, setServiceNotice] = useState('');
+  const dynamicTabs = runtimeTabs(runtime.services);
+  const activeKey = serviceId ? 'service-' + serviceId : state.active;
+  const navKeys: string[] = [...SECTION_KEYS, ...dynamicTabs.map(tab => tab.key)];
   const [popoutError, setPopoutError] = useState('');
   const [popoutBlocked, setPopoutBlocked] = useState(false);
   const [detached, setDetached] = useState(false);
-  const tabRefs = useRef<Partial<Record<SectionKey, HTMLButtonElement | null>>>({});
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const popoutUrl =
     typeof window === 'undefined' ? '/dsh-local/ws/window' : new URL('/dsh-local/ws/window', window.location.origin).toString();
 
   const navigate = useCallback((next: string) => {
+    setServiceId(null);
     window.history.pushState(null, '', routeHref(next));
     dispatch({ type: 'navigate', href: next });
   }, []);
 
   const select = useCallback((section: SectionKey) => {
+    setServiceId(null);
     window.history.pushState(null, '', routeHref(state.paths[section]));
     dispatch({ type: 'activate', section });
-  }, []);
+  }, [state.paths]);
+
+  const selectTab = useCallback((key: string) => {
+    const tab = dynamicTabs.find(item => item.key === key);
+    if (!tab) { select(key as SectionKey); return; }
+    setServiceId(tab.id);
+    setServiceVisited(previous => ({ ...previous, [tab.id]: true }));
+    window.history.pushState(null, '', '#/service/' + encodeURIComponent(tab.id));
+  }, [dynamicTabs, select]);
 
   useEffect(() => {
     const restore = () => {
+      setServiceId(serviceIdFromHash(window.location.hash));
       if (window.location.hash.startsWith('#/ws')) dispatch({ type: 'navigate', href: parseRoute(window.location.hash).href });
     };
     window.addEventListener('popstate', restore);
@@ -59,10 +78,20 @@ export function WorkstationApp({
     };
   }, []);
   useEffect(() => {
+    if (serviceId) return;
     const href = routeHref(state.paths[state.active]);
     if (window.location.hash !== href) window.history.replaceState(null, '', href);
     try { sessionStorage.setItem('ws:routes:v1', JSON.stringify(state)); localStorage.setItem('ws:last-route:v1', state.paths[state.active]); } catch { /* optional */ }
-  }, [state]);
+  }, [state, serviceId]);
+  useEffect(() => {
+    if (!runtime.services) return;
+    setServiceVisited(previous => Object.fromEntries(dynamicTabs.filter(tab => previous[tab.id] || tab.id === serviceId).map(tab => [tab.id, true])));
+    if (serviceId && !dynamicTabs.some(tab => tab.id === serviceId)) {
+      setServiceId(null); setServiceNotice(t('serviceUnavailable'));
+      dispatch({ type: 'navigate', href: '/' });
+      window.history.replaceState(null, '', routeHref('/'));
+    }
+  }, [runtime.services, serviceId]);
 
   const copyPopoutUrl = useCallback(async () => {
     try {
@@ -91,23 +120,23 @@ export function WorkstationApp({
 
   const onNavKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
-      const current = SECTION_KEYS.indexOf(state.active);
+      const current = navKeys.indexOf(activeKey);
       let next = -1;
-      if (event.key === 'ArrowRight') next = (current + 1) % SECTION_KEYS.length;
-      else if (event.key === 'ArrowLeft') next = (current - 1 + SECTION_KEYS.length) % SECTION_KEYS.length;
+      if (event.key === 'ArrowRight') next = (current + 1) % navKeys.length;
+      else if (event.key === 'ArrowLeft') next = (current - 1 + navKeys.length) % navKeys.length;
       else if (event.key === 'Home') next = 0;
-      else if (event.key === 'End') next = SECTION_KEYS.length - 1;
+      else if (event.key === 'End') next = navKeys.length - 1;
       if (next < 0) return;
       event.preventDefault();
-      const key = SECTION_KEYS[next];
-      if (key === state.active) {
+      const key = navKeys[next];
+      if (key === activeKey) {
         tabRefs.current[key]?.focus();
         return;
       }
-      select(key);
+      selectTab(key);
       tabRefs.current[key]?.focus();
     },
-    [select, state.active],
+    [selectTab, activeKey, navKeys],
   );
 
 
@@ -123,8 +152,8 @@ export function WorkstationApp({
             className="ws-tabbar ws-tabnav min-w-0 flex-1"
             onKeyDown={onNavKeyDown}
           >
-            {SECTION_DEFS.map((def) => {
-              const active = state.active === def.key;
+            {[...SECTION_DEFS, ...dynamicTabs].map((def) => {
+              const active = activeKey === def.key;
               return (
                 <button
                   key={def.key}
@@ -135,7 +164,7 @@ export function WorkstationApp({
                   aria-controls={`ws-section-panel-${def.key}`}
                   tabIndex={active ? 0 : -1}
                   className={active ? 'ws-tab is-active' : 'ws-tab'}
-                  onClick={() => select(def.key)}
+                  onClick={() => selectTab(def.key)}
                   ref={(element) => {
                     tabRefs.current[def.key] = element;
                   }}
@@ -163,8 +192,9 @@ export function WorkstationApp({
           )}
         </div>
 
-        <ProjectNavigation route={state.paths[state.active]} />
-        <TaskCenter jobs={runtime.jobs} />
+        {!serviceId ? <ProjectNavigation route={state.paths[state.active]} /> : null}
+        <TaskCenter jobs={runtime.jobs} onPoll={runtime.load} />
+        {serviceNotice ? <div role="status">{serviceNotice}</div> : null}
         {popoutError ? (
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-ws-border bg-ws-surface px-3 py-1 text-[11.5px] text-ws-warn">
             <span>{popoutError}</span>
@@ -213,16 +243,19 @@ export function WorkstationApp({
               </div>
             </div>
           ) : null}
+          {dynamicTabs.map(tab => <section key={tab.key} role="tabpanel" id={'ws-section-panel-' + tab.key} aria-labelledby={'ws-section-' + tab.key} hidden={serviceId !== tab.id} className="ws-section flex min-h-0 flex-1 flex-col overflow-hidden">
+            {serviceVisited[tab.id] ? <ServiceFrame tab={tab} runtime={runtime} /> : null}
+          </section>)}
           {SECTION_DEFS.map((def) => (
             <section
               key={def.key}
               role="tabpanel"
               id={`ws-section-panel-${def.key}`}
               aria-labelledby={`ws-section-${def.key}`}
-              hidden={state.active !== def.key}
+              hidden={!!serviceId || state.active !== def.key}
               className="ws-section ws-app ws-legacy flex min-h-0 flex-1 flex-col overflow-hidden"
             >
-              <SectionActiveContext.Provider value={state.active === def.key}>
+              <SectionActiveContext.Provider value={!serviceId && state.active === def.key}>
               {state.visited[def.key] ? <RouteContext.Provider value={state.paths[def.key]}><SectionRoute section={def.key} state={state} runtime={runtime} buildStamp={buildStamp} /></RouteContext.Provider> : null}
               </SectionActiveContext.Provider>
             </section>
