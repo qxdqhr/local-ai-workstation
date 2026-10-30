@@ -47,6 +47,7 @@ import { handleCloud } from './cloud-route';
 import { bgmDirs, listBgmFiles } from '@ws/core/comic/bgm';
 import { handleDub } from './dub-route';
 import { handleScript } from './script-route';
+import { handlePrompts } from './prompts-route';
 import { wsComicTool, wsDubTool, wsJobTool, wsScriptTool, wsServiceTool } from './tools';
 
 export const name = '@local/local-ai-workstation';
@@ -356,6 +357,7 @@ async function route(req: any, res: any): Promise<void> {
   if (await handleCloud(req, res, path)) return;
   if (await handleComic(req, res, path)) return;
   if (await handleScript(req, res, path)) return;
+  if (await handlePrompts(req, res, path)) return;
   if (await handleDub(req, res, path)) return;
 
   if (req.method === 'POST' && path === '/window/open') {

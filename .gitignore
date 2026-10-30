@@ -92,6 +92,10 @@ scripts/restart-dsh.log
 # Local authentication secrets
 /workstation/data/secrets/
 
+# User-owned prompt library (documentation is versioned)
+/workstation/data/prompts/*
+!/workstation/data/prompts/README.md
+
 # 漫画/项目产物：体积大，可由 comic.json 重新生成
 projects/comic/*/panels/
 projects/comic/*/.thumbs/
