@@ -231,6 +231,8 @@ function createImage(body: Record<string, unknown>, id?: string) {
     "image",
     positive.slice(0, 32) || "文生图",
     {
+      modelVersion: String(body.modelVersion ?? ""),
+      loras: readJobLoras(body.loras),
       positive,
       negative: clean(String(body.negative ?? "")),
       seed: body.seed === "" || body.seed == null ? "" : Number(body.seed),
@@ -269,6 +271,8 @@ async function createImageForm(form: FormData) {
   const mask = await save("mask", "mask.png");
   return createImage(
     {
+      modelVersion: form.get("modelVersion"),
+      loras: JSON.parse(String(form.get("loras") ?? "[]")),
       positive: form.get("positive"),
       negative: form.get("negative"),
       seed: form.get("seed"),
@@ -353,4 +357,10 @@ function base(type: Job["type"], title: string, input: Record<string, unknown>, 
   fs.mkdirSync(jobWorkDir(id, projectDir), { recursive: true });
   const now = new Date().toISOString();
   return { id, type, title, status: "queued", createdAt: now, updatedAt: now, input };
+}
+
+function readJobLoras(value: unknown) {
+ if(value===undefined)return undefined;
+ if(!Array.isArray(value)||value.length>32)throw Error('LoRA 参数无效');
+ return value.map(l=>{if(!l||typeof l.name!=='string'||!l.name||!Number.isFinite(l.strength_model)||!Number.isFinite(l.strength_clip)||Math.abs(l.strength_model)>4||Math.abs(l.strength_clip)>4)throw Error('LoRA 参数无效');return {name:l.name,strength_model:l.strength_model,strength_clip:l.strength_clip,enabled:l.enabled!==false,trigger:typeof l.trigger==='string'?l.trigger:''}});
 }

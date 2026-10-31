@@ -253,9 +253,9 @@ export function CreateRunsForm({
       <p>复制当前组已保存的剧情、对白、布局、画面描述和种子；每个组合创建独立分组。若有未保存编辑，请先保存再建组。</p>
       <Link href="/models?tab=presets">管理 LoRA 组合 →</Link>
       {presets.error?<p role="alert">{presets.error}</p>:null}
-      <div className="grid gap-2">{presets.data?.map(p=><label key={p.id}><input type="checkbox" checked={picked.includes(p.id)} disabled={!!p.issues?.length||copyCurrent} onChange={()=>toggle(p.id)}/>{p.name} · {p.loras.length} 项 · {p.modelVersion}{p.issues?.length?' · '+p.issues.join('；'):''}</label>)}</div>
+      <div className="grid gap-2">{presets.data?.map(p=><label className="run-choice" key={p.id}><input type="checkbox" checked={picked.includes(p.id)} disabled={!!p.issues?.length||copyCurrent} onChange={()=>toggle(p.id)}/><span>{p.name} · {p.loras.length} 项 · {p.modelVersion}{p.issues?.length?' · '+p.issues.join('；'):''}</span></label>)}</div>
       {!presets.data?.length?<p>尚无组合，请先在 LoRA 页将搭配另存为组合。</p>:null}
-      <label><input type="checkbox" checked={copyCurrent} onChange={e=>{setCopyCurrent(e.target.checked);setPicked([]);}}/>复制当前配置建组（不使用公共组合）</label>
+      <label className="run-choice"><input type="checkbox" checked={copyCurrent} onChange={e=>{setCopyCurrent(e.target.checked);setPicked([]);}}/>复制当前配置建组（不使用公共组合）</label>
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex flex-wrap items-center gap-2 check">
           <input type="checkbox" checked={copyScenes} onChange={(e) => setCopyScenes(e.target.checked)} />

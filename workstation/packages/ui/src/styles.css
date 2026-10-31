@@ -2049,3 +2049,8 @@ body:not([data-dsh-theme]) .ws-window {
 .ws-window [hidden] {
   display: none !important;
 }
+
+/* Keep run choices inline despite the legacy grid label and full-width input rules. */
+.create-runs label.run-choice { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.create-runs label.run-choice input[type="checkbox"] { flex: 0 0 auto; width: 14px; height: 14px; margin: 3px 0 0; }
+.create-runs label.run-choice span { min-width: 0; overflow-wrap: anywhere; }

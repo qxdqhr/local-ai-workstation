@@ -1,3 +1,6 @@
+import { resolveModel } from './comic/models.ts';
+import { listLoras } from './comic/loras.ts';
+import type { LoraSpec } from './comic/types.ts';
 import { spawnSync } from "child_process";
 import fs from "fs";
 import path from "path";
@@ -142,9 +145,12 @@ export async function runImage(job: Job, signal: AbortSignal) {
   const denoise = job.input.denoise == null || job.input.denoise === "" ? undefined : num(job.input.denoise, 0.55);
 
   const lib = loadPromptLib();
+  if(job.input.modelVersion){const m=resolveModel({model:{version:String(job.input.modelVersion)}});lib.model=m;lib.sampling={...lib.sampling,...m.sampling};}
   lib.canvas = { ...lib.canvas, width, height };
 
-  const graphOpts: GraphOptions = { mode, denoise };
+  const loras=(job.input.loras as LoraSpec[]|undefined)?.filter(l=>l.enabled!==false);
+  const catalog=listLoras();for(const l of loras??[]){const a=catalog.find(a=>a.name===l.name);if(!a?.present||lib.model.version&&!a.compatibleWith(lib.model.version))throw Error('LoRA 缺失或与底模不兼容：'+l.name)}
+  const graphOpts: GraphOptions = { mode, denoise, loras };
   const reference = String(job.input.reference ?? "").trim();
   const mask = String(job.input.mask ?? "").trim();
 
@@ -163,7 +169,7 @@ export async function runImage(job: Job, signal: AbortSignal) {
   const promptId = await comfyPrompt(
     apiGraph(
       lib,
-      String(job.input.positive ?? ""),
+      [String(job.input.positive ?? ""),...(loras??[]).map(l=>l.trigger).filter(Boolean)].join(", "),
       String(job.input.negative ?? ""),
       seed,
       graphOpts,

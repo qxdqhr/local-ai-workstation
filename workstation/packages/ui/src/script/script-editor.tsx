@@ -4,7 +4,7 @@ import { scriptEditorClient } from '../shared/api/script-editor-client';
 import { DraftNotice } from '../shared/drafts/draft-notice';
 "use client";
 
-import { Button, Tabs } from '../primitives';
+import { Button } from '../primitives';
 import { Link } from "../shell";
 import { useRef, useState } from "react";
 import {
@@ -204,9 +204,18 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
           </button>
           <Confirm busy={busy} step={tab} flags={flags} handedOff={handedOff} onConfirm={(step) => void send("confirm", step)} />
         </div>
-      {tab !== 'theme' ? <Tabs label="脚本页码" value={String(Math.min(pageIndex, draft.pages.length - 1))} onChange={key => setPageIndex(Number(key))} items={draft.pages.map((_, index) => ({key:String(index),label:'第 ' + (index + 1) + ' 页'}))} /> : null}
+      <div className="flex min-h-0 flex-1 gap-4">
+      {tab !== 'theme' ? <nav aria-label="脚本页码" className="flex w-24 shrink-0 flex-col gap-1 overflow-y-auto border-r border-ws-border pr-2 pt-3" onKeyDown={event => {
+        const current = Math.min(pageIndex, last);
+        const next = event.key === 'ArrowDown' ? Math.min(current + 1, last) : event.key === 'ArrowUp' ? Math.max(current - 1, 0) : event.key === 'Home' ? 0 : event.key === 'End' ? last : -1;
+        if (next < 0) return;
+        event.preventDefault(); setPageIndex(next);
+        event.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
+      }}>
+        {draft.pages.map((_, index) => <button key={index} type="button" aria-current={index === Math.min(pageIndex, last) ? 'page' : undefined} className={index === Math.min(pageIndex, last) ? 'min-h-11 shrink-0 rounded-md bg-ws-raised px-2 py-2 text-left font-semibold text-ws-brand' : 'min-h-11 shrink-0 rounded-md px-2 py-2 text-left text-ws-dim hover:bg-ws-raised'} onClick={() => setPageIndex(index)}>第 {index + 1} 页</button>)}
+      </nav> : null}
       {/* 面板区自己滚：页签栏永远停在卡片顶部，不会被内容压住 */}
-      <div className="min-h-0 flex-1 overflow-y-auto pt-3">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pt-3">
       <div className="grid gap-4">
 
       <section
@@ -396,6 +405,7 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
           </div>
         ))}
       </section>
+      </div>
       </div>
       </div>
       </div>

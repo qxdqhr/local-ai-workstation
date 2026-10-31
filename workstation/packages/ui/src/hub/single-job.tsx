@@ -14,7 +14,7 @@ import { ComfyExternalPanel, JobsPanel, SubmitJobCard } from './jobs';
 import { RuntimeNotice } from './runtime-notice';
 import type { WorkstationRuntime } from './runtime';
 
-type SingleTab = 'jobs' | 'submit' | 'comfy';
+type SingleTab = 'jobs' | 'image' | 'tts' | 'comfy';
 
 export default function SingleJobPage({
   runtime,
@@ -63,7 +63,7 @@ export default function SingleJobPage({
           onChange={(key) => setTab(key as SingleTab)}
           items={[
             { key: 'jobs', label: '最近作业' },
-            { key: 'submit', label: '快速提交' },
+            { key: 'image', label: '文生图' }, { key: 'tts', label: '念稿' },
             { key: 'comfy', label: 'ComfyUI 直出' },
           ]}
         />
@@ -79,10 +79,10 @@ export default function SingleJobPage({
             <JobsPanel jobs={runtime.jobs} busy={runtime.busy} log={runtime.log} onOpenLog={(id) => void runtime.openLog(id)} />
           </div>
         ) : null}
-        {tab === 'submit' ? (
+        {(tab === 'image' || tab === 'tts') ? (
           <div className="h-full overflow-auto pb-2">
             <div className="max-w-[620px]">
-              <SubmitJobCard onCreated={runtime.load} />
+              <SubmitJobCard key={tab} kind={tab === 'tts' ? 'tts' : 'image'} onCreated={runtime.load} />
             </div>
           </div>
         ) : null}

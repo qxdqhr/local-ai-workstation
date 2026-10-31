@@ -1,3 +1,7 @@
+import { useDomainResource } from '../shared/api/use-domain-resource';
+import { modelsClient, type ModelItem } from '../shared/api/models-client';
+import { loraCatalogClient, type LoraCatalogItem } from '../shared/api/lora-catalog-client';
+import { loraPresetsClient, type LoraPreset } from '../shared/api/lora-presets-client';
 /**
  * 服务台原来右栏的作业区：快速提交 + 最近作业。
  *
@@ -369,8 +373,19 @@ export function ComfyExternalPanel() {
   );
 }
 
-export function SubmitJobCard({ onCreated }: { onCreated: () => Promise<void> | void }) {
-  const [kind, setKind] = useState<'image' | 'tts'>('image');
+export function SubmitJobCard({ onCreated, kind = 'image' }: { onCreated: () => Promise<void> | void; kind?: 'image' | 'tts' }) {
+ const modelResource=useDomainResource(modelsClient.list,'models');
+ const catalogResource=useDomainResource(loraCatalogClient.list,'models');
+ const presetsResource=useDomainResource(loraPresetsClient.list,'models');
+ const models=modelResource.data?.items??[];
+ const catalog=catalogResource.data??[];
+ const presets=presetsResource.data??[];
+ const [modelVersion,setModelVersion]=useState('');
+ const [selection,setSelection]=useState('');
+ const loadError=modelResource.error||catalogResource.error||presetsResource.error;
+ useEffect(()=>{if(!modelVersion&&modelResource.data)setModelVersion(modelResource.data.current??modelResource.data.items?.[0]?.id??'')},[modelResource.data,modelVersion]);
+ const compatible=(l:LoraCatalogItem)=>l.present&&(l.baseModels.includes('*')||l.baseModels.includes(modelVersion));
+ const loras=selection.startsWith('preset:')?presets.find(p=>p.id===selection.slice(7))?.loras??[]:catalog.filter(l=>'lora:'+l.name===selection).map(l=>({name:l.name,strength_model:l.strengthHint?.model??1,strength_clip:l.strengthHint?.clip??1,trigger:l.trigger}));
   const [positive, setPositive] = useState('');
   const [negative, setNegative] = useState('');
   const [seed, setSeed] = useState('');
@@ -424,14 +439,14 @@ export function SubmitJobCard({ onCreated }: { onCreated: () => Promise<void> | 
     }
     const jsonBody =
       kind === 'image'
-        ? { type: 'image', positive, negative, seed, width: Number(width), height: Number(height) }
+        ? { type: 'image', modelVersion, loras, mode, denoise, positive, negative, seed, width: Number(width), height: Number(height) }
         : { type: 'tts', character, text, lang };
     try {
       /* 带参考图/遮罩时走 multipart：前端拿不到本机路径，只能把字节传上去。 */
       let response: Response;
       if (kind === 'image' && (reference || maskFile)) {
         const form = new FormData();
-        form.append('type', 'image');
+        form.append('type', 'image'); form.append('modelVersion',modelVersion); form.append('loras',JSON.stringify(loras));
         form.append('positive', positive);
         form.append('negative', negative);
         form.append('seed', seed);
@@ -471,23 +486,16 @@ export function SubmitJobCard({ onCreated }: { onCreated: () => Promise<void> | 
     } finally {
       setPending(false);
     }
-  }, [character, height, kind, lang, negative, onCreated, positive, seed, text, width]);
+  }, [character, height, kind, lang, negative, onCreated, positive, seed, text, width, modelVersion, loras, mode, denoise, reference, maskFile]);
 
   return (
-    <Card title="快速提交">
-      <p className="m-0 mb-3 leading-relaxed text-ws-dim">
-        文生图或念稿；作业会自动拉起所需服务，与图上的开关共用同一份状态。
-      </p>
-      <div className="mb-3 flex gap-2">
-        <Button tone={kind === 'image' ? 'primary' : 'default'} onClick={() => setKind('image')}>
-          文生图
-        </Button>
-        <Button tone={kind === 'tts' ? 'primary' : 'default'} onClick={() => setKind('tts')}>
-          念稿
-        </Button>
-      </div>
+    <Card title={kind === 'image' ? '文生图' : '念稿'}>
       {kind === 'image' ? (
         <div className="flex flex-col gap-2.5">
+<Field label="模型" htmlFor="ws-job-model"><Select id="ws-job-model" value={modelVersion} onChange={e=>{setModelVersion(e.target.value);setSelection('')}}><option value="" disabled>选择模型</option>{models.map(m=><option key={m.id} value={m.id}>{m.label||m.id}</option>)}</Select></Field>
+<Field label="LoRA / LoRA 组合" htmlFor="ws-job-lora"><Select id="ws-job-lora" value={selection} onChange={e=>setSelection(e.target.value)}><option value="">不使用 LoRA</option><optgroup label="单个 LoRA">{catalog.map(l=><option key={l.name} value={'lora:'+l.name} disabled={!compatible(l)}>{l.label||l.name}{!compatible(l)?'（缺失或不兼容）':''}</option>)}</optgroup><optgroup label="LoRA 组合">{presets.map(p=><option key={p.id} value={'preset:'+p.id} disabled={p.modelVersion!==modelVersion||p.loras.some(l=>l.enabled!==false&&!catalog.some(c=>c.name===l.name&&compatible(c)))}>{p.name} · {p.modelVersion}</option>)}</optgroup></Select></Field>
+{loadError?<p role="alert" className="text-ws-bad">{loadError}</p>:null}
+
           <Field label="正向提示词" htmlFor="ws-job-positive">
             <Textarea id="ws-job-positive" rows={3} value={positive} onChange={(event) => setPositive(event.target.value)} />
           </Field>
