@@ -126,3 +126,5 @@ workstation/codex_*
 /workstation/data/publish/
 # 验收/评审截图（*.png 全局已排除，这里连目录一起挡掉）
 /workstation/tests/review-evidence/
+# 代理测速/挑选的中间结果（含节点地址，只有本地有用）
+/xray-*.json
