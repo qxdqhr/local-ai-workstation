@@ -95,3 +95,5 @@ b15 · 独立窗口
 | GET | `/dsh-local/ws/diag` | 读盘、子进程、环境变量自检 |
 
 只接受 loopback 来源，其余一律 403。M1 起在同一条 prefix 路由上挂服务启停与作业接口。
+
+> `dist/client.js`、`dist/host.js` 是 `npm run build` 的产物（AUDIT-013）：不要手改，改源码后重新构建。

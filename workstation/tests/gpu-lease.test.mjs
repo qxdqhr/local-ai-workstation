@@ -16,6 +16,7 @@ const fixtures = {
   paths: `export const PATHS={logsDir:s.root,ffmpegDir:s.root,comfy:s.root,gptsovits:s.root,gptsovitsPython:process.execPath}; export const localAiRoot=()=>s.root; export function jobWorkDir(){return s.root;} export function jobDir(){return s.root;}`,
   'comic-paths': `export const COMIC_PATHS={scripts:s.root,promptLib:s.root,renderer:s.root,projects:s.root}; export const localAiRoot=()=>s.root; export function resolveSpecPath(){return s.root;} export function panelsDir(){return s.root;} export function pagesDir(){return s.root;} export function specDir(){return s.root;} export function comicProjectDir(){return s.root;} export function fixesPath(){return s.root;} export function takeDir(){return s.root;} export function takeFile(){return s.root;} export function promptDumpFile(){return s.root;} export function panelFile(){return s.root;} export function pythonCandidates(){return [process.execPath];} export function firstExistingFont(){return '';}`,
   proc: `export class Cancelled extends Error {}
+    export async function runCommand(){ throw new Error('runCommand 不该在夹具里被调用'); }
     export const baseEnv=()=>({}); export const resolveUserPython=()=>process.execPath;
     export async function portOpen(port) {s.probes++; if(s.probeWait) await s.probeWait; return s.ports.has(port);}
     export async function listeningPid(port) {return s.ports.get(port);}

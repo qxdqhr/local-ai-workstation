@@ -329,6 +329,8 @@ export function exportZip(options: {
   run?: string | null;
   includePanels?: boolean;
   includeSpec?: boolean;
+  /** AUDIT-001：跨站来源的 GET 不允许顺手拼页（拼页会写盘），默认允许同源行为 */
+  allowRecompose?: boolean;
 }): ExportResult {
   const { specPath, dir } = viewOf(options.project, options.run);
   // 用目录名当导出名的前缀：组的话就是 <风格>-<时间戳>，一眼能看出是哪一组
@@ -337,6 +339,9 @@ export function exportZip(options: {
   let recomposed = false;
   let lines: string[] = [];
   const stale = pagesStale(options.project, options.run);
+  if (stale.stale && options.allowRecompose === false) {
+    throw new RenderError("成品页已过期，请先在页面里重新拼页再导出（跨站请求不允许自动拼页）");
+  }
   if (stale.stale) {
     const composed = composePages({ project: specPath });
     recomposed = true;

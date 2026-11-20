@@ -6,6 +6,8 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { Readable } from "node:stream";
+import { createLogger } from "../log.ts";
 import { comfyAlive, comfyUploadImage } from "./comfy.ts";
 import { failureOf, ensureService, GpuBusyError } from "../services.ts";
 import { buildComicDetail } from "./detail.ts";
@@ -18,6 +20,21 @@ import { loadAnimateConfig, saveAnimateConfig, type AnimateConfig } from "./anim
 import { assertProjectDir, createProject, deleteProject, listProjects, saveSpec } from "./project.ts";
 import { readCharacterRegistry } from './character-registry.ts';
 import { exportZip, previewPanel } from "./render.ts";
+
+const log = createLogger("comic-http");
+
+/**
+ * 把磁盘文件当流返回（AUDIT-011）。
+ * 原来用 `readFileSync` 整个读进内存再塞进 Response：几百 MB 的 zip / 大图会把
+ * 单线程事件循环卡住几百毫秒，期间所有接口一起变慢。
+ */
+function fileResponse(file: string, headers: Record<string, string>): Response {
+  const stat = fs.statSync(file);
+  const stream = Readable.toWeb(fs.createReadStream(file)) as unknown as ReadableStream<Uint8Array>;
+  return new Response(stream, {
+    headers: { ...headers, "Content-Length": String(stat.size) },
+  });
+}
 import { loadPromptLib, loadSpec } from "./spec.ts";
 import { promoteTake, removeTake } from "./takes.ts";
 import type { ComicSpec, Dialogue, Layout } from "./types.ts";
@@ -180,27 +197,31 @@ export async function comicExportGet(request: Request, name: string): Promise<Re
     const project = decodeURIComponent(name);
     const params = new URL(request.url).searchParams;
     const view = resolveView(project, params.get("run"));
+    /*
+     * AUDIT-001：导出是 GET（浏览器要能直接下载），但「拼页」会写盘。
+     * 只有同源导航（Sec-Fetch-Site: same-origin / none，或没有该头的老客户端）才允许顺手拼页；
+     * 跨站来的请求一律不写盘，成品过期就让它先自己拼。
+     */
+    const site = String(request.headers.get("sec-fetch-site") ?? "").toLowerCase();
+    const allowRecompose = site === "" || site === "same-origin" || site === "none";
     const result = exportZip({
       project,
       run: view.run,
       includePanels: params.get("panels") === "1",
       includeSpec: params.get("spec") === "1",
+      allowRecompose,
     });
-    const data = fs.readFileSync(result.file);
-    return new Response(new Uint8Array(data), {
-      headers: {
-        "Content-Type": "application/zip",
-        "Content-Length": String(data.length),
-        "Cache-Control": "no-store",
-        "Content-Disposition": `attachment; filename="${result.downloadName}"`,
-        "X-Export-Pages": String(result.pages),
-        "X-Export-Bytes": String(result.bytes),
-        "X-Export-Recomposed": result.recomposed ? "1" : "0",
-      },
+    return fileResponse(result.file, {
+      "Content-Type": "application/zip",
+      "Cache-Control": "no-store",
+      "Content-Disposition": `attachment; filename="${result.downloadName}"`,
+      "X-Export-Pages": String(result.pages),
+      "X-Export-Bytes": String(result.bytes),
+      "X-Export-Recomposed": result.recomposed ? "1" : "0",
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    const status = message.includes("还没有成品页") ? 409 : 400;
+    const status = message.includes("还没有成品页") || message.includes("成品页已过期") ? 409 : 400;
     return Response.json({ error: message }, { status });
   }
 }
@@ -237,19 +258,17 @@ export async function comicAssetsGet(request: Request, name: string): Promise<Re
     if (ext !== ".mp4" && Number.isFinite(want) && want >= 64 && want <= 1024) {
       try {
         served = ensureThumbnail(abs, Math.round(want)).file;
-      } catch {
+      } catch (error) {
+        // AUDIT-010：降级成原图要留痕，否则「缩略图没生效」永远查不出来
+        log.warn('缩略图生成失败，回退原图', { file: path.basename(abs), error: String(error) });
         served = abs;
       }
     }
-    const data = fs.readFileSync(served);
-    const stat = fs.statSync(served);
-    return new Response(new Uint8Array(data), {
-      headers: {
-        "Content-Type": ASSET_TYPES[ext] ?? "application/octet-stream",
-        "Content-Length": String(data.length),
-        "Cache-Control": "no-cache",
-        ETag: `"${stat.mtimeMs.toString(36)}-${data.length.toString(36)}"`,
-      },
+    const data = fs.statSync(served);
+    return fileResponse(served, {
+      "Content-Type": ASSET_TYPES[ext] ?? "application/octet-stream",
+      "Cache-Control": "no-cache",
+      ETag: `"${data.mtimeMs.toString(36)}-${data.size.toString(36)}"`,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

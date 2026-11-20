@@ -1,7 +1,9 @@
 import { statusOf } from './providers/bilibili.ts';
+import { createLogger } from '../log.ts';
 import { loadPublishSettings } from './settings.ts';
 import { listRecords, updateRecord } from './store.ts';
 import type { PublishStatus } from './types.ts';
+const log = createLogger('publish-poll');
 
 let pollTimer: NodeJS.Timeout | null = null;
 
@@ -54,7 +56,7 @@ export function bootPublishPoll(): void {
   if (pollTimer) return;
   const ms = settings.pollMinutes * 60 * 1000;
   pollTimer = setInterval(() => {
-    void pollOnce().catch((err) => console.error('[publish-poll]', err));
+    void pollOnce().catch((err) => log.error('[publish-poll]', err));
   }, ms);
   pollTimer.unref?.();
 }

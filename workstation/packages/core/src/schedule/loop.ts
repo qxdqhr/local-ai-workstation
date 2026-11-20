@@ -1,3 +1,4 @@
+import { createLogger } from '../log.ts';
 import { planNextDueIso } from './clock.ts';
 import { runScheduleCleanup } from './cleanup.ts';
 import { runLoraPullOnce } from './runner-lora.ts';
@@ -24,7 +25,7 @@ import {
   type LoraPullSchedulePlan,
 } from './types.ts';
 
-const LOG = '[workstation schedule]';
+const log = createLogger('schedule');
 const TICK_MS = 30_000;
 
 let timer: NodeJS.Timeout | null = null;
@@ -146,7 +147,7 @@ async function runImagePlan(plan: ImageSchedulePlan): Promise<void> {
   running.add(plan.id);
   const startedAt = new Date();
   try {
-    console.log(LOG, `到点执行生图（plan=${plan.id} due=${plan.nextDueAt}）`);
+    log.info(`到点执行生图（plan=${plan.id} due=${plan.nextDueAt}）`);
     const result = await runScheduledOnce({ plan });
     const finishedAt = new Date();
     if (result.skipped && result.reason?.includes('队列忙')) return;
@@ -174,7 +175,7 @@ async function runHotComicPlan(plan: HotComicPlan): Promise<void> {
   running.add(plan.id);
   const startedAt = new Date();
   try {
-    console.log(LOG, `到点执行热点出漫画（plan=${plan.id} due=${plan.nextDueAt}）`);
+    log.info(`到点执行热点出漫画（plan=${plan.id} due=${plan.nextDueAt}）`);
     const result = await runHotComicOnce(plan);
     const finishedAt = new Date();
     appendRun({
@@ -205,7 +206,7 @@ async function runHotVideoPlan(plan: HotVideoPlan): Promise<void> {
   running.add(plan.id);
   const startedAt = new Date();
   try {
-    console.log(LOG, `到点执行热点有声成片（plan=${plan.id} due=${plan.nextDueAt}）`);
+    log.info(`到点执行热点有声成片（plan=${plan.id} due=${plan.nextDueAt}）`);
     const result = await runHotVideoOnce(plan);
     const finishedAt = new Date();
     appendRun({
@@ -234,11 +235,11 @@ async function runCharacterLibScheduled(plan: CharacterLibPlan): Promise<void> {
   if (running.has(plan.id)) return;
   running.add(plan.id);
   const startedAt = new Date().toISOString();
-  console.log(LOG, `到点刷新角色库（plan=${plan.id}）`);
+  log.info(`到点刷新角色库（plan=${plan.id}）`);
   try {
     const result = await runCharacterLibPlan(new Date());
-    if (!result.ok) console.log(LOG, `角色库刷新失败 plan=${plan.id} ${result.error ?? ''}`);
-    else console.log(LOG, `角色库刷新完成 plan=${plan.id}`, result.summary);
+    if (!result.ok) log.info(`角色库刷新失败 plan=${plan.id} ${result.error ?? ''}`);
+    else log.info(`角色库刷新完成 plan=${plan.id}`, result.summary);
     appendRun({
       planId: plan.id,
       kind: 'character-lib',
@@ -266,7 +267,7 @@ async function runComicResearchPlan(plan: ComicResearchPlan): Promise<void> {
   running.add(plan.id);
   const startedAt = new Date();
   try {
-    console.log(LOG, `到点执行素材搜集（plan=${plan.id} due=${plan.nextDueAt}）`);
+    log.info(`到点执行素材搜集（plan=${plan.id} due=${plan.nextDueAt}）`);
     const result = await runComicResearchOnce(plan);
     const finishedAt = new Date();
     appendRun({
@@ -296,7 +297,7 @@ async function runLoraPullPlan(plan: LoraPullSchedulePlan): Promise<void> {
   running.add(plan.id);
   const startedAt = new Date();
   try {
-    console.log(LOG, `到点执行拉取模型（plan=${plan.id} due=${plan.nextDueAt}）`);
+    log.info(`到点执行拉取模型（plan=${plan.id} due=${plan.nextDueAt}）`);
     const result = await runLoraPullOnce(plan);
     const finishedAt = new Date();
     appendRun({
@@ -339,7 +340,7 @@ async function tick(): Promise<void> {
     if (imagePlan && lastCleanupDay !== today) {
       lastCleanupDay = today;
       const removed = runScheduleCleanup(imagePlan);
-      if (removed) console.log(LOG, `清理 ${removed} 条过期定时作业记录`);
+      if (removed) log.info(`清理 ${removed} 条过期定时作业记录`);
     }
 
     const tasks = duePlans().map(async (plan) => {
@@ -366,9 +367,9 @@ export function bootSchedule(): void {
   if (disposed || timer) return;
   refreshPlanNextDue();
   timer = setInterval(() => {
-    void tick().catch((error) => console.error(LOG, error));
+    void tick().catch((error) => log.error('tick 失败', { error: String(error) }));
   }, TICK_MS);
-  void tick().catch((error) => console.error(LOG, error));
+  void tick().catch((error) => log.error('tick 失败', { error: String(error) }));
 }
 
 export function disposeSchedule(): void {

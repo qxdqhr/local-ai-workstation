@@ -90,6 +90,11 @@ export function loadPromptLib(file?: string, promptsStore?: PromptStore): Prompt
       note: entry.note,
     }));
   lib.lora = { _note: lib.lora?._note, available };
+  /*
+   * AUDIT-007：角色的唯一真源是提示词库（usage=character）。
+   * promptlib.json 里的 `character` 段现在是**编译期缓存**：只用来兜住「提示词库还没有的角色」，
+   * 库里有的 key 一律以库为准。要改角色请改提示词库（角色页/定时任务都写那边）。
+   */
   lib.character = { ...lib.character, ...characterMap(promptsStore) };
   promptLibCache = { key: cacheKey, at: now, lib: structuredClone(lib) };
   return structuredClone(lib);

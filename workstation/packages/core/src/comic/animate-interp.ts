@@ -13,6 +13,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 
 import { ffmpegExe } from "../services.ts";
+import { runCommand } from "../proc.ts";
 
 export type AnimateInterpMode = "none" | "blend" | "mci";
 
@@ -24,19 +25,13 @@ export interface AnimateInterpConfig {
 
 export const DEFAULT_INTERP: AnimateInterpConfig = { mode: "none", fps: 60 };
 
-function run(command: string, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-    let err = "";
-    child.stderr?.on("data", (chunk: Buffer) => {
-      err += chunk.toString("utf8");
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve(err);
-      else reject(new Error(`${path.basename(command)} 退出码 ${code ?? "未知"}\n${err.slice(-2000)}`));
-    });
-  });
+/**
+ * 已并入 proc.ts 的 runCommand（AUDIT-015）。保留这个薄包装是为了少改调用点：
+ * 插值只需要 stderr（ffmpeg 的进度/日志都在那边）。
+ */
+async function run(command: string, args: string[]): Promise<string> {
+  const { stderr } = await runCommand(command, args);
+  return stderr;
 }
 
 function filterOf(mode: AnimateInterpMode, fps: number): string {

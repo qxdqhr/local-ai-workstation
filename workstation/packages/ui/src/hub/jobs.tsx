@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, getApiBase, routeMissingMessage } from '../api';
 import { ApiError } from '../shared/api/request';
 import { ImageLightbox, type LightboxImage } from '../image-lightbox';
+import { JobArtifacts } from './job-artifacts';
 import { Button, Dialog, Field, Input, Select, Textarea } from '../primitives';
 import type { JobLog, JobRow, JobsPayload } from './runtime';
 
@@ -93,104 +94,8 @@ async function restartHost(): Promise<void> {
   }
 }
 
-function mediaSrc(jobId: string, name: string): string {
-  return api('/media?job=' + encodeURIComponent(jobId) + '&kind=output&name=' + encodeURIComponent(name));
-}
+// 产物缩略图 / 下载链接 / 产物行已拆到 job-artifacts.tsx（AUDIT-004）
 
-function isImageName(name: string): boolean {
-  return /\.(png|jpe?g|webp)$/i.test(name);
-}
-
-function OutputThumb({
-  jobId,
-  name,
-  size = 40,
-  onView,
-}: {
-  jobId: string;
-  name: string;
-  size?: number;
-  /** 点缩略图直接开全屏看图，不再走「打开文件」（2026-11-19） */
-  onView?: (image: LightboxImage) => void;
-}) {
-  const [failed, setFailed] = useState(false);
-  // The existing media API accepts a basename. Nested outputs remain available
-  // through the job's output-directory action without issuing invalid requests.
-  if (/[\\/]/.test(name) || name.includes('..')) return <span className="break-all text-ws-dim">{name}</span>;
-  if (!isImageName(name)) return <OutputLink jobId={jobId} name={name} />;
-  if (failed) return <span className="text-ws-dim">{name}</span>;
-  const src = mediaSrc(jobId, name);
-  const thumb = (
-    <img
-      src={src}
-      alt={name}
-      width={size}
-      height={size}
-      className="rounded-sm object-cover"
-      style={{ width: size, height: size }}
-      onError={() => setFailed(true)}
-    />
-  );
-  if (!onView) return thumb;
-  return (
-    <button
-      type="button"
-      className="block cursor-zoom-in border-0 bg-transparent p-0 leading-none"
-      title={`查看 ${name}`}
-      onClick={() => onView({ src, alt: name })}
-    >
-      {thumb}
-    </button>
-  );
-}
-
-function OutputLink({ jobId, name }: { jobId: string; name: string }) {
-  return (
-    <a className="text-ws-brand" href={mediaSrc(jobId, name)} download={name}>
-      {name}
-    </a>
-  );
-}
-
-function JobArtifacts({
-  job,
-  size = 40,
-  fallback = null,
-  onView,
-}: {
-  job: JobRow;
-  size?: number;
-  fallback?: ReactNode;
-  onView?: (image: LightboxImage) => void;
-}) {
-  const files = Array.isArray(job.output?.files) ? job.output.files.filter((name) => typeof name === 'string' && name) : [];
-  const single = typeof job.output?.file === 'string' ? job.output.file : '';
-  const showSingle = Boolean(single) && !files.includes(single) && (isImageName(single) || /\.(wav|glb)$/i.test(single));
-  if (!files.length && !showSingle) return <>{fallback}</>;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {files.slice(0, 6).map((name) => (
-        <OutputThumb key={name} jobId={job.id} name={name} size={size} onView={onView} />
-      ))}
-      {files.length > 6 ? <span className="text-xs text-ws-dim">+{files.length - 6}</span> : null}
-      {showSingle && single ? (
-        isImageName(single) ? (
-          <OutputThumb jobId={job.id} name={single} size={size} onView={onView} />
-        ) : /\.(wav|glb)$/i.test(single) ? (
-          <OutputLink jobId={job.id} name={single} />
-        ) : null
-      ) : null}
-    </div>
-  );
-}
-
-/**
- * 一条作业 = 网格里的一张卡。原来是一条压扁的表格式行（id / 类型 / 状态 /
- * 三个链接挤在一行里），名字一长就截断，缩略图也没地方放，右边整片空着。
- * 改成卡片 + 自适应列宽之后：id 与类型在上、产物缩略图在中间、操作在下，
- * 一行放 2–5 张，视口越宽铺得越满。
- */
-/** 角色 / 场景 / 作品**分行**给：挤成一句「角色：… · 场景：… · 作品：…」一长就糊。 */
 function randomSourceLines(input: JobRow['input']): string[] {
   const raw = input?.randomPromptSources;
   if (!raw || typeof raw !== 'object') return [];

@@ -180,3 +180,48 @@ export async function waitForPort(port: number, label: string, ms = 120000) {
   }
   throw new Error(`${label} 启动超时（127.0.0.1:${port}）`);
 }
+
+/**
+ * 跑一条命令并收集输出（AUDIT-015）。
+ *
+ * `bgm.ts` / `animate-audio.ts` / `animate-interp.ts` / `animate-subtitle.ts`
+ * 各自抄了一份「spawn + 收集 stderr + 超时 kill」，四份实现细节还不一致。
+ * 统一到这里：成功返回输出，失败抛带退出码与尾部的错误，超时按 pid 杀掉。
+ */
+export function runCommand(
+  command: string,
+  args: string[],
+  opts: { cwd?: string; timeoutMs?: number; env?: NodeJS.ProcessEnv } = {},
+): Promise<{ stdout: string; stderr: string; code: number }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(command, args, {
+      cwd: opts.cwd,
+      env: opts.env ?? process.env,
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    const timer = opts.timeoutMs
+      ? setTimeout(() => {
+          child.kill();
+          reject(new Error(`${path.basename(command)} 超时（${Math.round((opts.timeoutMs ?? 0) / 1000)} 秒）`));
+        }, opts.timeoutMs)
+      : null;
+    child.stdout?.on("data", (chunk: Buffer) => {
+      stdout += chunk.toString("utf8");
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString("utf8");
+    });
+    child.on("error", (error) => {
+      if (timer) clearTimeout(timer);
+      reject(error);
+    });
+    child.on("close", (code) => {
+      if (timer) clearTimeout(timer);
+      if (code === 0) resolve({ stdout, stderr, code: 0 });
+      else reject(new Error(`${path.basename(command)} 退出码 ${code ?? "未知"}\n${(stderr || stdout).slice(-2000)}`));
+    });
+  });
+}

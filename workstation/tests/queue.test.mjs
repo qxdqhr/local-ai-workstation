@@ -22,7 +22,7 @@ const result = await build({
     });
     build.onLoad({ filter: /.*/, namespace: 'fixture' }, args => {
       const sources = {
-        './proc': 'export class Cancelled extends Error {}',
+        './proc': 'export class Cancelled extends Error {}; export async function runCommand(){throw new Error("runCommand 不该在夹具里被调用")}',
         './review': 'export function continueCharacter() {}',
         './voices': 'export function ensureCharacterDefaults() {}',
         './services': `export class GpuLeaseBusyError extends Error {} export async function withGpuLease(lease, fn) {return fn();} export async function stopOwnedAll() {s.stops=(s.stops||0)+1;}

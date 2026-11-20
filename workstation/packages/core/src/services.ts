@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { PATHS, localAiRoot } from "./paths.ts";
 import { configuredDevice, configuredServices } from "./config.ts";
+import { SERVICE_DEFAULTS } from "./types.ts";
 import {
   baseEnv,
   killPid,
@@ -29,19 +30,20 @@ interface ServiceDef {
   port: number;
   url: string | null;
   gpu: boolean;
+  /** 进程怎么活：child 跟着工作站，detached 必须脱离父进程（AUDIT-003） */
+  lifecycle: "child" | "detached";
   enabled?: boolean;
 }
 
-export const SERVICES: ServiceDef[] = [
-  { id: "comfyui", label: "ComfyUI", port: 8188, url: "http://127.0.0.1:8188", gpu: true },
-  { id: "indextts", label: "IndexTTS 页面", port: 7860, url: "http://127.0.0.1:7860", gpu: true },
-  { id: "indextts-worker", label: "IndexTTS 念稿", port: 7861, url: null, gpu: true },
-  { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
-  { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
-  { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true },
-  // 词格工具（2026-11-20 接入）：独立 Next 应用，工作站只负责把它当子进程拉起 + 用 iframe 展示
-  { id: "lyricgrid", label: "词格工具", port: 3100, url: "http://127.0.0.1:3100", gpu: false },
-];
+/** 唯一来源在 types.ts 的 SERVICE_DEFAULTS；这里只是加一个可变的 `enabled`。 */
+export const SERVICES: ServiceDef[] = SERVICE_DEFAULTS.map((item) => ({
+  id: item.id,
+  label: item.label,
+  port: item.port,
+  url: item.url,
+  gpu: item.gpu,
+  lifecycle: item.lifecycle,
+}));
 
 /** 把用户配置里的端口/启用状态叠到基础定义上。 */
 export function serviceDefs(): ServiceDef[] {
@@ -281,6 +283,34 @@ function prependPath(env: NodeJS.ProcessEnv, parts: string[]) {
   return env;
 }
 
+/**
+ * 按服务声明的 `lifecycle` 决定怎么 spawn（AUDIT-003）。
+ *
+ * `detached` 不是随手开的开关：Next 这类应用在 Windows 上被工作站当普通子进程拉起时，
+ * 会「Ready 之后立刻退出」（日志里一串 Ready、端口一闪就没）。声明成 detached 后
+ * 进程脱离父进程，停止仍走 `stopService` 按端口 PID 杀。
+ */
+function spawnLifecycle(
+  command: string,
+  args: string[],
+  opts: { cwd?: string; env: NodeJS.ProcessEnv; logFile: string },
+  svc: ServiceDef,
+): ReturnType<typeof spawn> {
+  if (svc.lifecycle !== "detached") {
+    return spawnService(command, args, { cwd: opts.cwd, env: opts.env, logFile: opts.logFile });
+  }
+  const fd = fs.openSync(opts.logFile, "a");
+  const child = spawn(command, args, {
+    cwd: opts.cwd,
+    env: opts.env,
+    windowsHide: true,
+    detached: true,
+    stdio: ["ignore", fd, fd],
+  });
+  child.unref();
+  return child;
+}
+
 async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }) {
   const svc = defOf(id);
   if (svc.enabled === false) throw new Error(`${svc.label} 已在设置里禁用`);
@@ -370,20 +400,12 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
     env.LYRIC_GRID_DATA = dataDir;
     // NODE_ENV 在 baseEnv() 里是只读类型，用 Object.assign 绕开类型（值本身就是要设的）
     Object.assign(env, { NODE_ENV: "production" });
-    /*
-     * 2026-11-20：这个 Next 应用用普通 spawnService 拉起来时，会「Ready」之后立刻退出
-     * （日志里只剩一堆 Ready，端口一闪就没）。手工 detached 启动则稳定常驻，
-     * 所以单独走 detached：进程脱离工作站的生命周期，停止时按端口 PID 杀（stopService 已按 pid 停）。
-     */
-    const fd = fs.openSync(logFile, "a");
-    child = spawn(process.execPath, [nextBin, "start", "-p", String(svc.port), "-H", "127.0.0.1"], {
-      cwd: PATHS.lyricGrid,
-      env,
-      windowsHide: true,
-      detached: true,
-      stdio: ["ignore", fd, fd],
-    });
-    child.unref();
+    child = spawnLifecycle(
+      process.execPath,
+      [nextBin, "start", "-p", String(svc.port), "-H", "127.0.0.1"],
+      { cwd: PATHS.lyricGrid, env, logFile },
+      svc,
+    );
   } else {
     throw new Error(`不能启动 ${id}`);
   }
@@ -433,22 +455,20 @@ function cpuOnly(id: ServiceId): boolean {
 }
 
 export async function openService(id: ServiceId) {
+  if (id === "indextts-worker") throw new Error("念稿进程没有页面");
+  const url = defOf(id).url;
+  if (!url) throw new Error("该服务没有页面");
+  // 两条显式策略（AUDIT-003）：纯 CPU 服务不申请 GPU 租约、也不检查显存占用
   if (cpuOnly(id)) {
-    if (id === "indextts-worker") throw new Error("念稿进程没有页面");
     await stopOwnedExcept(id);
     await startProcess(id, { pin: true });
-    const url = defOf(id).url;
-    if (!url) throw new Error("该服务没有页面");
     return url;
   }
   return serviceOperation(`open:${id}`, async () => {
-    if (id === "indextts-worker") throw new Error("念稿进程没有页面");
     const blocker = await gpuBlockerDetail(id);
     if (blocker) throw new GpuBusyError(blocker);
     await stopOwnedExcept(id);
     await startProcess(id, { pin: true });
-    const url = defOf(id).url;
-    if (!url) throw new Error("该服务没有页面");
     return url;
   });
 }

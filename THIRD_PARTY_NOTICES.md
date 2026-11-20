@@ -44,3 +44,10 @@ source and license string. The catalog intentionally does **not** mirror weights
 - The build output (`dist/`) contains only this project's code and Tailwind CSS.
 
 If you believe a notice is missing or incorrect, open an issue with the exact component and source.
+
+## lyric-grid-tool（词格工具）
+
+- 上游：https://github.com/qxdqhr/lyric-grid-tool
+- 本机位置：`tools/lyric-grid`，由工作站按需拉起，**未再分发**
+- 许可证：上游仓库未提供 LICENSE 文件、`package.json` 未声明 license（AUDIT-008）
+- 处置：仅本机自用；若要对外分发，必须先向上游作者确认许可或替换实现

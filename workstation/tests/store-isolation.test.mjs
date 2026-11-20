@@ -43,7 +43,7 @@ try {
               paths: `export const PATHS=${JSON.stringify({ jobsDir: root, logsDir: root, workJobs: root })}; export function jobDir(){return ${JSON.stringify(root)}}; export function jobWorkDir(){return ${JSON.stringify(root)}}`,
               review: 'export function continueCharacter(){}',
               voices: 'export function ensureCharacterDefaults(){}',
-              proc: 'export class Cancelled extends Error {}',
+              proc: 'export class Cancelled extends Error {}; export async function runCommand(){throw new Error("runCommand 不该在夹具里被调用")}',
               services:
                 'export class GpuLeaseBusyError extends Error{};export async function withGpuLease(_x,fn){return fn()} export async function gpuBlocker(){return null} export async function releaseIdle(){} export async function stopOwnedAll(){}',
               'comfy-cancellation':

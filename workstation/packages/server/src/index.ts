@@ -13,9 +13,16 @@ export { configureCore as configureRuntime } from '@ws/core';
  */
 
 import { spawn } from 'node:child_process';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { basename, dirname, join as joinPath, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+/**
+ * AUDIT-006：以前这里全是 `any`，等于没有类型边界。
+ * 真实载荷就是 Node 的 IncomingMessage / ServerResponse，插件宿主会额外挂一个 wsPrefix。
+ */
+type WsReq = IncomingMessage & { wsPrefix?: string; /** Next/插件宿主可能已解析好 body */ body?: unknown };
 import fs from 'node:fs';
 import { findOutputDirectory } from './output-directory.ts';
 import os from 'node:os';
@@ -56,6 +63,7 @@ import { handleCharacters } from './characters-route.ts';
 import { handleSchedule } from './schedule-route';
 import { handlePublish } from './publish-route';
 import { handleMeishi } from './meishi-route';
+import { requestGate } from './request-gate';
 import { bootSchedule, disposeSchedule, refreshPlanNextDue } from '@ws/core/schedule/loop';
 import { bootPublishPoll, disposePublishPoll } from '@ws/core/publish/status-poll';
 
@@ -166,7 +174,7 @@ function focusWindow(): void {
 }
 
 /** 由宿主拉起独立浏览器窗口；绕过 DSH/浏览器对 window.open 的拦截。 */
-function openWindow(req: any): { ok: boolean; mode?: string; already?: boolean; error?: string } {
+function openWindow(req: WsReq): { ok: boolean; mode?: string; already?: boolean; error?: string } {
   if (Date.now() < windowAliveUntil) {
     focusWindow();
     return { ok: true, already: true };
@@ -210,12 +218,12 @@ function openWindow(req: any): { ok: boolean; mode?: string; already?: boolean; 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const SERVICE_ACTIONS = new Set<ServiceAction>(['start', 'stop', 'open']);
 
-function isLoopback(req: any): boolean {
+function isLoopback(req: WsReq): boolean {
   const address = req?.socket?.remoteAddress;
   return typeof address === 'string' && LOOPBACK.has(address);
 }
 
-function sendJson(res: any, status: number, body: unknown): void {
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const text = JSON.stringify(body);
   res.statusCode = status;
   res.setHeader('content-type', 'application/json; charset=utf-8');
@@ -224,7 +232,7 @@ function sendJson(res: any, status: number, body: unknown): void {
   res.end(text);
 }
 
-function sendHtml(res: any, html: string): void {
+function sendHtml(res: ServerResponse, html: string): void {
   res.statusCode = 200;
   res.setHeader('content-type', 'text/html; charset=utf-8');
   res.setHeader('cache-control', 'no-store');
@@ -233,7 +241,7 @@ function sendHtml(res: any, html: string): void {
 }
 
 
-function sendWindowJs(res: any): void {
+function sendWindowJs(res: ServerResponse): void {
   try {
     const body = fs.readFileSync(WINDOW_JS);
     res.statusCode = 200;
@@ -246,7 +254,7 @@ function sendWindowJs(res: any): void {
   }
 }
 
-async function readJson(req: any): Promise<unknown> {
+async function readJson(req: WsReq): Promise<unknown> {
   if (req.body != null && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
   let text = '';
   if (typeof req.body === 'string') text = req.body;
@@ -260,7 +268,7 @@ async function readJson(req: any): Promise<unknown> {
   return JSON.parse(trimmed);
 }
 
-async function route(req: any, res: any): Promise<void> {
+async function route(req: WsReq, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname.slice((req.wsPrefix ?? PREFIX).length).replace(/\/+$/, '') || '/';
 
@@ -715,8 +723,11 @@ async function route(req: any, res: any): Promise<void> {
         sendJson(res, 404, { ok: false, error: '找不到作业目录及根目录内的上级目录。请检查设置中的 Local_AI 根目录、恢复目录或重新生成产物。' });
       return;
     }
-    // 用 cmd start 打开：比直接 spawn explorer 更容易把窗口提到前台
-    spawn('cmd.exe', ['/c', 'start', '', target], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    /*
+     * AUDIT-012：不再 `cmd.exe /c start <path>` —— 那会把路径交给 shell 解释，
+     * 目录名里带 `&`/`|` 就能注入命令。explorer.exe 用数组传参，不过 shell。
+     */
+    spawn('explorer.exe', [target], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
     sendJson(res, 200, { ok: true, dir: target });
     return;
   }
@@ -747,7 +758,7 @@ async function route(req: any, res: any): Promise<void> {
   sendJson(res, 404, { ok: false, error: 'not found', path });
 }
 
-export async function handler(req: any, res: any): Promise<void> {
+export async function handler(req: WsReq, res: ServerResponse): Promise<void> {
   // push 与 socket 拆除竞态会在 res 上抛 error；不吞掉可能打崩宿主。
   res.on('error', () => {});
 
@@ -756,11 +767,17 @@ export async function handler(req: any, res: any): Promise<void> {
     return;
   }
 
-  const origin = req.headers?.origin;
-  if (origin && origin !== `http://${req.headers.host}`) {
-    sendJson(res, 403, { ok: false, error: 'cross-origin request denied' }); return;
+  /*
+   * 准入判断抽到 request-gate.ts（AUDIT-001）：Origin 只出现在 fetch/XHR 里，
+   * `<img>`/`<form>` 这类跨站请求不带 Origin，必须额外看 Sec-Fetch-Site。
+   * 那段逻辑是纯函数，单测能直接守住（见 tests/audit-fixes.test.ts）。
+   */
+  const gate = requestGate(req.headers as Record<string, string | string[] | undefined>);
+  if (gate) {
+    sendJson(res, gate.status, { ok: false, error: gate.error });
+    return;
   }
-  if (req.wsPrefix === '/api' && /^\/(restart|window(?:\/|$)|window-)/.test(new URL(req.url, 'http://localhost').pathname.slice(4))) {
+  if (req.wsPrefix === '/api' && /^\/(restart|window(?:\/|$)|window-)/.test(new URL(req.url ?? '/', 'http://localhost').pathname.slice(4))) {
     sendJson(res, 410, { error: '此操作属于旧插件宿主，请使用浏览器或启动脚本。' }); return;
   }
   try {

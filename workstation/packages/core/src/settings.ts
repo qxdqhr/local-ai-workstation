@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { ServiceId } from "./types.ts";
+import { SERVICE_DEFAULTS, SERVICE_IDS as SERVICE_IDS_SOURCE } from "./types.ts";
 
 export interface ServiceSetting {
   port: number;
@@ -48,17 +49,12 @@ export interface SettingsBootstrap {
   workstation?: string;
 }
 
-const SERVICE_IDS: ServiceId[] = ["comfyui", "indextts", "indextts-worker", "rvc", "uvr", "gptsovits", "lyricgrid"];
+/** 服务清单不再在这里重复（AUDIT-002）：id 与默认端口都来自 types.ts 的 SERVICE_DEFAULTS。 */
+const SERVICE_IDS: ServiceId[] = [...SERVICE_IDS_SOURCE];
 
-const DEFAULT_SERVICES: Record<ServiceId, ServiceSetting> = {
-  comfyui: { port: 8188, enabled: true },
-  indextts: { port: 7860, enabled: true },
-  "indextts-worker": { port: 7861, enabled: true },
-  rvc: { port: 7865, enabled: true },
-  uvr: { port: 9873, enabled: true },
-  gptsovits: { port: 9874, enabled: true },
-  lyricgrid: { port: 3100, enabled: true },
-};
+const DEFAULT_SERVICES: Record<ServiceId, ServiceSetting> = Object.fromEntries(
+  SERVICE_DEFAULTS.map((item) => [item.id, { port: item.port, enabled: true }]),
+) as Record<ServiceId, ServiceSetting>;
 
 /** 测试误写 `process.env.LOCAL_AI_HOME = undefined` 时 Node 会落成字面量 "undefined"。 */
 function localAiHomeFromEnv(): string | undefined {

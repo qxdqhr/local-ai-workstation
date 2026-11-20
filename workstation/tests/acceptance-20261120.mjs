@@ -119,8 +119,10 @@ const check = (id, name, ok, detail = '') => rows.push({ id, name, ok: Boolean(o
 
 // ---------- F 词格工具 ----------
 {
+  // 2026-11-20 审计后：服务清单收敛到 types.ts 的 SERVICE_DEFAULTS（AUDIT-002）
   const svc = read(path.join(WS, 'packages/core/src/services.ts'));
-  check('F1', 'SERVICES 注册 lyricgrid（3100）+ 子进程启动分支', svc.includes("id: \"lyricgrid\"") && svc.includes('LYRIC_GRID_DATA'));
+  const defaults = read(path.join(WS, 'packages/core/src/types.ts'));
+  check('F1', 'lyricgrid 在唯一注册表里（types.ts）+ 启动分支带数据目录', defaults.includes('id: "lyricgrid"') && svc.includes('LYRIC_GRID_DATA'));
   check('F2', '工具代码已落地本地', exists(path.join(ROOT, 'tools/lyric-grid/package.json')) && exists(path.join(ROOT, 'tools/lyric-grid/node_modules/next')));
   check('F3', '数据落在 data/lyric-grid', exists(path.join(ROOT, 'data/lyric-grid/lyric-grid.db')));
 }
