@@ -7,9 +7,10 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+
 
 import { ffmpegExe } from "../services.ts";
+import { runCommand } from "../proc.ts";
 
 export type BgmMode = "none" | "file";
 
@@ -104,19 +105,13 @@ export function resolveBgmFile(config: BgmConfig, projectDir?: string | null): s
   return null;
 }
 
-function run(command: string, args: string[]): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-    let err = "";
-    child.stderr?.on("data", (chunk: Buffer) => {
-      err += chunk.toString("utf8");
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve(err);
-      else reject(new Error(`${path.basename(command)} 退出码 ${code ?? "未知"}\n${err.slice(-1500)}`));
-    });
-  });
+/**
+ * 已并入 proc.ts 的 runCommand（AUDIT-015）。这个薄包装只保留「把 stderr 当结果」的老语义：
+ * ffmpeg 的进度与错误都写在 stderr 上。
+ */
+async function run(command: string, args: string[]): Promise<string> {
+  const { stderr } = await runCommand(command, args);
+  return stderr;
 }
 
 export interface BgmMixResult {

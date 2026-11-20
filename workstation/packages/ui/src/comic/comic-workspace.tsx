@@ -31,6 +31,7 @@ import ProgressStrip from "./comic-progress.tsx";
 
 import ComicMatrix from './comic-matrix.tsx';
 import ComicQueue from './comic-queue.tsx';
+import { ComicLeftTabs } from './comic-left-tabs';
 import { composeFingerprint } from './compose-fingerprint.ts';
 import { sameView } from './view-match.ts';
 
@@ -691,21 +692,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
    */
 
   /** 展开某一块并滚过去（点粘性摘要时用）。 */
-  /** 左栏子 tab 的键盘漫游（左右方向键），与右栏 onTabKeyDown 同一套做法 */
-  function onLeftTabKeyDown(e: React.KeyboardEvent) {
-    const keys = LEFT_TABS.map((t) => t.key);
-    const i = keys.indexOf(leftTab);
-    let next = i;
-    if (e.key === "ArrowRight") next = (i + 1) % keys.length;
-    else if (e.key === "ArrowLeft") next = (i - 1 + keys.length) % keys.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = keys.length - 1;
-    else return;
-    e.preventDefault();
-    const k = keys[next];
-    setLeftTab(k);
-    leftTabRefs.current[k]?.focus();
-  }
+  /* 左栏分区的键盘漫游已随 tab 条一起搬到 comic-left-tabs.tsx（AUDIT-004）。 */
 
   /*
    * 旧版遗留检测：早先 createProject 会把全篇种子抄进每一格。
@@ -762,13 +749,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
    * 左栏分区的键。与右栏 TABS 同一个写法，但两者互不相干：
    * 左边管「这一组按什么画」，右边管「画了什么」。
    */
-  const LEFT_TABS: { key: LeftTab; label: string }[] = [
-    { key: "group", label: "风格分组" },
-    { key: "settings", label: "项目设定" },
-    { key: "lora", label: "LoRA" },
-    { key: "persona", label: "角色管理" },
-    { key: "actions", label: "操作" },
-  ];
   // Both fixed pane headers share a single visual treatment; panels keep their own scroll.
   const paneTabClass = 'rounded-none! active:translate-y-0! group relative inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-0 border-b-2 border-transparent bg-transparent px-2 text-sm text-ws-dim hover:bg-ws-raised hover:text-ws-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ws-brand aria-selected:border-ws-text aria-selected:bg-ws-raised aria-selected:font-semibold aria-selected:text-ws-text';
   const paneCountClass = 'text-xs font-normal tabular-nums text-ws-dim';
@@ -902,31 +882,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               改剧情时人设会被滚出视野，得来回滚。左栏 sticky 常显就没这个问题了。
             */}
             <div className="ws-left flex min-h-0 flex-col overflow-hidden bg-ws-surface">
-<div className="comic-pane-tabs flex-none border-b border-ws-border bg-ws-surface px-2">
-<div className="flex min-h-11 min-w-0 flex-nowrap overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="左栏分区" onKeyDown={onLeftTabKeyDown}>
-              {LEFT_TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  id={"lefttab-" + t.key}
-                  aria-selected={leftTab === t.key}
-                  aria-controls={"leftpanel-" + t.key}
-                  aria-label={t.label}
-                  title={t.label}
-                  tabIndex={leftTab === t.key ? 0 : -1}
-                  className={paneTabClass}
-                  onClick={() => setLeftTab(t.key)}
-                  ref={(el) => { leftTabRefs.current[t.key] = el; }}
-                >
-                  {t.key === 'group' ? '分组' : t.key === 'settings' ? '设定' : t.key === 'persona' ? '角色' : t.label}
-                  {t.key === "lora" && (draft.loras?.length ?? 0) > 0 ? (
-                    <span className={paneCountClass} aria-hidden="true">{draft.loras!.length}</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
-</div>
+<ComicLeftTabs current={leftTab} onChange={setLeftTab} loraCount={draft.loras?.length ?? 0} />
 <div className="comic-pane-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 [scrollbar-gutter:stable]">
 
             {/*

@@ -10,6 +10,7 @@ import { loadLayout } from "./spec.ts";
 import { COMIC_PATHS, firstExistingFont } from "./paths.ts";
 import { resolvePython } from "./python.ts";
 import { ffmpegExe } from "../services.ts";
+import { runCommand } from "../proc.ts";
 import type { AnimateSubtitleConfig } from "./animate.ts";
 import {
   absoluteSubtitleCues,
@@ -25,19 +26,9 @@ export interface BurnedSubtitle {
   text: string;
 }
 
-function run(command: string, args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-    let err = "";
-    child.stderr?.on("data", (chunk: Buffer) => {
-      err += chunk.toString("utf8");
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`${path.basename(command)} 退出 ${code}\n${err.slice(-1500)}`));
-    });
-  });
+/** AUDIT-015：统一走 proc.runCommand（失败时抛带退出码与 stderr 尾部的错误）。 */
+async function run(command: string, args: string[]): Promise<void> {
+  await runCommand(command, args);
 }
 
 const PUNCT_BREAK = /([，。！？、；：,.!?])/;
@@ -93,39 +84,15 @@ function displayText(cue: PanelLineCue, showSpeaker: boolean): string {
   return formatSubtitleLines(composed);
 }
 
-function probeVideoSize(file: string): Promise<{ w: number; h: number }> {
-  return new Promise((resolve, reject) => {
-    const probe = path.join(path.dirname(ffmpegExe()), "ffprobe.exe");
-    const bin = fs.existsSync(probe) ? probe : "ffprobe";
-    const child = spawn(
-      bin,
-      [
-        "-v",
-        "error",
-        "-select_streams",
-        "v:0",
-        "-show_entries",
-        "stream=width,height",
-        "-of",
-        "csv=p=0:s=x",
-        file,
-      ],
-      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
-    );
-    let text = "";
-    child.stdout?.on("data", (chunk: Buffer) => {
-      text += chunk.toString("utf8");
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      const [w, h] = text
-        .trim()
-        .split("x")
-        .map((n) => Number(n));
-      if (code === 0 && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) resolve({ w, h });
-      else reject(new Error(`读不到视频尺寸：${file}`));
-    });
-  });
+async function probeVideoSize(file: string): Promise<{ w: number; h: number }> {
+  const probe = path.join(path.dirname(ffmpegExe()), "ffprobe.exe");
+  const bin = fs.existsSync(probe) ? probe : "ffprobe";
+  const { stdout } = await runCommand(bin, [
+    "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0:s=x", file,
+  ]);
+  const [w, h] = stdout.trim().split("x").map((value) => Number(value));
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) throw new Error(`读不到视频尺寸：${file}`);
+  return { w, h };
 }
 
 /**

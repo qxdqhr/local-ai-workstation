@@ -10,6 +10,8 @@ import { loadFixes, loadLayout, loadPromptLib, loadSpec } from "./spec.ts";
 import { listTakes } from "./takes.ts";
 import { validate } from "./validate.ts";
 import { countSpecDir, listRuns, resolveView } from "./views.ts";
+import { createLogger } from "../log.ts";
+const log = createLogger("detail");
 
 /** 概览网格和侧栏用的缩略图宽度 */
 const THUMB_W = 420;
@@ -118,7 +120,8 @@ export async function buildComicDetail(project: string, run: string | null, asse
         negative: c.negative,
         seed: c.seed,
       }));
-    } catch {
+    } catch (error) {
+      log.warn("分格三视图编译失败，按空处理", { error: String(error) });
       compiled = [];
     }
 

@@ -13,6 +13,9 @@ import { bindingKey, wavFileName } from "../dub/script.ts";
 import type { DubRow } from "../dub/types.ts";
 import { ffmpegExe } from "../services.ts";
 import type { AnimateAudioConfig, AnimateAudioOverflow } from "./animate.ts";
+import { runCommand } from "../proc.ts";
+import { createLogger } from "../log.ts";
+const log = createLogger("animate-audio");
 
 /** 一格内一条台词在「该格时间轴」上的起止（对齐/截断之后）。 */
 export interface PanelLineCue {
@@ -48,44 +51,23 @@ function ffprobeBin(): string {
 }
 
 export async function probeDuration(file: string): Promise<number> {
-  const out = await new Promise<string>((resolve, reject) => {
-    const child = spawn(
-      ffprobeBin(),
-      ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file],
-      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
-    );
-    let text = "";
-    let err = "";
-    child.stdout?.on("data", (chunk: Buffer) => {
-      text += chunk.toString("utf8");
-    });
-    child.stderr?.on("data", (chunk: Buffer) => {
-      err += chunk.toString("utf8");
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve(text.trim());
-      else reject(new Error(`ffprobe 失败：${err || code}`));
-    });
-  });
+  // AUDIT-015：统一走 runCommand，不再自己拼 spawn + 收集
+  const { stdout } = await runCommand(
+    ffprobeBin(),
+    ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file],
+  );
+  const out = stdout.trim();
   const seconds = Number(out);
   if (!Number.isFinite(seconds) || seconds < 0) throw new Error(`读不到时长：${file}`);
   return seconds;
 }
 
-function runFfmpeg(args: string[]): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const child = spawn(ffmpegExe(), args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
-    let err = "";
-    child.stderr?.on("data", (chunk: Buffer) => {
-      err += chunk.toString("utf8");
-    });
-    child.on("error", reject);
-    child.on("close", (code) => {
-      if (code === 0) resolve();
-      else reject(new Error(`ffmpeg 退出 ${code}\n${err.slice(-1500)}`));
-    });
-  });
+/**
+ * AUDIT-015：ffmpeg 调用统一走 proc.runCommand。
+ * 失败时把 stderr 尾部一起抛出来 —— 以前这里只给退出码，报错得自己翻日志。
+ */
+async function runFfmpeg(args: string[]): Promise<void> {
+  await runCommand(ffmpegExe(), args);
 }
 
 function quoteConcat(file: string): string {
@@ -93,21 +75,21 @@ function quoteConcat(file: string): string {
 }
 
 async function sampleRateOf(file: string): Promise<number> {
-  const out = await new Promise<string>((resolve, reject) => {
-    const child = spawn(
-      ffprobeBin(),
-      ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "default=nw=1:nk=1", file],
-      { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] },
-    );
-    let text = "";
-    child.stdout?.on("data", (chunk: Buffer) => {
-      text += chunk.toString("utf8");
-    });
-    child.on("error", reject);
-    child.on("close", (code) => (code === 0 ? resolve(text.trim()) : resolve("32000")));
-  });
-  const n = Number(out);
-  return Number.isFinite(n) && n > 0 ? n : 32000;
+  // 读不到采样率不是致命错误：回退 32000（旧行为），但走 runCommand 统一错误形状
+  try {
+    const { stdout } = await runCommand(ffprobeBin(), [
+      "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "default=nw=1:nk=1", file,
+    ]);
+    const n = Number(stdout.trim());
+    if (!Number.isFinite(n) || n <= 0) {
+      log.warn("读不到采样率，回退 32000", { file });
+      return 32000;
+    }
+    return n;
+  } catch (error) {
+    log.warn("ffprobe 读采样率失败，回退 32000", { file, error: String(error) });
+    return 32000;
+  }
 }
 
 async function makeSilence(out: string, seconds: number, rate = 32000): Promise<void> {
