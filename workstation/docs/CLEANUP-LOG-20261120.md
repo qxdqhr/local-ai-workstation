@@ -72,12 +72,44 @@ acceptance 浏览器   → 断言失败 0 / 控制台错误 0 / 404 0
 > 老进程不会自己换代码。这次排查「词格工具起不来」就是因为跑的是旧进程，重建重启后正常。
 > 这条已经值得写进 `workstation/AGENTS.md`（下次补）。
 
-## 六、还没动的（等你点头）
+## 六、第 4-7 步（已执行，同日 17:5x）
+
+> 这四步是**归档**不是删除：文件还在同盘，只是从「工作区」挪到了 archive 目录。
+> 所以**磁盘空间基本没变**，换来的是「列表/脚本目录/文档索引不再被历史噪音挤满」。
+
+| 步 | 内容 | 去向 | 数量 |
+| --- | --- | --- | --- |
+| 4 | 早期测试漫画项目 + `projects/melody` + `projects/dsh-restart` | `work/_cleanup-archive/2026-11-20/projects/` | 6 个目录 / 335.8 MB |
+| 5 | `out/` 里 11-04 之前的成片与截图 | `out/archive/before-20261104/` | 38 个 / 803 MB |
+| 6 | 一次性实验脚本（MV/字幕、YuE2、LoRA 预览、其它） | `work/scripts/archive/` | 66 个 |
+| 7 | 过期文档 | `docs/archive/`（21 篇 + tasks 9 篇）、`workstation/docs/archive/`（19 篇） | 49 篇 |
+
+### 执行后的目录状态
+
+| 位置 | 之前 | 现在 |
+| --- | --- | --- |
+| `projects/comic` | 36 个项目（含 4 个早期测试项目） | **32 个**（都是 11-18 之后的热点项目 + 长期样本项目） |
+| `projects/` | comic / melody / simple / dsh-restart | **comic / simple** |
+| `work/scripts` 根 | 89 个文件 | **23 个**（7 个活动脚本 + 16 个运维/补丁脚本） |
+| `out/` 顶层 | 208 个文件 | 138 个（近期成片） |
+| `docs/` 根 | 44 个（含 tasks 子目录） | 12 篇现行文档 + `archive/` |
+| `workstation/docs/` 根 | 37 篇 | 18 篇现行 + `archive/` |
+
+### 断链处理
+
+`docs/README.md` 里指向被移动文档的链接已改到 `archive/`，并给归档条目加 📦 标记；
+根 `README.md` 6 处引用（念稿/翻唱/漫画/SynthV 计划/Next 迁移计划）同步改到 archive 路径。
+
+### 验证
+
+```
+typecheck 0 · boundaries 0 · npm test 0
+acceptance 静态 38/38 · 浏览器 0 失败 / 0 控制台错误 / 0 404
+/api/health 200 · /api/comic 32 个项目
+```
+
+## 七、还剩第 8 步（等你点头）
 
 | 步骤 | 内容 | 预计释放 |
 | --- | --- | --- |
-| 第 4 步 | 4 个早期测试漫画项目（`ktn_test`、`miku_hatsuboshi_4p`、`miku_sowing_4p`、`hanamisaki_4p`）+ `projects/melody`、`projects/dsh-restart` | ~140 MB |
-| 第 5 步 | `out/` 里 11-02~03 的 MV 实验成片（已在 B 站） | ~700 MB |
-| 第 6 步 | 把 31 个一次性实验脚本移进 `work/scripts/archive/` | 小 |
-| 第 7 步 | `docs/` + `workstation/docs/` 过期文档归档 | 小 |
-| 第 8 步 | `work/mv` + `work/mv2`（18.9 GB）、`work/dl`（9.6 GB） | **~28 GB**（不可恢复，需明确同意） |
+| 第 8 步 | `work/mv` + `work/mv2`（18.9 GB）、`work/dl`（9.6 GB） | **~28 GB**（真删，不可恢复） |
