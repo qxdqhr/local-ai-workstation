@@ -11,6 +11,7 @@ terms before redistributing anything.
 | DeepSeek Harness (DSH) | Host application; not bundled | See the DSH distribution you installed |
 | ComfyUI | Image generation runtime; downloaded separately, not bundled | GPL-3.0 (upstream) |
 | Node.js | Runtime | MIT-style Node license |
+| [Lucide](https://lucide.dev) / lucide-react | UI icons | ISC; see the dependency's bundled license and notices |
 
 ## Models / weights (downloaded, not stored in this repo)
 

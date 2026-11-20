@@ -20,7 +20,7 @@
 | `models\` | 56.9 GB | 所有权重，按工具分类 | 见下方结构树 |
 | `tools\` | 60.1 GB | 各工具的代码与 Python 环境 | 权重不在这里，靠 junction 指过去 |
 | `projects\` | 1.0 GB | 工程（分格、成片、配音、`jobs\`）+ `simple\` 单次作业 | 一部漫画一个目录 |
-| `workstation\` | 70 MB | 工作站引擎 + DSH 插件源码 | `packages\{core,plugin,ui}` |
+| `workstation\` | — | 本地 Next.js 工作站、共享引擎及旧插件适配 | `packages\{core,server,ui,web,plugin}` |
 | `agent\` | 1.5 GB | DSH Desktop 安装目录 | 别动 |
 | `docs\` | 0.3 GB | 设计 / 流程 / 调研文档 | 索引见 [docs/README.md](docs/README.md) |
 | `scripts\` | 0.2 MB | 启动脚本（ComfyUI / TTS / RVC / 重启 DSH） | `comic\comic.py` 是漫画绘图层 |
@@ -138,7 +138,7 @@ D:\Local_AI
 │   └── TripoSG\
 ├── cache\                       # pip 等缓存（避免占满 C:）
 ├── projects\comic\<项目>\        # 漫画：comic.json / layout.json / panels\ / pages\
-├── workstation\                 # 工作站引擎与 DSH 插件。界面在 DSH 里打开；
+├── workstation\                 # 工作站引擎与本地 Next.js 网页；
 │                                #   命令行见 docs/角色漫画生成流程.md
 └── scripts\
     ├── comic\comic.py           # 漫画绘图层（拼页、中文气泡），由 Node 调用
@@ -185,7 +185,7 @@ IndexTTS / TripoSG / GPT-SoVITS / RVC / UVR 的推理脚本使用相对路径，
 配置只有一份：项目根目录 `config.json`（`config.example.json` 是模板，真实配置不入库）。
 里面只剩：root、workstation、device、6 个服务端口/启用开关、下载设置、界面语言。
 
-DSH 面板的「设置」页可以直接改；改完重启对应服务即可。
+工作站网页的「工作站设置」页可以直接改；改完重启对应服务即可。
 
 **不再有这三项（2026-10-22 精简）**
 
@@ -199,13 +199,12 @@ DSH 面板的「设置」页可以直接改；改完重启对应服务即可。
 
 旧 `workstation/data/launcher-ports.json` 已不再读取，端口以 `config.json` 为准。
 
-## 独立窗口
+## 工作站网页
 
-工作站顶栏右侧的「弹出」会在独立浏览器窗口打开工作站（只允许一个；再次点击聚焦已有窗口）。
-弹窗只包含工作站和一条细顶栏，不包含 DSH 会话列表；弹出成功后 DSH 主窗口自动切回会话。
-关闭弹窗只关视图，不会停止服务/作业。
+双击 `start_workstation.cmd` 启动本地 Next.js 服务，在浏览器打开 http://127.0.0.1:3000。首次安装与开发命令见 [工作站说明](workstation/README.md)。
+关闭网页只关视图，不会停止服务或作业；在启动终端按 Ctrl+C 停止。切换前先停用旧 DSH 工作站插件。
 
-实现说明见 [docs/decisions-workstation-window.md](docs/decisions-workstation-window.md)。
+迁移说明见 [Next.js 迁移计划](workstation/docs/NEXTJS-MIGRATION-PLAN.md)。旧独立窗口设计文档保留作历史记录。
 
 ## 启动
 
