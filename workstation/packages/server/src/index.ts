@@ -64,6 +64,8 @@ import { handleSchedule } from './schedule-route';
 import { handlePublish } from './publish-route';
 import { handleMeishi } from './meishi-route';
 import { requestGate } from './request-gate';
+import { healthPayload } from '@ws/core/health';
+import { runMaintenance } from '@ws/core/maintenance';
 import { bootSchedule, disposeSchedule, refreshPlanNextDue } from '@ws/core/schedule/loop';
 import { bootPublishPoll, disposePublishPoll } from '@ws/core/publish/status-poll';
 
@@ -271,6 +273,28 @@ async function readJson(req: WsReq): Promise<unknown> {
 async function route(req: WsReq, res: ServerResponse): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname.slice((req.wsPrefix ?? PREFIX).length).replace(/\/+$/, '') || '/';
+
+  /*
+   * 健康检查与数据清理（2026-11-20 优化项）。
+   * /health 只读；/maintenance/prune 会删文件，走 POST 且只清日志/备份/孤儿目录/旧导出。
+   */
+  if (path === '/health' && req.method === 'GET') {
+    sendJson(res, 200, await healthPayload());
+    return;
+  }
+  if (path === '/maintenance/prune' && req.method === 'POST') {
+    let body: Record<string, unknown> = {};
+    try { body = (await readJson(req)) as Record<string, unknown>; } catch { body = {}; }
+    const result = runMaintenance({
+      dryRun: body.dryRun === true,
+      backupDays: typeof body.backupDays === 'number' ? body.backupDays : undefined,
+      logDays: typeof body.logDays === 'number' ? body.logDays : undefined,
+      jobDays: typeof body.jobDays === 'number' ? body.jobDays : undefined,
+      exportDays: typeof body.exportDays === 'number' ? body.exportDays : undefined,
+    });
+    sendJson(res, 200, { ok: true, ...result });
+    return;
+  }
 
   if (path === '/catalog' && req.method === 'GET') {
     await writeWebResponse(req, res, catalogGet());
@@ -792,6 +816,15 @@ export async function startupReconcile(): Promise<void> {
   try {
     recoverInterruptedJobs();
     await reapOwned();
+    // 每次启动做一次轻量清理：备份/日志/孤儿作业目录（不动 panels/pages 这些产物）
+    try {
+      const pruned = runMaintenance({});
+      if (pruned.logs || pruned.jobs || pruned.exports || pruned.backups) {
+        console.log('[local-ai-workstation] 启动清理', pruned);
+      }
+    } catch (error) {
+      console.error('[local-ai-workstation] 启动清理失败', error);
+    }
     refreshPlanNextDue();
     bootSchedule();
     bootPublishPoll();

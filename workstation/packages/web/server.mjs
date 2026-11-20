@@ -40,7 +40,31 @@ try {
  app=next({dev,dir:fileURLToPath(new URL('.',import.meta.url)),hostname:'127.0.0.1',port});
  await app.prepare();
  const handle=app.getRequestHandler();
+ /*
+  * 安全响应头（2026-11-20 优化项）。
+  * 工作站是本机应用，但页面里会嵌 iframe（ComfyUI / 词格工具）和本地媒体；
+  * 加一层 CSP 主要是挡住「外站脚本被引进来」和「页面被别的站点框住」。
+  * 刻意保留 'unsafe-inline' / 'unsafe-eval'：Next 运行时与 Tailwind 内联样式需要，
+  * 收紧到 nonce 的改造成本远大于本机单用户场景的收益。
+  */
+ const securityHeaders = {
+  'content-security-policy': [
+   "default-src 'self'",
+   "img-src 'self' data: blob:",
+   "media-src 'self' data: blob:",
+   "style-src 'self' 'unsafe-inline'",
+   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+   "connect-src 'self' http://127.0.0.1:* ws://127.0.0.1:*",
+   "frame-src http://127.0.0.1:* http://localhost:*",
+   "frame-ancestors 'self'",
+   "base-uri 'self'",
+   "form-action 'self'",
+  ].join('; '),
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'no-referrer',
+ };
  server=createServer((req,res)=>{
+  for(const [key,value] of Object.entries(securityHeaders)) res.setHeader(key,value);
   if(!ready){res.writeHead(503,{'retry-after':'1'});res.end('工作站正在恢复任务，请稍后重试');return;}
   const path=new URL(req.url,'http://localhost').pathname;
   if(path==='/api'||path.startsWith('/api/')) {req.wsPrefix='/api';void runtime.handler(req,res);}

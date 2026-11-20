@@ -218,23 +218,99 @@ function archiveLegacyPlan(): void {
   fs.renameSync(legacy, archived);
 }
 
+/**
+ * 写计划文件。
+ *
+ * 2026-11-20 修（备份爆炸）：之前**每次写都复制一份备份**，而 `loop.ts` 在下次运行时间变化时
+ * 就会 savePlans，结果一天堆出 11,600 个备份文件（19.9MB）。
+ * 现在：
+ * - 内容没变就完全不写（连临时文件都不建）
+ * - 备份改成**每天最多一份**（`YYYY-MM-DD.json`），当天已有就跳过
+ * - 旧备份交给 `pruneScheduleBackups()` 按保留天数清
+ */
 function writePlansAtomic(plans: SchedulePlan[]): void {
   const dir = scheduleDir();
   fs.mkdirSync(dir, { recursive: true });
   const file = plansFile();
+  const payload = { schema: 1 as const, plans };
+  const text = JSON.stringify(payload, null, 2);
+
+  // 内容没变就直接返回：既省 IO，也不会把备份刷成瀑布
+  try {
+    if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) return;
+  } catch {
+    /* 读不出来就照常写，让真正的错误在写盘时暴露 */
+  }
+
   if (fs.existsSync(file)) {
     const backups = backupDir();
     fs.mkdirSync(backups, { recursive: true });
-    fs.copyFileSync(file, path.join(backups, `${legacyStamp()}.json`));
+    const day = new Date().toISOString().slice(0, 10);
+    const daily = path.join(backups, `${day}.json`);
+    if (!fs.existsSync(daily)) fs.copyFileSync(file, daily);
   }
-  const payload = { schema: 1 as const, plans };
+
   const temp = `${file}.tmp`;
   try {
-    fs.writeFileSync(temp, JSON.stringify(payload, null, 2), { flag: 'wx' });
+    fs.writeFileSync(temp, text, { flag: 'wx' });
     fs.renameSync(temp, file);
   } finally {
     if (fs.existsSync(temp)) fs.unlinkSync(temp);
   }
+}
+
+/**
+ * 清计划备份。
+ *
+ * 两条规则，缺一不可：
+ * 1. 超过 `keepDays` 的全删（按 mtime）
+ * 2. **同一天最多留 `perDay` 份**（最新的几份）—— 2026-11-19 之前每写一次就复制一份备份，
+ *    留下 11,673 个文件全在同一天里，光靠「保留 14 天」一个都删不掉。
+ */
+export function pruneScheduleBackups(keepDays = 14, now = Date.now(), perDay = 2): number {
+  const dir = backupDir();
+  if (!fs.existsSync(dir)) return 0;
+  const cutoff = now - Math.max(1, keepDays) * 24 * 60 * 60 * 1000;
+  const byDay = new Map<string, { file: string; mtime: number }[]>();
+  let removed = 0;
+
+  for (const name of fs.readdirSync(dir)) {
+    if (!name.endsWith('.json')) continue;
+    const full = path.join(dir, name);
+    let mtime = 0;
+    try {
+      mtime = fs.statSync(full).mtimeMs;
+    } catch {
+      continue;
+    }
+    if (mtime < cutoff) {
+      try {
+        fs.unlinkSync(full);
+        removed += 1;
+      } catch {
+        /* 删不掉就下次再说 */
+      }
+      continue;
+    }
+    const day = new Date(mtime).toISOString().slice(0, 10);
+    const bucket = byDay.get(day) ?? [];
+    bucket.push({ file: full, mtime });
+    byDay.set(day, bucket);
+  }
+
+  for (const bucket of byDay.values()) {
+    bucket.sort((a, b) => b.mtime - a.mtime);
+    for (const extra of bucket.slice(Math.max(1, perDay))) {
+      try {
+        fs.unlinkSync(extra.file);
+        removed += 1;
+      } catch {
+        /* 同上 */
+      }
+    }
+  }
+
+  return removed;
 }
 
 export function loadPlans(): SchedulePlan[] {

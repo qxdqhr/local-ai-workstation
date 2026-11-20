@@ -64,7 +64,46 @@ export function ensureThumbnail(source: string, width: number): ThumbResult {
   if (res.status !== 0 || !fs.existsSync(dest)) {
     throw new Error(`生成缩略图失败: ${res.stderr?.trim() || res.error?.message || "未知错误"}`);
   }
+  pruneThumbs(dir);
   return { file: dest, width, height: 0 };
+}
+
+/**
+ * 缩略图缓存上限（2026-11-20 优化项）。
+ *
+ * 缓存键带 mtime，重跑一格就多一个文件；几个项目几十格跑下来 `.thumbs` 会一直涨。
+ * 每次生成后检查一下：超过 `MAX_THUMBS` 就按 mtime 删最旧的，留 `KEEP_THUMBS` 个。
+ * 删掉只是下次再缩一次，不影响正确性。
+ */
+const MAX_THUMBS = 400;
+const KEEP_THUMBS = 300;
+
+function pruneThumbs(dir: string): void {
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir).filter((name) => name.endsWith('.png'));
+  } catch {
+    return;
+  }
+  if (names.length <= MAX_THUMBS) return;
+  const stats = names
+    .map((name) => {
+      const full = path.join(dir, name);
+      try {
+        return { full, mtime: fs.statSync(full).mtimeMs };
+      } catch {
+        return null;
+      }
+    })
+    .filter((row): row is { full: string; mtime: number } => row !== null)
+    .sort((a, b) => b.mtime - a.mtime);
+  for (const row of stats.slice(KEEP_THUMBS)) {
+    try {
+      fs.rmSync(row.full, { force: true });
+    } catch {
+      /* 删不掉就下次再说 */
+    }
+  }
 }
 
 /** 清掉项目的缩略图缓存（源图被删或项目重跑很多次后可以调）。 */
