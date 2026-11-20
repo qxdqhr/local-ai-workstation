@@ -128,3 +128,5 @@ workstation/codex_*
 /workstation/tests/review-evidence/
 # 代理测速/挑选的中间结果（含节点地址，只有本地有用）
 /xray-*.json
+# 单次作业产物（图 + 元数据）不入库：每次跑都会新增，属生成物（2026-11-20）
+/projects/simple/jobs/
