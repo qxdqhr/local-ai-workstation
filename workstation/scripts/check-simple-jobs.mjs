@@ -3,7 +3,9 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const ws = path.resolve('D:/Local_AI/workstation');
+const ws = process.env.LOCAL_AI_HOME
+  ? path.join(process.env.LOCAL_AI_HOME, 'workstation')
+  : path.resolve(import.meta.dirname, '..');
 const host = await import(pathToFileURL(path.join(ws, 'packages/plugin/dist/host.js')).href);
 
 const tools = [];

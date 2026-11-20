@@ -1,9 +1,59 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import type { PublishRecord } from '../types.ts';
 import { loadPublishSettings } from '../settings.ts';
 
-export const BILI_EXE = 'C:\\Users\\95166\\.local\\bin\\bili.exe';
+/**
+ * bili CLI 的位置（2026-11-20 迁移检查时改）。
+ *
+ * 原来写死 `C:\Users\95166\.local\bin\bili.exe` —— 换电脑/换用户名直接失效。
+ * 现在按优先级找：`BILI_CLI` 环境变量 → 用户目录下的常见位置 → PATH。
+ * `biliHints()` 给 doctor 用，说明都试过哪些地方。
+ */
+function biliCandidates(): string[] {
+  const env = (process.env.BILI_CLI ?? '').trim();
+  const home = process.env.USERPROFILE ?? process.env.HOME ?? os.homedir();
+  const list = [
+    env,
+    path.join(home, '.local', 'bin', 'bili.exe'),
+    path.join(home, '.local', 'bin', 'bili'),
+    path.join(home, 'scoop', 'shims', 'bili.exe'),
+    '/usr/local/bin/bili',
+    '/usr/bin/bili',
+  ];
+  return list.filter((item) => item && item.trim());
+}
+
+/** 第一个真正存在的 bili 可执行文件；都没有就返回首选候选（让调用方报清晰错误）。 */
+export function resolveBiliExe(): string {
+  const found = biliCandidates().find((item) => {
+    try {
+      return fs.existsSync(item);
+    } catch {
+      return false;
+    }
+  });
+  return found ?? biliCandidates()[0];
+}
+
+/** 给 doctor / 报错提示用的查找说明。 */
+export function biliHints(): string[] {
+  const candidates = biliCandidates();
+  return [
+    `BILI_CLI 环境变量：${process.env.BILI_CLI?.trim() || '(未设置)'}`,
+    ...candidates.slice(1).map((item) => `候选：${item}${fs.existsSync(item) ? '（存在）' : ''}`),
+    '也可以用 PATH 里的 bili（Windows 下通常由 scoop/npm 装到 ~/scoop/shims）',
+  ];
+}
+
+/** 兼容旧调用点：等价于 resolveBiliExe()。 */
+export function BILI_EXE_OR_ENV(): string {
+  return resolveBiliExe();
+}
+
+export const BILI_EXE = resolveBiliExe();
 
 const UPLOAD_TIMEOUT_MS = 30 * 60 * 1000;
 
@@ -62,8 +112,8 @@ export function rejectedTagsFromError(error: unknown): string[] {
 }
 
 function biliPath(): string {
-  const env = (process.env.BILI_CLI ?? '').trim();
-  return env || BILI_EXE;
+  // 每次都重新解析：用户可能在设置页改了 BILI_CLI，或者中途装了 CLI
+  return resolveBiliExe();
 }
 
 export function runBili(args: string[]): Promise<unknown> {

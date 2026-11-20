@@ -11,6 +11,7 @@ import { execFile } from "child_process";
 import { cloudHealth, downloadFile, pollPrompt, submitPrompt, uploadImage } from "./client.ts";
 import { buildWanGraph } from "./wan.ts";
 import { ffmpegPath } from "../env.ts";
+import { localAiRoot } from "../paths.ts";
 
 export interface CloudJob {
   id: string;
@@ -60,7 +61,7 @@ function asset(root: string, id: string, file: string) {
 
 function runFfmpeg(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    execFile(ffmpegPath(process.env.WS_ROOT ?? "D:/Local_AI"), args, { windowsHide: true }, (error) => {
+    execFile(ffmpegPath(localAiRoot()), args, { windowsHide: true }, (error) => {
       if (error) reject(error);
       else resolve();
     });

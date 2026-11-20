@@ -491,6 +491,12 @@ async function stopOwnedExcept(keep?: ServiceId) {
   await syncServices();
   for (const svc of serviceDefs()) {
     if (svc.id === keep) continue;
+    /*
+     * 2026-11-20 修：不碰显卡的服务（词格工具这类）不该被「要开 GPU 服务」顺手停掉。
+     * 之前出图作业启动 ensureService('comfyui') → stopOwnedExcept → 把词格工具一起杀了，
+     * 表现就是「刚启动、过一会儿 3100 自己没了」。
+     */
+    if (svc.gpu === false) continue;
     const rec = procs.get(svc.id);
     if (rec?.owned && !rec.pinned) await stopService(svc.id);
   }
