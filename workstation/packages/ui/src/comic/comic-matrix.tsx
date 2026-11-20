@@ -60,31 +60,31 @@ export default function ComicMatrix({
 
   return (
     <div className="matrix-wrap">
-      <p className="text-ws-dim matrix-hint">
-        行 = 分格，列 = 组（基准 + 各变体）。点任意一格跳到那一组的这一格 —— 矩阵只用来对比，
-        不做跨组改写（跨组采用会连风格段一起换掉，要换请到那一组里去换）。
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ws-border pb-3 text-xs text-ws-dim">
+        <span>点击图片进入对应分格；采用图片请在对应分组操作。</span>
+        <span className="tabular-nums">{panelIds.length} 格 × {columns.length} 组</span>
+      </div>
       {/*
         用原生 table：这是真正的二维表格（行与列都有表头），
         table 自带的行列语义对读屏是白送的，div 网格要手写一堆 role。
       */}
-      <div className="matrix-scroll">
-        <table className="matrix">
+      <div className="overflow-x-auto pb-2">
+        <table className="table-fixed border-separate border-spacing-2" style={{ width: 80 + columns.length * 180, minWidth: 80 + columns.length * 180 }}>
           <thead>
             <tr>
-              <th scope="col" className="mx-corner">
+              <th scope="col" className="text-left align-bottom text-xs font-normal text-ws-dim" style={{ width: 80 }}>
                 格 \ 组
               </th>
               {columns.map((col) => (
                 <th
                   key={col.runId || "__base__"}
                   scope="col"
-                  className={col.runId === currentRun ? "mx-head current" : "mx-head"}
+                  className={`break-words border-b p-2 text-left align-top ${col.runId === currentRun ? 'border-ws-text bg-ws-raised' : 'border-ws-border'}`}
                 >
-                  <span className="mx-head-name">{col.label}</span>
-                  <span className="mx-head-style">{col.style}</span>
-                  <span className="mx-head-count">
-                    {col.generated}/{col.total}
+                  <span className="block text-sm font-semibold">{col.label}</span>
+                  <span className="mt-1 block text-xs font-normal text-ws-dim">{col.style}</span>
+                  <span className="mt-1 block text-xs font-normal tabular-nums text-ws-dim">
+                    {col.generated}/{col.total} 格{col.runId === currentRun ? ' · 当前' : ''}
                   </span>
                 </th>
               ))}
@@ -93,19 +93,18 @@ export default function ComicMatrix({
           <tbody>
             {panelIds.map((pid, rowIndex) => (
               <tr key={pid}>
-                <th scope="row" className="mx-row">
-                  <span className="mx-row-id">{pid}</span>
-                  <span className="text-ws-dim">#{rowIndex + 1}</span>
+                <th scope="row" className="align-middle text-left font-ws-mono text-sm font-semibold" title={`第 ${rowIndex + 1} 格`}>
+                  {pid}
                 </th>
                 {columns.map((col) => {
                   const cell = index.get(`${pid}\u0000${col.runId}`);
                   const isCurrent = col.runId === currentRun;
                   return (
-                    <td key={col.runId || "__base__"} className={isCurrent ? "mx-cell current" : "mx-cell"}>
+                    <td key={col.runId || "__base__"} className={isCurrent ? "bg-ws-raised p-1 align-middle" : "p-1 align-middle"}>
                       {cell ? (
                         <button
                           type="button"
-                          className="mx-thumb"
+                          className="block w-full overflow-hidden rounded border border-ws-border bg-ws-surface p-0 hover:border-ws-brand"
                           onClick={() => onOpen(col.runId, pid)}
                           title={
                             `打开 ${col.label} 的 ${pid}` +
@@ -113,11 +112,11 @@ export default function ComicMatrix({
                           }
                           aria-label={`打开 ${col.label} 的 ${pid}`}
                         >
-                          <img src={cell.thumb} alt={`${col.label} 的 ${pid}`} loading="lazy" />
+                          <img className="block h-40 w-full object-contain" src={cell.thumb} alt={`${col.label} 的 ${pid}`} loading="lazy" />
                         </button>
                       ) : (
                         /* 没出图：明确的空缺，不是错误 */
-                        <span className="mx-empty" title={`${col.label} 的 ${pid} 还没出图`}>
+                        <span className="grid h-40 place-items-center text-xs text-ws-dim" title={`${col.label} 的 ${pid} 还没出图`}>
                           未出图
                         </span>
                       )}

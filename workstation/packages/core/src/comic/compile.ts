@@ -5,13 +5,12 @@
  *
  *     <人设段> , <这一格的剧情/画面段> , <风格段>
  *
- * 一致性就来自这里：人设段和风格段**逐字相同**（不是语义相近），
- * 只有剧情段是这一格的变量。所以「换角色/换人设」只改 tag 或人设框，
- * 「换一格画面」只改 scene，两边不可能互相污染。
+ * 旧项目保留原人设优先级；显式启用 cast-v1 后，人设由出场角色与公共补充组成。
+ * 人设允许随出场变化，角色资料本身在项目内共享。动作仍只来自剧情段。
  *
  * ⚠️ 历史坑：曾经让人设段**整段取代**剧情段和风格段，结果是全片提交
  *    完全相同的提示词，再配上同一个种子就出了 N 张一模一样的图。
- *    所以现在**只有一种拼法，没有分支**：三段永远都拼。
+ *    人设、剧情、画风始终分段；无人场景允许空人设，不省略剧情或画风。
  *    另外有 findDuplicates() 做守卫，正向+种子双双相同就报出来。
  *
  * 任何地方想拼正向提示词都必须调 compilePrompt，
@@ -72,6 +71,11 @@ export function resolvePersona(
 ): { persona: string; personaSource: CompiledPrompt["personaSource"] } {
   const panelPersona = panel.persona?.trim();
   if (panelPersona) return { persona: panelPersona, personaSource: "panel" };
+  if (spec.characterMode === 'cast-v1') {
+    const characters = selectedCharacters(spec, panel);
+    const persona = [...characters.map(c => c.positive.trim()), spec.commonPrompt?.trim()].filter(Boolean).join(', ');
+    return { persona, personaSource: 'character' };
+  }
 
   const specPersona = spec.persona?.trim();
   if (specPersona) return { persona: specPersona, personaSource: "spec" };
@@ -83,6 +87,19 @@ export function resolvePersona(
     persona: pick(lib.character, spec.character_tag, "character_tag"),
     personaSource: "character",
   };
+}
+
+/** Resolve IDs strictly: deleting/renaming an assigned character must not silently change a prompt. */
+function selectedCharacters(spec: ComicSpec, panel: Panel) {
+  const characters = spec.characters ?? [];
+  const ids = characters.map(c => c.id);
+  if (new Set(ids).size !== ids.length || ids.some(id => !id?.trim())) throw new SpecError('项目角色 ID 为空或重复');
+  return [...new Set(panel.cast ?? [])].map(id => {
+    const character = characters.find(c => c.id === id);
+    if (!character) throw new SpecError(`[${panel.id}] 出场角色 ${id} 不存在`);
+    if (!character.name?.trim() || !character.positive?.trim()) throw new SpecError(`[${panel.id}] 角色 ${character.name || id} 缺名称或外貌提示词`);
+    return character;
+  });
 }
 
 /**
@@ -103,8 +120,12 @@ export function resolveLoras(
   modelVersion?: string,
 ): { loras: ResolvedLora[]; triggers: string[]; dropped: { name: string; reason: string }[] } {
   // 篇 > 库：项目自己选了就用项目的，没选才退回库级兜底
-  const configured = spec.loras ?? lib.model?.lora ?? [];
-  const scale = panel.lora_scale ?? 1;
+  const base = spec.loras ?? lib.model?.lora ?? [];
+  const sources = [
+    { label: '公共组合快照', loras: base },
+    ...(spec.characterMode === 'cast-v1' && spec.loraPolicy !== 'group-only' ? selectedCharacters(spec, panel).map(c => ({ label: `角色 ${c.name}`, loras: c.loras ?? [] })) : []),
+  ];
+  const scale = spec.loraPolicy === 'group-only' ? 1 : panel.lora_scale ?? 1;
   const catalog = listLoras();
   const byName = new Map(catalog.map((o) => [o.name, o]));
   const version = modelVersion ?? spec.modelVersion ?? lib.model.version ?? "";
@@ -112,15 +133,27 @@ export function resolveLoras(
   const loras: ResolvedLora[] = [];
   const triggers: string[] = [];
   const dropped: { name: string; reason: string }[] = [];
-  for (const l of configured) {
+  const seen = new Map<string, { signature: string; source: string }>();
+  for (const source of sources) for (const l of source.loras) {
     if (l.enabled === false) continue;
+    if (!l.name?.trim() || !Number.isFinite(l.strength_model) || !Number.isFinite(l.strength_clip)) throw new SpecError(`[${panel.id}] ${source.label} 的 LoRA 名称或强度无效`);
     const opt = byName.get(l.name);
     if (version && opt && !opt.compatibleWith(version)) {
       const bases = opt.baseModels.length ? opt.baseModels.join(", ") : "空";
+      if (spec.characterMode === 'cast-v1') throw new SpecError(`[${panel.id}] ${source.label} 的 LoRA ${l.name} 与底模 ${version} 不兼容`);
       dropped.push({ name: l.name, reason: `与模型版本 ${version} 不兼容（baseModels: ${bases}）` });
       continue;
     }
     const trigger = l.trigger ?? opt?.trigger ?? lib.lora?.available?.find((item) => item.name === l.name)?.trigger;
+    if (spec.characterMode === 'cast-v1') {
+      const signature = JSON.stringify([l.strength_model, l.strength_clip, trigger?.trim() ?? '']);
+      const previous = seen.get(l.name);
+      if (previous) {
+        if (previous.signature !== signature) throw new SpecError(`[${panel.id}] LoRA ${l.name} 配置冲突：${previous.source} / ${source.label}`);
+        continue;
+      }
+      seen.set(l.name, { signature, source: source.label });
+    }
     loras.push({
       name: l.name,
       // 四舍五入到 3 位：滑块给的是 0.05 步进，浮点乘完会留 0.30000000000000004
@@ -136,7 +169,7 @@ export function resolveLoras(
 }
 
 /**
- * 生成方式的解析：**格 > 篇 > 库**，只此一处，界面与 runner 共用同一个答案。
+ * 漫画分格生成方式；界面与 runner 共用统一文生图的答案。
  *
  * 放在 compile 旁边是因为它和人设/场景一样属于「这格怎么拼」，而不是「怎么提交」。
  */
@@ -152,24 +185,8 @@ export function resolveGeneration(
   spec: ComicSpec,
   panel: Panel,
 ): ResolvedGeneration {
-  const mode =
-    panel.mode ?? spec.generation?.mode ?? lib.generation?.mode ?? "t2i";
-  const denoise =
-    panel.denoise ?? spec.generation?.denoise ?? lib.generation?.denoise ?? 0.55;
-
-  /*
-   * 参考值三级：格 > 页 > （空 = 这一格自己的当前图）。
-   * 页级是「本页统一参考」，存在的理由是逐格填四次既啰嗦又容易漏一格。
-   * 值可以是格 id（"p01"）或设定图（"ref:saki"），由 runner 决定怎么取。
-   */
-  const page = spec.pages?.find((p) => (p.panels ?? []).includes(panel.id));
-  const reference = panel.reference_panel?.trim() || page?.reference?.trim() || undefined;
-
-  return {
-    mode,
-    denoise: Math.min(1, Math.max(0, denoise)),
-    referencePanel: reference,
-  };
+  // 漫画分格统一文生图；保留旧配置与参考文件，不再参与生成。
+  return { mode: "t2i", denoise: 1 };
 }
 
 /**
@@ -217,7 +234,7 @@ export function compilePrompt(
   const missing = triggers.filter(
     (t) => !personaRaw.toLowerCase().includes(t.toLowerCase()),
   );
-  const persona = missing.length ? `${missing.join(", ")}, ${personaRaw}` : personaRaw;
+  const persona = spec.characterMode === 'cast-v1' ? [...missing, personaRaw].filter(Boolean).join(', ') : missing.length ? `${missing.join(', ')}, ${personaRaw}` : personaRaw;
 
   const panelNegative = panel.negative?.trim();
   const specNegative = spec.negative?.trim();
@@ -234,7 +251,7 @@ export function compilePrompt(
     dropped,
     scene: sceneFinal,
     style,
-    positive: `${persona}, ${sceneFinal}, ${style}`,
+    positive: spec.characterMode === 'cast-v1' ? [persona, sceneFinal, style].filter(Boolean).join(', ') : `${persona}, ${sceneFinal}, ${style}`,
     negative,
     seed: resolveSeed(spec, panel, fix, fallbackSeed),
   };
@@ -251,7 +268,7 @@ export function segmentsOf(
   persona: string,
 ): Record<SegmentName, string> | null {
   const style = pick(lib.style, spec.style_tag, "style_tag");
-  const prefix = `${persona}, `;
+  const prefix = spec.characterMode === 'cast-v1' && !persona ? '' : `${persona}, `;
   const suffix = `, ${style}`;
   if (!positive.startsWith(prefix) || !positive.endsWith(suffix)) return null;
   const scene = positive.slice(prefix.length, positive.length - suffix.length);

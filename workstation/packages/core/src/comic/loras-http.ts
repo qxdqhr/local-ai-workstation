@@ -15,6 +15,7 @@ export function lorasGet(): Response {
     createdAt: item.createdAt, updatedAt: item.updatedAt, sizeBytes: item.sizeBytes, source: item.source, downloads: item.downloads,
     label: item.label,
     kind: item.kind,
+    kindPending: item.kindPending,
     trigger: item.trigger,
     baseModels: item.baseModels,
     strengthHint: item.strengthHint,

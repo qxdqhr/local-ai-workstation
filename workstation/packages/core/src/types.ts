@@ -4,7 +4,8 @@ export type ServiceId =
   | "indextts-worker"
   | "rvc"
   | "uvr"
-  | "gptsovits";
+  | "gptsovits"
+  | "lyricgrid";
 
 export type JobType = "image" | "model" | "tts" | "character" | "animate";
 
@@ -58,6 +59,7 @@ export interface ServiceView {
   gpu: boolean;
   enabled: boolean;
   listening: boolean;
+  ready: boolean;
   owned: boolean;
   pinned: boolean;
 }

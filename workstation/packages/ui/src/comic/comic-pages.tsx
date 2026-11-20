@@ -110,29 +110,28 @@ export function PagesTab({
 
   return (
     <div className="grid gap-2">
-      <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 export-bar">
-        <header>
+      <div className="grid gap-3 border-b border-ws-border pb-4 export-bar">
+        <header className="flex flex-wrap items-baseline justify-between gap-2">
           <strong>导出成品</strong>
-          <span className={done ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim"}>
+          <span className={`text-xs tabular-nums ${done ? 'text-ws-ok' : 'text-ws-dim'}`}>
             {done}/{pages.length} 页可导出
           </span>
         </header>
-        <p className="text-ws-dim">
-          打包成 zip 下载：成品页 + <code>manifest.txt</code>
-          （记着角色/风格/种子/每格剧情与对白，过几天还能查出这版是用什么出的）。
+        <p className="m-0 text-xs leading-relaxed text-ws-dim">
+          ZIP 包含成品页及参数、剧情、对白清单。重跑分格或修改对白后需重新拼页。
         </p>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid gap-2">
           <label className="flex flex-wrap items-center gap-2 check">
             <input
               type="checkbox"
               checked={includePanels}
               onChange={(e) => setIncludePanels(e.target.checked)}
             />
-            <span>连分格原图一起打</span>
+            <span>包含分格原图</span>
           </label>
           <label className="flex flex-wrap items-center gap-2 check">
             <input type="checkbox" checked={includeSpec} onChange={(e) => setIncludeSpec(e.target.checked)} />
-            <span>连 comic.json / layout.json 一起打</span>
+            <span>包含项目配置（comic.json / layout.json）</span>
           </label>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -142,8 +141,9 @@ export function PagesTab({
             相反建议，而点错的那个会拿到用重跑前的格拼出来的 zip（critique 的 P1）。
             所以过期时降级 + 写清原因。
           */}
-          <button
-            className={pagesStale ? "w-full text-center" : "btn-strong"}
+          <Button
+            tone={pagesStale ? "default" : "primary"}
+            className="justify-self-start"
             disabled={!done || busy || pagesStale}
             onClick={exportNow}
             title={
@@ -157,8 +157,8 @@ export function PagesTab({
               : pagesStale
                 ? `重新拼页后再导出（${done} 页）`
                 : `导出成品（${done} 页）`}
-          </button>
-          {pagesStale ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">已过期</span> : null}
+          </Button>
+          {pagesStale ? <span className="text-xs text-ws-warn">已过期</span> : null}
           {!done ? <PageEmpty title="还没有成品页" action={onCompose ? <Button disabled={composeDisabled} onClick={onCompose}>拼页</Button> : undefined}>分格齐全且当前任务结束后即可拼页。</PageEmpty> : null}
           {pagesStale && done ? (
             <span className="text-ws-dim">
@@ -179,10 +179,6 @@ export function PagesTab({
         ) : null}
       </div>
 
-      <p className="text-ws-dim">
-        成品页 {done}/{pages.length}。每页是「两格竖排 + 顶部标题带」，中文对白由落版时叠上去。
-        刚重跑完分格的话，这里要按一次「拼页」才会更新。
-      </p>
       <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))]">
         {pages.map((page) => (
           <figure key={page.page} className="page-fig">
@@ -215,10 +211,9 @@ export function ContactTab({ thumb, full, onContact, disabled = false }: { thumb
   }
   return (
     <div className="grid gap-2">
-      <p className="text-ws-dim">
-        全部分格的总览图，用来一眼找出哪格构图崩了，好决定重跑哪几格。它不改动任何原图。
-        重跑分格后需要重新点「联络表」才会更新。
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ws-border pb-3">
+        {onContact ? <Button disabled={disabled} onClick={onContact}>更新联络表</Button> : null}
+      </div>
       <a href={full} target="_blank" rel="noreferrer" title="点开看原图">
         <img className="contact-img" alt="联络表" src={thumb ?? full} />
       </a>

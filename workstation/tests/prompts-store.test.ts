@@ -6,7 +6,7 @@ import test from 'node:test';
 import { PromptStore, duplicates, promptWarnings, searchPrompts } from '../packages/core/src/prompts/store.ts';
 import type { PromptCommand, PromptContent } from '../packages/core/src/prompts/types.ts';
 
-const sample = (name = '初音'): PromptContent => ({ name, text: 'miku, singing', polarity: 'positive', categories: { work: ['Vocaloid'], character: ['Miku'], plot: ['日常', '舞台'] }, tags: ['人物', '常用'], note: '', source: '人工', constraints: {} });
+const sample = (name = '初音'): PromptContent => ({ name, text: 'miku, singing', polarity: 'positive', categories: { work: ['Vocaloid'], character: ['Miku'], plot: ['日常', '舞台'], style: [] }, tags: ['人物', '常用'], note: '', source: '人工', constraints: {} });
 function fixture() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-prompts-'));
   const legacy = path.join(dir, 'old.json');
@@ -35,7 +35,7 @@ test('CRUD: stable identity, published snapshots, draft isolation, locking, arch
 });
 test('search: OR within category, AND across dimensions, exact tags and name/body substring', () => {
   const f = fixture(); try {
-    f.run({ action: 'create', content: sample() }); f.run({ action: 'create', content: { ...sample('背景'), text: 'sunset', categories: { work: ['其他'], character: [], plot: ['告别'] }, tags: [] } });
+    f.run({ action: 'create', content: sample() }); f.run({ action: 'create', content: { ...sample('背景'), text: 'sunset', categories: { work: ['其他'], character: [], plot: ['告别'], style: [] }, tags: [] } });
     const rows = f.store.read().library.entries;
     assert.equal(searchPrompts(rows, { work: ['其他', 'Vocaloid'], plot: ['舞台'], tags: ['常用'], q: 'SING' }).length, 1);
     assert.equal(searchPrompts(rows, { work: ['Vocaloid'], plot: ['告别'] }).length, 0);

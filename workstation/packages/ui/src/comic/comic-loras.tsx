@@ -7,9 +7,9 @@ import { lt as t } from '../shared/lora-locale';
 import { LoraImport } from './lora-import';
 import { api } from '../api';
 import { ImageLightbox, type LightboxImage } from '../image-lightbox';
-import { Button, Card, Input, Select, Textarea, Pill, Tabs, cx } from '../primitives';
+import { Button, Input, Select, Textarea, Tabs, cx } from '../primitives';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
-const kinds = ['style', 'character', 'detail', 'slider', 'other'];
+const kinds = ['style', 'character', 'action', 'scene', 'clothing', 'quality', 'slider', 'other'];
 const defaults = { query: '', status: 'all', kind: 'all', compatibility: 'all', sort: 'name', direction: 'asc', view: 'grid' };
 function remembered() { try { return { ...defaults, ...JSON.parse(localStorage.getItem('ws:loras:filters:v1') || '{}') }; } catch { return defaults; } }
 function compatible(item: Item, current: string) { return item.baseModels.includes('*') || (!!current && item.baseModels.includes(current)); }
@@ -26,8 +26,8 @@ function Modal({ title, close, drawer = false, open = true, children }: { open?:
     const first = controls[0], last = controls[controls.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-  }} onCancel={event => { event.preventDefault(); close(); }} className={cx('box-border max-h-[100dvh] max-w-full overflow-y-auto border border-ws-border bg-ws-surface p-4 text-ws-text shadow-ws-soft backdrop:bg-ws-bg/70', drawer ? 'ws-lora-drawer fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] w-full sm:w-[420px]' : 'w-[480px] rounded-xl')}>
-    <header className="mb-4 flex items-center justify-between gap-2"><h2 className="m-0 text-lg">{title}</h2><Button onClick={close}>{t('close')}</Button></header>{children}
+  }} onCancel={event => { event.preventDefault(); close(); }} className={cx('box-border max-h-[100dvh] max-w-full overflow-y-auto border border-ws-border bg-ws-surface p-4 text-ws-text backdrop:bg-ws-bg/70', drawer ? 'ws-lora-drawer fixed inset-y-0 left-auto right-0 m-0 h-[100dvh] w-full sm:w-[420px]' : 'w-[480px]')}>
+    <header className="mb-4 flex items-center justify-between gap-2"><h2 className="m-0 text-base">{title}</h2><Button onClick={close}>{t('close')}</Button></header>{children}
   </dialog>;
 }
 function Thumbnail({ item, compact, open }: { item: Item; compact: boolean; open: (image: LightboxImage) => void }) {
@@ -96,6 +96,11 @@ export default function ComicLoras({ current, baseModels = [] }: { current: stri
   useEffect(() => { try { localStorage.setItem('ws:loras:filters:v1', JSON.stringify(filters)); } catch {} setPage(0); }, [filters]);
   const update = (key: keyof typeof defaults, value: string) => setFilters({ ...filters, [key]: value });
   function upsert(item: Item) { setItems(previous => [...previous.filter(entry => entry.name !== item.name), item]); }
+  async function changeKind(item: Item, kind: string) {
+    await action(async () => {
+      upsert(await client.save(item.name, { kind }));
+    });
+  }
   async function action(work: () => Promise<void>) { if (busy) return; setBusy(true); setError(''); try { await work(); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); } }
   function create() { setRequested(null); setEditor(null); }
   function download(item: Item) { setRequested({ url: item.downloadUrl!, version: Date.now() }); setEditor(null); }
@@ -112,7 +117,8 @@ export default function ComicLoras({ current, baseModels = [] }: { current: stri
   const selected = items.filter(item => selection.includes(item.name));
   function toggle(name: string) { setSelection(previous => previous.includes(name) ? previous.filter(v => v !== name) : [...previous, name]); }
   function exportJson() { const url = URL.createObjectURL(new Blob([JSON.stringify(selected, null, 2)], { type: 'application/json' })); const link = document.createElement('a'); link.href = url; link.download = 'loras.json'; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
-  return <Card title="LoRA">
+  return <section>
+    <h2 className="m-0 mb-3 text-base font-semibold">LoRA</h2>
     <div className="mb-3 grid min-w-0 gap-2">
       <div className="flex min-w-0 gap-2"><Input className="min-w-0 flex-1" aria-label={t('search')} placeholder={t('search')} value={filters.query} onChange={event => update('query', event.target.value)} /><Button className="shrink-0 px-2" tone="primary" onClick={create}>{t('create')}</Button><Button className="shrink-0 px-2" onClick={() => setSelection(visible.map(item => item.name))}>{t('batch')}</Button><Button className="shrink-0 px-2" onClick={resource.refresh}>{t('refresh')}</Button></div>
       <div className="flex min-w-0 gap-2 overflow-x-auto pb-1 xl:grid xl:grid-cols-6">
@@ -130,11 +136,11 @@ export default function ComicLoras({ current, baseModels = [] }: { current: stri
     {resource.data && !items.length ? <div className="grid justify-items-start gap-3 py-5"><p>{t('empty')}</p><Button tone="primary" onClick={create}>{t('create')}</Button></div> : null}
     {items.length && !filtered.length ? <p>{t('noMatches')}</p> : null}
     <div className={cx('grid min-w-0 gap-3', filters.view === 'grid' && 'sm:grid-cols-2 xl:grid-cols-3')}>
-      {visible.map(item => <article key={item.name} className={cx('relative min-w-0 rounded-xl border border-ws-border bg-ws-surface p-3', filters.view === 'list' && 'flex flex-wrap items-start gap-3')}>
-        <label className="mb-2 flex items-center gap-2 text-xs text-ws-dim"><input type="checkbox" aria-label={`${t('select')} ${item.label || item.name}`} checked={selection.includes(item.name)} onChange={() => toggle(item.name)} />{t('select')}</label>
+      {visible.map(item => <article key={item.name} className={cx('relative min-w-0 border-b border-ws-border py-3', filters.view === 'list' && 'flex flex-wrap items-start gap-3')}>
+        <label className="mb-2 flex items-center gap-2 text-xs text-ws-dim"><input type="checkbox" aria-label={item.label || item.name} checked={selection.includes(item.name)} onChange={() => toggle(item.name)} /></label>
         <Thumbnail item={item} compact={filters.view === 'list'} open={setLightbox} />
         <div className="min-w-0 flex-1"><h3 className="mb-1 mt-2 break-words font-semibold">{item.label || item.name}</h3><code className="block truncate text-xs text-ws-dim" title={item.name}>{item.name}</code>
-          <div className="my-2 flex flex-wrap gap-1"><span className="rounded-full bg-ws-raised px-2 py-px text-xs text-ws-text">{t(item.present ? 'local' : 'missing')}</span><Pill>{t(!current ? 'unknown' : compatible(item, current) ? 'compatible' : 'incompatible')}</Pill><Pill>{t(item.kind || 'other')}</Pill></div>
+          <p className="my-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ws-dim"><span>{t(item.present ? 'local' : 'missing')}</span><span>{t(!current ? 'unknown' : compatible(item, current) ? 'compatible' : 'incompatible')}</span><Select className="w-auto min-w-24 text-xs" aria-label={`${t('kind')}: ${item.label || item.name}`} value={item.kind || 'other'} disabled={busy} onChange={event => void changeKind(item, event.target.value)}>{kinds.map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}</Select>{item.kindPending ? <span className="text-ws-warn">待确认</span> : null}</p>
           <p className="my-1 break-words text-xs text-ws-dim">{item.baseModels.join(' · ') || t('none')}</p>
           <details className="my-2 break-words text-xs text-ws-dim"><summary className="cursor-pointer">{t('details')}</summary><p>{t('trigger')}: {item.trigger || t('none')}</p>{item.strengthHint ? <p>{t('strength')}: {item.strengthHint.model} / {item.strengthHint.clip}</p> : null}<p className="whitespace-pre-wrap">{item.note}</p><p>{t('usedBy')}: {item.usedBy.join(', ') || t('none')}</p><p>{t('downloads')}: {item.downloads || 0}</p>{item.downloadNote ? <p>{item.downloadNote}</p> : null}{item.downloadUrl ? <a href={item.downloadUrl} target="_blank" rel="noreferrer" className="text-ws-brand">{t('source')}</a> : null}</details>
           <div className="flex flex-wrap gap-2"><Button onClick={() => setEditor(item)}>{t('edit')}</Button><Button tone="danger" onClick={() => setConfirmation({ items: [item], purge: false })}>{t('remove')}</Button>{!item.present && canImport(item.downloadUrl) ? <Button disabled={importing} onClick={() => download(item)}>{t('download')}</Button> : null}</div>
@@ -142,10 +148,10 @@ export default function ComicLoras({ current, baseModels = [] }: { current: stri
       </article>)}
     </div>
     {filtered.length > 24 ? <nav aria-label={t('page')} className="mt-3 flex items-center gap-2"><Button disabled={!currentPage} onClick={() => setPage(currentPage - 1)}>{t('previous')}</Button><span>{currentPage + 1} / {pages}</span><Button disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)}>{t('next')}</Button></nav> : null}
-    {selected.length ? <div className="sticky bottom-2 z-10 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-ws-border bg-ws-surface p-3 shadow-ws-soft"><span>{t('selected')} {selected.length}</span><Select className="w-auto max-w-full" aria-label={t('batchKind')} value={batchKind} onChange={event => setBatchKind(event.target.value)}>{kinds.map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}</Select><Button disabled={busy} onClick={() => void action(async () => { for (const item of selected) upsert(await client.save(item.name, { kind: batchKind })); })}>{t('batchKind')}</Button><Button tone="danger" disabled={busy} onClick={() => setConfirmation({ items: selected, purge: false })}>{t('batchRemove')}</Button><Button onClick={exportJson}>{t('export')}</Button><Button onClick={() => setSelection([])}>{t('clear')}</Button></div> : null}
+    {selected.length ? <div className="sticky bottom-2 z-10 mt-3 flex flex-wrap items-center gap-2 border-t border-ws-border bg-ws-surface pt-3"><span>{t('selected')} {selected.length}</span><Select className="w-auto max-w-full" aria-label={t('batchKind')} value={batchKind} onChange={event => setBatchKind(event.target.value)}>{kinds.map(kind => <option key={kind} value={kind}>{t(kind)}</option>)}</Select><Button disabled={busy} onClick={() => void action(async () => { for (const item of selected) upsert(await client.save(item.name, { kind: batchKind })); })}>{t('batchKind')}</Button><Button tone="danger" disabled={busy} onClick={() => setConfirmation({ items: selected, purge: false })}>{t('batchRemove')}</Button><Button onClick={exportJson}>{t('export')}</Button><Button onClick={() => setSelection([])}>{t('clear')}</Button></div> : null}
     <Editor knownBases={[current, ...baseModels].filter(Boolean)} item={null} open={editor === null} items={items} close={() => setEditor(undefined)} upsert={upsert} remove={(item, purge) => setConfirmation({ items: [item], purge })} requested={requested} importing={importing} setImporting={setImporting} />
     {editor ? <Editor knownBases={[current, ...baseModels].filter(Boolean)} key={editor.name} item={editor} items={items} close={() => setEditor(undefined)} upsert={upsert} remove={(item, purge) => setConfirmation({ items: [item], purge })} requested={null} importing={importing} setImporting={setImporting} /> : null}
     {confirmation ? <Modal title={t('confirm')} close={() => { if (!busy) setConfirmation(null); }}><p>{t(confirmation.purge ? 'confirmPurge' : 'confirmRemove')}</p><ul className="max-h-60 overflow-auto break-all">{confirmation.items.map(item => <li key={item.name}>{item.name} ({item.sizeBytes ?? 0} bytes)</li>)}</ul><div className="flex flex-wrap gap-2"><Button disabled={busy} onClick={() => setConfirmation(null)}>{t('cancel')}</Button><Button tone="danger" disabled={busy} onClick={() => void action(async () => { for (const item of confirmation.items) { await client.remove(item.name, confirmation.purge); setItems(previous => previous.filter(v => v.name !== item.name)); setSelection(previous => previous.filter(v => v !== item.name)); } setConfirmation(null); setEditor(undefined); })}>{t(confirmation.purge ? 'purge' : 'remove')}</Button></div>{error ? <PageError>{error}</PageError> : null}</Modal> : null}
     {lightbox ? <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} /> : null}
-  </Card>;
+  </section>;
 }

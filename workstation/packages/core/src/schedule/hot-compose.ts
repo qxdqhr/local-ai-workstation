@@ -1,0 +1,436 @@
+/**
+ * 热点有声漫画 v2 成片后处理：片头/片尾卡、音效混入、9:16 收口。
+ */
+
+import { execFile } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { promisify } from "node:util";
+import { localAiRoot } from "../config.ts";
+import { firstExistingFont } from "../comic/paths.ts";
+import { ffmpegExe } from "../services.ts";
+import type { HotTopicSource } from "../comic/hot-auto.ts";
+import type { ComicScript } from "../script/logic.ts";
+
+const run = promisify(execFile);
+
+export const HOT_CANVAS = { width: 1080, height: 1920, band: 360, imageHeight: 1560 } as const;
+export const INTRO_SEC = 2;
+export const OUTRO_SEC = 1.5;
+export const SFX_VOLUME = 0.35;
+export const SFX_PACK = "ws-sfx-v1";
+
+export type SfxKind = "chime" | "boom" | "whoosh" | "ding" | "page";
+
+export interface SfxCue {
+  kind: SfxKind;
+  at: number;
+}
+
+export interface HotComposeInput {
+  mainVideo: string;
+  outVideo: string;
+  script: ComicScript;
+  panelDurations: number[];
+  transition?: number;
+  bgmFileName?: string;
+  workDir?: string;
+  log?: (line: string) => void;
+}
+
+const CAST_COLOR: Record<string, string> = {
+  hanami_saki: "#d94f4f",
+  fujita_kotone: "#6eb5e8",
+  hanami_ume: "#e8b84a",
+};
+
+export function globalSfxDir(): string {
+  return path.join(localAiRoot(), "media", "sfx");
+}
+
+export function sfxFile(kind: SfxKind): string {
+  return path.join(globalSfxDir(), `${kind}.wav`);
+}
+
+/** 主片时间轴上各格起点（秒，不含片头）。 */
+export function panelStarts(durations: number[], transition = 0): number[] {
+  const starts: number[] = [];
+  let t = 0;
+  for (let i = 0; i < durations.length; i++) {
+    starts.push(t);
+    t += durations[i] - (i < durations.length - 1 ? transition : 0);
+  }
+  return starts;
+}
+
+/** 金句：第 4 页最后一格最后一句 zh。 */
+export function extractGoldenQuote(script: ComicScript): string {
+  const lastPage = script.pages[script.pages.length - 1];
+  if (!lastPage) return script.title;
+  const lastPanel = lastPage.panels[lastPage.panels.length - 1];
+  if (!lastPanel?.dialogue?.length) return script.title;
+  const lastLine = lastPanel.dialogue[lastPanel.dialogue.length - 1];
+  return (lastLine.zh || lastLine.text || script.title).trim();
+}
+
+/** 角色代表色（cast 第一个 key，否则默认咲季红）。 */
+export function resolveCastAccent(script: ComicScript): string {
+  const src = script as ComicScript & { cast?: string[] };
+  const keys = Array.isArray(src.cast)
+    ? src.cast
+    : script.characterTags.flatMap((tag) => {
+        if (tag === "saki_and_kotone") return ["hanami_saki"];
+        if (tag === "saki_and_ume") return ["hanami_saki"];
+        if (tag === "ume_and_kotone") return ["hanami_ume"];
+        return [tag];
+      });
+  for (const key of keys) {
+    if (CAST_COLOR[key]) return CAST_COLOR[key];
+  }
+  return CAST_COLOR.hanami_saki;
+}
+
+/** 规划音效触发点（相对最终成片时间轴）。 */
+export function buildSfxCues(
+  panelDurations: number[],
+  transition = 0,
+): SfxCue[] {
+  const cues: SfxCue[] = [];
+  const intro = INTRO_SEC;
+  const starts = panelStarts(panelDurations, transition);
+  const mainDuration = starts.length
+    ? starts[starts.length - 1] + panelDurations[panelDurations.length - 1]
+    : 0;
+
+  cues.push({ kind: "chime", at: 0 });
+  cues.push({ kind: "chime", at: intro + mainDuration });
+
+  for (const idx of [2, 4, 6]) {
+    if (starts[idx] !== undefined) cues.push({ kind: "whoosh", at: intro + starts[idx] });
+  }
+  if (starts[4] !== undefined) cues.push({ kind: "boom", at: intro + starts[4] });
+  if (starts[7] !== undefined) cues.push({ kind: "ding", at: intro + starts[7] });
+
+  cues.sort((a, b) => a.at - b.at);
+  return cues;
+}
+
+function escDrawtext(s: string): string {
+  return s
+    .replace(/\\/g, "\\\\")
+    .replace(/:/g, "\\:")
+    .replace(/'/g, "\\'")
+    .replace(/%/g, "\\%");
+}
+
+function fontArg(): string {
+  const fonts = firstExistingFont();
+  const file = fonts[0];
+  if (!file || !fs.existsSync(file)) return "";
+  const p = file.replace(/\\/g, "/").replace(/:/g, "\\:");
+  return `:fontfile='${p}'`;
+}
+
+export interface MediaProbe {
+  fps: number;
+  width: number;
+  height: number;
+  sampleRate: number;
+  channels: number;
+}
+
+/**
+ * 探测主片的帧率/尺寸/音频格式（2026-11-19）。
+ *
+ * 「图片闪来闪去」的真因：片头/片尾卡用 lavfi 默认 **25fps + 44100 立体声** 渲染，
+ * 主片却是 **24fps**、音频采样率也不一定一致，再用 `-c copy` 直接拼，
+ * 时间基与 SPS 对不上 → 交界处闪，AAC 还会报
+ * 「Number of scalefactor bands in group exceeds limit」。
+ * 所以卡片必须按主片参数渲染，拼接改成滤镜重编码。
+ */
+export async function probeMedia(file: string): Promise<MediaProbe> {
+  const probe = path.join(path.dirname(ffmpegExe()), "ffprobe.exe");
+  const { stdout } = await run(
+    probe,
+    ["-v", "error", "-print_format", "json", "-show_streams", "-show_format", file],
+    { timeout: 30_000, windowsHide: true },
+  );
+  const data = JSON.parse(String(stdout || "{}")) as {
+    streams?: {
+      codec_type?: string;
+      avg_frame_rate?: string;
+      r_frame_rate?: string;
+      width?: number;
+      height?: number;
+      sample_rate?: string;
+      channels?: number;
+    }[];
+  };
+  const v = (data.streams ?? []).find((s) => s.codec_type === "video");
+  const a = (data.streams ?? []).find((s) => s.codec_type === "audio");
+  const parseRate = (text?: string): number => {
+    const [num, den] = String(text ?? "24/1").split("/").map((part) => Number(part));
+    const value = den ? num / den : num;
+    return Number.isFinite(value) && value > 1 ? Math.round(value * 1000) / 1000 : 24;
+  };
+  return {
+    fps: parseRate(v?.avg_frame_rate ?? v?.r_frame_rate),
+    width: Number(v?.width ?? HOT_CANVAS.width),
+    height: Number(v?.height ?? HOT_CANVAS.height),
+    sampleRate: Number(a?.sample_rate ?? 44100),
+    channels: Number(a?.channels ?? 2),
+  };
+}
+
+async function renderColorCard(
+  out: string,
+  duration: number,
+  filters: string,
+  log: (line: string) => void,
+  probe?: MediaProbe,
+): Promise<void> {
+  const { width, height } = HOT_CANVAS;
+  const fps = probe?.fps ?? 24;
+  const sampleRate = probe?.sampleRate ?? 44100;
+  const layout = (probe?.channels ?? 2) >= 2 ? "stereo" : "mono";
+  await run(
+    ffmpegExe(),
+    [
+      "-y",
+      "-v",
+      "error",
+      "-f",
+      "lavfi",
+      "-i",
+      `color=c=white:s=${width}x${height}:d=${duration}`,
+      "-f",
+      "lavfi",
+      "-i",
+      `anullsrc=r=${sampleRate}:cl=${layout}:d=${duration}`,
+      "-vf",
+      filters,
+      "-r",
+      String(fps),
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-ar",
+      String(sampleRate),
+      "-ac",
+      String(probe?.channels ?? 2),
+      "-b:a",
+      "128k",
+      "-shortest",
+      out,
+    ],
+    { timeout: 120_000, windowsHide: true },
+  );
+  log(`卡片 ${path.basename(out)} ${duration}s`);
+}
+
+async function renderIntroCard(
+  out: string,
+  quote: string,
+  title: string,
+  accent: string,
+  log: (line: string) => void,
+  probe?: MediaProbe,
+): Promise<void> {
+  const { width, height } = HOT_CANVAS;
+  const font = fontArg();
+  const q = escDrawtext(quote.slice(0, 28));
+  const t = escDrawtext(title.slice(0, 16));
+  const hex = accent.replace("#", "");
+  const lineY = Math.round(height * 0.62);
+  const filters = [
+    `drawtext=text='${q}'${font}:fontsize=56:fontcolor=black:x=(w-text_w)/2:y=h*0.38`,
+    `drawtext=text='${t}'${font}:fontsize=32:fontcolor=0x666666:x=(w-text_w)/2:y=h*0.52`,
+    `drawbox=x=(w-480)/2:y=${lineY}:w=480:h=6:color=0x${hex}:t=fill`,
+  ].join(",");
+  await renderColorCard(out, INTRO_SEC, filters, log, probe);
+}
+
+async function renderOutroCard(
+  out: string,
+  source: HotTopicSource | undefined,
+  bgmFileName: string | undefined,
+  log: (line: string) => void,
+  probe?: MediaProbe,
+): Promise<void> {
+  const font = fontArg();
+  const hotLine = source ? `${source.title} · ${source.source}` : "热点来源（自动）";
+  const bgmLine = bgmFileName ?? "（无 BGM）";
+  const lines = [
+    escDrawtext(hotLine.slice(0, 36)),
+    escDrawtext(`BGM: ${bgmLine.slice(0, 40)}`),
+    escDrawtext(`音效: ${SFX_PACK}`),
+    escDrawtext("明日继续 · 見てね"),
+  ];
+  const filters = lines
+    .map((text, i) => {
+      const y = i < 3 ? 0.36 + i * 0.1 : 0.72;
+      const size = i < 3 ? 28 : 36;
+      const color = i < 3 ? "0x333333" : "black";
+      return `drawtext=text='${text}'${font}:fontsize=${size}:fontcolor=${color}:x=(w-text_w)/2:y=h*${y}`;
+    })
+    .join(",");
+  await renderColorCard(out, OUTRO_SEC, filters, log, probe);
+}
+
+async function concatVideos(parts: string[], out: string, probe: MediaProbe): Promise<void> {
+  // 2026-11-19：原来用 `-c copy` 拼，片头/片尾是 25fps、主片是 24fps，时间基不一致 →
+  // 播放器在交界处闪、AAC 解码报错。这里改成滤镜拼接 + 统一重编码。
+  const args: string[] = ["-y", "-v", "error"];
+  for (const part of parts) args.push("-i", part);
+  const vLabels = parts.map((_, i) => `[${i}:v]`).join("");
+  const aLabels = parts.map((_, i) => `[${i}:a]`).join("");
+  const filters = [
+    `${vLabels}concat=n=${parts.length}:v=1:a=0,scale=${HOT_CANVAS.width}:${HOT_CANVAS.height}:force_original_aspect_ratio=decrease,pad=${HOT_CANVAS.width}:${HOT_CANVAS.height}:(ow-iw)/2:(oh-ih)/2:color=white,fps=${probe.fps},format=yuv420p[vout]`,
+    `${aLabels}concat=n=${parts.length}:v=0:a=1,aresample=${probe.sampleRate}[aout]`,
+  ];
+  await run(
+    ffmpegExe(),
+    [
+      ...args,
+      "-filter_complex",
+      filters.join(";"),
+      "-map",
+      "[vout]",
+      "-map",
+      "[aout]",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "medium",
+      "-crf",
+      "20",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-ar",
+      String(probe.sampleRate),
+      "-ac",
+      String(probe.channels),
+      "-b:a",
+      "192k",
+      "-movflags",
+      "+faststart",
+      out,
+    ],
+    { timeout: 600_000, windowsHide: true },
+  );
+}
+
+async function hasAudioStream(file: string): Promise<boolean> {
+  try {
+    const { stdout } = await run(
+      path.join(path.dirname(ffmpegExe()), "ffprobe.exe"),
+      ["-v", "error", "-select_streams", "a", "-show_entries", "stream=index", "-of", "csv=p=0", file],
+      { timeout: 30_000, windowsHide: true },
+    );
+    return Boolean(String(stdout).trim());
+  } catch {
+    return false;
+  }
+}
+
+async function mixSfx(
+  video: string,
+  out: string,
+  cues: SfxCue[],
+  log: (line: string) => void,
+): Promise<void> {
+  const usable = cues.filter((c) => fs.existsSync(sfxFile(c.kind)));
+  if (!usable.length) {
+    fs.copyFileSync(video, out);
+    return;
+  }
+
+  const inputs = ["-i", video];
+  const filters: string[] = [];
+  const withAudio = await hasAudioStream(video);
+  if (!withAudio) {
+    inputs.push("-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo");
+    filters.push(`[1:a]asetpts=PTS-STARTPTS[base]`);
+  }
+  const baseLabel = withAudio ? "[0:a]" : "[base]";
+  const labels: string[] = [baseLabel];
+
+  for (let i = 0; i < usable.length; i++) {
+    const cue = usable[i];
+    inputs.push("-i", sfxFile(cue.kind));
+    const streamIdx = withAudio ? i + 1 : i + 2;
+    const delayMs = Math.round(cue.at * 1000);
+    const label = `s${i}`;
+    filters.push(`[${streamIdx}:a]adelay=${delayMs}|${delayMs},volume=${SFX_VOLUME}[${label}]`);
+    labels.push(`[${label}]`);
+  }
+
+  const amix = `${labels.join("")}amix=inputs=${labels.length}:duration=first:dropout_transition=0,aresample=44100[aout]`;
+  filters.push(amix);
+
+  await run(
+    ffmpegExe(),
+    [
+      "-y",
+      "-v",
+      "error",
+      ...inputs,
+      "-filter_complex",
+      filters.join(";"),
+      "-map",
+      "0:v",
+      "-map",
+      "[aout]",
+      "-c:v",
+      "copy",
+      "-c:a",
+      "aac",
+      "-b:a",
+      "192k",
+      "-movflags",
+      "+faststart",
+      out,
+    ],
+    { timeout: 300_000, windowsHide: true },
+  );
+  log(`音效混入 ${usable.length} 条`);
+}
+
+/**
+ * 片头 + 主片 + 片尾，再叠音效。
+ */
+export async function composeHotVideo(input: HotComposeInput): Promise<string> {
+  const log = input.log ?? (() => undefined);
+  const workDir = input.workDir ?? path.join(path.dirname(input.outVideo), "hot-compose");
+  fs.mkdirSync(workDir, { recursive: true });
+
+  if (!fs.existsSync(input.mainVideo)) throw new Error(`主片不存在：${input.mainVideo}`);
+
+  const quote = extractGoldenQuote(input.script);
+  const accent = resolveCastAccent(input.script);
+  const probe = await probeMedia(input.mainVideo);
+  log(`主片参数 ${probe.fps}fps · ${probe.sampleRate}Hz · ${probe.channels}ch`);
+  const introPath = path.join(workDir, "intro.mp4");
+  const outroPath = path.join(workDir, "outro.mp4");
+  const bodyPath = path.join(workDir, "body.mp4");
+  await renderIntroCard(introPath, quote, input.script.title, accent, log, probe);
+  const src =
+    input.script.source && typeof input.script.source === "object" && "kind" in input.script.source
+      ? (input.script.source as HotTopicSource)
+      : undefined;
+  await renderOutroCard(outroPath, src, input.bgmFileName, log, probe);
+
+  await concatVideos([introPath, input.mainVideo, outroPath], bodyPath, probe);
+
+  const transition = input.transition ?? 0;
+  const cues = buildSfxCues(input.panelDurations, transition);
+  await mixSfx(bodyPath, input.outVideo, cues, log);
+
+  log(`成片 → ${input.outVideo}`);
+  return input.outVideo;
+}

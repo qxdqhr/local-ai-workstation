@@ -17,11 +17,11 @@ const legacy = path.join(dir, 'legacy.json');
 const legacyRaw = JSON.stringify({ character: { test: 'legacy character' }, style: { cel: 'cel shading' }, negative: { bad: 'bad hands' }, scene: { hall: 'concert hall' }, _persona: { positive: 'solo' }, model: { version: 'ignored' } });
 fs.writeFileSync(legacy, legacyRaw);
 const store = new PromptStore(path.join(dir, 'prompts.json'), legacy);
-const base = { name: '初音舞台', text: 'miku, singing on stage', polarity: 'positive', categories: { work: ['Vocaloid'], character: ['Miku'], plot: ['舞台'] }, tags: ['常用'], note: '', source: '人工', constraints: {} };
+const base = { name: '初音舞台', text: 'miku, singing on stage', polarity: 'positive', categories: { work: ['Vocaloid'], character: ['Miku'], plot: ['舞台'] }, tags: ['常用', 'comic:stage'], note: '', source: '人工', constraints: {} };
 const mutate = command => { const v = store.read(); return store.mutate({ revision: v.library.revision, etag: v.etag }, command); };
 let v = mutate({ action: 'create', content: base }); const id = v.library.entries[0].id;
 mutate({ action: 'publish', id });
-mutate({ action: 'create', content: { ...base, name: '傍晚背景', text: 'sunset over hills', categories: { work: ['其他'], character: [], plot: ['告别'] }, tags: ['背景'] } });
+mutate({ action: 'create', content: { ...base, name: '傍晚背景', text: 'sunset over hills', categories: { work: ['其他'], character: [], plot: ['告别'] }, tags: ['背景', 'comic:sunset'] } });
 
 const cssFile = path.join(dir, 'styles.css');
 execFileSync(process.execPath, ['node_modules/@tailwindcss/cli/dist/index.mjs', '-i', 'packages/plugin/src/client/styles.css', '-o', cssFile, '--minify'], { stdio: 'pipe' });
@@ -58,20 +58,23 @@ const waitSaved = async text => { await detail.getByRole('button', { name: '保�
 try {
   await page.goto(origin + '/#/ws/prompts'); await list.getByRole('button', { name: /初音舞台/ }).waitFor();
   const tabs = page.getByRole('tablist', { name: '工作站分区' }).getByRole('tab');
-  assert.deepEqual(await tabs.allTextContents(), ['概览','单次生成','脚本构建','漫画构建','有声漫画','动画生成','云端生成','模型管理','工作站设置','提示词']);
-  assert.equal(await tabs.nth(9).getAttribute('aria-selected'), 'true');
+  assert.deepEqual(await tabs.allTextContents(), ['概览','单次生成','脚本构建','漫画构建','有声漫画','动画生成','动捕','Remix','云端生成','模型管理','工作站设置','提示词库']);
+  assert.equal(await tabs.nth(11).getAttribute('aria-selected'), 'true');
   assert.equal(await list.getByRole('button').count(), 2); await shot('01-list');
   console.log('PASS prompts browser: fixed tenth section; real list renders 2 entries without runtime service tabs');
 
   await panel.getByLabel('搜索名称或正文').fill('sunset'); assert.equal(await list.getByRole('button').count(), 1); await shot('02-search');
   await panel.getByLabel('搜索名称或正文').fill('');
-  await panel.getByLabel('Vocaloid', { exact: true }).check(); assert.equal(await list.getByRole('button').count(), 1);
-  await panel.getByLabel('告别', { exact: true }).check(); assert.equal(await list.getByRole('button').count(), 0);
+  await panel.getByLabel('Vocaloid').check(); assert.equal(await list.getByRole('button').count(), 1);
+  await panel.getByLabel('sunset').check(); assert.equal(await list.getByRole('button').count(), 0);
   await panel.getByRole('button', { name: '清除筛选' }).click(); await panel.getByLabel('标签精确筛选').fill('背景'); assert.equal(await list.getByRole('button').count(), 1);
   await shot('03-filters'); await panel.getByRole('button', { name: '清除筛选' }).click();
   console.log('PASS prompts browser: body substring, category intersection, exact tag filtering');
 
   await list.getByRole('button', { name: /初音舞台/ }).click();
+  /* 复制登记页签带次数徽标，可访问名是「复制登记 0」，不能用 exact */
+  const editTab = name => detail.getByRole('tab', name === '复制登记' ? { name: /复制登记/ } : { name, exact: true });
+  await editTab('正文').click();
   await detail.getByLabel('正文', { exact: true }).fill(''); await detail.getByRole('button', { name: '保存草稿', exact: true }).click(); await status('正文不能为空'); await shot('04-validation');
   await detail.getByLabel('正文', { exact: true }).fill('miku, new draft'); await waitSaved('miku, new draft');
   assert.equal(store.read().library.entries.find(e => e.id === id).published.text, base.text); await shot('05-draft');
@@ -84,21 +87,27 @@ try {
   await detail.getByRole('button', { name: '解锁', exact: true }).click(); await detail.getByRole('button', { name: '锁定', exact: true }).waitFor();
   console.log('PASS prompts browser: draft/published transitions and locking protect editor');
 
+  await editTab('复制登记').click();
   await detail.getByLabel('登记去向（用户登记，可选）').fill('测试漫画 A');
   await detail.getByLabel('我已了解警告与未验证提示，仍要复制').check();
   await detail.getByRole('button', { name: '复制并登记' }).click(); await status('已复制，模块内复制次数已登记');
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'miku, new draft');
   assert.equal(store.read().library.copies.length, 1); assert.equal(store.read().library.copies[0].destination, '测试漫画 A'); await shot('08-copy');
+  await editTab('正文').click();
   await detail.getByLabel('正文', { exact: true }).fill('independent next draft'); await waitSaved('independent next draft');
+  await editTab('复制登记').click();
   await status('登记可能已过期');
   await detail.getByLabel('复制版本').selectOption('draft'); await detail.getByLabel('复制格式').selectOption('snapshot'); await detail.getByLabel('我已了解警告与未验证提示，仍要复制').check();
   await detail.getByRole('button', { name: '复制并登记' }).click(); await status('已复制，模块内复制次数已登记');
   const snapshot = JSON.parse(await page.evaluate(() => navigator.clipboard.readText())); assert.equal(snapshot.id, id); assert.equal(snapshot.text, 'independent next draft'); assert.equal(store.read().library.copies.length, 2); await shot('09-snapshot');
   console.log('PASS prompts browser: real clipboard text + self-contained draft snapshot; two user registrations; stale destination warning');
 
-  await panel.getByRole('button', { name: '新建词条' }).click(); await detail.getByLabel('名称', { exact: true }).fill('新增词条'); await detail.getByLabel('正文', { exact: true }).fill('fresh prompt');
+  await panel.getByRole('button', { name: '新建词条' }).click();
+  await editTab('基本').click(); await detail.getByLabel('名称', { exact: true }).fill('新增词条');
+  await editTab('正文').click(); await detail.getByLabel('正文', { exact: true }).fill('fresh prompt');
   await detail.getByRole('button', { name: '保存草稿', exact: true }).click(); await list.getByRole('button', { name: /新增词条/ }).waitFor(); await shot('10-created');
   assert.equal(store.read().library.entries.length, 3);
+  await editTab('复制登记').click();
   assert.equal(await detail.getByRole('button', { name: '复制并登记' }).isDisabled(), true);
   await detail.getByRole('button', { name: '归档词条' }).click(); await status('已保存'); assert.equal(await list.getByRole('button', { name: /新增词条/ }).count(), 0);
   await panel.getByLabel('查看归档').check(); await list.getByRole('button', { name: /新增词条/ }).click(); await shot('11-archive');
@@ -127,8 +136,10 @@ try {
   console.log('PASS prompts browser: import preview and confirmation; repeated import exposes 4 conflicts; legacy source unchanged');
 
   await panel.getByRole('button', { name: '导入旧库', exact: true }).click();
-  await list.getByRole('button', { name: /初音舞台/ }).click(); await detail.getByLabel('名称', { exact: true }).fill('切换保留输入');
-  await tabs.nth(0).click(); await tabs.nth(9).click(); assert.equal(await detail.getByLabel('名称', { exact: true }).inputValue(), '切换保留输入');
+  await list.getByRole('button', { name: /初音舞台/ }).click();
+  await editTab('基本').click();
+  await detail.getByLabel('名称', { exact: true }).fill('切换保留输入');
+  await tabs.nth(0).click(); await tabs.nth(11).click(); assert.equal(await detail.getByLabel('名称', { exact: true }).inputValue(), '切换保留输入');
   await detail.getByRole('button', { name: '保存草稿', exact: true }).click(); await status('草稿已保存');
   await page.setViewportSize({ width: 390, height: 844 }); await panel.locator('.overflow-auto').first().evaluate(e => e.scrollTop = 0); await shot('15-mobile');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

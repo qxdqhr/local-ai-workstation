@@ -17,8 +17,18 @@ async function request<T>(suffix = '', body?: unknown): Promise<T> {
   if (!response.ok) throw new PromptsApiError(data.error || '提示词请求失败', response.status);
   return data;
 }
+export interface RandomPickResponse {
+  positive: string;
+  picks: Partial<Record<'character' | 'plot' | 'work', { id: string; revision: number; name: string }>>;
+  segments: Partial<Record<'character' | 'plot' | 'work', string>>;
+  empty: boolean;
+  skippedCjk?: number;
+}
+
 export const promptsClient = {
   list: (query = '') => request<LibraryView & { entries: PromptEntry[] }>(query),
+  randomPick: (body: { locks?: Record<string, boolean>; current?: RandomPickResponse['picks']; maxLength?: number } = {}) =>
+    request<RandomPickResponse>('/random-pick', body),
   change: (view: LibraryView, command: PromptCommand) => request<LibraryView>('', { expected: { revision: view.library.revision, etag: view.etag }, command }),
   check: (content: PromptContent, id?: string) => request<{ duplicates: string[]; warnings: string[] }>('/check', { content, id }),
   backups: () => request<{ backups: Backup[] }>('/backups'),

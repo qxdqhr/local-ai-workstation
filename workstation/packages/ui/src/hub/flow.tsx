@@ -1,3 +1,4 @@
+import { ChevronDown, ArrowRight, FileText, Image, Video, AudioLines, Layers, Disc3, List, Lightbulb } from 'lucide-react';
 /**
  * 概览的纵向路线零件（Tailwind 类）。
  *
@@ -21,154 +22,66 @@ export type FlowIconKind = 'theme' | 'script' | 'comic' | 'dub' | 'audio' | 'liv
 
 const FOCUS = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ws-brand';
 
-const PRODUCT =
-  'box-border flex w-full items-center gap-2 rounded-[10px] border border-[color-mix(in_srgb,var(--color-ws-brand)_28%,var(--color-ws-border))] bg-[color-mix(in_srgb,var(--color-ws-brand)_8%,var(--color-ws-surface))] p-2.5 shadow-ws-card text-ws-text';
-const PRODUCT_LINK = `${PRODUCT} no-underline transition-colors hover:border-ws-brand hover:bg-ws-raised ${FOCUS}`;
-const PRODUCT_ICON = 'inline-flex flex-none text-ws-brand';
-const PRODUCT_COPY = 'flex min-w-0 flex-1 flex-col gap-px';
-const PRODUCT_TITLE = 'text-[13.5px] font-[650] leading-[1.3]';
-const PRODUCT_DETAIL = 'text-[11px] leading-[1.4] text-ws-dim';
-const PRODUCT_CTA = 'inline-flex flex-none items-center text-ws-brand';
-
-const ARTIFACT = 'box-border flex w-full items-center gap-2 rounded-lg border border-ws-border bg-ws-surface px-2.5 py-1.5 text-ws-text shadow-ws-soft';
+const ARTIFACT = 'box-border flex w-full items-center gap-2 px-2.5 py-2 text-ws-text';
 const ARTIFACT_LINK = `${ARTIFACT} no-underline transition-colors hover:border-ws-border-strong hover:bg-ws-raised ${FOCUS}`;
-const ARTIFACT_STATIC = `${ARTIFACT} bg-ws-canvas`;
+const ARTIFACT_STATIC = ARTIFACT;
 const ARTIFACT_ICON = 'inline-flex flex-none text-ws-dim';
 const ARTIFACT_COPY = 'flex min-w-0 flex-1 flex-col gap-px';
-const ARTIFACT_TITLE = 'text-[12px] font-[650] leading-[1.35]';
+const ARTIFACT_TITLE = 'text-xs font-[650] leading-[1.35]';
 const ARTIFACT_DETAIL =
-  'truncate text-[11px] leading-[1.4] text-ws-dim max-[1240px]:whitespace-normal max-[600px]:break-words';
+  'truncate text-xs leading-[1.4] text-ws-dim max-[1240px]:whitespace-normal max-[600px]:break-words';
 const ARTIFACT_CTA = 'inline-flex flex-none items-center text-ws-brand';
 
 const SERVICE =
-  'box-border group flex w-full min-w-0 flex-col gap-1.5 rounded-[10px] border border-ws-border bg-[color-mix(in_srgb,var(--color-ws-brand)_5%,var(--color-ws-surface))] p-2 shadow-ws-soft data-[state=listening]:border-[color-mix(in_srgb,var(--color-ws-ok)_30%,var(--color-ws-border))] data-[state=pinned]:border-[color-mix(in_srgb,var(--color-ws-warn)_34%,var(--color-ws-border))]';
+  'box-border group flex w-full min-w-0 flex-col gap-2 p-2.5';
 const SERVICE_HEAD = 'flex min-w-0 items-start gap-[7px]';
 const SERVICE_ICON = 'mt-px inline-flex flex-none text-ws-dim';
 const SERVICE_COPY = 'flex min-w-0 flex-col gap-px';
-const SERVICE_NAME = 'truncate text-[12.5px] font-[650] leading-[1.35]';
-const SERVICE_ROLE = 'text-[11px] leading-[1.35] text-ws-dim';
-const PORT = 'ml-auto flex-none pt-px font-ws-mono text-[11px] text-ws-dim tabular-nums';
-const STATE = 'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] leading-[1.4]';
+const SERVICE_NAME = 'truncate text-sm font-[650] leading-[1.35]';
+const SERVICE_ROLE = 'text-xs leading-[1.35] text-ws-dim';
+const PORT = 'ml-auto flex-none pt-px font-ws-mono text-xs text-ws-dim tabular-nums';
+const STATE = 'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-[1.4]';
 const DOT =
   'size-[7px] flex-none rounded-full bg-ws-idle data-[state=listening]:bg-ws-ok data-[state=pinned]:bg-ws-warn';
 const STATE_LABEL =
   'font-semibold text-ws-text group-data-[state=stopped]:font-normal group-data-[state=stopped]:text-ws-dim group-data-[state=loading]:font-normal group-data-[state=loading]:text-ws-dim';
 const META = 'text-ws-dim';
-const HINT = 'm-0 text-[11px] leading-[1.45] text-[color-mix(in_srgb,var(--color-ws-warn)_55%,var(--color-ws-text))]';
+const HINT = 'm-0 text-xs leading-[1.45] text-[color-mix(in_srgb,var(--color-ws-warn)_55%,var(--color-ws-text))]';
 const ACTIONS = 'grid grid-cols-2 gap-1';
-const ACTION = 'w-full px-1 py-[3px] text-[12.5px]';
+const ACTION = 'w-full px-1 py-[3px] text-sm';
 
 const ACCESSORY = 'mt-px border-t border-ws-border pt-[5px]';
-const ACCESSORY_ROW = 'flex flex-wrap items-center gap-x-[5px] gap-y-[3px] text-[11px] leading-[1.4]';
+const ACCESSORY_ROW = 'flex flex-wrap items-center gap-x-[5px] gap-y-[3px] text-xs leading-[1.4]';
 const ACCESSORY_NAME = 'text-ws-dim';
-const ACCESSORY_PORT = 'font-ws-mono text-[11px] text-ws-dim tabular-nums';
+const ACCESSORY_PORT = 'font-ws-mono text-xs text-ws-dim tabular-nums';
 const ACCESSORY_STATE = 'text-ws-dim';
 const ACCESSORY_ACTIONS = 'ml-auto flex flex-wrap gap-0.5';
 const ACCESSORY_BTN =
-  'box-border border-0 bg-transparent px-0.5 py-px text-[11px] leading-[1.3] text-ws-brand hover:underline disabled:cursor-not-allowed disabled:text-ws-idle disabled:no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ws-brand';
+  'box-border border-0 bg-transparent px-0.5 py-px text-xs leading-[1.3] text-ws-brand hover:underline disabled:cursor-not-allowed disabled:text-ws-idle disabled:no-underline focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-1 focus-visible:outline-ws-brand';
 
 export function FlowIcon({ kind, size = 16 }: { kind: FlowIconKind; size?: number }) {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      width={size}
-      height={size}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.4}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {kind === 'theme' ? (
-        <>
-          <path d="M10 2.6l1.7 5 5 1.7-5 1.7-1.7 5-1.7-5-5-1.7 5-1.7z" />
-          <path d="M16.2 14.4l.5 1.4 1.4.5-1.4.5-.5 1.4-.5-1.4-1.4-.5 1.4-.5z" />
-        </>
-      ) : kind === 'script' ? (
-        <>
-          <path d="M5 2.8h6.5L15 6.3v10.9H5z" />
-          <path d="M11.5 2.8v3.5H15" />
-          <path d="M7.3 9h5.4M7.3 12h5.4M7.3 15h3.2" />
-        </>
-      ) : kind === 'comic' ? (
-        <>
-          <rect x="2.8" y="3.4" width="14.4" height="13.2" rx="1.6" />
-          <circle cx="7" cy="7.6" r="1.2" />
-          <path d="M3.4 14.5l4.2-4.1 3.1 3 2.3-2.2 3.6 3.5" />
-        </>
-      ) : kind === 'dub' ? (
-        <>
-          <rect x="2.8" y="4" width="14.4" height="12" rx="1.8" />
-          <path d="M8.2 7.4l4.4 2.6-4.4 2.6z" />
-        </>
-      ) : kind === 'live2d' ? (
-        <>
-          <path d="M10 2.8l7 3.4-7 3.4-7-3.4z" />
-          <path d="M3 10.2l7 3.4 7-3.4M3 13.6l7 3.4 7-3.4" />
-        </>
-      ) : kind === 'jobs' ? (
-        <>
-          <rect x="3.2" y="3.2" width="13.6" height="13.6" rx="2" />
-          <path d="M6.4 7.2h7.2M6.4 10.2h7.2M6.4 13.2h4.4" />
-        </>
-      ) : kind === 'audio' ? (
-        <>
-          <path d="M3 10h1.5M6.4 6.2v7.6M9.8 4v12M13.2 7v6M16.6 8.6v2.8" />
-        </>
-      ) : (
-        <>
-          <circle cx="10" cy="10" r="7" />
-          <circle cx="10" cy="10" r="1.8" />
-        </>
-      )}
-    </svg>
-  );
+  const Icon = {theme:Lightbulb,script:FileText,comic:Image,dub:Video,audio:AudioLines,live2d:Layers,source:Disc3,jobs:List}[kind];
+  return <Icon size={size} strokeWidth={1.5} aria-hidden="true" />;
 }
 
 export function RouteStep({ children }: { children: ReactNode }) {
   return <div className="ws-route-step relative min-w-0">{children}</div>;
 }
 
-export function ProductRootNode({
-  icon,
-  title,
-  detail,
-  href,
-  cta = '打开',
-}: {
-  icon: FlowIconKind;
-  title: string;
-  detail: ReactNode;
-  href?: string;
-  cta?: string;
+export function RouteGroup({ icon, title, detail, href, cta = '打开', children }: {
+  icon: FlowIconKind; title: string; detail: ReactNode; href?: string; cta?: string; children: ReactNode;
 }) {
-  const body = (
-    <>
-      <span className={PRODUCT_ICON}>
-        <FlowIcon kind={icon} size={18} />
-      </span>
-      <span className={PRODUCT_COPY}>
-        <strong className={PRODUCT_TITLE}>{title}</strong>
-        <span className={PRODUCT_DETAIL}>{detail}</span>
-      </span>
-      {href ? (
-        <span className={PRODUCT_CTA} aria-hidden="true">
-          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-            <path d="M2.4 6h7.2M6.8 3.2L9.6 6l-2.8 2.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </span>
-      ) : null}
-    </>
-  );
-
-  return href ? (
-    <Link href={href} className={PRODUCT_LINK} title={`${cta}：${title}`}>
-      {body}
-    </Link>
-  ) : (
-    <div className={PRODUCT}>{body}</div>
-  );
+  return <details className="group/route min-w-0">
+    <summary aria-label={`${title}技术路线`} className={`box-border flex cursor-pointer list-none items-center gap-2 bg-ws-text px-3 py-3 text-ws-bg [&::-webkit-details-marker]:hidden ${FOCUS}`}>
+      <span className="flex-none text-ws-bg/80"><FlowIcon kind={icon} size={18} /></span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1"><strong className="text-base font-semibold">{title}</strong><span className="text-xs text-ws-bg/80">{detail}</span></span>
+      <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" className="flex-none text-ws-bg/80 group-open/route:rotate-180" />
+    </summary>
+    <div className="bg-ws-surface px-3 py-3">
+      {href ? <Link href={href} className="mb-3 inline-flex items-center gap-1 px-2.5 text-sm text-ws-text hover:underline">{cta}<ArrowRight size={14} aria-hidden="true" /></Link> : null}
+      {children}
+    </div>
+  </details>;
 }
 
 export function ServiceAccessory({
@@ -238,9 +151,7 @@ export function ArtifactNode({
       </span>
       {href ? (
         <span className={ARTIFACT_CTA} aria-hidden="true">
-          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-            <path d="M2.4 6h7.2M6.8 3.2L9.6 6l-2.8 2.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
         </span>
       ) : null}
     </>

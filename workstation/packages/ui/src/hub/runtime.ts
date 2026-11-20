@@ -16,6 +16,7 @@ export interface ServiceView {
   url: string | null;
   gpu: boolean;
   listening: boolean;
+  ready: boolean;
   owned: boolean;
   pinned: boolean;
 }
@@ -42,7 +43,7 @@ export interface JobRow {
   status: string;
   createdAt: string;
   error?: string;
-  output?: { files?: string[]; file?: string };
+  output?: { files?: string[]; file?: string; seed?: number; width?: number; height?: number };
 }
 
 export interface JobsPayload {
@@ -76,7 +77,7 @@ export function useWorkstationRuntime() {
     try {
       const [servicesRes, jobsRes] = await Promise.all([
         fetch(api('/services'), { cache: 'no-store' }),
-        fetch(api('/jobs?limit=10'), { cache: 'no-store' }),
+        fetch(api('/jobs?limit=50'), { cache: 'no-store' }),
       ]);
       if (!servicesRes.ok) throw new Error(`services → HTTP ${servicesRes.status}`);
       if (!jobsRes.ok) throw new Error(`jobs → HTTP ${jobsRes.status}`);

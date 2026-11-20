@@ -47,11 +47,16 @@ check('漫画详情', sectionForPath('/comic/hanamisaki_4p'), 'comic');
 check('脚本详情', sectionForPath('/script/ume_4p'), 'script');
 check('有声详情', sectionForPath('/dub/ume_4p'), 'dub');
 check('动画详情', sectionForPath('/animate/hanami_training_8p'), 'animate');
+check('投稿', sectionForPath('/publish'), 'publish');
+check('动捕', sectionForPath('/mocap'), 'mocap');
+check('Remix', sectionForPath('/remix'), 'remix');
 check('已移除的 Live2D 路由退回概览', sectionForPath('/live2d/chibi_fixture'), 'hub');
 check('模型', sectionForPath('/models'), 'models');
 check('单次作业', sectionForPath('/jobs'), 'jobs');
+check('定时任务', sectionForPath('/schedule'), 'schedule');
 check('服务路由已并入概览', sectionForPath('/services'), 'hub');
 check('设置', sectionForPath('/settings'), 'settings');
+check('名片制作', sectionForPath('/meishi'), 'meishi');
 check('未知路由退回概览', sectionForPath('/nope'), 'hub');
 
 console.log('\n切分区保留状态（核心）');
@@ -62,10 +67,17 @@ check('初始只有概览被访问', state.visited, {
   script: false,
   dub: false,
   animate: false,
+  publish: false,
+  mocap: false,
+  remix: false,
+  research: false,
   cloud: false,
   models: false,
   jobs: false,
+  schedule: false,
   settings: false,
+  meishi: false,
+  characters: false,
   prompts: false,
 });
 

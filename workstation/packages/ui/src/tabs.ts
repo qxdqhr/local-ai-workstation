@@ -7,7 +7,7 @@
  * 渲染，测试可以在 Node 里直接验。
  */
 
-export const SECTION_KEYS = ['hub', 'jobs', 'script', 'comic', 'dub', 'animate', 'cloud', 'models', 'settings', 'prompts'] as const;
+export const SECTION_KEYS = ['hub', 'jobs', 'schedule', 'script', 'comic', 'dub', 'animate', 'publish', 'mocap', 'remix', 'research', 'cloud', 'models', 'settings', 'meishi', 'characters', 'prompts'] as const;
 
 export type SectionKey = (typeof SECTION_KEYS)[number];
 
@@ -21,14 +21,21 @@ export interface SectionDef {
 export const SECTION_DEFS: readonly SectionDef[] = [
   { key: 'hub', label: '概览', root: '/' },
   { key: 'jobs', label: '单次生成', root: '/jobs' },
+  { key: 'schedule', label: '定时任务', root: '/schedule' },
   { key: 'script', label: '脚本构建', root: '/script' },
   { key: 'comic', label: '漫画构建', root: '/comic' },
-  { key: 'dub', label: '有声漫画', root: '/dub' },
+  { key: 'dub', label: '漫画配音', root: '/dub' },
   { key: 'animate', label: '动画生成', root: '/animate' },
+  { key: 'publish', label: '投稿', root: '/publish' },
+  { key: 'mocap', label: '动捕', root: '/mocap' },
+  { key: 'remix', label: 'Remix', root: '/remix' },
+  { key: 'research', label: '选题库', root: '/research' },
   { key: 'cloud', label: '云端生成', root: '/cloud' },
   { key: 'models', label: '模型管理', root: '/models' },
   { key: 'settings', label: '工作站设置', root: '/settings' },
-  { key: 'prompts', label: '提示词', root: '/prompts' },
+  { key: 'meishi', label: '名片制作', root: '/meishi' },
+  { key: 'characters', label: '角色', root: '/characters' },
+  { key: 'prompts', label: '提示词库', root: '/prompts' },
 ];
 
 const SECTION_BY_KEY: Record<SectionKey, SectionDef> = Object.fromEntries(
@@ -66,14 +73,28 @@ export function sectionForPath(path: string): SectionKey {
       return 'dub';
     case 'animate':
       return 'animate';
+    case 'publish':
+      return 'publish';
+    case 'mocap':
+      return 'mocap';
+    case 'remix':
+      return 'remix';
+    case 'research':
+      return 'research';
     case 'cloud':
       return 'cloud';
     case 'models':
       return 'models';
     case 'jobs':
       return 'jobs';
+    case 'schedule':
+      return 'schedule';
     case 'settings':
       return 'settings';
+    case 'meishi':
+      return 'meishi';
+    case 'characters':
+      return 'characters';
     case 'prompts':
       return 'prompts';
     default:

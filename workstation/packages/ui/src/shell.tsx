@@ -1,5 +1,5 @@
-import { routeHref } from './app/route-state';
 "use client";
+import { routeHref } from './app/route-state';
 
 /**
  * 外壳适配层：导航与刷新是唯一由壳提供的运行时能力。

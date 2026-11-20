@@ -8,6 +8,9 @@ import path from "node:path";
 import { localAiRoot } from "../config.ts";
 import { readLoraIndex, localLoraFiles, previewFile, validLoraName } from "../models/lora-store.ts";
 import { COMIC_PATHS } from "./paths.ts";
+import { readCharacterRegistry } from './character-registry.ts';
+import type { LoraKind } from './lora-kinds.ts';
+import type { ComicSpec } from './types.ts';
 
 export interface LoraStrengthHint {
   model: number;
@@ -18,7 +21,8 @@ export interface LoraEntry {
   name: string;
   createdAt?: string; updatedAt?: string; sizeBytes: number; source: string; downloads: number;
   label?: string;
-  kind?: "style" | "character" | "detail" | "slider" | "other";
+  kind?: LoraKind;
+  kindPending?: boolean;
   trigger?: string;
   baseModels: string[];
   strengthHint?: LoraStrengthHint;
@@ -39,7 +43,8 @@ export interface LoraEntry {
 
 interface LoraFileItem {
   label?: string;
-  kind?: "style" | "character" | "detail" | "slider" | "other";
+  kind?: LoraKind;
+  kindPending?: boolean;
   trigger?: string;
   baseModels?: string[];
   strengthHint?: LoraStrengthHint;
@@ -102,11 +107,9 @@ function readSpecRefs(): SpecRef[] {
   }
   for (const { project, file } of specFiles()) {
     try {
-      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as {
-        modelVersion?: unknown;
-        loras?: { name?: unknown }[];
-      };
-      const names = (raw.loras ?? []).map((item) => item?.name).filter((name): name is string => typeof name === "string" && !!name);
+      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as ComicSpec;
+      const characters = raw.characterMode === 'cast-v1' ? readCharacterRegistry(file)?.characters ?? raw.characters ?? [] : [];
+      const names = [...new Set([...(raw.loras ?? []), ...characters.flatMap(c => c.loras ?? [])].map(item => item?.name).filter((name): name is string => typeof name === "string" && !!name))];
       refs.push({
         project,
         modelVersion: typeof raw.modelVersion === "string" ? raw.modelVersion : undefined,
@@ -158,6 +161,7 @@ export function listLoras(): LoraEntry[] {
       downloads: meta?.downloads ?? 0,
       label: meta?.label,
       kind: meta?.kind,
+      kindPending: meta?.kindPending,
       trigger: meta?.trigger,
       baseModels,
       strengthHint: meta?.strengthHint,

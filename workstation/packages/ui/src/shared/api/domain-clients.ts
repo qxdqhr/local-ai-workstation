@@ -1,4 +1,4 @@
-﻿import type { ComicSpec } from '@ws/core/comic';
+import type { ComicSpec } from '@ws/core/comic';
 import type { ComicScript } from '@ws/core/script/logic';
 import type { DubProjectView } from '@ws/core/dub/types';
 import type { AnimateProjectView } from '../../animate/animate-project';
@@ -17,7 +17,7 @@ export const comicClient = {
 };
 export const scriptClient = {
   detail: (name: string, signal?: AbortSignal) => request<{ script: ComicScript; handedOff: boolean }>(namePath('script', name), { signal }),
-  list: (signal?: AbortSignal) => request<{ options: ScriptOptions }>('/script', { signal }),
+  list: (signal?: AbortSignal) => request<{ options: ScriptOptions; scripts?: { name: string; title: string }[] }>('/script', { signal }),
 };
 export const dubClient = { detail: (name: string, signal?: AbortSignal) => request<DubProjectView>(namePath('dub', name), { signal }) };
-export const animateClient = { detail: (name: string, signal?: AbortSignal) => request<AnimateProjectView>(`${namePath('comic', name)}/animate`, { signal }) };
+export const animateClient = { detail: (name: string, run: string | null, signal?: AbortSignal) => request<AnimateProjectView>(`${namePath('comic', name)}/animate${runQuery(run)}`, { signal }) };

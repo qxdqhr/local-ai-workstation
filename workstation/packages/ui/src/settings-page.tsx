@@ -1,5 +1,5 @@
-import { request } from './shared/api/request';
 "use client";
+import { request } from './shared/api/request';
 
 import { useCallback, useState } from "react";
 import { settingsClient, isSettings, type Settings, type SettingsResult, type ConfigIssue } from './shared/api/settings-client';
@@ -17,6 +17,7 @@ const SERVICE_LABELS: Record<string, string> = {
   rvc: "RVC",
   uvr: "UVR5",
   gptsovits: "GPT-SoVITS",
+  lyricgrid: "词格工具",
 };
 
 export default function SettingsPage() {
@@ -68,7 +69,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
       const body = await settingsClient.save(submitted);
       draft.accepted(submitted, body.settings ?? submitted);
       setIssues(body.issues ?? []);
-      setMessage("已保存。root / 端口 / Python 的改动需要重启对应服务；换 root 后建议重启 DSH。");
+      setMessage("已保存。root / 端口 / Python 的改动需要重启对应服务；换 root 后建议重启工作站服务。");
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : String(problem));
     } finally {
@@ -78,32 +79,30 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
 
 
   return (
-    <TabsScope value={tab}><div className="grid gap-3">
+    <TabsScope value={tab}><div className="grid gap-4 [&_.ws-card]:max-w-[1000px] [&_.ws-card]:rounded-none [&_.ws-card]:border-0 [&_.ws-card]:p-0">
       {draft.recovered ? <PageLoading>已恢复设置草稿。</PageLoading> : null}
       {draft.conflict ? <PageError>另一窗口修改了配置或草稿，已暂停自动写入。保存前请核对当前内容。</PageError> : null}
       {doctorResource.error ? <PageError>{doctorResource.error}</PageError> : null}
       <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="m-0 text-[18px]">设置</h1>
+          <h1 className="m-0 text-ws-title font-semibold">工作站设置</h1>
           <p className="mt-1 mb-0 text-ws-dim">
-            所有路径和端口都写在 <code>{file || "config.json"}</code>。保存后不用重装插件。
+            所有路径和端口都写在 <code>{file || "config.json"}</code>。
           </p>
         </div>
         <span className="flex items-center gap-2">
-          <Pill state={issues.some((item) => item.level === "error") ? "off" : "on"}>
-            {issues.some((item) => item.level === "error") ? "有错误" : "配置可保存"}
-          </Pill>
+          {issues.some(item=>item.level==='error') ? <span className="text-xs text-ws-bad">配置有错误</span> : null}
           <Button onClick={() => void load()} busy={busy}>
             重新读取
           </Button>
-          <Button tone="primary" onClick={() => void save()} busy={busy}>
+          <Button tone="primary" className="enabled:bg-ws-brand enabled:text-ws-bg" onClick={() => void save()} busy={busy}>
             保存
           </Button>
         </span>
       </header>
 
       {error ? <PageError>{error}</PageError> : null}
-      {message ? <p className="mb-3 rounded-[10px] border border-ws-border bg-ws-surface px-3 py-2 text-[12.5px]">{message}</p> : null}
+      {message ? <p className="mb-3 rounded-[10px] border border-ws-border bg-ws-surface px-3 py-2 text-sm">{message}</p> : null}
       {issues.length ? (
         <div className="mb-3 flex flex-col gap-1">
           {issues.map((issue) => (
@@ -111,8 +110,8 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
               key={`${issue.field}-${issue.message}`}
               className={
                 issue.level === "error"
-                  ? "m-0 rounded-[10px] border border-ws-bad bg-ws-surface px-3 py-2 text-[12px]"
-                  : "m-0 rounded-[10px] border border-ws-warn bg-ws-surface px-3 py-2 text-[12px]"
+                  ? "m-0 rounded-[10px] border border-ws-bad bg-ws-surface px-3 py-2 text-xs"
+                  : "m-0 rounded-[10px] border border-ws-warn bg-ws-surface px-3 py-2 text-xs"
               }
             >
               {issue.field ? `${issue.field}：` : ""}
@@ -127,7 +126,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
         <TabPanel tab="Civitai"><CivitaiTokenSettings /></TabPanel>
         <TabPanel tab="路径"><Card title="路径">
           <div className="flex flex-col gap-3">
-            <Field label="根目录（含 models / tools / projects / config.json）" hint="换 root 后需要重启 DSH。" error={fieldError('root')}>
+            <Field label="根目录（含 models / tools / projects / config.json）" hint="换 root 后需要重启工作站服务。" error={fieldError('root')}>
               <Input value={settings.root} onChange={(event) => patch({ ...settings, root: event.target.value })} />
             </Field>
             <Field label="workstation 目录" error={fieldError('workstation')}>
@@ -145,7 +144,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
               const item = settings.services[id] ?? { port: 0, enabled: true };
               return (
                 <div key={id} className="flex flex-col gap-1">
-                  <span className="flex items-center justify-between text-[12px]">
+                  <span className="flex items-center justify-between text-xs">
                     <span>{SERVICE_LABELS[id]}</span>
                     <label className="flex items-center gap-1 text-ws-dim">
                       <input
@@ -250,7 +249,7 @@ function SettingsEditor({ initial, reload }: { initial: SettingsResult; reload: 
                     aria-hidden="true"
                   />
                   <span className="min-w-0">
-                    <strong className="text-[11.5px]">{item.label}</strong>
+                    <strong className="text-xs">{item.label}</strong>
                     <span className="ml-2 break-all text-ws-dim">{item.detail}</span>
                     {item.fix ? <span className="block text-ws-dim">{item.fix}</span> : null}
                   </span>

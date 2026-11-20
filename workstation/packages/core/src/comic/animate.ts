@@ -72,6 +72,12 @@ export interface AnimateSubtitleConfig {
   maxWidth: number;
 }
 
+export interface AnimateCanvasConfig {
+  width: number;
+  height: number;
+  band?: number;
+}
+
 export interface AnimateConfig {
   seconds: number;
   fps: number;
@@ -93,6 +99,8 @@ export interface AnimateConfig {
   interp: AnimateInterpConfig;
   /** 背景音乐 */
   bgm: BgmConfig;
+  /** 可选画布（热点成片等） */
+  canvas?: AnimateCanvasConfig;
 }
 
 export const DEFAULT_AUDIO: AnimateAudioConfig = {
@@ -181,6 +189,7 @@ export function saveAnimateConfig(project: string, config: Partial<AnimateConfig
   if (config.bgm !== undefined) {
     merged.bgm = { ...prev.bgm, ...config.bgm };
   }
+  if (config.canvas !== undefined) merged.canvas = config.canvas;
   const next = normalizeAnimateConfig(merged);
   fs.writeFileSync(animatePath(view.dir), `${JSON.stringify(next, null, 2)}\n`, "utf8");
   return next;
@@ -209,6 +218,16 @@ export function normalizeAnimateConfig(raw: Partial<AnimateConfig> | null | unde
     }
     if (Object.keys(item).length) panels[id] = item;
   }
+  let canvas: AnimateCanvasConfig | undefined;
+  const rawCanvas = raw?.canvas;
+  if (rawCanvas && typeof rawCanvas === "object") {
+    const w = Number((rawCanvas as AnimateCanvasConfig).width);
+    const h = Number((rawCanvas as AnimateCanvasConfig).height);
+    const band = (rawCanvas as AnimateCanvasConfig).band;
+    if (Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) {
+      canvas = { width: Math.round(w), height: Math.round(h), ...(Number.isFinite(band) ? { band: Math.round(Number(band)) } : {}) };
+    }
+  }
   return {
     seconds: finiteOr(raw?.seconds, DEFAULT_ANIMATE.seconds),
     fps: Math.max(1, Math.round(finiteOr(raw?.fps, DEFAULT_ANIMATE.fps))),
@@ -224,6 +243,7 @@ export function normalizeAnimateConfig(raw: Partial<AnimateConfig> | null | unde
     subtitle: normalizeSubtitleConfig(raw?.subtitle),
     interp: normalizeInterpConfig(raw?.interp),
     bgm: normalizeBgm(raw?.bgm),
+    ...(canvas ? { canvas } : {}),
   };
 }
 

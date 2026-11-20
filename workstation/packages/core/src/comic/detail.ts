@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { compileAll, resolveGeneration } from "./compile.ts";
+import { readCharacterRegistry } from './character-registry.ts';
 import { comfyAlive } from "./comfy.ts";
 import { runningJob } from "./jobs.ts";
 import { panelFile } from "./paths.ts";
@@ -57,6 +58,7 @@ export async function buildComicDetail(project: string, run: string | null, asse
         seed: panel.seed ?? null,
         dialogue: panel.dialogue ?? [],
         persona: panel.persona ?? "",
+        cast: panel.cast ?? [],
         negative: panel.negative ?? "",
         /*
          * 生成方式：只回「这一格自己的覆盖」，继承来的值放在 resolved* 里。
@@ -295,6 +297,8 @@ export async function buildComicDetail(project: string, run: string | null, asse
          * style_tag 算的，于是改下拉框时那个串不动，看起来像坏了。
          */
         styleStrings: lib.style,
+        characterStrings: lib.character,
+        projectCharacters: readCharacterRegistry(specPath),
         negatives: Object.keys(lib.negative),
         canvas: lib.canvas,
         sampling: lib.sampling,

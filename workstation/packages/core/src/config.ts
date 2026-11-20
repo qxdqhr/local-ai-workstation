@@ -29,15 +29,21 @@ let override: CoreConfig = {};
 let cached: LoadedSettings | null = null;
 let cachedKey = '';
 
-function defaultRoot(): string {
+function localAiHomeFromEnv(): string | undefined {
   const env = process.env.LOCAL_AI_HOME?.trim();
+  if (!env || env === 'undefined') return undefined;
+  return env;
+}
+
+function defaultRoot(): string {
+  const env = localAiHomeFromEnv();
   if (env) return path.resolve(env);
   const cwd = process.cwd();
   return path.basename(cwd).toLowerCase() === 'workstation' ? path.resolve(cwd, '..') : path.resolve(cwd);
 }
 
 function bootstrapRoot(): string {
-  return path.resolve(process.env.LOCAL_AI_HOME?.trim() || override.root || defaultRoot());
+  return path.resolve(localAiHomeFromEnv() || override.root || defaultRoot());
 }
 
 /** 覆盖推导出的根目录。插件在 apply 里调用；可多次调用，后写的字段生效。 */

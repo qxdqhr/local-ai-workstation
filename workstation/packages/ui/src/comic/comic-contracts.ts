@@ -1,4 +1,4 @@
-import type { ComicSpec, ValidationReport } from '@ws/core/comic';
+import type { ComicSpec, ComicCharacter, ValidationReport } from '@ws/core/comic';
 import type { CompiledState, PanelState } from './comic-panels';
 import type { PageState } from './comic-pages';
 import type { RunSummary } from './comic-runs';
@@ -7,6 +7,8 @@ export interface PackageOption {
   styles: string[];
   /** 风格 tag -> 风格串原文。界面用它做保存前的实时预览 */
   styleStrings: Record<string, string>;
+  characterStrings?: Record<string, string>;
+  projectCharacters?: { revision: number; characters: ComicCharacter[] } | null;
   negatives: string[];
   canvas: { width: number; height: number };
   sampling: { steps: number; cfg: number; sampler_name: string; scheduler: string };

@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 // Exercise the real scheduler; controlled IO/runner failures need no GPU or user data.
@@ -9,7 +13,13 @@ const state = globalThis.__queueTest = {
 const result = await build({
   entryPoints: ['packages/core/src/queue.ts'], bundle: true, write: false, platform: 'node', format: 'esm',
   plugins: [{ name: 'scheduler-io', setup(build) {
-    build.onResolve({ filter: /^\.\/(review|runners|voices|services|store|proc)$/ }, args => ({ path: args.path, namespace: 'fixture' }));
+    // 只替换 queue.ts 自己那一层的 ./store 等依赖。
+    // 2026-11-19：不过滤 importer 时，prompts/import-comic.ts 里的 `./store.ts`
+    // 也会被当成 fixture:store，缺 PromptStore/validateContent 直接打包失败。
+    build.onResolve({ filter: /^\.\/(review|runners|voices|services|store|proc|comfy-cancellation)(\.ts)?$/ }, args => {
+      if (!/packages[\\/]core[\\/]src[\\/]queue\.ts$/.test(args.importer ?? '')) return undefined;
+      return { path: args.path.replace(/\.ts$/, ''), namespace: 'fixture' };
+    });
     build.onLoad({ filter: /.*/, namespace: 'fixture' }, args => {
       const sources = {
         './proc': 'export class Cancelled extends Error {}',
@@ -24,6 +34,9 @@ const result = await build({
           export async function updateJob(id, fn) {const i=s.jobs.findIndex(j=>j.id===id); const next=fn(s.jobs[i]);
             if(s.updateError && next.status==='running') {s.updateError=false; throw Error('write running');}
             s.jobs[i]=next; return next;}`,
+        './comfy-cancellation': `export class ComfyExecutionUnknown extends Error {}
+          export function observeComfy(_signal, fn) { return fn(); }
+          export function ownedPrompts() { return []; }`,
         './runners': `async function run(job, signal) {s.runs.push(job.id);
           if(s.holdRunner) {await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true})); s.aborted=true; await s.runnerDrain; throw Error('aborted');}
           if(s.runnerError) {s.runnerError=false; throw Error('runner');}
@@ -46,8 +59,12 @@ const unhandled = [];
 const onUnhandled = error => unhandled.push(error);
 process.on('unhandledRejection', onUnhandled);
 const settle = async () => { for (let i=0; i<10; i++) await new Promise(resolve => setImmediate(resolve)); };
+const bundleDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-queue-'));
+const bundlePath = path.join(bundleDir, 'queue.mjs');
+fs.writeFileSync(bundlePath, result.outputFiles[0].text);
+const importBundle = (suffix = 'queue') => import(pathToFileURL(path.join(bundleDir, `${suffix}.mjs`)).href);
 try {
-  const queue = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64'));
+  const queue = await importBundle();
   queue.boot();
   await settle();
   for (const flag of ['preflightError', 'updateError', 'runnerError']) {
@@ -83,7 +100,9 @@ try {
     state.holdRunner = phase==='runner';
     state.runnerDrain = gate;
     state.aborted = false;
-    const instance = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text).toString('base64') + '#' + phase);
+    const phaseBundle = path.join(bundleDir, `queue-${phase}.mjs`);
+    fs.writeFileSync(phaseBundle, result.outputFiles[0].text);
+    const instance = await import(pathToFileURL(phaseBundle).href);
     instance.boot(); await settle();
     state.jobs = [{id:'dispose-'+phase, type:'image', status:'queued', createdAt:'1'}];
     interval(); await settle();
@@ -110,4 +129,5 @@ try {
   process.off('unhandledRejection', onUnhandled);
   delete globalThis.__queueTest;
   delete globalThis.__wsBooted;
+  fs.rmSync(bundleDir, { recursive: true, force: true });
 }

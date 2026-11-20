@@ -40,11 +40,57 @@ function run(command: string, args: string[]): Promise<void> {
   });
 }
 
+const PUNCT_BREAK = /([，。！？、；：,.!?])/;
+const ZH_LONG_THRESHOLD = 16;
+
+/** 按标点断行，禁孤字行，最多 maxLines 行。 */
+export function formatSubtitleLines(text: string, maxLines = 2): string {
+  const raw = text.trim();
+  if (!raw) return "";
+  if (raw.includes("\n")) return enforceOrphanRule(raw.split("\n").slice(0, maxLines).join("\n"));
+  const segments: string[] = [];
+  let buf = "";
+  for (const ch of raw) {
+    buf += ch;
+    if (PUNCT_BREAK.test(ch)) {
+      segments.push(buf);
+      buf = "";
+    }
+  }
+  if (buf) segments.push(buf);
+  if (!segments.length) return raw;
+
+  const lines: string[] = [""];
+  for (const seg of segments) {
+    const candidate = lines[lines.length - 1] + seg;
+    if (lines.length < maxLines && candidate.length > Math.ceil(raw.length / maxLines) && lines[lines.length - 1]) {
+      lines.push(seg);
+    } else {
+      lines[lines.length - 1] = candidate;
+    }
+  }
+  return enforceOrphanRule(lines.join("\n"));
+}
+
+function enforceOrphanRule(block: string): string {
+  const lines = block.split("\n").filter(Boolean);
+  if (lines.length < 2) return block;
+  const last = lines[lines.length - 1].trim();
+  const orphan = last.length === 1 || /^[，。！？、；：,.!?]+$/.test(last);
+  if (!orphan) return lines.join("\n");
+  const prev = lines[lines.length - 2];
+  if (prev.length <= 1) return lines.join("\n");
+  const moved = prev.slice(-1);
+  lines[lines.length - 2] = prev.slice(0, -1);
+  lines[lines.length - 1] = moved + last;
+  return lines.join("\n");
+}
+
 function displayText(cue: PanelLineCue, showSpeaker: boolean): string {
   const body = (cue.zh || cue.text || "").trim();
   if (!body) return "";
-  if (showSpeaker && cue.speakerName) return `${cue.speakerName}：${body}`;
-  return body;
+  const composed = showSpeaker && cue.speakerName ? `${cue.speakerName}：${body}` : body;
+  return formatSubtitleLines(composed);
 }
 
 function probeVideoSize(file: string): Promise<{ w: number; h: number }> {
@@ -117,7 +163,6 @@ export async function burnAnimateSubtitles(options: {
   const panelW = Number((layout.panel_size ?? [600, 780])[0]) || 600;
   const scale = w / panelW;
   const speech = Number(layout.font_sizes?.speech ?? 30) || 30;
-  const fontSize = Math.max(16, Math.round(speech * scale * subtitle.fontScale));
   const lineGap = Math.max(2, Math.round((Number(layout.line_gap ?? 8) || 8) / 2));
   const maxWidth = Math.max(40, Math.round(w * subtitle.maxWidth));
   const bg = layout.background ?? [252, 250, 246];
@@ -138,6 +183,10 @@ export async function burnAnimateSubtitles(options: {
     });
   }
 
+  let fontSize = Math.max(16, Math.round(speech * scale * subtitle.fontScale));
+  const needsSmaller = items.some((item) => item.text.replace(/\n/g, "").length > ZH_LONG_THRESHOLD);
+  if (needsSmaller) fontSize = Math.max(16, fontSize - 2);
+
   if (!items.length) {
     log("字幕文本全空，跳过烧录");
     if (videoPath !== outPath) fs.copyFileSync(videoPath, outPath);
@@ -153,6 +202,8 @@ export async function burnAnimateSubtitles(options: {
     fontSize,
     lineGap,
     maxWidth,
+    maxLines: 2,
+    smartWrap: true,
     bottomMargin: subtitle.bottomMargin,
     align: "center",
     background: bg,

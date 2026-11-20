@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { localAiRoot, workstationRoot } from '../config.ts';
+import { resolveCategories } from './types.ts';
 import type { LibraryView, PromptCommand, PromptContent, PromptEntry, PromptFilter, PromptLibrary, PromptVersion } from './types.ts';
 
 export class PromptError extends Error {
@@ -21,8 +22,11 @@ export function validateContent(v: unknown): asserts v is PromptContent {
   for (const k of ['name', 'text', 'note', 'source']) if (typeof c[k] !== 'string') fail(`${k} 必须是文本`);
   if (!(c.name as string).trim()) fail('名称不能为空');
   if (!(c.text as string).trim()) fail('正文不能为空');
-  if (!['positive', 'negative'].includes(String(c.polarity))) fail('用途必须为 positive 或 negative');
+  if (!['positive', 'negative'].includes(String(c.polarity))) fail('极性必须为 positive 或 negative');
+  if (c.usage !== undefined && !['visual', 'outline', 'character'].includes(String(c.usage))) fail('usage 必须为 visual、outline 或 character');
   if (!object(c.categories) || !['work', 'character', 'plot'].every(k => strings((c.categories as Record<string, unknown>)[k]))) fail('分类 work / character / plot 必须是文本数组');
+  const rawStyle = (c.categories as Record<string, unknown>).style;
+  if (rawStyle !== undefined && !strings(rawStyle)) fail('分类 style 必须是文本数组');
   if (!strings(c.tags)) fail('标签必须是文本数组');
   if (!object(c.constraints)) fail('适用约束必须是对象');
   for (const [k, value] of Object.entries(c.constraints as object)) {
@@ -56,7 +60,17 @@ export function validateLibrary(v: unknown): asserts v is PromptLibrary {
 }
 function content(c: PromptContent): PromptContent {
   validateContent(c);
-  return structuredClone({ name: c.name, text: c.text, polarity: c.polarity, categories: c.categories, tags: c.tags, note: c.note, source: c.source, constraints: c.constraints });
+  return structuredClone({
+    name: c.name,
+    text: c.text,
+    polarity: c.polarity,
+    ...(c.usage ? { usage: c.usage } : {}),
+    categories: resolveCategories(c.categories),
+    tags: c.tags,
+    note: c.note,
+    source: c.source,
+    constraints: c.constraints,
+  });
 }
 function version(e: PromptVersion): PromptVersion { return { ...content(e), revision: e.revision, updatedAt: e.updatedAt }; }
 export function promptWarnings(c: PromptContent): string[] {
@@ -68,7 +82,7 @@ export function promptWarnings(c: PromptContent): string[] {
 }
 export function searchPrompts(entries: PromptEntry[], f: PromptFilter = {}): PromptEntry[] {
   return entries.filter(e => e.archived === !!f.archived && (!f.q || `${e.name}\n${e.text}`.toLowerCase().includes(f.q.toLowerCase())) &&
-    (['work', 'character', 'plot'] as const).every(k => !f[k]?.length || f[k]!.some(s => e.categories[k].includes(s))) &&
+    (['work', 'character', 'plot', 'style'] as const).every(k => !f[k]?.length || f[k]!.some(s => resolveCategories(e.categories)[k].includes(s))) &&
     (!f.tags?.length || f.tags.every(s => e.tags.includes(s))));
 }
 export function duplicates(entries: PromptEntry[], c: PromptContent, exclude?: string): string[] {
@@ -114,7 +128,20 @@ export class PromptStore {
       if (!object(groupData)) continue;
       for (const [key, text] of Object.entries(groupData)) {
         if (key.startsWith('_') || typeof text !== 'string' || !text.trim()) continue;
-        rows.push({ key: `${group}/${key}`, content: { name: key, text, polarity: group === 'negative' || (group === '_persona' && key === 'negative') ? 'negative' : 'positive', categories: { work: [], character: [], plot: [] }, tags: [`legacy:${group}`], note: '旧分组保留为标签；分类待人工确认', source: `scripts/comic/promptlib.json#${group}/${key}`, constraints: {} } });
+        rows.push({
+          key: `${group}/${key}`,
+          content: {
+            name: key,
+            text,
+            polarity: group === 'negative' || (group === '_persona' && key === 'negative') ? 'negative' : 'positive',
+            usage: group === 'negative' || (group === '_persona' && key === 'negative') ? undefined : 'visual',
+            categories: { work: [], character: [], plot: [], style: [] },
+            tags: [`legacy:${group}`],
+            note: '旧分组保留为标签；分类待人工确认',
+            source: `scripts/comic/promptlib.json#${group}/${key}`,
+            constraints: {},
+          },
+        });
       }
     }
     const current = this.read().library;
@@ -131,7 +158,7 @@ export class PromptStore {
       let lib = structuredClone(before.library);
       const now = new Date().toISOString();
       const make = (c: PromptContent, importKey?: string): PromptEntry => ({ ...content(c), id: randomUUID(), revision: 1, createdAt: now, updatedAt: now, state: 'draft', locked: false, archived: false, ...(importKey ? { importKey } : {}) });
-      if (command.action === 'create') lib.entries.push(make(command.content));
+      if (command.action === 'create') lib.entries.push(make(command.content, command.importKey));
       else if (command.action === 'rollback') lib = structuredClone(this.backup(command.backup));
       else if (command.action === 'import') {
         const preview = this.previewImport(command.includePersona);

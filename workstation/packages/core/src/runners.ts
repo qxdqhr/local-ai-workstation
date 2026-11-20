@@ -23,6 +23,7 @@ import {
   normalizeInterpConfig,
   normalizeMotion,
   normalizeSubtitleConfig,
+  saveAnimateConfig,
 } from "./comic/animate.ts";
 import { burnAnimateSubtitles, extractFrame } from "./comic/animate-subtitle.ts";
 import { absoluteSubtitleCues } from "./comic/animate-audio.ts";
@@ -33,6 +34,7 @@ import { loadPromptLib } from "./comic/spec.ts";
 import { jobWorkDir, localAiRoot, PATHS } from "./paths.ts";
 import { Cancelled, runLogged } from "./proc.ts";
 import { childEnvFor, ensureExclusive, ensureService, ffmpegExe } from "./services.ts";
+import { writeImageOutputMetadata } from "./image-metadata.ts";
 import { appendLog, updateJob } from "./store.ts";
 import type { Job, Lang, SliceManifest } from "./types.ts";
 import { readBuild, voiceDir } from "./voices.ts";
@@ -184,7 +186,21 @@ export async function runImage(job: Job, signal: AbortSignal) {
   for (const [index, file] of files.entries()) {
     const ext = path.extname(file.filename) || ".png";
     const name = `image-${index}${ext}`;
-    await comfyDownload(file, path.join(dir, name), signal);
+    const imagePath = path.join(dir, name);
+    await comfyDownload(file, imagePath, signal);
+    writeImageOutputMetadata({
+      job,
+      imagePath,
+      fileName: name,
+      seed,
+      width,
+      height,
+      mode: String(mode),
+      denoise,
+      modelVersion: lib.model.version ?? String(job.input.modelVersion ?? ""),
+      sampling: lib.sampling,
+      onError: (msg) => appendLog(job.id, `元数据：${msg}`),
+    });
     saved.push(name);
   }
   await updateJob(job.id, (current) => ({
@@ -367,6 +383,11 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
   const subtitleCfg: AnimateSubtitleConfig = normalizeSubtitleConfig(
     (job.input.subtitle as AnimateSubtitleConfig | undefined) ?? DEFAULT_SUBTITLE,
   );
+  // 可选画布：{ width, height, band } —— 图铺满上部区域，底部留白给字幕
+  const canvasInput = (job.input.canvas ?? null) as { width?: unknown; height?: unknown; band?: unknown } | null;
+  const canvasW = Math.round(num(canvasInput?.width, 0));
+  const canvasH = Math.round(num(canvasInput?.height, 0));
+  const canvasBand = Math.round(num(canvasInput?.band, 0));
 
   const script = MOTION_SCRIPT();
   const modelDir = MOTION_MODEL();
@@ -427,6 +448,9 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
         String(Math.abs(hashCode(id)) % 1_000_000),
         "--model-dir",
         modelDir,
+        // 画布（2026-11-19）：给了就按「图在上、底部留白字幕带」输出，
+        // 字幕随后烧进那条白带，不再压在人脸上。
+        ...(canvasW && canvasH ? ["--canvas", `${canvasW}x${canvasH}`, "--band", String(canvasBand)] : []),
       ],
       { cwd: path.dirname(script), env: motionEnv() },
       signal,
@@ -591,6 +615,29 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
 
   fs.mkdirSync(projectOut, { recursive: true });
   fs.copyFileSync(bookPath, path.join(projectOut, bookName));
+
+  const runId = job.input.run == null || job.input.run === "" ? null : String(job.input.run);
+  try {
+    saveAnimateConfig(project, {
+      seconds,
+      fps,
+      strength,
+      zoom,
+      transition,
+      motion,
+      ease,
+      dof,
+      handheld,
+      audio: audioCfg,
+      subtitle: subtitleCfg,
+      interp: interpCfg,
+      bgm: bgmCfg,
+      ...(canvasW && canvasH ? { canvas: { width: canvasW, height: canvasH, band: canvasBand } } : {}),
+    }, runId);
+    appendLog(job.id, "动画参数已写入 animate.json");
+  } catch (err) {
+    appendLog(job.id, `动画参数落盘失败：${err instanceof Error ? err.message : err}`);
+  }
 
   const frameFiles = fs.existsSync(path.join(outDir, "frames"))
     ? fs

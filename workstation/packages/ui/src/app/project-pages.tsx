@@ -12,7 +12,7 @@ function ProjectPage({ name, section, error, loading, flush = false, children }:
 }) {
   /* flush：页面自己管的滚动交给子组件（脚本编辑器就是一列 flex），这里不再开一层滚动 */
   return <ListPage className={flush ? 'flex h-full min-h-0 flex-col overflow-hidden pb-4' : 'h-full min-h-0 overflow-auto'}>
-    <header className="mb-3 flex flex-none flex-wrap items-center justify-between gap-2"><h1>{name}</h1><Link href={`/${section}`}>{'\u8fd4\u56de\u5217\u8868'}</Link></header>
+    <header className="mb-3 flex flex-none flex-wrap items-center justify-between gap-2"><h1 className="text-ws-title font-semibold">{name}</h1><Link href={`/${section}`}>{'\u8fd4\u56de\u5217\u8868'}</Link></header>
     {error ? <PageError>{error}</PageError> : null}
     {loading && !error ? <PageLoading>{'\u8bfb\u53d6\u5de5\u7a0b\u2026'}</PageLoading> : null}
     {children}
@@ -36,8 +36,9 @@ export function DubWorkspacePage({ name }: { name: string }) {
     {data ? <DubProject initial={data} /> : null}
   </ProjectPage>;
 }
-export function AnimateWorkspacePage({ name }: { name: string }) {
-  const load = useCallback((signal: AbortSignal) => animateClient.detail(name, signal), [name]);
+export function AnimateWorkspacePage({ name, run }: { name: string; run: string | null }) {
+  /* run 进依赖：换组就重新读一遍这一组的 animate.json 与分格 */
+  const load = useCallback((signal: AbortSignal) => animateClient.detail(name, run, signal), [name, run]);
   const { data, error } = useDomainResource(load, 'animate', name);
   return <ProjectPage name={data?.title || name} section="animate" error={error} loading={!data}>
     {data ? <AnimateProject initial={data} /> : null}

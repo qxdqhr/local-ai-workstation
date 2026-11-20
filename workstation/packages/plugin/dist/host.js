@@ -734,11 +734,834 @@ var init_lora_presets = __esm({
   }
 });
 
-// packages/core/src/comic/comfy.ts
-import fs10 from "node:fs";
+// packages/core/src/comfy-cancellation.ts
+async function submitRequest(baseUrl, body) {
+  try {
+    return await fetch(`${baseUrl}/prompt`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      signal: AbortSignal.timeout(3e4)
+    });
+  } catch (error) {
+    throw new ComfyExecutionUnknown(`\u63D0\u4EA4\u54CD\u5E94\u4E22\u5931\uFF0C\u65E0\u6CD5\u53D6\u5F97 promptId (${String(error)})`);
+  }
+}
+function rememberPrompt(signal, promptId, baseUrl) {
+  if (!signal) return;
+  const owned = prompts.get(signal) ?? [];
+  owned.push({ promptId, baseUrl });
+  prompts.set(signal, owned);
+}
+function ownedPrompts(signal) {
+  return [...prompts.get(signal) ?? []];
+}
+function cancelOwnedPrompts(signal) {
+  const previous = cleanups.get(signal);
+  if (previous) return previous;
+  const cleanup = (async () => {
+    for (const { promptId, baseUrl } of ownedPrompts(signal)) {
+      const request = async (suffix, init) => {
+        const res = await fetch(`${baseUrl}${suffix}`, { ...init, signal: AbortSignal.timeout(5e3) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res;
+      };
+      try {
+        await request("/queue", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ delete: [promptId] }) });
+        const deadline = Date.now() + 3e4;
+        while (true) {
+          const queue = await (await request("/queue")).json();
+          if (!Array.isArray(queue.queue_running) || !Array.isArray(queue.queue_pending)) throw new Error("\u961F\u5217\u54CD\u5E94\u4E0D\u5B8C\u6574");
+          if (![...queue.queue_running, ...queue.queue_pending].some((row) => row[1] === promptId)) break;
+          if (Date.now() >= deadline) throw new Error(`\u4EFB\u52A1 ${promptId} \u4ECD\u5728\u6267\u884C`);
+          await new Promise((resolve3) => setTimeout(resolve3, 100));
+        }
+      } catch (error) {
+        throw new ComfyExecutionUnknown(`${promptId}: ${error instanceof Error ? error.message : error}`);
+      }
+    }
+  })();
+  cleanups.set(signal, cleanup);
+  return cleanup;
+}
+async function observeComfy(signal, operation) {
+  try {
+    signal?.throwIfAborted();
+    const result = await operation();
+    signal?.throwIfAborted();
+    return result;
+  } catch (error) {
+    if (error instanceof ComfyExecutionUnknown) throw error;
+    if (signal?.aborted) {
+      await cancelOwnedPrompts(signal);
+      throw new DOMException("\u5DF2\u53D6\u6D88", "AbortError");
+    }
+    throw error;
+  }
+}
+var prompts, cleanups, ComfyExecutionUnknown;
+var init_comfy_cancellation = __esm({
+  "packages/core/src/comfy-cancellation.ts"() {
+    "use strict";
+    prompts = /* @__PURE__ */ new WeakMap();
+    cleanups = /* @__PURE__ */ new WeakMap();
+    ComfyExecutionUnknown = class extends Error {
+      constructor(message) {
+        super(`ComfyUI \u6267\u884C\u72B6\u6001\u672A\u77E5\uFF1A${message}\u3002\u8BF7\u68C0\u67E5\u539F\u9875\u9762\u961F\u5217\u540E\u518D\u91CD\u8BD5\u3002`);
+      }
+    };
+  }
+});
+
+// packages/core/src/paths.ts
 import path10 from "node:path";
+import { fileURLToPath } from "node:url";
+function compute() {
+  const root = localAiRoot();
+  const ws = workstationRoot();
+  return {
+    jobsDir: path10.join(ws, "data", "jobs"),
+    logsDir: path10.join(ws, "data", "logs"),
+    // 单次作业（单图、念稿）的产物：projects\simple\jobs\<id>
+    // 不再使用 D:\Local_AI\work —— 所有产物都在 projects 下，随工程一起管理。
+    workJobs: path10.join(root, "projects", "simple", "jobs"),
+    voices: path10.join(root, "models", "voices"),
+    rvcWeights: path10.join(root, "models", "rvc", "weights"),
+    rvcIndexes: path10.join(root, "models", "rvc", "indexes"),
+    uvrWeights: path10.join(root, "models", "uvr"),
+    comfy: path10.join(root, "tools", "ComfyUI"),
+    comfyPython: detectComfyPython(root),
+    indexTts: path10.join(root, "tools", "IndexTTS"),
+    indexPython: detectIndexPython(root) || path10.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
+    rvc: path10.join(root, "tools", "RVC"),
+    rvcPython: detectRvcPython(),
+    gptsovits: path10.join(root, "tools", "GPT-SoVITS"),
+    gptsovitsPython: detectGptsovitsPython(),
+    pythonDir: fileURLToPath(new URL("../python", import.meta.url)),
+    ffmpegDir: ffmpegBinDir(root)
+  };
+}
+function current2() {
+  const key = `${localAiRoot()}|${workstationRoot()}`;
+  if (cached3 === null || key !== cachedKey3) {
+    cached3 = compute();
+    cachedKey3 = key;
+  }
+  return cached3;
+}
+function jobWorkDir(id, projectDir) {
+  if (projectDir) return path10.join(projectDir, "jobs", id);
+  return path10.join(PATHS.workJobs, id);
+}
+function jobDir(job) {
+  const raw = job.input?.projectDir;
+  const projectDir = typeof raw === "string" && raw.trim() ? raw : null;
+  return jobWorkDir(job.id, projectDir);
+}
+var cachedKey3, cached3, PATHS;
+var init_paths2 = __esm({
+  "packages/core/src/paths.ts"() {
+    init_env();
+    init_config();
+    cachedKey3 = "";
+    cached3 = null;
+    PATHS = new Proxy({}, {
+      get(_target, key) {
+        return current2()[key];
+      },
+      ownKeys() {
+        return Reflect.ownKeys(current2());
+      },
+      getOwnPropertyDescriptor() {
+        return { enumerable: true, configurable: true };
+      }
+    });
+  }
+});
+
+// packages/core/src/store.ts
+import fs10 from "fs";
+import path11 from "path";
+function ensure() {
+  fs10.mkdirSync(jobsDir, { recursive: true });
+  fs10.mkdirSync(PATHS.logsDir, { recursive: true });
+  fs10.mkdirSync(PATHS.workJobs, { recursive: true });
+}
+function fileOf(id) {
+  if (!/^[\w-]+$/.test(id)) throw new Error("\u975E\u6CD5\u4F5C\u4E1A\u7F16\u53F7");
+  return path11.join(jobsDir, `${id}.json`);
+}
+function parseJob(file2) {
+  try {
+    const job = JSON.parse(fs10.readFileSync(file2, "utf8"));
+    const object2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+    if (!object2(job) || typeof job.id !== "string" || path11.basename(file2) !== `${job.id}.json` || !["image", "model", "tts", "character", "animate"].includes(job.type) || !["queued", "running", "cancelling", "unknown", "awaiting_review", "succeeded", "failed", "cancelled"].includes(job.status) || typeof job.title !== "string" || !object2(job.input) || !["createdAt", "updatedAt"].every((key) => typeof job[key] === "string" && Number.isFinite(Date.parse(job[key]))) || job.output !== void 0 && !object2(job.output) || job.phase !== void 0 && !["prepare", "review", "train"].includes(job.phase)) {
+      throw new Error("\u65E0\u6548\u7684\u4EFB\u52A1\u7ED3\u6784");
+    }
+    return job;
+  } catch (error) {
+    throw new Error(`\u4EFB\u52A1\u7D22\u5F15\u635F\u574F\uFF1A${file2}\uFF1A${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+function scanJobs() {
+  ensure();
+  const jobs3 = [];
+  const diagnostics = [];
+  for (const name2 of fs10.readdirSync(jobsDir).filter((name3) => name3.endsWith(".json"))) {
+    const file2 = path11.join(jobsDir, name2);
+    try {
+      jobs3.push(parseJob(file2));
+    } catch (error) {
+      diagnostics.push({ file: file2, message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  jobs3.sort((a, b) => a.createdAt < b.createdAt ? 1 : -1);
+  return { jobs: jobs3, diagnostics };
+}
+function listJobs() {
+  const result = scanJobs();
+  for (const diagnostic of result.diagnostics) console.error("[workstation store]", diagnostic.message);
+  return result.jobs;
+}
+function readJob(id) {
+  ensure();
+  const file2 = fileOf(id);
+  if (!fs10.existsSync(file2)) return null;
+  return parseJob(file2);
+}
+function writeJob(job) {
+  ensure();
+  const file2 = fileOf(job.id);
+  if (fs10.existsSync(file2)) parseJob(file2);
+  const tmp = `${file2}.tmp`;
+  fs10.writeFileSync(tmp, JSON.stringify(job, null, 2), "utf8");
+  fs10.renameSync(tmp, file2);
+}
+function updateJob(id, change) {
+  const run5 = chain.then(() => {
+    const current3 = readJob(id);
+    if (!current3) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
+    const next = change(current3);
+    next.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    writeJob(next);
+    return next;
+  });
+  chain = run5.then(
+    () => void 0,
+    () => void 0
+  );
+  return run5;
+}
+function logPath(id) {
+  const job = readJob(id);
+  const dir = job ? jobDir(job) : path11.join(PATHS.workJobs, id);
+  return path11.join(dir, "log.txt");
+}
+function appendLog(id, text) {
+  const file2 = logPath(id);
+  fs10.mkdirSync(path11.dirname(file2), { recursive: true });
+  fs10.appendFileSync(file2, text.endsWith("\n") ? text : `${text}
+`, "utf8");
+}
+function readLogTail(id, maxLines = 120) {
+  const file2 = logPath(id);
+  if (!fs10.existsSync(file2)) return "";
+  const text = fs10.readFileSync(file2, "utf8");
+  const lines = text.split(/\r?\n/);
+  return lines.slice(-maxLines).join("\n");
+}
+function newJobId() {
+  const stamp3 = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `${stamp3}-${rand}`;
+}
+function deleteJobRecord(id) {
+  const job = readJob(id);
+  if (!job) return false;
+  if (!["succeeded", "failed", "cancelled"].includes(job.status)) throw new Error("\u8FDB\u884C\u4E2D\u7684\u4F5C\u4E1A\u4E0D\u80FD\u5220\u9664\uFF0C\u8BF7\u5148\u53D6\u6D88");
+  fs10.unlinkSync(fileOf(id));
+  return true;
+}
+var jobsDir, chain;
+var init_store = __esm({
+  "packages/core/src/store.ts"() {
+    init_paths2();
+    jobsDir = PATHS.jobsDir;
+    chain = Promise.resolve();
+  }
+});
+
+// packages/core/src/proc.ts
+import { spawn, execFile, execFileSync } from "child_process";
+import fs11 from "fs";
+import net from "net";
+import path12 from "path";
+function sleep(ms) {
+  return new Promise((resolve3) => setTimeout(resolve3, ms));
+}
+function portOpen(port) {
+  return new Promise((resolve3) => {
+    const socket = net.connect({ host: "127.0.0.1", port }, () => {
+      socket.end();
+      resolve3(true);
+    });
+    socket.setTimeout(800);
+    socket.on("timeout", () => {
+      socket.destroy();
+      resolve3(false);
+    });
+    socket.on("error", () => resolve3(false));
+  });
+}
+function listeningPid(port) {
+  return new Promise((resolve3) => {
+    execFile("netstat", ["-ano", "-p", "tcp"], { windowsHide: true }, (err, stdout) => {
+      if (err || !stdout) return resolve3(null);
+      for (const line of String(stdout).split(/\r?\n/)) {
+        const parts = line.trim().split(/\s+/);
+        if (parts.length < 5) continue;
+        if (parts[3] !== "LISTENING") continue;
+        if (!parts[1].endsWith(`:${port}`)) continue;
+        const pid = Number(parts[4]);
+        if (Number.isFinite(pid) && pid > 0) return resolve3(pid);
+      }
+      resolve3(null);
+    });
+  });
+}
+function processImage(pid) {
+  if (!pid) return null;
+  try {
+    const out = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
+      encoding: "utf8",
+      windowsHide: true
+    });
+    const line = String(out).split(/\r?\n/).map((item) => item.trim()).find((item) => item.startsWith('"'));
+    const match = line ? /^"([^"]+)"/.exec(line) : null;
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+function killPid(pid) {
+  if (!pid) return Promise.resolve();
+  return new Promise((resolve3) => {
+    execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve3());
+  });
+}
+function baseEnv() {
+  const env = { ...process.env };
+  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
+    delete env[key];
+  }
+  env.NO_PROXY = "*";
+  env.no_proxy = "*";
+  env.HF_ENDPOINT = "https://hf-mirror.com";
+  env.PYTHONUTF8 = "1";
+  env.PYTHONIOENCODING = "utf-8";
+  env.PYTHONUNBUFFERED = "1";
+  env.GRADIO_ANALYTICS_ENABLED = "False";
+  return env;
+}
+function runLogged(jobId, command, args, opts, signal) {
+  return new Promise((resolve3, reject2) => {
+    const child = spawn(command, args, {
+      cwd: opts.cwd,
+      env: opts.env ?? baseEnv(),
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    const onAbort = () => {
+      if (child.pid) void killPid(child.pid);
+    };
+    if (signal.aborted) {
+      onAbort();
+      reject2(new Cancelled());
+      return;
+    }
+    signal.addEventListener("abort", onAbort, { once: true });
+    const write = (chunk) => appendLog(jobId, chunk.toString("utf8"));
+    child.stdout?.on("data", write);
+    child.stderr?.on("data", write);
+    child.on("error", (err) => {
+      signal.removeEventListener("abort", onAbort);
+      reject2(err);
+    });
+    child.on("close", (code) => {
+      signal.removeEventListener("abort", onAbort);
+      if (signal.aborted) {
+        reject2(new Cancelled());
+        return;
+      }
+      if (code === 0) resolve3();
+      else reject2(new Error(`${command} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}`));
+    });
+  });
+}
+function spawnService(command, args, opts) {
+  fs11.mkdirSync(path12.dirname(opts.logFile), { recursive: true });
+  const fd = fs11.openSync(opts.logFile, "a");
+  return spawn(command, args, {
+    cwd: opts.cwd,
+    env: opts.env ?? baseEnv(),
+    windowsHide: true,
+    stdio: ["ignore", fd, fd]
+  });
+}
+function resolveUserPython() {
+  const candidates = [];
+  const bundled = (process.env.COMFY_PYTHON ?? "").trim();
+  if (bundled && fs11.existsSync(bundled)) candidates.push(bundled);
+  for (const name2 of ["python", "py"]) {
+    try {
+      const out = execFileSync("where", [name2], { encoding: "utf8", windowsHide: true });
+      for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
+        if (/WindowsApps/i.test(line)) continue;
+        if (/\\py\.exe$/i.test(line)) continue;
+        if (!candidates.includes(line)) candidates.push(line);
+      }
+    } catch {
+    }
+  }
+  for (const exe2 of candidates) {
+    try {
+      execFileSync(exe2, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 6e4 });
+      return exe2;
+    } catch {
+    }
+  }
+  throw new Error("\u627E\u4E0D\u5230\u5E26 torch \u7684 Python\u3002ComfyUI \u9700\u8981\u5B83\uFF0C\u7A7A\u7684 py \u542F\u52A8\u5668\u4E0D\u80FD\u7528\u3002");
+}
+async function waitForPort(port, label, ms = 12e4) {
+  const start = Date.now();
+  while (Date.now() - start < ms) {
+    if (await portOpen(port)) return;
+    await sleep(1e3);
+  }
+  throw new Error(`${label} \u542F\u52A8\u8D85\u65F6\uFF08127.0.0.1:${port}\uFF09`);
+}
+var Cancelled;
+var init_proc = __esm({
+  "packages/core/src/proc.ts"() {
+    "use strict";
+    init_store();
+    Cancelled = class extends Error {
+      constructor() {
+        super("\u5DF2\u53D6\u6D88");
+        this.name = "Cancelled";
+      }
+    };
+  }
+});
+
+// packages/core/src/services.ts
+import fs12 from "fs";
+import path13 from "path";
+import { AsyncLocalStorage } from "node:async_hooks";
+function serviceDefs() {
+  const configured = configuredServices();
+  return SERVICES.map((svc) => ({
+    ...svc,
+    port: configured[svc.id]?.port ?? svc.port,
+    url: svc.url ? `http://127.0.0.1:${configured[svc.id]?.port ?? svc.port}` : null,
+    enabled: configured[svc.id]?.enabled ?? true
+  }));
+}
+function serviceUrl(id) {
+  const svc = defOf(id);
+  return svc.url ?? `http://127.0.0.1:${svc.port}`;
+}
+function ownsGpuLease() {
+  return leases.active !== null && leases.context.getStore() === leases.active;
+}
+async function withGpuLease(lease, operation) {
+  const parent = leases.context.getStore();
+  if (leases.active) {
+    if (parent !== leases.active) throw new GpuLeaseBusyError(leases.active);
+    const previousPhase = parent.phase;
+    parent.phase = lease.phase;
+    try {
+      return await operation();
+    } finally {
+      parent.phase = previousPhase;
+    }
+  }
+  const record = { ...lease };
+  leases.active = record;
+  try {
+    return await leases.context.run(record, operation);
+  } finally {
+    if (leases.active === record) leases.active = null;
+  }
+}
+function serviceOperation(phase, operation) {
+  return withGpuLease({ owner: "service", task: phase, phase }, operation);
+}
+function ownedFile() {
+  return path13.join(PATHS.logsDir, "owned.json");
+}
+function readOwned() {
+  try {
+    const data = JSON.parse(fs12.readFileSync(ownedFile(), "utf8"));
+    return data && typeof data === "object" ? data : {};
+  } catch {
+    return {};
+  }
+}
+function writeOwned(map) {
+  fs12.mkdirSync(path13.dirname(ownedFile()), { recursive: true });
+  const text = `${JSON.stringify(map, null, 2)}
+`;
+  fs12.writeFileSync(ownedFile(), text);
+}
+function rememberOwned(id, pid, image) {
+  if (!pid || !image) return;
+  const map = readOwned();
+  map[id] = { pid, image };
+  writeOwned(map);
+}
+function forgetOwned(id) {
+  const map = readOwned();
+  if (!(id in map)) return;
+  delete map[id];
+  writeOwned(map);
+}
+async function reapOwned() {
+  const map = readOwned();
+  for (const rec of Object.values(map)) {
+    if (!rec || typeof rec.pid !== "number" || !rec.image) continue;
+    const image = processImage(rec.pid);
+    if (image && image.toLowerCase() === rec.image.toLowerCase()) await killPid(rec.pid);
+  }
+  writeOwned({});
+}
+async function stopOwnedAll() {
+  return serviceOperation("stop-owned", async () => {
+    const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
+    for (const [id] of owned) await stopService(id);
+  });
+}
+function defOf(id) {
+  const found = serviceDefs().find((item) => item.id === id);
+  if (!found) throw new Error(`\u672A\u77E5\u670D\u52A1 ${id}`);
+  return found;
+}
+async function syncServices() {
+  for (const svc of serviceDefs()) {
+    const open = await portOpen(svc.port);
+    if (!open) {
+      procs.delete(svc.id);
+      continue;
+    }
+    if (!procs.has(svc.id)) {
+      const pid = await listeningPid(svc.port) ?? 0;
+      procs.set(svc.id, { pid, owned: false, pinned: false });
+    }
+  }
+}
+async function serviceViews() {
+  await syncServices();
+  return serviceDefs().map((svc) => {
+    const rec = procs.get(svc.id);
+    return {
+      id: svc.id,
+      label: svc.label,
+      port: svc.port,
+      url: svc.url,
+      gpu: svc.gpu,
+      enabled: svc.enabled ?? true,
+      listening: Boolean(rec),
+      owned: Boolean(rec?.owned),
+      pinned: Boolean(rec?.pinned)
+    };
+  });
+}
+function ffmpegDir() {
+  return fs12.existsSync(path13.join(PATHS.ffmpegDir, "ffmpeg.exe")) ? PATHS.ffmpegDir : "";
+}
+function prependPath(env, parts) {
+  env.PATH = [...parts.filter(Boolean), env.PATH ?? ""].join(";");
+  return env;
+}
+async function startProcess(id, opts) {
+  const svc = defOf(id);
+  if (svc.enabled === false) throw new Error(`${svc.label} \u5DF2\u5728\u8BBE\u7F6E\u91CC\u7981\u7528`);
+  if (await portOpen(svc.port)) {
+    const rec = procs.get(id) ?? {
+      pid: await listeningPid(svc.port) ?? 0,
+      owned: false,
+      pinned: false
+    };
+    if (opts?.pin) rec.pinned = true;
+    if (opts?.lang) rec.lang = opts.lang;
+    procs.set(id, rec);
+    return;
+  }
+  const env = baseEnv();
+  const logFile = path13.join(PATHS.logsDir, `${id}.log`);
+  let child;
+  if (id === "comfyui") {
+    const python = resolveUserPython();
+    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", String(svc.port), "--disable-auto-launch"], {
+      cwd: PATHS.comfy,
+      env,
+      logFile
+    });
+  } else if (id === "indextts") {
+    if (!PATHS.indexPython || !fs12.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883\uFF0C\u8BF7\u5728 config.json \u8BBE\u7F6E python.indextts\uFF1A${PATHS.indexPython || "(\u7A7A)"}`);
+    const modelDir = path13.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
+    child = spawnService(
+      PATHS.indexPython,
+      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", String(svc.port), "--fp16"],
+      { cwd: PATHS.indexTts, env, logFile }
+    );
+  } else if (id === "indextts-worker") {
+    if (!PATHS.indexPython || !fs12.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883\uFF0C\u8BF7\u5728 config.json \u8BBE\u7F6E python.indextts\uFF1A${PATHS.indexPython || "(\u7A7A)"}`);
+    const lang = opts?.lang ?? "ZH";
+    child = spawnService(
+      PATHS.indexPython,
+      [path13.join(PATHS.pythonDir, "tts_worker.py"), "--port", String(svc.port), "--lang", lang],
+      { cwd: PATHS.indexTts, env, logFile }
+    );
+  } else if (id === "rvc") {
+    ensureRvcFfmpeg();
+    if (!PATHS.rvcPython || !fs12.existsSync(PATHS.rvcPython)) throw new Error(`\u627E\u4E0D\u5230 RVC \u7684 Python\uFF08\u81EA\u52A8\u63A2\u6D4B conda \u73AF\u5883 rvc \u5931\u8D25\uFF09\uFF0C\u53EF\u7528\u73AF\u5883\u53D8\u91CF RVC_PYTHON \u6307\u5B9A\uFF1A${PATHS.rvcPython || "(\u7A7A)"}`);
+    const conda = path13.dirname(PATHS.rvcPython);
+    prependPath(env, [PATHS.rvc, ffmpegDir(), conda, path13.join(conda, "Scripts"), path13.join(conda, "Library", "bin")]);
+    env.is_half = "True";
+    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", String(svc.port), "--noautoopen"], {
+      cwd: PATHS.rvc,
+      env,
+      logFile
+    });
+  } else if (id === "uvr") {
+    if (!PATHS.gptsovitsPython || !fs12.existsSync(PATHS.gptsovitsPython)) throw new Error(`\u627E\u4E0D\u5230 GPT-SoVITS \u7684 Python\uFF08\u81EA\u52A8\u63A2\u6D4B conda \u73AF\u5883 GPTSoVits \u5931\u8D25\uFF09\uFF0C\u53EF\u7528\u73AF\u5883\u53D8\u91CF GPTSOVITS_PYTHON \u6307\u5B9A\uFF1A${PATHS.gptsovitsPython || "(\u7A7A)"}`);
+    const conda = path13.dirname(PATHS.gptsovitsPython);
+    prependPath(env, [
+      PATHS.gptsovits,
+      ffmpegDir(),
+      conda,
+      path13.join(conda, "Library", "bin"),
+      path13.join(conda, "Scripts")
+    ]);
+    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", configuredDevice(), "True", String(svc.port), "False"], {
+      cwd: PATHS.gptsovits,
+      env,
+      logFile
+    });
+  } else if (id === "gptsovits") {
+    if (!PATHS.gptsovitsPython || !fs12.existsSync(PATHS.gptsovitsPython)) throw new Error(`\u627E\u4E0D\u5230 GPT-SoVITS Python\uFF0C\u8BF7\u5728 config.json \u8BBE\u7F6E python.gptsovits\uFF1A${PATHS.gptsovitsPython || "(\u7A7A)"}`);
+    const conda = path13.dirname(PATHS.gptsovitsPython);
+    prependPath(env, [PATHS.gptsovits, conda, path13.join(conda, "Library", "bin"), path13.join(conda, "Scripts")]);
+    env.is_half = "True";
+    env.WEBUI_PORT_MAIN = String(svc.port);
+    child = spawnService(PATHS.gptsovitsPython, ["webui.py", "zh_CN"], {
+      cwd: PATHS.gptsovits,
+      env,
+      logFile
+    });
+  } else {
+    throw new Error(`\u4E0D\u80FD\u542F\u52A8 ${id}`);
+  }
+  const pid = child.pid ?? 0;
+  procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
+  rememberOwned(id, pid, path13.basename(child.spawnfile || ""));
+  try {
+    await waitForPort(svc.port, svc.label, id === "comfyui" ? 18e4 : 12e4);
+  } catch (err) {
+    if (pid) await killPid(pid);
+    procs.delete(id);
+    forgetOwned(id);
+    throw err;
+  }
+}
+function ensureRvcFfmpeg() {
+  const bin = ffmpegDir();
+  if (!bin) return;
+  for (const exe2 of ["ffmpeg.exe", "ffprobe.exe"]) {
+    const dst = path13.join(PATHS.rvc, exe2);
+    if (!fs12.existsSync(dst)) fs12.copyFileSync(path13.join(bin, exe2), dst);
+  }
+}
+async function stopService(id) {
+  await syncServices();
+  const rec = procs.get(id);
+  const pid = rec?.pid || await listeningPid(defOf(id).port) || 0;
+  if (pid) await killPid(pid);
+  procs.delete(id);
+  forgetOwned(id);
+  const start = Date.now();
+  while (Date.now() - start < 15e3) {
+    if (!await portOpen(defOf(id).port)) return;
+    await new Promise((resolve3) => setTimeout(resolve3, 400));
+  }
+}
+async function openService(id) {
+  return serviceOperation(`open:${id}`, async () => {
+    if (id === "indextts-worker") throw new Error("\u5FF5\u7A3F\u8FDB\u7A0B\u6CA1\u6709\u9875\u9762");
+    const blocker = await gpuBlockerDetail(id);
+    if (blocker) throw new GpuBusyError(blocker);
+    await stopOwnedExcept(id);
+    await startProcess(id, { pin: true });
+    const url2 = defOf(id).url;
+    if (!url2) throw new Error("\u8BE5\u670D\u52A1\u6CA1\u6709\u9875\u9762");
+    return url2;
+  });
+}
+async function startService(id) {
+  return serviceOperation(`start:${id}`, async () => {
+    const blocker = await gpuBlockerDetail(id);
+    if (blocker) throw new GpuBusyError(blocker);
+    await stopOwnedExcept(id);
+    await startProcess(id, { pin: false });
+  });
+}
+async function stopOwnedExcept(keep) {
+  await syncServices();
+  for (const svc of serviceDefs()) {
+    if (svc.id === keep) continue;
+    const rec = procs.get(svc.id);
+    if (rec?.owned && !rec.pinned) await stopService(svc.id);
+  }
+}
+async function gpuBlockerDetail(need) {
+  await syncServices();
+  for (const svc of serviceDefs()) {
+    if (need !== "subprocess" && svc.id === need) continue;
+    const rec = procs.get(svc.id);
+    if (!rec) continue;
+    if (rec.pinned) {
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "pinned",
+        message: `${svc.label} \u6B63\u7531\u300C\u6253\u5F00\u539F\u9875\u9762\u300D\u5360\u7528 GPU\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
+      };
+    }
+    if (!rec.owned) {
+      return {
+        serviceId: svc.id,
+        label: svc.label,
+        kind: "external",
+        message: `${svc.label} \u5DF2\u5728\u8FD0\u884C\uFF0C\u4F46\u4E0D\u662F\u5DE5\u4F5C\u7AD9\u542F\u52A8\u7684\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
+      };
+    }
+  }
+  return null;
+}
+async function gpuBlocker(need) {
+  if (leases.active && !ownsGpuLease()) return new GpuLeaseBusyError(leases.active).message;
+  return (await gpuBlockerDetail(need))?.message ?? null;
+}
+function blockerOfError(err) {
+  if (!(err instanceof GpuBusyError)) return null;
+  return { id: err.blocker.serviceId, label: err.blocker.label };
+}
+function failureOf(err) {
+  if (err instanceof GpuBusyError) {
+    return {
+      status: 409,
+      body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker }
+    };
+  }
+  if (err instanceof GpuLeaseBusyError) {
+    return { status: 409, body: { ok: false, error: err.message, code: "gpu_busy" } };
+  }
+  return {
+    status: 400,
+    body: { ok: false, error: err instanceof Error ? err.message : String(err) }
+  };
+}
+async function ensureExclusive() {
+  return serviceOperation("exclusive", async () => {
+    const blocker = await gpuBlockerDetail("subprocess");
+    if (blocker) throw new GpuBusyError(blocker);
+    await stopOwnedExcept();
+  });
+}
+async function ensureService(id, opts) {
+  return serviceOperation(`ensure:${id}`, async () => {
+    await syncServices();
+    const blocker = await gpuBlockerDetail(id);
+    if (blocker) throw new GpuBusyError(blocker);
+    const rec = procs.get(id);
+    if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
+      await stopService(id);
+    }
+    await stopOwnedExcept(id);
+    await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
+  });
+}
+async function releaseIdle() {
+  if (leases.active) return;
+  return serviceOperation("release-idle", async () => {
+    await syncServices();
+    for (const svc of serviceDefs()) {
+      const rec = procs.get(svc.id);
+      if (rec?.owned && !rec.pinned) await stopService(svc.id);
+    }
+  });
+}
+function ffmpegExe() {
+  const known = path13.join(PATHS.ffmpegDir, "ffmpeg.exe");
+  return fs12.existsSync(known) ? known : "ffmpeg";
+}
+function childEnvFor(kind) {
+  const env = baseEnv();
+  const python = kind === "rvc" ? PATHS.rvcPython : PATHS.gptsovitsPython;
+  const conda = python ? path13.dirname(python) : "";
+  const head = kind === "rvc" ? PATHS.rvc : PATHS.gptsovits;
+  const parts = [head, ffmpegDir(), conda];
+  if (conda) parts.push(path13.join(conda, "Scripts"), path13.join(conda, "Library", "bin"));
+  prependPath(env, parts);
+  if (kind === "rvc") {
+    env.PYTHONPATH = PATHS.rvc;
+    env.is_half = "True";
+    env.PIP_CACHE_DIR = path13.join(localAiRoot(), "cache", "pip");
+  }
+  return env;
+}
+var SERVICES, procs, leaseGlobal, leases, GpuLeaseBusyError, GpuBusyError;
+var init_services = __esm({
+  "packages/core/src/services.ts"() {
+    init_paths2();
+    init_config();
+    init_proc();
+    SERVICES = [
+      { id: "comfyui", label: "ComfyUI", port: 8188, url: "http://127.0.0.1:8188", gpu: true },
+      { id: "indextts", label: "IndexTTS \u9875\u9762", port: 7860, url: "http://127.0.0.1:7860", gpu: true },
+      { id: "indextts-worker", label: "IndexTTS \u5FF5\u7A3F", port: 7861, url: null, gpu: true },
+      { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
+      { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
+      { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true }
+    ];
+    procs = /* @__PURE__ */ new Map();
+    leaseGlobal = globalThis;
+    leases = leaseGlobal.__wsGpuLease ??= { active: null, context: new AsyncLocalStorage() };
+    GpuLeaseBusyError = class extends Error {
+      lease;
+      constructor(lease) {
+        super(`GPU \u6B63\u7531 ${lease.owner} / ${lease.task} \u5360\u7528\uFF08${lease.phase}\uFF09\uFF0C\u8BF7\u7B49\u5F85\u4EFB\u52A1\u7ED3\u675F\u3002`);
+        this.name = "GpuLeaseBusyError";
+        this.lease = { ...lease };
+      }
+    };
+    GpuBusyError = class extends Error {
+      blocker;
+      constructor(blocker) {
+        super(blocker.message);
+        this.name = "GpuBusyError";
+        this.blocker = blocker;
+      }
+    };
+  }
+});
+
+// packages/core/src/comic/comfy.ts
+import fs13 from "node:fs";
+import path14 from "node:path";
 function url(opts, suffix) {
-  return `${opts?.baseUrl ?? DEFAULT_URL}${suffix}`;
+  return `${opts?.baseUrl ?? serviceUrl("comfyui")}${suffix}`;
 }
 async function comfyAlive(opts) {
   try {
@@ -773,20 +1596,26 @@ function apiGraph(lib, positive, negative, seed, opts) {
   };
   let modelRef = ["53", 0];
   let clipRef = ["45", 0];
-  loras.forEach((lora, i) => {
-    const id = String(60 + i);
+  let nextLoraId = 0;
+  const addLora = (node) => {
+    const id = `lora_${nextLoraId++}`;
+    if (id in graph) throw new ComfyError(`\u91CD\u590D\u7684\u5DE5\u4F5C\u6D41\u8282\u70B9\uFF1A${id}`);
+    graph[id] = node;
+    return id;
+  };
+  for (const lora of loras) {
     if (lora.strength_clip === 0) {
-      graph[id] = {
+      const id = addLora({
         class_type: "LoraLoaderModelOnly",
         inputs: {
           model: modelRef,
           lora_name: lora.name,
           strength_model: lora.strength_model
         }
-      };
+      });
       modelRef = [id, 0];
     } else {
-      graph[id] = {
+      const id = addLora({
         class_type: "LoraLoader",
         inputs: {
           model: modelRef,
@@ -795,11 +1624,11 @@ function apiGraph(lib, positive, negative, seed, opts) {
           strength_model: lora.strength_model,
           strength_clip: lora.strength_clip
         }
-      };
+      });
       modelRef = [id, 0];
       clipRef = [id, 1];
     }
-  });
+  }
   graph["11"].inputs.clip = clipRef;
   graph["12"].inputs.clip = clipRef;
   if (img2img) {
@@ -898,9 +1727,9 @@ async function comfyLoraNames(opts) {
   return data.LoraLoader?.input?.required?.lora_name?.[0] ?? [];
 }
 async function comfyUploadImage(filePath, opts) {
-  const bytes = fs10.readFileSync(filePath);
+  const bytes = fs13.readFileSync(filePath);
   const body = new FormData();
-  body.append("image", new Blob([new Uint8Array(bytes)]), path10.basename(filePath));
+  body.append("image", new Blob([new Uint8Array(bytes)]), path14.basename(filePath));
   body.append("overwrite", "true");
   const res = await fetch(url(opts, "/upload/image"), { method: "POST", body, signal: opts?.signal });
   const data = await res.json();
@@ -922,739 +1751,72 @@ function collectOutputs(outputs = {}) {
   return files;
 }
 async function comfySubmit(lib, positive, negative, seed, opts, graph) {
-  const res = await fetch(url(opts, "/prompt"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      prompt: apiGraph(lib, positive, negative, seed, graph),
-      client_id: "local-ai-comic"
-    }),
-    signal: opts?.signal
-  });
+  opts?.signal?.throwIfAborted();
+  const baseUrl = opts?.baseUrl ?? serviceUrl("comfyui");
+  const res = await submitRequest(baseUrl, JSON.stringify({
+    prompt: apiGraph(lib, positive, negative, seed, graph),
+    client_id: "local-ai-comic"
+  }));
   const body = await res.json();
   if (!res.ok || !body.prompt_id) {
     throw new ComfyError(
       `ComfyUI \u62D2\u7EDD\u5DE5\u4F5C\u6D41: ${JSON.stringify(body.error ?? body.node_errors ?? body).slice(0, 900)}`
     );
   }
+  rememberPrompt(opts?.signal, body.prompt_id, baseUrl);
   return body.prompt_id;
 }
 async function comfyWait(promptId, opts) {
-  const started = Date.now();
-  const timeoutMs = opts?.timeoutMs ?? 60 * 60 * 1e3;
-  const pollMs = opts?.pollMs ?? 2e3;
-  while (Date.now() - started < timeoutMs) {
-    if (opts?.signal?.aborted) throw new ComfyError("\u5DF2\u53D6\u6D88");
-    try {
-      const res = await fetch(url(opts, `/history/${promptId}`), { signal: opts?.signal });
-      const data = await res.json();
-      const item = data[promptId];
-      if (item) {
-        const str = item.status?.status_str;
-        if (str === "error") {
-          throw new ComfyError(
-            `ComfyUI \u6267\u884C\u5931\u8D25: ${JSON.stringify(item.status?.messages).slice(0, 1500)}`
-          );
+  return observeComfy(opts?.signal, async () => {
+    const started = Date.now();
+    const timeoutMs = opts?.timeoutMs ?? 60 * 60 * 1e3;
+    const pollMs = opts?.pollMs ?? 2e3;
+    while (Date.now() - started < timeoutMs) {
+      if (opts?.signal?.aborted) throw new ComfyError("\u5DF2\u53D6\u6D88");
+      try {
+        const res = await fetch(url(opts, `/history/${promptId}`), { signal: opts?.signal });
+        const data = await res.json();
+        const item = data[promptId];
+        if (item) {
+          const str = item.status?.status_str;
+          if (str === "error") {
+            throw new ComfyError(
+              `ComfyUI \u6267\u884C\u5931\u8D25: ${JSON.stringify(item.status?.messages).slice(0, 1500)}`
+            );
+          }
+          const files = collectOutputs(item.outputs);
+          if (files.length) return { files, seconds: (Date.now() - started) / 1e3 };
         }
-        const files = collectOutputs(item.outputs);
-        if (files.length) return { files, seconds: (Date.now() - started) / 1e3 };
+      } catch (err) {
+        if (opts?.signal?.aborted || err instanceof ComfyError) throw err;
       }
-    } catch (err) {
-      if (err instanceof ComfyError) throw err;
+      await new Promise((resolve3) => setTimeout(resolve3, pollMs));
     }
-    await new Promise((resolve2) => setTimeout(resolve2, pollMs));
-  }
-  throw new ComfyError(`\u7B49\u5F85 ComfyUI \u7ED3\u679C\u8D85\u65F6: ${promptId}`);
+    throw new ComfyError(`\u7B49\u5F85 ComfyUI \u7ED3\u679C\u8D85\u65F6: ${promptId}`);
+  });
 }
 async function comfyDownload(file2, dest, opts) {
-  const params = new URLSearchParams({
-    filename: file2.filename,
-    subfolder: file2.subfolder ?? "",
-    type: file2.type ?? "output"
+  return observeComfy(opts?.signal, async () => {
+    const params = new URLSearchParams({
+      filename: file2.filename,
+      subfolder: file2.subfolder ?? "",
+      type: file2.type ?? "output"
+    });
+    const res = await fetch(url(opts, `/view?${params}`), { signal: opts?.signal });
+    if (!res.ok) throw new ComfyError(`\u4E0B\u8F7D ComfyUI \u6587\u4EF6\u5931\u8D25: ${file2.filename}`);
+    const buffer = Buffer.from(await res.arrayBuffer());
+    fs13.mkdirSync(path14.dirname(dest), { recursive: true });
+    opts?.signal?.throwIfAborted();
+    fs13.writeFileSync(dest, buffer);
   });
-  const res = await fetch(url(opts, `/view?${params}`), { signal: opts?.signal });
-  if (!res.ok) throw new ComfyError(`\u4E0B\u8F7D ComfyUI \u6587\u4EF6\u5931\u8D25: ${file2.filename}`);
-  const buffer = Buffer.from(await res.arrayBuffer());
-  fs10.mkdirSync(path10.dirname(dest), { recursive: true });
-  fs10.writeFileSync(dest, buffer);
 }
-var ComfyError, DEFAULT_URL;
+var ComfyError;
 var init_comfy = __esm({
   "packages/core/src/comic/comfy.ts"() {
     "use strict";
+    init_comfy_cancellation();
+    init_services();
     ComfyError = class extends Error {
-    };
-    DEFAULT_URL = "http://127.0.0.1:8188";
-  }
-});
-
-// packages/core/src/paths.ts
-import path11 from "node:path";
-import { fileURLToPath } from "node:url";
-function compute() {
-  const root = localAiRoot();
-  const ws = workstationRoot();
-  return {
-    jobsDir: path11.join(ws, "data", "jobs"),
-    logsDir: path11.join(ws, "data", "logs"),
-    // 单次作业（单图、念稿）的产物：projects\simple\jobs\<id>
-    // 不再使用 D:\Local_AI\work —— 所有产物都在 projects 下，随工程一起管理。
-    workJobs: path11.join(root, "projects", "simple", "jobs"),
-    voices: path11.join(root, "models", "voices"),
-    rvcWeights: path11.join(root, "models", "rvc", "weights"),
-    rvcIndexes: path11.join(root, "models", "rvc", "indexes"),
-    uvrWeights: path11.join(root, "models", "uvr"),
-    comfy: path11.join(root, "tools", "ComfyUI"),
-    comfyPython: detectComfyPython(root),
-    indexTts: path11.join(root, "tools", "IndexTTS"),
-    indexPython: detectIndexPython(root) || path11.join(root, "tools", "IndexTTS", ".venv", "Scripts", "python.exe"),
-    rvc: path11.join(root, "tools", "RVC"),
-    rvcPython: detectRvcPython(),
-    gptsovits: path11.join(root, "tools", "GPT-SoVITS"),
-    gptsovitsPython: detectGptsovitsPython(),
-    pythonDir: fileURLToPath(new URL("../python", import.meta.url)),
-    ffmpegDir: ffmpegBinDir(root)
-  };
-}
-function current2() {
-  const key = `${localAiRoot()}|${workstationRoot()}`;
-  if (cached3 === null || key !== cachedKey3) {
-    cached3 = compute();
-    cachedKey3 = key;
-  }
-  return cached3;
-}
-function jobWorkDir(id, projectDir) {
-  if (projectDir) return path11.join(projectDir, "jobs", id);
-  return path11.join(PATHS.workJobs, id);
-}
-function jobDir(job) {
-  const raw = job.input?.projectDir;
-  const projectDir = typeof raw === "string" && raw.trim() ? raw : null;
-  return jobWorkDir(job.id, projectDir);
-}
-var cachedKey3, cached3, PATHS;
-var init_paths2 = __esm({
-  "packages/core/src/paths.ts"() {
-    init_env();
-    init_config();
-    cachedKey3 = "";
-    cached3 = null;
-    PATHS = new Proxy({}, {
-      get(_target, key) {
-        return current2()[key];
-      },
-      ownKeys() {
-        return Reflect.ownKeys(current2());
-      },
-      getOwnPropertyDescriptor() {
-        return { enumerable: true, configurable: true };
-      }
-    });
-  }
-});
-
-// packages/core/src/store.ts
-var store_exports = {};
-__export(store_exports, {
-  appendLog: () => appendLog,
-  deleteJobRecord: () => deleteJobRecord,
-  listJobs: () => listJobs,
-  logPath: () => logPath,
-  newJobId: () => newJobId,
-  readJob: () => readJob,
-  readLogTail: () => readLogTail,
-  updateJob: () => updateJob,
-  writeJob: () => writeJob
-});
-import fs11 from "fs";
-import path12 from "path";
-function ensure() {
-  fs11.mkdirSync(jobsDir, { recursive: true });
-  fs11.mkdirSync(PATHS.logsDir, { recursive: true });
-  fs11.mkdirSync(PATHS.workJobs, { recursive: true });
-}
-function fileOf(id) {
-  if (!/^[\w-]+$/.test(id)) throw new Error("\u975E\u6CD5\u4F5C\u4E1A\u7F16\u53F7");
-  return path12.join(jobsDir, `${id}.json`);
-}
-function listJobs() {
-  ensure();
-  return fs11.readdirSync(jobsDir).filter((name2) => name2.endsWith(".json")).map((name2) => JSON.parse(fs11.readFileSync(path12.join(jobsDir, name2), "utf8"))).sort((a, b) => a.createdAt < b.createdAt ? 1 : -1);
-}
-function readJob(id) {
-  ensure();
-  const file2 = fileOf(id);
-  if (!fs11.existsSync(file2)) return null;
-  return JSON.parse(fs11.readFileSync(file2, "utf8"));
-}
-function writeJob(job) {
-  ensure();
-  const file2 = fileOf(job.id);
-  const tmp = `${file2}.tmp`;
-  fs11.writeFileSync(tmp, JSON.stringify(job, null, 2), "utf8");
-  fs11.renameSync(tmp, file2);
-}
-function updateJob(id, change) {
-  const run5 = chain.then(() => {
-    const current3 = readJob(id);
-    if (!current3) throw new Error("\u4F5C\u4E1A\u4E0D\u5B58\u5728");
-    const next = change(current3);
-    next.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
-    writeJob(next);
-    return next;
-  });
-  chain = run5.then(
-    () => void 0,
-    () => void 0
-  );
-  return run5;
-}
-function logPath(id) {
-  const job = readJob(id);
-  const dir = job ? jobDir(job) : path12.join(PATHS.workJobs, id);
-  return path12.join(dir, "log.txt");
-}
-function appendLog(id, text) {
-  const file2 = logPath(id);
-  fs11.mkdirSync(path12.dirname(file2), { recursive: true });
-  fs11.appendFileSync(file2, text.endsWith("\n") ? text : `${text}
-`, "utf8");
-}
-function readLogTail(id, maxLines = 120) {
-  const file2 = logPath(id);
-  if (!fs11.existsSync(file2)) return "";
-  const text = fs11.readFileSync(file2, "utf8");
-  const lines = text.split(/\r?\n/);
-  return lines.slice(-maxLines).join("\n");
-}
-function newJobId() {
-  const stamp3 = (/* @__PURE__ */ new Date()).toISOString().replace(/[-:]/g, "").replace(/\..+$/, "").replace("T", "-");
-  const rand = Math.random().toString(36).slice(2, 6);
-  return `${stamp3}-${rand}`;
-}
-function deleteJobRecord(id) {
-  const job = readJob(id);
-  if (!job) return false;
-  if (!["succeeded", "failed", "cancelled"].includes(job.status)) throw new Error("\u8FDB\u884C\u4E2D\u7684\u4F5C\u4E1A\u4E0D\u80FD\u5220\u9664\uFF0C\u8BF7\u5148\u53D6\u6D88");
-  fs11.unlinkSync(fileOf(id));
-  return true;
-}
-var jobsDir, chain;
-var init_store = __esm({
-  "packages/core/src/store.ts"() {
-    init_paths2();
-    jobsDir = PATHS.jobsDir;
-    chain = Promise.resolve();
-  }
-});
-
-// packages/core/src/proc.ts
-import { spawn, execFile, execFileSync } from "child_process";
-import fs12 from "fs";
-import net from "net";
-import path13 from "path";
-function sleep(ms) {
-  return new Promise((resolve2) => setTimeout(resolve2, ms));
-}
-function portOpen(port) {
-  return new Promise((resolve2) => {
-    const socket = net.connect({ host: "127.0.0.1", port }, () => {
-      socket.end();
-      resolve2(true);
-    });
-    socket.setTimeout(800);
-    socket.on("timeout", () => {
-      socket.destroy();
-      resolve2(false);
-    });
-    socket.on("error", () => resolve2(false));
-  });
-}
-function listeningPid(port) {
-  return new Promise((resolve2) => {
-    execFile("netstat", ["-ano", "-p", "tcp"], { windowsHide: true }, (err, stdout) => {
-      if (err || !stdout) return resolve2(null);
-      for (const line of String(stdout).split(/\r?\n/)) {
-        const parts = line.trim().split(/\s+/);
-        if (parts.length < 5) continue;
-        if (parts[3] !== "LISTENING") continue;
-        if (!parts[1].endsWith(`:${port}`)) continue;
-        const pid = Number(parts[4]);
-        if (Number.isFinite(pid) && pid > 0) return resolve2(pid);
-      }
-      resolve2(null);
-    });
-  });
-}
-function processImage(pid) {
-  if (!pid) return null;
-  try {
-    const out = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
-      encoding: "utf8",
-      windowsHide: true
-    });
-    const line = String(out).split(/\r?\n/).map((item) => item.trim()).find((item) => item.startsWith('"'));
-    const match = line ? /^"([^"]+)"/.exec(line) : null;
-    return match ? match[1] : null;
-  } catch {
-    return null;
-  }
-}
-function killPid(pid) {
-  if (!pid) return Promise.resolve();
-  return new Promise((resolve2) => {
-    execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { windowsHide: true }, () => resolve2());
-  });
-}
-function baseEnv() {
-  const env = { ...process.env };
-  for (const key of ["HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy"]) {
-    delete env[key];
-  }
-  env.NO_PROXY = "*";
-  env.no_proxy = "*";
-  env.HF_ENDPOINT = "https://hf-mirror.com";
-  env.PYTHONUTF8 = "1";
-  env.PYTHONIOENCODING = "utf-8";
-  env.PYTHONUNBUFFERED = "1";
-  env.GRADIO_ANALYTICS_ENABLED = "False";
-  return env;
-}
-function runLogged(jobId, command, args, opts, signal) {
-  return new Promise((resolve2, reject2) => {
-    const child = spawn(command, args, {
-      cwd: opts.cwd,
-      env: opts.env ?? baseEnv(),
-      windowsHide: true,
-      stdio: ["ignore", "pipe", "pipe"]
-    });
-    const onAbort = () => {
-      if (child.pid) void killPid(child.pid);
-    };
-    if (signal.aborted) {
-      onAbort();
-      reject2(new Cancelled());
-      return;
-    }
-    signal.addEventListener("abort", onAbort, { once: true });
-    const write = (chunk) => appendLog(jobId, chunk.toString("utf8"));
-    child.stdout?.on("data", write);
-    child.stderr?.on("data", write);
-    child.on("error", (err) => {
-      signal.removeEventListener("abort", onAbort);
-      reject2(err);
-    });
-    child.on("close", (code) => {
-      signal.removeEventListener("abort", onAbort);
-      if (signal.aborted) {
-        reject2(new Cancelled());
-        return;
-      }
-      if (code === 0) resolve2();
-      else reject2(new Error(`${command} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}`));
-    });
-  });
-}
-function spawnService(command, args, opts) {
-  fs12.mkdirSync(path13.dirname(opts.logFile), { recursive: true });
-  const fd = fs12.openSync(opts.logFile, "a");
-  return spawn(command, args, {
-    cwd: opts.cwd,
-    env: opts.env ?? baseEnv(),
-    windowsHide: true,
-    stdio: ["ignore", fd, fd]
-  });
-}
-function resolveUserPython() {
-  const candidates = [];
-  const bundled = (process.env.COMFY_PYTHON ?? "").trim();
-  if (bundled && fs12.existsSync(bundled)) candidates.push(bundled);
-  for (const name2 of ["python", "py"]) {
-    try {
-      const out = execFileSync("where", [name2], { encoding: "utf8", windowsHide: true });
-      for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
-        if (/WindowsApps/i.test(line)) continue;
-        if (/\\py\.exe$/i.test(line)) continue;
-        if (!candidates.includes(line)) candidates.push(line);
-      }
-    } catch {
-    }
-  }
-  for (const exe2 of candidates) {
-    try {
-      execFileSync(exe2, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 6e4 });
-      return exe2;
-    } catch {
-    }
-  }
-  throw new Error("\u627E\u4E0D\u5230\u5E26 torch \u7684 Python\u3002ComfyUI \u9700\u8981\u5B83\uFF0C\u7A7A\u7684 py \u542F\u52A8\u5668\u4E0D\u80FD\u7528\u3002");
-}
-async function waitForPort(port, label, ms = 12e4) {
-  const start = Date.now();
-  while (Date.now() - start < ms) {
-    if (await portOpen(port)) return;
-    await sleep(1e3);
-  }
-  throw new Error(`${label} \u542F\u52A8\u8D85\u65F6\uFF08127.0.0.1:${port}\uFF09`);
-}
-var Cancelled;
-var init_proc = __esm({
-  "packages/core/src/proc.ts"() {
-    "use strict";
-    init_store();
-    Cancelled = class extends Error {
-      constructor() {
-        super("\u5DF2\u53D6\u6D88");
-        this.name = "Cancelled";
-      }
-    };
-  }
-});
-
-// packages/core/src/services.ts
-import fs13 from "fs";
-import path14 from "path";
-function serviceDefs() {
-  const configured = configuredServices();
-  return SERVICES.map((svc) => ({
-    ...svc,
-    port: configured[svc.id]?.port ?? svc.port,
-    enabled: configured[svc.id]?.enabled ?? true
-  }));
-}
-function ownedFile() {
-  return path14.join(PATHS.logsDir, "owned.json");
-}
-function readOwned() {
-  try {
-    const data = JSON.parse(fs13.readFileSync(ownedFile(), "utf8"));
-    return data && typeof data === "object" ? data : {};
-  } catch {
-    return {};
-  }
-}
-function writeOwned(map) {
-  fs13.mkdirSync(path14.dirname(ownedFile()), { recursive: true });
-  const text = `${JSON.stringify(map, null, 2)}
-`;
-  fs13.writeFileSync(ownedFile(), text);
-}
-function rememberOwned(id, pid, image) {
-  if (!pid || !image) return;
-  const map = readOwned();
-  map[id] = { pid, image };
-  writeOwned(map);
-}
-function forgetOwned(id) {
-  const map = readOwned();
-  if (!(id in map)) return;
-  delete map[id];
-  writeOwned(map);
-}
-async function reapOwned() {
-  const map = readOwned();
-  for (const rec of Object.values(map)) {
-    if (!rec || typeof rec.pid !== "number" || !rec.image) continue;
-    const image = processImage(rec.pid);
-    if (image && image.toLowerCase() === rec.image.toLowerCase()) await killPid(rec.pid);
-  }
-  writeOwned({});
-}
-async function stopOwnedAll() {
-  const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
-  for (const [id] of owned) await stopService(id);
-}
-function defOf(id) {
-  const found = serviceDefs().find((item) => item.id === id);
-  if (!found) throw new Error(`\u672A\u77E5\u670D\u52A1 ${id}`);
-  return found;
-}
-async function syncServices() {
-  for (const svc of serviceDefs()) {
-    const open = await portOpen(svc.port);
-    if (!open) {
-      procs.delete(svc.id);
-      continue;
-    }
-    if (!procs.has(svc.id)) {
-      const pid = await listeningPid(svc.port) ?? 0;
-      procs.set(svc.id, { pid, owned: false, pinned: false });
-    }
-  }
-}
-async function serviceViews() {
-  await syncServices();
-  return serviceDefs().map((svc) => {
-    const rec = procs.get(svc.id);
-    return {
-      id: svc.id,
-      label: svc.label,
-      port: svc.port,
-      url: svc.url,
-      gpu: svc.gpu,
-      enabled: svc.enabled ?? true,
-      listening: Boolean(rec),
-      owned: Boolean(rec?.owned),
-      pinned: Boolean(rec?.pinned)
-    };
-  });
-}
-function ffmpegDir() {
-  return fs13.existsSync(path14.join(PATHS.ffmpegDir, "ffmpeg.exe")) ? PATHS.ffmpegDir : "";
-}
-function prependPath(env, parts) {
-  env.PATH = [...parts.filter(Boolean), env.PATH ?? ""].join(";");
-  return env;
-}
-async function startProcess(id, opts) {
-  const svc = defOf(id);
-  if (svc.enabled === false) throw new Error(`${svc.label} \u5DF2\u5728\u8BBE\u7F6E\u91CC\u7981\u7528`);
-  if (await portOpen(svc.port)) {
-    const rec = procs.get(id) ?? {
-      pid: await listeningPid(svc.port) ?? 0,
-      owned: false,
-      pinned: false
-    };
-    if (opts?.pin) rec.pinned = true;
-    if (opts?.lang) rec.lang = opts.lang;
-    procs.set(id, rec);
-    return;
-  }
-  const env = baseEnv();
-  const logFile = path14.join(PATHS.logsDir, `${id}.log`);
-  let child;
-  if (id === "comfyui") {
-    const python = resolveUserPython();
-    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", String(svc.port), "--disable-auto-launch"], {
-      cwd: PATHS.comfy,
-      env,
-      logFile
-    });
-  } else if (id === "indextts") {
-    if (!PATHS.indexPython || !fs13.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883\uFF0C\u8BF7\u5728 config.json \u8BBE\u7F6E python.indextts\uFF1A${PATHS.indexPython || "(\u7A7A)"}`);
-    const modelDir = path14.join(localAiRoot(), "models", "indextts", "IndexTTS-2");
-    child = spawnService(
-      PATHS.indexPython,
-      ["webui.py", "--version", "2", "--model_dir", modelDir, "--host", "127.0.0.1", "--port", String(svc.port), "--fp16"],
-      { cwd: PATHS.indexTts, env, logFile }
-    );
-  } else if (id === "indextts-worker") {
-    if (!PATHS.indexPython || !fs13.existsSync(PATHS.indexPython)) throw new Error(`\u627E\u4E0D\u5230 IndexTTS \u73AF\u5883\uFF0C\u8BF7\u5728 config.json \u8BBE\u7F6E python.indextts\uFF1A${PATHS.indexPython || "(\u7A7A)"}`);
-    const lang = opts?.lang ?? "ZH";
-    child = spawnService(
-      PATHS.indexPython,
-      [path14.join(PATHS.pythonDir, "tts_worker.py"), "--port", String(svc.port), "--lang", lang],
-      { cwd: PATHS.indexTts, env, logFile }
-    );
-  } else if (id === "rvc") {
-    ensureRvcFfmpeg();
-    if (!PATHS.rvcPython || !fs13.existsSync(PATHS.rvcPython)) throw new Error(`\u627E\u4E0D\u5230 RVC \u7684 Python\uFF08\u81EA\u52A8\u63A2\u6D4B conda \u73AF\u5883 rvc \u5931\u8D25\uFF09\uFF0C\u53EF\u7528\u73AF\u5883\u53D8\u91CF RVC_PYTHON \u6307\u5B9A\uFF1A${PATHS.rvcPython || "(\u7A7A)"}`);
-    const conda = path14.dirname(PATHS.rvcPython);
-    prependPath(env, [PATHS.rvc, ffmpegDir(), conda, path14.join(conda, "Scripts"), path14.join(conda, "Library", "bin")]);
-    env.is_half = "True";
-    child = spawnService(PATHS.rvcPython, ["webui.py", "--pycmd", PATHS.rvcPython, "--port", String(svc.port), "--noautoopen"], {
-      cwd: PATHS.rvc,
-      env,
-      logFile
-    });
-  } else if (id === "uvr") {
-    if (!PATHS.gptsovitsPython || !fs13.existsSync(PATHS.gptsovitsPython)) throw new Error(`\u627E\u4E0D\u5230 GPT-SoVITS \u7684 Python\uFF08\u81EA\u52A8\u63A2\u6D4B conda \u73AF\u5883 GPTSoVits \u5931\u8D25\uFF09\uFF0C\u53EF\u7528\u73AF\u5883\u53D8\u91CF GPTSOVITS_PYTHON \u6307\u5B9A\uFF1A${PATHS.gptsovitsPython || "(\u7A7A)"}`);
-    const conda = path14.dirname(PATHS.gptsovitsPython);
-    prependPath(env, [
-      PATHS.gptsovits,
-      ffmpegDir(),
-      conda,
-      path14.join(conda, "Library", "bin"),
-      path14.join(conda, "Scripts")
-    ]);
-    child = spawnService(PATHS.gptsovitsPython, ["-s", "tools\\uvr5\\webui.py", configuredDevice(), "True", String(svc.port), "False"], {
-      cwd: PATHS.gptsovits,
-      env,
-      logFile
-    });
-  } else if (id === "gptsovits") {
-    if (!PATHS.gptsovitsPython || !fs13.existsSync(PATHS.gptsovitsPython)) throw new Error(`\u627E\u4E0D\u5230 GPT-SoVITS Python\uFF0C\u8BF7\u5728 config.json \u8BBE\u7F6E python.gptsovits\uFF1A${PATHS.gptsovitsPython || "(\u7A7A)"}`);
-    const conda = path14.dirname(PATHS.gptsovitsPython);
-    prependPath(env, [PATHS.gptsovits, conda, path14.join(conda, "Library", "bin"), path14.join(conda, "Scripts")]);
-    env.is_half = "True";
-    env.WEBUI_PORT_MAIN = String(svc.port);
-    child = spawnService(PATHS.gptsovitsPython, ["webui.py", "zh_CN"], {
-      cwd: PATHS.gptsovits,
-      env,
-      logFile
-    });
-  } else {
-    throw new Error(`\u4E0D\u80FD\u542F\u52A8 ${id}`);
-  }
-  const pid = child.pid ?? 0;
-  procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
-  rememberOwned(id, pid, path14.basename(child.spawnfile || ""));
-  try {
-    await waitForPort(svc.port, svc.label, id === "comfyui" ? 18e4 : 12e4);
-  } catch (err) {
-    if (pid) await killPid(pid);
-    procs.delete(id);
-    forgetOwned(id);
-    throw err;
-  }
-}
-function ensureRvcFfmpeg() {
-  const bin = ffmpegDir();
-  if (!bin) return;
-  for (const exe2 of ["ffmpeg.exe", "ffprobe.exe"]) {
-    const dst = path14.join(PATHS.rvc, exe2);
-    if (!fs13.existsSync(dst)) fs13.copyFileSync(path14.join(bin, exe2), dst);
-  }
-}
-async function stopService(id) {
-  await syncServices();
-  const rec = procs.get(id);
-  const pid = rec?.pid || await listeningPid(defOf(id).port) || 0;
-  if (pid) await killPid(pid);
-  procs.delete(id);
-  forgetOwned(id);
-  const start = Date.now();
-  while (Date.now() - start < 15e3) {
-    if (!await portOpen(defOf(id).port)) return;
-    await new Promise((resolve2) => setTimeout(resolve2, 400));
-  }
-}
-async function openService(id) {
-  if (id === "indextts-worker") throw new Error("\u5FF5\u7A3F\u8FDB\u7A0B\u6CA1\u6709\u9875\u9762");
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: true });
-  const url2 = defOf(id).url;
-  if (!url2) throw new Error("\u8BE5\u670D\u52A1\u6CA1\u6709\u9875\u9762");
-  return url2;
-}
-async function startService(id) {
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept(id);
-  await startProcess(id, { pin: false });
-}
-async function stopOwnedExcept(keep) {
-  await syncServices();
-  for (const svc of serviceDefs()) {
-    if (svc.id === keep) continue;
-    const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
-  }
-}
-async function gpuBlockerDetail(need) {
-  await syncServices();
-  for (const svc of serviceDefs()) {
-    if (need !== "subprocess" && svc.id === need) continue;
-    const rec = procs.get(svc.id);
-    if (!rec) continue;
-    if (rec.pinned) {
-      return {
-        serviceId: svc.id,
-        label: svc.label,
-        kind: "pinned",
-        message: `${svc.label} \u6B63\u7531\u300C\u6253\u5F00\u539F\u9875\u9762\u300D\u5360\u7528 GPU\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
-      };
-    }
-    if (!rec.owned) {
-      return {
-        serviceId: svc.id,
-        label: svc.label,
-        kind: "external",
-        message: `${svc.label} \u5DF2\u5728\u8FD0\u884C\uFF0C\u4F46\u4E0D\u662F\u5DE5\u4F5C\u7AD9\u542F\u52A8\u7684\u3002\u8BF7\u5148\u5728\u670D\u52A1\u53F0\u505C\u6B62\u5B83\u3002`
-      };
-    }
-  }
-  return null;
-}
-async function gpuBlocker(need) {
-  return (await gpuBlockerDetail(need))?.message ?? null;
-}
-function blockerOfError(err) {
-  if (!(err instanceof GpuBusyError)) return null;
-  return { id: err.blocker.serviceId, label: err.blocker.label };
-}
-function failureOf(err) {
-  if (err instanceof GpuBusyError) {
-    return {
-      status: 409,
-      body: { ok: false, error: err.blocker.message, code: "gpu_busy", blocker: err.blocker }
-    };
-  }
-  return {
-    status: 400,
-    body: { ok: false, error: err instanceof Error ? err.message : String(err) }
-  };
-}
-async function ensureExclusive() {
-  const blocker = await gpuBlockerDetail("subprocess");
-  if (blocker) throw new GpuBusyError(blocker);
-  await stopOwnedExcept();
-}
-async function ensureService(id, opts) {
-  await syncServices();
-  const blocker = await gpuBlockerDetail(id);
-  if (blocker) throw new GpuBusyError(blocker);
-  const rec = procs.get(id);
-  if (id === "indextts-worker" && rec?.owned && opts?.lang && rec.lang && rec.lang !== opts.lang) {
-    await stopService(id);
-  }
-  await stopOwnedExcept(id);
-  await startProcess(id, { lang: opts?.lang, pin: procs.get(id)?.pinned });
-}
-async function releaseIdle() {
-  const { listJobs: listJobs4 } = await Promise.resolve().then(() => (init_store(), store_exports));
-  const active = listJobs4().some((job) => job.status === "queued" || job.status === "running");
-  if (active) return;
-  await syncServices();
-  for (const svc of serviceDefs()) {
-    const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
-  }
-}
-function ffmpegExe() {
-  const known = path14.join(PATHS.ffmpegDir, "ffmpeg.exe");
-  return fs13.existsSync(known) ? known : "ffmpeg";
-}
-function childEnvFor(kind) {
-  const env = baseEnv();
-  const python = kind === "rvc" ? PATHS.rvcPython : PATHS.gptsovitsPython;
-  const conda = python ? path14.dirname(python) : "";
-  const head = kind === "rvc" ? PATHS.rvc : PATHS.gptsovits;
-  const parts = [head, ffmpegDir(), conda];
-  if (conda) parts.push(path14.join(conda, "Scripts"), path14.join(conda, "Library", "bin"));
-  prependPath(env, parts);
-  if (kind === "rvc") {
-    env.PYTHONPATH = PATHS.rvc;
-    env.is_half = "True";
-    env.PIP_CACHE_DIR = path14.join(localAiRoot(), "cache", "pip");
-  }
-  return env;
-}
-var SERVICES, procs, GpuBusyError;
-var init_services = __esm({
-  "packages/core/src/services.ts"() {
-    init_paths2();
-    init_config();
-    init_proc();
-    SERVICES = [
-      { id: "comfyui", label: "ComfyUI", port: 8188, url: "http://127.0.0.1:8188", gpu: true },
-      { id: "indextts", label: "IndexTTS \u9875\u9762", port: 7860, url: "http://127.0.0.1:7860", gpu: true },
-      { id: "indextts-worker", label: "IndexTTS \u5FF5\u7A3F", port: 7861, url: null, gpu: true },
-      { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
-      { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
-      { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true }
-    ];
-    procs = /* @__PURE__ */ new Map();
-    GpuBusyError = class extends Error {
-      blocker;
-      constructor(blocker) {
-        super(blocker.message);
-        this.name = "GpuBusyError";
-        this.blocker = blocker;
-      }
     };
   }
 });
@@ -1693,16 +1855,16 @@ function resolveLoras(lib, spec, panel, modelVersion) {
   const scale = panel.lora_scale ?? 1;
   const catalog = listLoras();
   const byName = new Map(catalog.map((o) => [o.name, o]));
-  const version = modelVersion ?? spec.modelVersion ?? lib.model.version ?? "";
+  const version2 = modelVersion ?? spec.modelVersion ?? lib.model.version ?? "";
   const loras = [];
   const triggers = [];
   const dropped = [];
   for (const l of configured) {
     if (l.enabled === false) continue;
     const opt = byName.get(l.name);
-    if (version && opt && !opt.compatibleWith(version)) {
+    if (version2 && opt && !opt.compatibleWith(version2)) {
       const bases = opt.baseModels.length ? opt.baseModels.join(", ") : "\u7A7A";
-      dropped.push({ name: l.name, reason: `\u4E0E\u6A21\u578B\u7248\u672C ${version} \u4E0D\u517C\u5BB9\uFF08baseModels: ${bases}\uFF09` });
+      dropped.push({ name: l.name, reason: `\u4E0E\u6A21\u578B\u7248\u672C ${version2} \u4E0D\u517C\u5BB9\uFF08baseModels: ${bases}\uFF09` });
       continue;
     }
     const trigger = l.trigger ?? opt?.trigger ?? lib.lora?.available?.find((item) => item.name === l.name)?.trigger;
@@ -1739,8 +1901,8 @@ function compilePrompt(lib, spec, panel, fix, fallbackSeed) {
   const sceneFinal = (fix?.scene ?? scene)?.trim();
   if (!sceneFinal) throw new SpecError(`${panel.id} \u7F3A scene`);
   const { persona: personaRaw, personaSource } = resolvePersona(lib, spec, panel);
-  const version = spec.modelVersion ?? lib.model.version;
-  const { loras, triggers, dropped } = resolveLoras(lib, spec, panel, version);
+  const version2 = spec.modelVersion ?? lib.model.version;
+  const { loras, triggers, dropped } = resolveLoras(lib, spec, panel, version2);
   const missing = triggers.filter(
     (t) => !personaRaw.toLowerCase().includes(t.toLowerCase())
   );
@@ -1858,9 +2020,9 @@ function versionOf(model) {
 }
 function resolveModel(lib) {
   const model = lib.model;
-  const version = versionOf(model);
-  if (version) {
-    const manifest = readModelManifest(version);
+  const version2 = versionOf(model);
+  if (version2) {
+    const manifest = readModelManifest(version2);
     const lora = "lora" in model ? model.lora : void 0;
     return {
       from: "manifest",
@@ -1985,14 +2147,14 @@ function checkModels() {
   const known = new Set(manifests.map((item) => item.id));
   const fallback = currentDefaultModelVersion();
   for (const ref of loraProjectRefs()) {
-    const version = ref.modelVersion || fallback;
-    if (!version || !known.has(version)) continue;
+    const version2 = ref.modelVersion || fallback;
+    if (!version2 || !known.has(version2)) continue;
     for (const lora of ref.loras) {
-      if (lora.compatibleWith(version)) continue;
+      if (lora.compatibleWith(version2)) continue;
       issues.push({
         level: "warn",
-        id: version,
-        message: `LoRA ${lora.name} \u88AB ${ref.project} \u5F15\u7528\uFF0C\u4F46 baseModels \u4E0D\u542B ${version}`
+        id: version2,
+        message: `LoRA ${lora.name} \u88AB ${ref.project} \u5F15\u7528\uFF0C\u4F46 baseModels \u4E0D\u542B ${version2}`
       });
     }
   }
@@ -2262,8 +2424,8 @@ function validate2(options) {
       );
     }
   }
-  const duplicates = findDuplicates(compiled);
-  for (const d of duplicates) {
+  const duplicates2 = findDuplicates(compiled);
+  for (const d of duplicates2) {
     errors.push(
       // 一组重复可能牵涉多格，用第一格当跳转目标，正文里列全
       at(
@@ -2331,7 +2493,7 @@ function validate2(options) {
     panelCount: spec.panels.length,
     pageCount: spec.pages.length,
     distinctSegments: distinct,
-    duplicateGroups: duplicates,
+    duplicateGroups: duplicates2,
     errors,
     warnings,
     ok: errors.length === 0
@@ -2913,7 +3075,7 @@ async function runComic(options) {
       emit({ phase: "done", seed, dest, archived, seconds: Math.round(seconds * 10) / 10 });
       results.push({ panel: panel.id, seed, file: dest, archived, seconds: Math.round(seconds * 10) / 10 });
     } catch (err) {
-      if (options.signal?.aborted) throw new Error("\u5DF2\u53D6\u6D88");
+      if (options.signal?.aborted || err instanceof ComfyExecutionUnknown) throw err;
       emit({ phase: "failed", seed, error: explainPanelError(err) });
       results.push({ panel: panel.id, seed, error: explainPanelError(err) });
     }
@@ -2956,6 +3118,7 @@ var init_runner = __esm({
     init_comfy();
     init_paths();
     init_services();
+    init_comfy_cancellation();
     init_archive();
     init_spec();
     init_archive();
@@ -3566,7 +3729,7 @@ import fs25 from "node:fs";
 import path23 from "node:path";
 import { spawn as spawn2 } from "node:child_process";
 function run(command, args) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     const child = spawn2(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stderr?.on("data", (chunk) => {
@@ -3574,7 +3737,7 @@ function run(command, args) {
     });
     child.on("error", reject2);
     child.on("close", (code) => {
-      if (code === 0) resolve2(err);
+      if (code === 0) resolve3(err);
       else reject2(new Error(`${path23.basename(command)} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}
 ${err.slice(-2e3)}`));
     });
@@ -3688,7 +3851,7 @@ function resolveBgmFile(config, projectDir) {
   return null;
 }
 function run2(command, args) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     const child = spawn3(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stderr?.on("data", (chunk) => {
@@ -3696,7 +3859,7 @@ function run2(command, args) {
     });
     child.on("error", reject2);
     child.on("close", (code) => {
-      if (code === 0) resolve2(err);
+      if (code === 0) resolve3(err);
       else reject2(new Error(`${path24.basename(command)} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}
 ${err.slice(-1500)}`));
     });
@@ -4266,10 +4429,10 @@ function assertWeightFile(file2, kind) {
   if (abs !== root && !abs.startsWith(root + path27.sep)) {
     throw new Error("\u6743\u91CD\u5FC5\u987B\u5728 GPT-SoVITS \u7684\u6743\u91CD\u76EE\u5F55\u91CC");
   }
-  const version = weightVersion(abs);
+  const version2 = weightVersion(abs);
   const parent = path27.basename(path27.dirname(abs));
   const expect = kind === "gpt" ? parent.startsWith("GPT_weights") : parent.startsWith("SoVITS_weights");
-  if (!version || !expect) throw new Error(`${kind === "gpt" ? "GPT" : "SoVITS"} \u6743\u91CD\u76EE\u5F55\u65E0\u6CD5\u8BC6\u522B\uFF1A${parent}`);
+  if (!version2 || !expect) throw new Error(`${kind === "gpt" ? "GPT" : "SoVITS"} \u6743\u91CD\u76EE\u5F55\u65E0\u6CD5\u8BC6\u522B\uFF1A${parent}`);
   const ext = path27.extname(abs).toLowerCase();
   if (kind === "gpt" && ext !== ".ckpt") throw new Error("GPT \u6743\u91CD\u9700\u8981\u662F .ckpt");
   if (kind === "sovits" && ext !== ".pth") throw new Error("SoVITS \u6743\u91CD\u9700\u8981\u662F .pth");
@@ -4319,9 +4482,9 @@ function scanWeights() {
       if (entry.kind === "sovits" && ext !== ".pth") continue;
       const file2 = path27.join(dir, name2);
       if (!fs28.statSync(file2).isFile()) continue;
-      const version = weightVersion(file2);
-      if (!version) continue;
-      const choice = { file: file2, version, label: `${version} \xB7 ${name2}` };
+      const version2 = weightVersion(file2);
+      if (!version2) continue;
+      const choice = { file: file2, version: version2, label: `${version2} \xB7 ${name2}` };
       if (entry.kind === "gpt") gpt.push(choice);
       else sovits.push(choice);
     }
@@ -4591,6 +4754,7 @@ function apiEnv() {
   return env;
 }
 async function ensureDubApi() {
+  if (!ownsGpuLease()) throw new Error("\u542F\u52A8\u914D\u97F3 API \u9700\u8981\u5148\u53D6\u5F97 GPU lease");
   await ensureExclusive();
   const slot = apiSlot();
   if (await portOpen(DUB_API_PORT)) {
@@ -4622,10 +4786,11 @@ async function releaseDubApi() {
   const pid = slot.current?.pid || await listeningPid(DUB_API_PORT) || 0;
   if (slot.current && pid) await killPid(pid);
   slot.current = null;
+  loaded = null;
   const start = Date.now();
   while (Date.now() - start < 15e3) {
     if (!await portOpen(DUB_API_PORT)) return;
-    await new Promise((resolve2) => setTimeout(resolve2, 400));
+    await new Promise((resolve3) => setTimeout(resolve3, 400));
   }
 }
 async function switchWeights(speaker) {
@@ -4639,6 +4804,15 @@ async function switchWeights(speaker) {
   loaded = { gpt: speaker.gpt, sovits: speaker.sovits };
 }
 async function synthesizeLine(speakerId, text, dest, textLang = "zh", refOverride) {
+  if (!ownsGpuLease()) {
+    return withGpuLease({ owner: "dub", task: dest, phase: "synthesize" }, async () => {
+      try {
+        await synthesizeLine(speakerId, text, dest, textLang, refOverride);
+      } finally {
+        await releaseDubApi();
+      }
+    });
+  }
   const speaker = loadSpeakers()[speakerId];
   if (!speaker) throw new Error(`\u89D2\u8272\u5E93\u91CC\u6CA1\u6709 ${speakerId}`);
   const own = speaker.refAudioPath && speaker.promptText && speaker.promptLang ? { refAudioPath: speaker.refAudioPath, promptText: speaker.promptText, promptLang: speaker.promptLang } : null;
@@ -4699,7 +4873,7 @@ function ffprobeBin() {
   return fs30.existsSync(probe) ? probe : "ffprobe";
 }
 async function probeDuration(file2) {
-  const out = await new Promise((resolve2, reject2) => {
+  const out = await new Promise((resolve3, reject2) => {
     const child = spawn4(
       ffprobeBin(),
       ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file2],
@@ -4715,7 +4889,7 @@ async function probeDuration(file2) {
     });
     child.on("error", reject2);
     child.on("close", (code) => {
-      if (code === 0) resolve2(text.trim());
+      if (code === 0) resolve3(text.trim());
       else reject2(new Error(`ffprobe \u5931\u8D25\uFF1A${err || code}`));
     });
   });
@@ -4724,7 +4898,7 @@ async function probeDuration(file2) {
   return seconds;
 }
 function runFfmpeg(args) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     const child = spawn4(ffmpegExe(), args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stderr?.on("data", (chunk) => {
@@ -4732,7 +4906,7 @@ function runFfmpeg(args) {
     });
     child.on("error", reject2);
     child.on("close", (code) => {
-      if (code === 0) resolve2();
+      if (code === 0) resolve3();
       else reject2(new Error(`ffmpeg \u9000\u51FA ${code}
 ${err.slice(-1500)}`));
     });
@@ -4742,7 +4916,7 @@ function quoteConcat(file2) {
   return `file '${file2.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`;
 }
 async function sampleRateOf(file2) {
-  const out = await new Promise((resolve2, reject2) => {
+  const out = await new Promise((resolve3, reject2) => {
     const child = spawn4(
       ffprobeBin(),
       ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "default=nw=1:nk=1", file2],
@@ -4753,7 +4927,7 @@ async function sampleRateOf(file2) {
       text += chunk.toString("utf8");
     });
     child.on("error", reject2);
-    child.on("close", (code) => code === 0 ? resolve2(text.trim()) : resolve2("32000"));
+    child.on("close", (code) => code === 0 ? resolve3(text.trim()) : resolve3("32000"));
   });
   const n = Number(out);
   return Number.isFinite(n) && n > 0 ? n : 32e3;
@@ -5196,7 +5370,7 @@ import { spawn as spawn5 } from "node:child_process";
 import fs31 from "node:fs";
 import path30 from "node:path";
 function run3(command, args) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     const child = spawn5(command, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stderr?.on("data", (chunk) => {
@@ -5204,7 +5378,7 @@ function run3(command, args) {
     });
     child.on("error", reject2);
     child.on("close", (code) => {
-      if (code === 0) resolve2();
+      if (code === 0) resolve3();
       else reject2(new Error(`${path30.basename(command)} \u9000\u51FA ${code}
 ${err.slice(-1500)}`));
     });
@@ -5217,7 +5391,7 @@ function displayText(cue, showSpeaker) {
   return body;
 }
 function probeVideoSize(file2) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     const probe = path30.join(path30.dirname(ffmpegExe()), "ffprobe.exe");
     const bin = fs31.existsSync(probe) ? probe : "ffprobe";
     const child = spawn5(
@@ -5242,7 +5416,7 @@ function probeVideoSize(file2) {
     child.on("error", reject2);
     child.on("close", (code) => {
       const [w, h] = text.trim().split("x").map((n) => Number(n));
-      if (code === 0 && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) resolve2({ w, h });
+      if (code === 0 && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0) resolve3({ w, h });
       else reject2(new Error(`\u8BFB\u4E0D\u5230\u89C6\u9891\u5C3A\u5BF8\uFF1A${file2}`));
     });
   });
@@ -5551,7 +5725,7 @@ function sweep() {
   const reg = registry();
   const cutoff = Date.now() - KEEP_FINISHED_MS;
   for (const [id, job] of reg.jobs) {
-    if (job.status === "running") continue;
+    if (["running", "cancelling", "unknown"].includes(job.status)) continue;
     const ended = job.finishedAt ? Date.parse(job.finishedAt) : Date.parse(job.createdAt);
     if (Number.isFinite(ended) && ended < cutoff) {
       reg.jobs.delete(id);
@@ -5568,15 +5742,14 @@ function getJob(id) {
   return registry().jobs.get(id) ?? null;
 }
 function runningJob() {
-  return listJobs2().find((job) => job.status === "running") ?? null;
+  return listJobs2().find((job) => ["running", "cancelling", "unknown"].includes(job.status)) ?? null;
 }
 function cancelJob(id) {
   const reg = registry();
   const job = reg.jobs.get(id);
   if (!job || job.status !== "running") return false;
   reg.controllers.get(id)?.abort();
-  job.status = "cancelled";
-  job.finishedAt = nowIso();
+  job.status = "cancelling";
   touch(job, { at: nowIso(), phase: "log", message: "\u5DF2\u8BF7\u6C42\u53D6\u6D88" });
   return true;
 }
@@ -5615,13 +5788,14 @@ async function runDetached(job, signal) {
   const reg = registry();
   try {
     if (job.action === "generate") {
-      const result = await runComic({
+      const result = await withGpuLease({ owner: "comic", task: job.id, phase: "generate" }, () => observeComfy(signal, () => runComic({
         project: job.specPath,
         only: job.only.length ? job.only : void 0,
         force: job.force,
         reshuffleSeed: job.reshuffleSeed,
         signal,
         onProgress: (event) => {
+          job.prompts = ownedPrompts(signal);
           job.progress = { done: event.index, total: event.total };
           touch(job, {
             at: nowIso(),
@@ -5634,7 +5808,7 @@ async function runDetached(job, signal) {
             error: event.error
           });
         }
-      });
+      })));
       job.result = {
         generated: result.generated,
         failed: result.failed,
@@ -5663,17 +5837,31 @@ async function runDetached(job, signal) {
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    if (signal.aborted || /已取消/.test(message)) {
-      job.status = "cancelled";
-      touch(job, { at: nowIso(), phase: "log", message: "\u5DF2\u53D6\u6D88" });
+    if (err instanceof ComfyExecutionUnknown) {
+      job.status = "unknown";
+      job.error = message;
+    } else if (signal.aborted || /已取消/.test(message)) {
+      job.status = "cancelling";
+      touch(job, { at: nowIso(), phase: "log", message: "\u6B63\u5728\u786E\u8BA4\u8FDC\u7AEF\u4EFB\u52A1\u505C\u6B62" });
     } else {
       job.status = "failed";
       job.error = message;
       touch(job, { at: nowIso(), phase: "log", message: `\u5931\u8D25: ${message}` });
     }
   } finally {
-    job.finishedAt = nowIso();
-    job.updatedAt = job.finishedAt;
+    job.prompts = ownedPrompts(signal);
+    if (signal.aborted && job.status !== "unknown") {
+      job.status = "cancelling";
+      try {
+        await cancelOwnedPrompts(signal);
+        job.status = "cancelled";
+      } catch (error) {
+        job.status = "unknown";
+        job.error = error instanceof Error ? error.message : String(error);
+      }
+    }
+    if (job.status !== "unknown") job.finishedAt = nowIso();
+    job.updatedAt = nowIso();
     reg.controllers.delete(job.id);
   }
 }
@@ -5682,6 +5870,8 @@ var init_jobs = __esm({
   "packages/core/src/comic/jobs.ts"() {
     "use strict";
     init_comic();
+    init_comfy_cancellation();
+    init_services();
     MAX_EVENTS = 400;
     KEEP_FINISHED_MS = 30 * 60 * 1e3;
     ONE_AT_A_TIME = true;
@@ -5762,11 +5952,11 @@ var require_lib = __commonJS({
     function isPlainObject(data) {
       return data && typeof data === "object" && !Array.isArray(data);
     }
-    function filterKeys(object, filter) {
-      return Object.fromEntries(Object.entries(object).filter(([key, value]) => filter(key, value)));
+    function filterKeys(object2, filter) {
+      return Object.fromEntries(Object.entries(object2).filter(([key, value]) => filter(key, value)));
     }
-    function mapValues(object, transform) {
-      return Object.fromEntries(Object.entries(object).map(([key, value]) => [key, transform(value, key)]));
+    function mapValues(object2, transform) {
+      return Object.fromEntries(Object.entries(object2).map(([key, value]) => [key, transform(value, key)]));
     }
     function pick2(source, keys, forced) {
       if (!keys) return { ...source };
@@ -5784,8 +5974,8 @@ var require_lib = __commonJS({
       }
       return result;
     }
-    function defineProperty(object, key, value) {
-      return Object.defineProperty(object, key, { writable: true, value, enumerable: false });
+    function defineProperty(object2, key, value) {
+      return Object.defineProperty(object2, key, { writable: true, value, enumerable: false });
     }
     function contain(array1, array2) {
       return array2.every((item) => array1.includes(item));
@@ -5999,16 +6189,16 @@ var require_lib = __commonJS({
         return timezoneOffset;
       }
       Time2.getTimezoneOffset = getTimezoneOffset;
-      function getDateNumber(date = /* @__PURE__ */ new Date(), offset) {
-        if (typeof date === "number") date = new Date(date);
+      function getDateNumber(date2 = /* @__PURE__ */ new Date(), offset) {
+        if (typeof date2 === "number") date2 = new Date(date2);
         if (offset === void 0) offset = timezoneOffset;
-        return Math.floor((date.valueOf() / Time2.minute - offset) / 1440);
+        return Math.floor((date2.valueOf() / Time2.minute - offset) / 1440);
       }
       Time2.getDateNumber = getDateNumber;
       function fromDateNumber(value, offset) {
-        const date = new Date(value * Time2.day);
+        const date2 = new Date(value * Time2.day);
         if (offset === void 0) offset = timezoneOffset;
-        return new Date(+date + offset * Time2.minute);
+        return new Date(+date2 + offset * Time2.minute);
       }
       Time2.fromDateNumber = fromDateNumber;
       const numeric = /\d+(?:\.\d+)?/.source;
@@ -6025,16 +6215,16 @@ var require_lib = __commonJS({
         return (parseFloat(capture[1]) * Time2.week || 0) + (parseFloat(capture[2]) * Time2.day || 0) + (parseFloat(capture[3]) * Time2.hour || 0) + (parseFloat(capture[4]) * Time2.minute || 0) + (parseFloat(capture[5]) * Time2.second || 0);
       }
       Time2.parseTime = parseTime;
-      function parseDate(date) {
-        const parsed = parseTime(date);
+      function parseDate(date2) {
+        const parsed = parseTime(date2);
         if (parsed) {
-          date = Date.now() + parsed;
-        } else if (/^\d{1,2}(:\d{1,2}){1,2}$/.test(date)) {
-          date = `${(/* @__PURE__ */ new Date()).toLocaleDateString()}-${date}`;
-        } else if (/^\d{1,2}-\d{1,2}-\d{1,2}(:\d{1,2}){1,2}$/.test(date)) {
-          date = `${(/* @__PURE__ */ new Date()).getFullYear()}-${date}`;
+          date2 = Date.now() + parsed;
+        } else if (/^\d{1,2}(:\d{1,2}){1,2}$/.test(date2)) {
+          date2 = `${(/* @__PURE__ */ new Date()).toLocaleDateString()}-${date2}`;
+        } else if (/^\d{1,2}-\d{1,2}-\d{1,2}(:\d{1,2}){1,2}$/.test(date2)) {
+          date2 = `${(/* @__PURE__ */ new Date()).getFullYear()}-${date2}`;
         }
-        return date ? new Date(date) : /* @__PURE__ */ new Date();
+        return date2 ? new Date(date2) : /* @__PURE__ */ new Date();
       }
       Time2.parseDate = parseDate;
       function format(ms) {
@@ -6307,10 +6497,10 @@ var require_lib2 = __commonJS({
       });
     }
     var resolvers = {};
-    Schema.extend = /* @__PURE__ */ __name(function extend(type, resolve2) {
-      resolvers[type] = resolve2;
+    Schema.extend = /* @__PURE__ */ __name(function extend(type, resolve22) {
+      resolvers[type] = resolve22;
     }, "extend");
-    Schema.resolve = /* @__PURE__ */ __name(function resolve2(data, schema, options = {}, strict = false) {
+    Schema.resolve = /* @__PURE__ */ __name(function resolve3(data, schema, options = {}, strict = false) {
       if (!schema) return [data];
       if (options.ignore?.(data, schema)) return [data];
       if ((0, import_cosmokit.isNullable)(data) && schema.type !== "lazy") {
@@ -6374,13 +6564,13 @@ var require_lib2 = __commonJS({
     Schema.percent = /* @__PURE__ */ __name(function percent() {
       return Schema.number().step(0.01).min(0).max(1).role("slider");
     }, "percent");
-    Schema.date = /* @__PURE__ */ __name(function date() {
+    Schema.date = /* @__PURE__ */ __name(function date2() {
       return Schema.union([
         Schema.is(Date),
         Schema.transform(Schema.string().role("datetime"), (value, options) => {
-          const date2 = new Date(value);
-          if (isNaN(+date2)) throw new ValidationError(`invalid date "${value}"`, options);
-          return date2;
+          const date22 = new Date(value);
+          if (isNaN(+date22)) throw new ValidationError(`invalid date "${value}"`, options);
+          return date22;
         }, true)
       ]);
     }, "date");
@@ -6451,9 +6641,9 @@ var require_lib2 = __commonJS({
       const index = str.indexOf(".");
       if (index === -1) return data * Math.pow(10, digits);
       const frac = str.slice(index + 1);
-      const integer = str.slice(0, index);
-      if (frac.length <= digits) return +(integer + frac.padEnd(digits, "0"));
-      return +(integer + frac.slice(0, digits) + "." + frac.slice(digits));
+      const integer2 = str.slice(0, index);
+      if (frac.length <= digits) return +(integer2 + frac.padEnd(digits, "0"));
+      return +(integer2 + frac.slice(0, digits) + "." + frac.slice(digits));
     }
     __name(decimalShift, "decimalShift");
     function isMultipleOf(data, min, step) {
@@ -7542,7 +7732,7 @@ data: ${JSON.stringify(data)}
           lastSignature = signature;
           if (!send3("job", job)) return;
         }
-        if (job.status !== "running") finish2(job);
+        if (job.status !== "running" && job.status !== "cancelling") finish2(job);
       };
       timer2 = setInterval(tick2, 1e3);
       tick2();
@@ -7833,27 +8023,27 @@ async function writeWebResponse(req, res, response) {
   res.setHeader("content-length", bytes.length);
   res.end(bytes);
 }
-async function handleComic(req, res, path52) {
-  if (path52 !== "/comic" && !path52.startsWith("/comic/")) return false;
+async function handleComic(req, res, path53) {
+  if (path53 !== "/comic" && !path53.startsWith("/comic/")) return false;
   const request = await nodeToRequest(req);
   const method = String(req.method ?? "GET");
   let response;
-  if (path52 === "/comic" && method === "GET") response = await comicCollectionGet();
-  else if (path52 === "/comic" && method === "POST") response = await comicCollectionPost(request);
-  else if (path52 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
-  else if (path52 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
+  if (path53 === "/comic" && method === "GET") response = await comicCollectionGet();
+  else if (path53 === "/comic" && method === "POST") response = await comicCollectionPost(request);
+  else if (path53 === "/comic/jobs" && method === "GET") response = await comicJobsGet(request);
+  else if (path53 === "/comic/jobs" && method === "POST") response = await comicJobsPost(request);
   else {
-    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path52);
-    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path52);
-    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path52);
-    const run5 = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path52);
-    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path52);
-    const animate = /^\/comic\/([^/]+)\/animate$/.exec(path52);
-    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path52);
-    const exp = /^\/comic\/([^/]+)\/export$/.exec(path52);
-    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path52);
-    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path52);
-    const project = /^\/comic\/([^/]+)$/.exec(path52);
+    const stream = /^\/comic\/jobs\/([\w-]+)\/stream$/.exec(path53);
+    const job = /^\/comic\/jobs\/([\w-]+)$/.exec(path53);
+    const runs = /^\/comic\/([^/]+)\/runs$/.exec(path53);
+    const run5 = /^\/comic\/([^/]+)\/runs\/([^/]+)$/.exec(path53);
+    const detail = /^\/comic\/([^/]+)\/detail$/.exec(path53);
+    const animate = /^\/comic\/([^/]+)\/animate$/.exec(path53);
+    const preview = /^\/comic\/([^/]+)\/preview$/.exec(path53);
+    const exp = /^\/comic\/([^/]+)\/export$/.exec(path53);
+    const reference = /^\/comic\/([^/]+)\/reference$/.exec(path53);
+    const assets = /^\/comic\/([^/]+)\/assets$/.exec(path53);
+    const project = /^\/comic\/([^/]+)$/.exec(path53);
     if (stream && method === "GET") response = comicJobStream(request, stream[1]);
     else if (job && method === "GET") response = comicJobGet(job[1]);
     else if (job && method === "DELETE") response = comicJobDelete(job[1]);
@@ -7874,19 +8064,51 @@ async function handleComic(req, res, path52) {
     else if (project && method === "PUT") response = await comicProjectPut(request, project[1]);
     else if (project && method === "DELETE") response = await comicProjectDelete(project[1]);
     else if (project && method === "HEAD") response = await comicProjectHead(project[1]);
-    else response = Response.json({ ok: false, error: "not found", path: path52 }, { status: 404 });
+    else response = Response.json({ ok: false, error: "not found", path: path53 }, { status: 404 });
   }
   await writeWebResponse(req, res, response);
   return true;
 }
 
 // packages/plugin/src/host/index.ts
-var import_schemastery = __toESM(require_lib2(), 1);
 import { spawn as spawn7 } from "node:child_process";
-import path51 from "node:path";
-import { basename, join as joinPath, resolve, sep } from "node:path";
+import path52 from "node:path";
+import { basename, join as joinPath, resolve as resolve2, sep as sep2 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
-import fs53 from "node:fs";
+import fs55 from "node:fs";
+
+// packages/plugin/src/host/output-directory.ts
+import fs35 from "node:fs";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+function findOutputDirectory(candidates, rootDirectory, isDirectory = (directory) => {
+  try {
+    return fs35.statSync(directory).isDirectory();
+  } catch {
+    return false;
+  }
+}) {
+  const root = resolve(rootDirectory);
+  const inside = (directory) => {
+    const rel = relative(root, directory);
+    return !isAbsolute(rel) && rel !== ".." && !rel.startsWith(`..${sep}`);
+  };
+  const paths = candidates.filter(Boolean).map((candidate) => resolve(candidate)).filter(inside);
+  for (const directory of paths) if (isDirectory(directory)) return directory;
+  for (const directory of paths) {
+    let current3 = directory;
+    while (inside(current3)) {
+      if (isDirectory(current3)) return current3;
+      if (current3 === root) break;
+      const parent = dirname(current3);
+      if (parent === current3) break;
+      current3 = parent;
+    }
+  }
+  return null;
+}
+
+// packages/plugin/src/host/index.ts
+var import_schemastery = __toESM(require_lib2(), 1);
 import os4 from "node:os";
 
 // packages/core/src/index.ts
@@ -7896,12 +8118,12 @@ init_paths2();
 // packages/core/src/doctor.ts
 init_config();
 init_paths2();
-import fs36 from "node:fs";
+import fs37 from "node:fs";
 import path35 from "node:path";
 
 // packages/core/src/models/catalog.ts
 init_config();
-import fs35 from "node:fs";
+import fs36 from "node:fs";
 import path34 from "node:path";
 function catalogFile() {
   return path34.join(localAiRoot(), "scripts", "comic", "catalog.json");
@@ -7911,7 +8133,7 @@ function modelsRoot() {
 }
 function loadCatalog() {
   try {
-    const raw = JSON.parse(fs35.readFileSync(catalogFile(), "utf8"));
+    const raw = JSON.parse(fs36.readFileSync(catalogFile(), "utf8"));
     if (!Array.isArray(raw.items)) return [];
     return raw.items.filter((item) => {
       if (!item || typeof item !== "object") return false;
@@ -7945,17 +8167,17 @@ function catalogView() {
     }
     let actualBytes = 0;
     let status = "missing";
-    if (fs35.existsSync(target)) {
+    if (fs36.existsSync(target)) {
       try {
-        actualBytes = fs35.statSync(target).size;
+        actualBytes = fs36.statSync(target).size;
         status = actualBytes === item.bytes || item.bytes <= 0 && actualBytes > 0 ? "installed" : "partial";
       } catch {
         status = "missing";
       }
-    } else if (fs35.existsSync(`${target}.part`)) {
+    } else if (fs36.existsSync(`${target}.part`)) {
       status = "partial";
       try {
-        actualBytes = fs35.statSync(`${target}.part`).size;
+        actualBytes = fs36.statSync(`${target}.part`).size;
       } catch {
         actualBytes = 0;
       }
@@ -7991,7 +8213,7 @@ async function runDoctor() {
   checks.push({
     id: "root",
     label: "\u6839\u76EE\u5F55",
-    level: fs36.existsSync(settings.root) ? "ok" : "error",
+    level: fs37.existsSync(settings.root) ? "ok" : "error",
     detail: settings.root,
     fix: "\u5728\u8BBE\u7F6E\u9875\u6539\u6B63 root\uFF0C\u6216\u521B\u5EFA\u8BE5\u76EE\u5F55"
   });
@@ -8003,7 +8225,7 @@ async function runDoctor() {
     checks.push({
       id: `dir-${key}`,
       label: `${key} \u76EE\u5F55`,
-      level: fs36.existsSync(dir) ? "ok" : "warn",
+      level: fs37.existsSync(dir) ? "ok" : "warn",
       detail: dir,
       fix: key === "projects" ? "\u9996\u6B21\u751F\u6210\u65F6\u4F1A\u81EA\u52A8\u521B\u5EFA" : "\u68C0\u67E5 root \u662F\u5426\u6307\u5411 Local_AI"
     });
@@ -8013,8 +8235,8 @@ async function runDoctor() {
   checks.push({
     id: "ffmpeg",
     label: "ffmpeg",
-    level: fs36.existsSync(ffmpegBundled) ? "ok" : "warn",
-    detail: fs36.existsSync(ffmpegBundled) ? ffmpegBundled : `${ffmpeg}\uFF08\u8D70 PATH\uFF09`,
+    level: fs37.existsSync(ffmpegBundled) ? "ok" : "warn",
+    detail: fs37.existsSync(ffmpegBundled) ? ffmpegBundled : `${ffmpeg}\uFF08\u8D70 PATH\uFF09`,
     fix: "\u628A ffmpeg.exe / ffprobe.exe \u653E\u5230 tools/ffmpeg/bin \u5373\u53EF\u5185\u805A\uFF0C\u5426\u5219\u4F9D\u8D56 PATH"
   });
   const pythons = [
@@ -8027,7 +8249,7 @@ async function runDoctor() {
     checks.push({
       id: `python-${label}`,
       label: `${label} Python`,
-      level: !file2 ? "warn" : fs36.existsSync(file2) ? "ok" : "error",
+      level: !file2 ? "warn" : fs37.existsSync(file2) ? "ok" : "error",
       detail: file2 || "\u81EA\u52A8\u63A2\u6D4B\u672A\u627E\u5230",
       fix: "\u88C5\u597D\u5BF9\u5E94\u73AF\u5883\uFF08\u6216\u8BBE COMFY_PYTHON / RVC_PYTHON / GPTSOVITS_PYTHON \u73AF\u5883\u53D8\u91CF\uFF09"
     });
@@ -8077,12 +8299,12 @@ async function runDoctor() {
 // packages/core/src/review.ts
 init_paths2();
 init_store();
-import fs38 from "fs";
+import fs39 from "fs";
 import path37 from "path";
 
 // packages/core/src/voices.ts
 init_paths2();
-import fs37 from "fs";
+import fs38 from "fs";
 import path36 from "path";
 var NAME_RE = /^[\p{L}\p{N}_-]+$/u;
 function assertCharacterName(name2) {
@@ -8119,56 +8341,56 @@ lang=${config.lang}
 }
 function readBuild(name2) {
   const file2 = path36.join(voiceDir(name2), "build.txt");
-  if (!fs37.existsSync(file2)) return { f0Lo: null, f0Hi: null, lang: "ZH" };
-  return parseBuild(fs37.readFileSync(file2, "utf8"));
+  if (!fs38.existsSync(file2)) return { f0Lo: null, f0Hi: null, lang: "ZH" };
+  return parseBuild(fs38.readFileSync(file2, "utf8"));
 }
 function writeBuild(name2, config) {
   const dir = voiceDir(name2);
-  fs37.mkdirSync(dir, { recursive: true });
-  fs37.writeFileSync(path36.join(dir, "build.txt"), formatBuild(config), "utf8");
+  fs38.mkdirSync(dir, { recursive: true });
+  fs38.writeFileSync(path36.join(dir, "build.txt"), formatBuild(config), "utf8");
 }
 function readPersona(name2) {
   const file2 = path36.join(voiceDir(name2), "persona.txt");
-  if (!fs37.existsSync(file2)) return "";
-  return fs37.readFileSync(file2, "utf8");
+  if (!fs38.existsSync(file2)) return "";
+  return fs38.readFileSync(file2, "utf8");
 }
 function listVoices() {
-  if (!fs37.existsSync(PATHS.voices)) return [];
-  return fs37.readdirSync(PATHS.voices, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith("_") && !entry.name.startsWith(".")).map((entry) => {
+  if (!fs38.existsSync(PATHS.voices)) return [];
+  return fs38.readdirSync(PATHS.voices, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !entry.name.startsWith("_") && !entry.name.startsWith(".")).map((entry) => {
     const dir = path36.join(PATHS.voices, entry.name);
     const build = readBuild(entry.name);
     const ref = path36.join(dir, "ref.wav");
     const raw = path36.join(dir, "train_raw");
-    const rawCount = fs37.existsSync(raw) ? fs37.readdirSync(raw).filter((name2) => name2.toLowerCase().endsWith(".wav")).length : 0;
+    const rawCount = fs38.existsSync(raw) ? fs38.readdirSync(raw).filter((name2) => name2.toLowerCase().endsWith(".wav")).length : 0;
     const weight = path36.join(PATHS.rvcWeights, `${entry.name}.pth`);
     return {
       name: entry.name,
       lang: build.lang,
       f0Lo: build.f0Lo,
       f0Hi: build.f0Hi,
-      hasRef: fs37.existsSync(ref),
+      hasRef: fs38.existsSync(ref),
       rawCount,
-      hasModel: fs37.existsSync(weight),
+      hasModel: fs38.existsSync(weight),
       persona: readPersona(entry.name)
     };
   });
 }
 function ensureCharacterDefaults() {
   const saki = path36.join(PATHS.voices, "saki");
-  if (!fs37.existsSync(saki)) return;
+  if (!fs38.existsSync(saki)) return;
   const build = path36.join(saki, "build.txt");
-  if (!fs37.existsSync(build)) {
+  if (!fs38.existsSync(build)) {
     writeBuild("saki", { f0Lo: 165, f0Hi: 420, lang: "ZH" });
   }
   const persona = path36.join(saki, "persona.txt");
-  if (!fs37.existsSync(persona)) fs37.writeFileSync(persona, "", "utf8");
+  if (!fs38.existsSync(persona)) fs38.writeFileSync(persona, "", "utf8");
 }
 function ensureCharacterDir(name2, build) {
   const dir = voiceDir(name2);
-  fs37.mkdirSync(path36.join(dir, "train_raw"), { recursive: true });
+  fs38.mkdirSync(path36.join(dir, "train_raw"), { recursive: true });
   const persona = path36.join(dir, "persona.txt");
-  if (!fs37.existsSync(persona)) fs37.writeFileSync(persona, "", "utf8");
-  const existing = fs37.existsSync(path36.join(dir, "build.txt")) ? readBuild(name2) : { f0Lo: null, f0Hi: null, lang: "ZH" };
+  if (!fs38.existsSync(persona)) fs38.writeFileSync(persona, "", "utf8");
+  const existing = fs38.existsSync(path36.join(dir, "build.txt")) ? readBuild(name2) : { f0Lo: null, f0Hi: null, lang: "ZH" };
   writeBuild(name2, {
     f0Lo: build.f0Lo,
     f0Hi: build.f0Hi,
@@ -8184,16 +8406,16 @@ function safeName(name2) {
 }
 function copyClip(batchDir, bucket, name2, destDir) {
   const src = path37.join(batchDir, "slices", bucket, safeName(name2));
-  if (!fs38.existsSync(src)) throw new Error(`\u627E\u4E0D\u5230\u7247\u6BB5 ${name2}`);
+  if (!fs39.existsSync(src)) throw new Error(`\u627E\u4E0D\u5230\u7247\u6BB5 ${name2}`);
   let destName = name2;
-  if (fs38.existsSync(path37.join(destDir, destName))) {
+  if (fs39.existsSync(path37.join(destDir, destName))) {
     destName = `${path37.basename(batchDir)}_${name2}`;
   }
-  fs38.copyFileSync(src, path37.join(destDir, destName));
+  fs39.copyFileSync(src, path37.join(destDir, destName));
   return { src, dest: path37.join(destDir, destName) };
 }
 function pickAuto(files) {
-  const ranked = files.map((file2) => ({ file: file2, size: fs38.statSync(file2).size })).sort((a, b) => b.size - a.size);
+  const ranked = files.map((file2) => ({ file: file2, size: fs39.statSync(file2).size })).sort((a, b) => b.size - a.size);
   return ranked.length > 5 ? ranked[5].file : null;
 }
 async function continueCharacter(id, body) {
@@ -8205,7 +8427,7 @@ async function continueCharacter(id, body) {
   const character = String(job.input.character);
   const batchDir = String(job.input.batchDir);
   const trainRaw = path37.join(voiceDir(character), "train_raw");
-  fs38.mkdirSync(trainRaw, { recursive: true });
+  fs39.mkdirSync(trainRaw, { recursive: true });
   const passed = new Map(manifest.passed.map((clip) => [clip.name, clip]));
   const rejected = new Map(manifest.rejectedPitch.map((clip) => [clip.name, clip]));
   const selected = [];
@@ -8224,18 +8446,18 @@ async function continueCharacter(id, body) {
     copied.push(copyClip(batchDir, item.bucket, item.clip.name, trainRaw).dest);
   }
   const refPath = path37.join(voiceDir(character), "ref.wav");
-  const hadRef = fs38.existsSync(refPath) && fs38.statSync(refPath).size > 0;
+  const hadRef = fs39.existsSync(refPath) && fs39.statSync(refPath).size > 0;
   if (body.ref) {
     const match = selected.find((item) => item.clip.name === body.ref);
     if (!match) throw new Error("\u53C2\u8003\u97F3\u5FC5\u987B\u662F\u8FD9\u6B21\u7559\u4E0B\u7684\u7247\u6BB5");
     const src = path37.join(batchDir, "slices", match.bucket, safeName(body.ref));
-    fs38.copyFileSync(src, refPath);
+    fs39.copyFileSync(src, refPath);
   } else if (!hadRef) {
     const auto = pickAuto(copied);
     if (!auto) throw new Error("\u7559\u4E0B\u7684\u65B0\u7247\u6BB5\u5C11\u4E8E 6 \u6761\uFF0C\u8BF7\u6307\u5B9A\u4E00\u6761\u53C2\u8003\u97F3");
-    fs38.copyFileSync(auto, refPath);
+    fs39.copyFileSync(auto, refPath);
   }
-  const existingWavs = fs38.readdirSync(trainRaw).filter((name2) => name2.toLowerCase().endsWith(".wav"));
+  const existingWavs = fs39.readdirSync(trainRaw).filter((name2) => name2.toLowerCase().endsWith(".wav"));
   if (!existingWavs.length) throw new Error("\u6CA1\u6709\u53EF\u8BAD\u7EC3\u7684\u5E72\u58F0");
   const seconds = (manifest.existingSec || 0) + selected.reduce((sum, item) => sum + item.clip.seconds, 0);
   await updateJob(id, (current3) => ({
@@ -8260,7 +8482,7 @@ function mediaFile(jobId, kind, name2) {
     const candidates = [path37.join(jobDir(job), "output", safe)];
     const stored = typeof job.output?.dir === "string" ? job.output.dir : "";
     if (stored) candidates.push(path37.join(stored, safe));
-    const hit = candidates.find((file2) => fs38.existsSync(file2));
+    const hit = candidates.find((file2) => fs39.existsSync(file2));
     return hit ?? candidates[0];
   }
   if (kind === "passed" || kind === "rejected_pitch") {
@@ -8270,6 +8492,8 @@ function mediaFile(jobId, kind, name2) {
 }
 
 // packages/core/src/runners.ts
+init_models();
+init_loras();
 init_animate_audio();
 init_animate_interp();
 init_bgm();
@@ -8278,70 +8502,74 @@ init_animate_subtitle();
 init_animate_audio();
 init_paths();
 import { spawnSync as spawnSync5 } from "child_process";
-import fs40 from "fs";
+import fs41 from "fs";
 import path39 from "path";
 
 // packages/core/src/comfy.ts
-import fs39 from "fs";
+init_comfy_cancellation();
+init_services();
+import fs40 from "fs";
 import path38 from "path";
-var COMFY = "http://127.0.0.1:8188";
 async function comfyPrompt(prompt, signal) {
-  const res = await fetch(`${COMFY}/prompt`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prompt, client_id: "local-ai-workstation" }),
-    signal
-  });
+  signal.throwIfAborted();
+  const baseUrl = serviceUrl("comfyui");
+  const res = await submitRequest(baseUrl, JSON.stringify({ prompt, client_id: "local-ai-workstation" }));
   const body = await res.json();
   if (!res.ok || !body.prompt_id) {
     throw new Error(`ComfyUI \u62D2\u7EDD\u4E86\u5DE5\u4F5C\u6D41: ${JSON.stringify(body.error ?? body.node_errors ?? body)}`);
   }
+  rememberPrompt(signal, body.prompt_id, baseUrl);
   return body.prompt_id;
 }
-async function comfyInterrupt() {
-  await fetch(`${COMFY}/interrupt`, { method: "POST" }).catch(() => void 0);
+async function comfyInterrupt(signal) {
+  await cancelOwnedPrompts(signal);
 }
 async function comfyWait2(promptId, signal) {
-  const started = Date.now();
-  while (Date.now() - started < 60 * 60 * 1e3) {
-    if (signal.aborted) {
-      await comfyInterrupt();
-      throw new DOMException("Aborted", "AbortError");
+  return observeComfy(signal, async () => {
+    const started = Date.now();
+    while (Date.now() - started < 60 * 60 * 1e3) {
+      if (signal.aborted) {
+        await comfyInterrupt(signal);
+        throw new DOMException("Aborted", "AbortError");
+      }
+      const res = await fetch(`${serviceUrl("comfyui")}/history/${promptId}`, { signal });
+      const data = await res.json();
+      const item = data[promptId];
+      if (item?.status?.status_str === "error") {
+        throw new Error(`ComfyUI \u6267\u884C\u5931\u8D25: ${JSON.stringify(item.status.messages ?? item.status)}`);
+      }
+      if (item?.status?.status_str === "success" || item?.outputs && Object.keys(item.outputs).length > 0 && item.status?.status_str !== "error") {
+        if (item.status?.status_str === "success" || hasFiles(item.outputs)) return item.outputs ?? {};
+      }
+      await new Promise((resolve3) => setTimeout(resolve3, 1500));
     }
-    const res = await fetch(`${COMFY}/history/${promptId}`, { signal });
-    const data = await res.json();
-    const item = data[promptId];
-    if (item?.status?.status_str === "error") {
-      throw new Error(`ComfyUI \u6267\u884C\u5931\u8D25: ${JSON.stringify(item.status.messages ?? item.status)}`);
-    }
-    if (item?.status?.status_str === "success" || item?.outputs && Object.keys(item.outputs).length > 0 && item.status?.status_str !== "error") {
-      if (item.status?.status_str === "success" || hasFiles(item.outputs)) return item.outputs ?? {};
-    }
-    await new Promise((resolve2) => setTimeout(resolve2, 1500));
-  }
-  throw new Error("ComfyUI \u7B49\u5F85\u7ED3\u679C\u8D85\u65F6");
+    throw new Error("ComfyUI \u7B49\u5F85\u7ED3\u679C\u8D85\u65F6");
+  });
 }
 function hasFiles(outputs) {
   return collectOutputs2(outputs ?? {}).length > 0;
 }
-async function comfyDownload2(file2, dest) {
-  const params = new URLSearchParams({
-    filename: file2.filename,
-    subfolder: file2.subfolder ?? "",
-    type: file2.type ?? "output"
+async function comfyDownload2(file2, dest, signal) {
+  return observeComfy(signal, async () => {
+    const params = new URLSearchParams({
+      filename: file2.filename,
+      subfolder: file2.subfolder ?? "",
+      type: file2.type ?? "output"
+    });
+    const res = await fetch(`${serviceUrl("comfyui")}/view?${params}`, { signal });
+    if (!res.ok) throw new Error(`\u4E0B\u8F7D ComfyUI \u6587\u4EF6\u5931\u8D25: ${file2.filename}`);
+    const buf = Buffer.from(await res.arrayBuffer());
+    fs40.mkdirSync(path38.dirname(dest), { recursive: true });
+    signal?.throwIfAborted();
+    fs40.writeFileSync(dest, buf);
   });
-  const res = await fetch(`${COMFY}/view?${params}`);
-  if (!res.ok) throw new Error(`\u4E0B\u8F7D ComfyUI \u6587\u4EF6\u5931\u8D25: ${file2.filename}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  fs39.mkdirSync(path38.dirname(dest), { recursive: true });
-  fs39.writeFileSync(dest, buf);
 }
 async function comfyUploadImage2(filePath, signal) {
-  const bytes = fs39.readFileSync(filePath);
+  const bytes = fs40.readFileSync(filePath);
   const body = new FormData();
   body.append("image", new Blob([new Uint8Array(bytes)]), path38.basename(filePath));
   body.append("overwrite", "true");
-  const res = await fetch(`${COMFY}/upload/image`, { method: "POST", body, signal });
+  const res = await fetch(`${serviceUrl("comfyui")}/upload/image`, { method: "POST", body, signal });
   const data = await res.json();
   if (!res.ok || !data.name) throw new Error("\u4E0A\u4F20\u56FE\u7247\u5230 ComfyUI \u5931\u8D25");
   return data.name;
@@ -8398,7 +8626,7 @@ function resolveMotionPython() {
   const tried = [];
   const candidates = [PATHS.comfyPython, ...pythonCandidates()].filter(Boolean);
   for (const exe2 of candidates) {
-    if (exe2.includes(":") && !fs40.existsSync(exe2)) continue;
+    if (exe2.includes(":") && !fs41.existsSync(exe2)) continue;
     tried.push(exe2);
     const probe = spawnSync5(exe2, ["-c", "import torch, transformers, PIL, numpy"], {
       encoding: "utf8",
@@ -8459,25 +8687,36 @@ async function runImage(job, signal) {
   const mode = String(job.input.mode ?? "t2i");
   const denoise = job.input.denoise == null || job.input.denoise === "" ? void 0 : num(job.input.denoise, 0.55);
   const lib = loadPromptLib();
+  if (job.input.modelVersion) {
+    const m = resolveModel({ model: { version: String(job.input.modelVersion) } });
+    lib.model = m;
+    lib.sampling = { ...lib.sampling, ...m.sampling };
+  }
   lib.canvas = { ...lib.canvas, width, height };
-  const graphOpts = { mode, denoise };
+  const loras = job.input.loras?.filter((l) => l.enabled !== false);
+  const catalog = listLoras();
+  for (const l of loras ?? []) {
+    const a = catalog.find((a2) => a2.name === l.name);
+    if (!a?.present || lib.model.version && !a.compatibleWith(lib.model.version)) throw Error("LoRA \u7F3A\u5931\u6216\u4E0E\u5E95\u6A21\u4E0D\u517C\u5BB9\uFF1A" + l.name);
+  }
+  const graphOpts = { mode, denoise, loras };
   const reference = String(job.input.reference ?? "").trim();
   const mask = String(job.input.mask ?? "").trim();
   if (mode === "img2img" || mode === "inpaint" || mode === "edit") {
     if (!reference) throw new Error(`${mode} \u9700\u8981\u53C2\u8003\u56FE\uFF0C\u4F46\u8FD9\u4E2A\u4F5C\u4E1A\u6CA1\u6709 reference`);
-    if (!fs40.existsSync(reference)) throw new Error(`\u627E\u4E0D\u5230\u53C2\u8003\u56FE\uFF1A${reference}`);
+    if (!fs41.existsSync(reference)) throw new Error(`\u627E\u4E0D\u5230\u53C2\u8003\u56FE\uFF1A${reference}`);
     graphOpts.inputImage = await comfyUploadImage2(reference, signal);
   }
   if (mode === "inpaint") {
     if (!mask) throw new Error("inpaint \u9700\u8981\u906E\u7F69\u56FE\uFF0C\u4F46\u8FD9\u4E2A\u4F5C\u4E1A\u6CA1\u6709 mask");
-    if (!fs40.existsSync(mask)) throw new Error(`\u627E\u4E0D\u5230\u906E\u7F69\u56FE\uFF1A${mask}`);
+    if (!fs41.existsSync(mask)) throw new Error(`\u627E\u4E0D\u5230\u906E\u7F69\u56FE\uFF1A${mask}`);
     graphOpts.maskImage = await comfyUploadImage2(mask, signal);
   }
   appendLog(job.id, `${mode} seed=${seed} ${width}x${height}${denoise != null ? ` denoise=${denoise}` : ""}`);
   const promptId = await comfyPrompt(
     apiGraph(
       lib,
-      String(job.input.positive ?? ""),
+      [String(job.input.positive ?? ""), ...(loras ?? []).map((l) => l.trigger).filter(Boolean)].join(", "),
       String(job.input.negative ?? ""),
       seed,
       graphOpts
@@ -8492,7 +8731,7 @@ async function runImage(job, signal) {
   for (const [index, file2] of files.entries()) {
     const ext = path39.extname(file2.filename) || ".png";
     const name2 = `image-${index}${ext}`;
-    await comfyDownload2(file2, path39.join(dir, name2));
+    await comfyDownload2(file2, path39.join(dir, name2), signal);
     saved.push(name2);
   }
   await updateJob(job.id, (current3) => ({
@@ -8505,7 +8744,7 @@ async function runModel(job, signal) {
   await ensureService("comfyui");
   await throwIfAborted(signal);
   const source = String(job.input.imagePath ?? "");
-  if (!fs40.existsSync(source)) throw new Error("\u627E\u4E0D\u5230\u8F93\u5165\u56FE\u7247");
+  if (!fs41.existsSync(source)) throw new Error("\u627E\u4E0D\u5230\u8F93\u5165\u56FE\u7247");
   const seed = job.input.seed == null || job.input.seed === "" ? randomSeed2() : num(job.input.seed, randomSeed2());
   const faces = num(job.input.faces, 16e3);
   appendLog(job.id, `\u5EFA\u6A21 seed=${seed} faces=${faces}`);
@@ -8516,8 +8755,8 @@ async function runModel(job, signal) {
   const picked = files[0] ?? collectOutputs2(outputs)[0];
   if (!picked) throw new Error("ComfyUI \u6CA1\u6709\u8FD4\u56DE GLB");
   const dest = path39.join(jobWorkDir(job.id), "output", "model.glb");
-  await comfyDownload2(picked, dest);
-  if (!fs40.existsSync(dest)) throw new Error("GLB \u4E0B\u8F7D\u5931\u8D25");
+  await comfyDownload2(picked, dest, signal);
+  if (!fs41.existsSync(dest)) throw new Error("GLB \u4E0B\u8F7D\u5931\u8D25");
   await updateJob(job.id, (current3) => ({
     ...current3,
     status: "succeeded",
@@ -8530,11 +8769,11 @@ async function runTts(job, signal) {
   const text = String(job.input.text ?? "").trim();
   const ref = path39.join(voiceDir(character), "ref.wav");
   if (!text) throw new Error("\u6587\u7A3F\u662F\u7A7A\u7684");
-  if (!fs40.existsSync(ref)) throw new Error(`\u627E\u4E0D\u5230\u53C2\u8003\u97F3 ${ref}`);
+  if (!fs41.existsSync(ref)) throw new Error(`\u627E\u4E0D\u5230\u53C2\u8003\u97F3 ${ref}`);
   await ensureService("indextts-worker", { lang });
   await throwIfAborted(signal);
   const outDir = path39.join(jobWorkDir(job.id), "output");
-  fs40.mkdirSync(outDir, { recursive: true });
+  fs41.mkdirSync(outDir, { recursive: true });
   const out = path39.join(outDir, "speech.wav");
   appendLog(job.id, `\u5FF5\u7A3F ${character} ${lang}`);
   const res = await fetch("http://127.0.0.1:7861/speak", {
@@ -8546,7 +8785,7 @@ async function runTts(job, signal) {
   const body = await res.text();
   appendLog(job.id, body);
   if (!res.ok) throw new Error(body || "IndexTTS \u5408\u6210\u5931\u8D25");
-  if (!fs40.existsSync(out)) throw new Error("\u6CA1\u6709\u751F\u6210 wav");
+  if (!fs41.existsSync(out)) throw new Error("\u6CA1\u6709\u751F\u6210 wav");
   await updateJob(job.id, (current3) => ({
     ...current3,
     status: "succeeded",
@@ -8563,7 +8802,7 @@ async function runCharacterPrepare(job, signal) {
   const vocalDir = path39.join(batchDir, "vocals");
   const insDir = path39.join(batchDir, "instrumental");
   for (const dir of [rawDir, vocalDir, insDir, path39.join(batchDir, "slices", "passed"), path39.join(batchDir, "slices", "rejected_pitch")]) {
-    fs40.mkdirSync(dir, { recursive: true });
+    fs41.mkdirSync(dir, { recursive: true });
   }
   appendLog(job.id, `\u62BD\u97F3\u8F68 ${sources.length} \u4E2A\u6587\u4EF6`);
   for (const [index, source] of sources.entries()) {
@@ -8627,7 +8866,7 @@ async function runCharacterPrepare(job, signal) {
     { cwd: PATHS.rvc, env: childEnvFor("rvc") },
     signal
   );
-  const manifest = JSON.parse(fs40.readFileSync(manifestPath, "utf8"));
+  const manifest = JSON.parse(fs41.readFileSync(manifestPath, "utf8"));
   appendLog(
     job.id,
     `\u5207\u7247\u5B8C\u6210 \u901A\u8FC7 ${manifest.passed.length}\uFF0C\u97F3\u9AD8\u4E0D\u7B26 ${manifest.rejectedPitch.length}\uFF0C\u5DF2\u6709\u5E72\u58F0 ${manifest.existingSec.toFixed(1)} \u79D2`
@@ -8665,8 +8904,8 @@ async function runAnimate(job, signal) {
   );
   const script = MOTION_SCRIPT();
   const modelDir = MOTION_MODEL();
-  if (!fs40.existsSync(script)) throw new Error(`\u627E\u4E0D\u5230\u8FD0\u955C\u811A\u672C ${script}`);
-  if (!fs40.existsSync(path39.join(modelDir, "model.safetensors"))) {
+  if (!fs41.existsSync(script)) throw new Error(`\u627E\u4E0D\u5230\u8FD0\u955C\u811A\u672C ${script}`);
+  if (!fs41.existsSync(path39.join(modelDir, "model.safetensors"))) {
     throw new Error(`\u627E\u4E0D\u5230\u6DF1\u5EA6\u6A21\u578B ${modelDir}`);
   }
   const python = resolveMotionPython();
@@ -8674,7 +8913,7 @@ async function runAnimate(job, signal) {
   const clipsDir = path39.join(outDir, "clips");
   const audioDir = path39.join(outDir, "audio");
   const subDir = path39.join(outDir, "subs");
-  fs40.mkdirSync(clipsDir, { recursive: true });
+  fs41.mkdirSync(clipsDir, { recursive: true });
   appendLog(
     job.id,
     `\u6709\u58F0\u52A8\u753B ${panelIds.length} \u683C \xB7 ${fps}fps \xB7 \u8F6C\u573A ${transition}s \xB7 \u8FD0\u955C ${motion}/${ease} \xB7 dof ${dof} \xB7 \u6296 ${handheld} \xB7 \u58F0\u97F3 ${audioCfg.mode}/${audioCfg.overflow} \xB7 \u5B57\u5E55 ${subtitleCfg.mode}`
@@ -8684,7 +8923,7 @@ async function runAnimate(job, signal) {
   for (const [index, id] of panelIds.entries()) {
     await throwIfAborted(signal);
     const source = panelFile(specPath, id);
-    if (!fs40.existsSync(source)) throw new Error(`\u627E\u4E0D\u5230\u5206\u683C\u56FE ${id}.png`);
+    if (!fs41.existsSync(source)) throw new Error(`\u627E\u4E0D\u5230\u5206\u683C\u56FE ${id}.png`);
     const params = panelParams(id, { seconds, strength, zoom, motion, ease, dof, handheld }, overrides);
     const clipName = `${id}.mp4`;
     const clipPath = path39.join(clipsDir, clipName);
@@ -8723,7 +8962,7 @@ async function runAnimate(job, signal) {
       { cwd: path39.dirname(script), env: motionEnv() },
       signal
     );
-    if (!fs40.existsSync(clipPath)) throw new Error(`${id} \u6CA1\u6709\u751F\u6210\u7247\u6BB5`);
+    if (!fs41.existsSync(clipPath)) throw new Error(`${id} \u6CA1\u6709\u751F\u6210\u7247\u6BB5`);
     clipFiles.push(clipPath);
     clipSeconds.push(params.seconds);
   }
@@ -8745,7 +8984,7 @@ async function runAnimate(job, signal) {
   await concatClips(job.id, prepared.videos, prepared.durations, transition, silentPath, signal);
   const muxedPath = path39.join(outDir, subtitleCfg.mode === "dub" ? "animate.nosub.mp4" : "animate.mp4");
   if (audioCfg.mode === "none") {
-    if (silentPath !== muxedPath) fs40.copyFileSync(silentPath, muxedPath);
+    if (silentPath !== muxedPath) fs41.copyFileSync(silentPath, muxedPath);
   } else {
     appendLog(job.id, "\u5408\u5165 AAC \u97F3\u8F68");
     await muxAnimateAudio({
@@ -8766,8 +9005,8 @@ async function runAnimate(job, signal) {
   };
   try {
     const cues = absoluteSubtitleCues(prepared.plans, prepared.durations, transition);
-    fs40.mkdirSync(subDir, { recursive: true });
-    fs40.writeFileSync(
+    fs41.mkdirSync(subDir, { recursive: true });
+    fs41.writeFileSync(
       path39.join(subDir, "cues.json"),
       JSON.stringify(
         cues.map((cue) => ({
@@ -8805,7 +9044,7 @@ async function runAnimate(job, signal) {
       cues: result.burned.map((c) => ({ start: c.absStart, end: c.absEnd, text: c.text }))
     };
     const framesDir = path39.join(outDir, "frames");
-    fs40.mkdirSync(framesDir, { recursive: true });
+    fs41.mkdirSync(framesDir, { recursive: true });
     const picks = result.burned.slice(0, 2);
     for (const [i, cue] of picks.entries()) {
       const at2 = (cue.absStart + cue.absEnd) / 2;
@@ -8818,7 +9057,7 @@ async function runAnimate(job, signal) {
       }
     }
   } else if (muxedPath !== bookPath) {
-    fs40.copyFileSync(muxedPath, bookPath);
+    fs41.copyFileSync(muxedPath, bookPath);
   }
   const interpCfg = normalizeInterpConfig(
     job.input.interp ?? DEFAULT_INTERP
@@ -8833,8 +9072,8 @@ async function runAnimate(job, signal) {
     appendLog(job.id, `\u8865\u5E27\uFF1A${interpCfg.mode} \u2192 ${interpCfg.fps}fps\uFF08\u8FD9\u4E00\u6B65\u6700\u6162\uFF0C\u522B\u6025\uFF09`);
     const interpPath = path39.join(outDir, "animate.interp.mp4");
     const res = await interpVideo(bookPath, interpPath, interpCfg.mode, interpCfg.fps, (msg) => appendLog(job.id, msg));
-    if (res.ok && fs40.existsSync(interpPath)) {
-      fs40.copyFileSync(interpPath, bookPath);
+    if (res.ok && fs41.existsSync(interpPath)) {
+      fs41.copyFileSync(interpPath, bookPath);
       interpMeta = { ...interpMeta, applied: true };
       appendLog(job.id, `\u8865\u5E27\u5B8C\u6210\uFF1A${interpCfg.fps}fps`);
     } else {
@@ -8862,14 +9101,14 @@ async function runAnimate(job, signal) {
       projectDir,
       log: (msg) => appendLog(job.id, msg)
     });
-    if (res.applied && fs40.existsSync(bgmPath)) {
-      fs40.copyFileSync(bgmPath, bookPath);
+    if (res.applied && fs41.existsSync(bgmPath)) {
+      fs41.copyFileSync(bgmPath, bookPath);
       bgmMeta = { ...bgmMeta, applied: true };
     }
   }
-  fs40.mkdirSync(projectOut, { recursive: true });
-  fs40.copyFileSync(bookPath, path39.join(projectOut, bookName));
-  const frameFiles = fs40.existsSync(path39.join(outDir, "frames")) ? fs40.readdirSync(path39.join(outDir, "frames")).filter((name2) => name2.endsWith(".png")).map((name2) => `frames/${name2}`) : [];
+  fs41.mkdirSync(projectOut, { recursive: true });
+  fs41.copyFileSync(bookPath, path39.join(projectOut, bookName));
+  const frameFiles = fs41.existsSync(path39.join(outDir, "frames")) ? fs41.readdirSync(path39.join(outDir, "frames")).filter((name2) => name2.endsWith(".png")).map((name2) => `frames/${name2}`) : [];
   const files = [bookName, ...panelIds.map((id) => `clips/${id}.mp4`), ...frameFiles];
   await updateJob(job.id, (current3) => ({
     ...current3,
@@ -8913,13 +9152,13 @@ async function runAnimate(job, signal) {
 }
 async function concatClips(jobId, clips, durations, transition, outPath, signal) {
   if (clips.length === 1) {
-    fs40.copyFileSync(clips[0], outPath);
+    fs41.copyFileSync(clips[0], outPath);
     return;
   }
   if (transition <= 0) {
     const listFile = `${outPath}.concat.txt`;
     const lines = clips.map((file2) => `file '${file2.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`);
-    fs40.writeFileSync(listFile, `${lines.join("\n")}
+    fs41.writeFileSync(listFile, `${lines.join("\n")}
 `, "utf8");
     await runLogged(
       jobId,
@@ -8998,7 +9237,7 @@ async function runCharacterTrain(job, signal) {
   );
   const weight = path39.join(PATHS.rvcWeights, `${character}.pth`);
   const index = path39.join(PATHS.rvcIndexes, `${character}.index`);
-  if (!fs40.existsSync(weight)) throw new Error("\u8BAD\u7EC3\u7ED3\u675F\u4F46\u6CA1\u6709\u627E\u5230 pth");
+  if (!fs41.existsSync(weight)) throw new Error("\u8BAD\u7EC3\u7ED3\u675F\u4F46\u6CA1\u6709\u627E\u5230 pth");
   await updateJob(job.id, (current3) => ({
     ...current3,
     status: "succeeded",
@@ -9006,7 +9245,7 @@ async function runCharacterTrain(job, signal) {
     output: {
       ...current3.output ?? {},
       weight,
-      index: fs40.existsSync(index) ? index : null
+      index: fs41.existsSync(index) ? index : null
     }
   }));
 }
@@ -9014,11 +9253,38 @@ async function runCharacterTrain(job, signal) {
 // packages/core/src/queue.ts
 init_services();
 init_proc();
+init_comfy_cancellation();
 init_store();
 var controllers = /* @__PURE__ */ new Map();
 var timer = null;
 var ticking = false;
 var activeId = null;
+var disposed = false;
+var disposal = null;
+var inFlight = /* @__PURE__ */ new Set();
+function reportError(error) {
+  console.error("[workstation scheduler]", error);
+}
+function requestTick() {
+  if (!disposed) track(tick());
+}
+function track(promise) {
+  const handled = promise.catch(reportError).finally(() => inFlight.delete(handled));
+  inFlight.add(handled);
+}
+function dispose() {
+  if (disposal) return disposal;
+  disposed = true;
+  if (timer) clearInterval(timer);
+  timer = null;
+  for (const controller of controllers.values()) controller.abort();
+  disposal = (async () => {
+    await Promise.all([...inFlight]);
+    await stopOwnedAll();
+    bootState().__wsBooted = false;
+  })();
+  return disposal;
+}
 function bootState() {
   const g = globalThis;
   return g;
@@ -9027,26 +9293,27 @@ function recoverInterruptedJobs() {
   for (const job of listJobs()) {
     if (job.status !== "running") continue;
     appendLog(job.id, "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD");
-    void updateJob(job.id, (current3) => ({
+    track(updateJob(job.id, (current3) => ({
       ...current3,
       status: "failed",
       error: "\u5DE5\u4F5C\u7AD9\u8FDB\u7A0B\u91CD\u542F\uFF0C\u4F5C\u4E1A\u5DF2\u4E2D\u65AD"
-    }));
+    })).then(() => void 0));
   }
 }
 function boot() {
+  if (disposed) return;
   const state = bootState();
   if (state.__wsBooted) return;
   state.__wsBooted = true;
   ensureCharacterDefaults();
   recoverInterruptedJobs();
   timer = setInterval(() => {
-    void tick();
+    requestTick();
   }, 1500);
-  void tick();
+  requestTick();
 }
 async function tick() {
-  if (ticking || activeId) return;
+  if (disposed || ticking || activeId) return;
   ticking = true;
   try {
     if (activeId || listJobs().some((job) => job.status === "running")) return;
@@ -9056,50 +9323,61 @@ async function tick() {
       return;
     }
     activeId = next.id;
-    void startJob2(next);
+    track(startJob2(next));
   } finally {
     ticking = false;
   }
 }
 async function startJob2(job) {
-  const blocker = await gpuBlocker(needOf(job));
-  if (blocker) {
-    await updateJob(job.id, (current3) => ({
-      ...current3,
-      status: "queued",
-      waitReason: blocker
-    }));
-    activeId = null;
-    return;
-  }
   const controller = new AbortController();
   controllers.set(job.id, controller);
-  await updateJob(job.id, (current3) => ({
-    ...current3,
-    status: "running",
-    waitReason: void 0,
-    error: void 0
-  }));
   try {
-    if (job.type === "image") await runImage(job, controller.signal);
-    else if (job.type === "model") await runModel(job, controller.signal);
-    else if (job.type === "tts") await runTts(job, controller.signal);
-    else if (job.type === "animate") await runAnimate(job, controller.signal);
-    else if (job.phase === "train") await runCharacterTrain(job, controller.signal);
-    else await runCharacterPrepare(job, controller.signal);
+    await withGpuLease({ owner: "queue", task: job.id, phase: job.phase ?? job.type }, async () => {
+      const blocker = await gpuBlocker(needOf(job));
+      if (controller.signal.aborted) throw new Cancelled();
+      if (blocker) {
+        await updateJob(job.id, (current3) => ({
+          ...current3,
+          status: "queued",
+          waitReason: blocker
+        }));
+        return;
+      }
+      await updateJob(job.id, (current3) => ({
+        ...current3,
+        status: "running",
+        waitReason: void 0,
+        error: void 0
+      }));
+      if (controller.signal.aborted) throw new Cancelled();
+      await observeComfy(controller.signal, async () => {
+        if (job.type === "image") await runImage(job, controller.signal);
+        else if (job.type === "model") await runModel(job, controller.signal);
+        else if (job.type === "tts") await runTts(job, controller.signal);
+        else if (job.type === "animate") await runAnimate(job, controller.signal);
+        else if (job.phase === "train") await runCharacterTrain(job, controller.signal);
+        else await runCharacterPrepare(job, controller.signal);
+      });
+    });
   } catch (err) {
-    const cancelled = err instanceof Cancelled || controller.signal.aborted;
+    const unknown = err instanceof ComfyExecutionUnknown;
+    const cancelled = !unknown && (err instanceof Cancelled || controller.signal.aborted);
     const message = err instanceof Error ? err.message : String(err);
+    if (!cancelled && err instanceof GpuLeaseBusyError) {
+      await updateJob(job.id, (current3) => ({ ...current3, status: "queued", waitReason: message }));
+      return;
+    }
     appendLog(job.id, cancelled ? "\u5DF2\u53D6\u6D88" : message);
     await updateJob(job.id, (current3) => ({
       ...current3,
-      status: cancelled ? "cancelled" : "failed",
+      status: unknown ? "unknown" : cancelled ? "cancelled" : "failed",
+      input: { ...current3.input, comfyPrompts: ownedPrompts(controller.signal) },
       error: cancelled ? void 0 : message
     }));
   } finally {
     controllers.delete(job.id);
     activeId = null;
-    void tick();
+    if (readJob(job.id)?.status !== "queued") requestTick();
   }
 }
 function needOf(job) {
@@ -9117,6 +9395,7 @@ async function cancelJob2(id) {
   }
   if (job.status !== "running") throw new Error("\u8FD9\u4E2A\u4F5C\u4E1A\u4E0D\u80FD\u53D6\u6D88");
   controllers.get(id)?.abort();
+  await updateJob(id, (current3) => current3.status === "running" ? { ...current3, status: "cancelling" } : current3);
 }
 function queueReady() {
   boot();
@@ -9131,7 +9410,7 @@ init_bgm();
 init_paths();
 init_spec();
 init_views();
-import fs41 from "fs";
+import fs42 from "fs";
 import path40 from "path";
 init_paths2();
 init_store();
@@ -9206,7 +9485,7 @@ function createAnimate(body) {
   for (const id of panelIds) {
     if (!allIds.includes(id)) throw new Error(`\u672A\u77E5\u5206\u683C ${id}`);
     const file2 = panelFile(view2.specPath, id);
-    if (!fs41.existsSync(file2)) throw new Error(`\u627E\u4E0D\u5230\u5206\u683C\u56FE ${id}.png`);
+    if (!fs42.existsSync(file2)) throw new Error(`\u627E\u4E0D\u5230\u5206\u683C\u56FE ${id}.png`);
   }
   const overrides = { ...stored.panels };
   if (body.panelOverrides && typeof body.panelOverrides === "object" && !Array.isArray(body.panelOverrides)) {
@@ -9241,17 +9520,17 @@ function createAnimate(body) {
 }
 function createModelFromPath(body) {
   const image = String(body.image ?? body.imagePath ?? "");
-  if (!image || !path40.isAbsolute(image) || !fs41.existsSync(image) || !fs41.statSync(image).isFile()) {
+  if (!image || !path40.isAbsolute(image) || !fs42.existsSync(image) || !fs42.statSync(image).isFile()) {
     throw new Error("\u627E\u4E0D\u5230\u56FE\u7247");
   }
   const faces = Number(body.faces ?? 16e3);
   if (!Number.isFinite(faces) || faces < 500 || faces > 2e4) throw new Error("\u9762\u6570\u9700\u5728 500 \u5230 20000 \u4E4B\u95F4");
   const id = newJobId();
   const inputDir = path40.join(jobWorkDir(id), "input");
-  fs41.mkdirSync(inputDir, { recursive: true });
+  fs42.mkdirSync(inputDir, { recursive: true });
   const name2 = path40.basename(image).replace(/[\\/:*?"<>|]/g, "_") || "input.png";
   const dest = path40.join(inputDir, name2);
-  fs41.copyFileSync(image, dest);
+  fs42.copyFileSync(image, dest);
   const job = base(
     "model",
     "\u5EFA\u6A21",
@@ -9274,11 +9553,11 @@ async function createFromForm(form) {
     const saved = [];
     const id = newJobId();
     const inputDir = path40.join(jobWorkDir(id), "input");
-    fs41.mkdirSync(inputDir, { recursive: true });
+    fs42.mkdirSync(inputDir, { recursive: true });
     for (const file2 of files) {
       const name2 = path40.basename(file2.name).replace(/[\\/:*?"<>|]/g, "_");
       const dest = path40.join(inputDir, name2);
-      fs41.writeFileSync(dest, Buffer.from(await file2.arrayBuffer()));
+      fs42.writeFileSync(dest, Buffer.from(await file2.arrayBuffer()));
       saved.push(dest);
     }
     const paths = String(form.get("paths") ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
@@ -9318,6 +9597,8 @@ function createImage(body, id) {
     "image",
     positive.slice(0, 32) || "\u6587\u751F\u56FE",
     {
+      modelVersion: String(body.modelVersion ?? ""),
+      loras: readJobLoras(body.loras),
       positive,
       negative: clean(String(body.negative ?? "")),
       seed: body.seed === "" || body.seed == null ? "" : Number(body.seed),
@@ -9336,19 +9617,21 @@ function createImage(body, id) {
 async function createImageForm(form) {
   const id = newJobId();
   const inputDir = path40.join(jobWorkDir(id), "input");
-  fs41.mkdirSync(inputDir, { recursive: true });
+  fs42.mkdirSync(inputDir, { recursive: true });
   const save = async (field, fallback) => {
     const file2 = form.get(field);
     if (!(file2 instanceof File) || file2.size <= 0) return "";
     const name2 = path40.basename(file2.name).replace(/[\\/:*?"<>|]/g, "_") || fallback;
     const dest = path40.join(inputDir, `${field}-${name2}`);
-    fs41.writeFileSync(dest, Buffer.from(await file2.arrayBuffer()));
+    fs42.writeFileSync(dest, Buffer.from(await file2.arrayBuffer()));
     return dest;
   };
   const reference = await save("reference", "reference.png");
   const mask = await save("mask", "mask.png");
   return createImage(
     {
+      modelVersion: form.get("modelVersion"),
+      loras: JSON.parse(String(form.get("loras") ?? "[]")),
       positive: form.get("positive"),
       negative: form.get("negative"),
       seed: form.get("seed"),
@@ -9367,10 +9650,10 @@ async function createModel(form) {
   if (!(file2 instanceof File) || file2.size <= 0) throw new Error("\u8BF7\u4E0A\u4F20\u56FE\u7247");
   const id = newJobId();
   const inputDir = path40.join(jobWorkDir(id), "input");
-  fs41.mkdirSync(inputDir, { recursive: true });
+  fs42.mkdirSync(inputDir, { recursive: true });
   const name2 = path40.basename(file2.name).replace(/[\\/:*?"<>|]/g, "_") || "input.png";
   const dest = path40.join(inputDir, name2);
-  fs41.writeFileSync(dest, Buffer.from(await file2.arrayBuffer()));
+  fs42.writeFileSync(dest, Buffer.from(await file2.arrayBuffer()));
   const faces = Number(form.get("faces") ?? 16e3);
   if (faces < 500 || faces > 2e4) throw new Error("\u9762\u6570\u9700\u5728 500 \u5230 20000 \u4E4B\u95F4");
   const job = base(
@@ -9392,7 +9675,7 @@ function createTts(body) {
   const text = clean(String(body.text ?? ""));
   if (!text) throw new Error("\u8BF7\u586B\u5199\u6587\u7A3F");
   const ref = path40.join(voiceDir(character), "ref.wav");
-  if (!fs41.existsSync(ref)) throw new Error("\u8FD9\u4E2A\u89D2\u8272\u8FD8\u6CA1\u6709 ref.wav");
+  if (!fs42.existsSync(ref)) throw new Error("\u8FD9\u4E2A\u89D2\u8272\u8FD8\u6CA1\u6709 ref.wav");
   const lang = body.lang === "JA" ? "JA" : "ZH";
   const job = base("tts", `\u5FF5\u7A3F ${character}`, { character, text, lang });
   writeJob(job);
@@ -9402,7 +9685,7 @@ function createCharacter(body, sources, presetId) {
   const character = String(body.character ?? "").trim();
   assertCharacterName(character);
   const existing = sources.filter((item) => {
-    if (!fs41.existsSync(item) || !fs41.statSync(item).isFile()) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6: ${item}`);
+    if (!fs42.existsSync(item) || !fs42.statSync(item).isFile()) throw new Error(`\u627E\u4E0D\u5230\u6587\u4EF6: ${item}`);
     return true;
   });
   if (!existing.length) throw new Error("\u8BF7\u63D0\u4F9B\u81F3\u5C11\u4E00\u6BB5\u89C6\u9891\u6216\u97F3\u9891");
@@ -9415,7 +9698,7 @@ function createCharacter(body, sources, presetId) {
   const id = presetId ?? newJobId();
   const batchDir = path40.join(voiceDir(character), "_work", id);
   ensureCharacterDir(character, { f0Lo, f0Hi, lang: "ZH" });
-  fs41.mkdirSync(batchDir, { recursive: true });
+  fs42.mkdirSync(batchDir, { recursive: true });
   const job = base("character", `\u6784\u5EFA ${character}`, { character, uvr, f0Lo, f0Hi, batchDir, sources: existing }, id);
   job.phase = "prepare";
   writeJob(job);
@@ -9424,18 +9707,26 @@ function createCharacter(body, sources, presetId) {
 function base(type, title, input, id = newJobId()) {
   const rawProjectDir = input.projectDir;
   const projectDir = typeof rawProjectDir === "string" && rawProjectDir.trim() ? rawProjectDir : null;
-  fs41.mkdirSync(jobWorkDir(id, projectDir), { recursive: true });
+  fs42.mkdirSync(jobWorkDir(id, projectDir), { recursive: true });
   const now2 = (/* @__PURE__ */ new Date()).toISOString();
   return { id, type, title, status: "queued", createdAt: now2, updatedAt: now2, input };
 }
+function readJobLoras(value) {
+  if (value === void 0) return void 0;
+  if (!Array.isArray(value) || value.length > 32) throw Error("LoRA \u53C2\u6570\u65E0\u6548");
+  return value.map((l) => {
+    if (!l || typeof l.name !== "string" || !l.name || !Number.isFinite(l.strength_model) || !Number.isFinite(l.strength_clip) || Math.abs(l.strength_model) > 4 || Math.abs(l.strength_clip) > 4) throw Error("LoRA \u53C2\u6570\u65E0\u6548");
+    return { name: l.name, strength_model: l.strength_model, strength_clip: l.strength_clip, enabled: l.enabled !== false, trigger: typeof l.trigger === "string" ? l.trigger : "" };
+  });
+}
 
 // packages/core/src/media-http.ts
-import fs43 from "node:fs";
+import fs44 from "node:fs";
 import path42 from "node:path";
 
 // packages/core/src/media-external.ts
 init_paths2();
-import fs42 from "node:fs";
+import fs43 from "node:fs";
 import path41 from "node:path";
 import zlib2 from "node:zlib";
 var IMAGE_EXT = /* @__PURE__ */ new Set([".png", ".jpg", ".jpeg", ".webp"]);
@@ -9479,15 +9770,15 @@ function emptyMeta() {
 function readPngPromptText(filePath) {
   let fd = null;
   try {
-    fd = fs42.openSync(filePath, "r");
+    fd = fs43.openSync(filePath, "r");
     const sig = Buffer.alloc(8);
-    if (fs42.readSync(fd, sig, 0, 8, 0) !== 8) return null;
+    if (fs43.readSync(fd, sig, 0, 8, 0) !== 8) return null;
     if (!sig.equals(PNG_SIG)) return null;
     let offset = 8;
     const header = Buffer.alloc(8);
     const MAX_CHUNK = 32 * 1024 * 1024;
     for (; ; ) {
-      const n = fs42.readSync(fd, header, 0, 8, offset);
+      const n = fs43.readSync(fd, header, 0, 8, offset);
       if (n < 8) return null;
       const len = header.readUInt32BE(0);
       const type = header.toString("ascii", 4, 8);
@@ -9496,7 +9787,7 @@ function readPngPromptText(filePath) {
       if (type === "IEND") return null;
       if (type === "tEXt" || type === "iTXt" || type === "zTXt") {
         const data = Buffer.alloc(len);
-        if (fs42.readSync(fd, data, 0, len, offset) !== len) return null;
+        if (fs43.readSync(fd, data, 0, len, offset) !== len) return null;
         const text = decodePngTextChunk(type, data);
         if (text && text.keyword === "prompt" && text.value) return text.value;
       }
@@ -9507,7 +9798,7 @@ function readPngPromptText(filePath) {
   } finally {
     if (fd != null) {
       try {
-        fs42.closeSync(fd);
+        fs43.closeSync(fd);
       } catch {
       }
     }
@@ -9674,7 +9965,7 @@ function extractImageMeta(absPath) {
 function walkImages(root, dir, out) {
   let entries;
   try {
-    entries = fs42.readdirSync(dir, { withFileTypes: true });
+    entries = fs43.readdirSync(dir, { withFileTypes: true });
   } catch {
     return;
   }
@@ -9690,7 +9981,7 @@ function walkImages(root, dir, out) {
     if (!IMAGE_EXT.has(ext)) continue;
     let stat;
     try {
-      stat = fs42.statSync(abs);
+      stat = fs43.statSync(abs);
     } catch {
       continue;
     }
@@ -9701,7 +9992,7 @@ function walkImages(root, dir, out) {
 }
 function externalMediaListGet(_request) {
   const root = comfyOutputRoot();
-  if (!fs42.existsSync(root) || !fs42.statSync(root).isDirectory()) {
+  if (!fs43.existsSync(root) || !fs43.statSync(root).isDirectory()) {
     return json({ ok: true, root, items: [] }, 200);
   }
   const collected = [];
@@ -9725,10 +10016,10 @@ function externalMediaFileGet(request) {
   const rel = url2.searchParams.get("path") ?? "";
   const file2 = resolveInsideOutput(rel);
   if (!file2) return json({ error: "\u975E\u6CD5\u8DEF\u5F84" }, 400);
-  if (!fs42.existsSync(file2) || !fs42.statSync(file2).isFile()) return json({ error: "\u6587\u4EF6\u4E0D\u5B58\u5728" }, 404);
+  if (!fs43.existsSync(file2) || !fs43.statSync(file2).isFile()) return json({ error: "\u6587\u4EF6\u4E0D\u5B58\u5728" }, 404);
   const ext = path41.extname(file2).toLowerCase();
   if (!IMAGE_EXT.has(ext)) return json({ error: "\u4E0D\u662F\u56FE\u7247" }, 400);
-  const data = fs42.readFileSync(file2);
+  const data = fs43.readFileSync(file2);
   if (data.byteLength === 0) return json({ error: "\u7A7A\u6587\u4EF6" }, 404);
   const type = CONTENT_TYPES[ext] ?? "application/octet-stream";
   return new Response(new Uint8Array(data), {
@@ -9767,8 +10058,8 @@ function jobMediaGet(request) {
   } catch (error) {
     return json2({ error: messageOf(error) }, 400);
   }
-  if (!fs43.existsSync(file2) || !fs43.statSync(file2).isFile()) return json2({ error: "\u6587\u4EF6\u4E0D\u5B58\u5728" }, 404);
-  const data = fs43.readFileSync(file2);
+  if (!fs44.existsSync(file2) || !fs44.statSync(file2).isFile()) return json2({ error: "\u6587\u4EF6\u4E0D\u5B58\u5728" }, 404);
+  const data = fs44.readFileSync(file2);
   const type = CONTENT_TYPES2[path42.extname(file2).toLowerCase()] ?? "application/octet-stream";
   return new Response(new Uint8Array(data), {
     headers: {
@@ -9910,7 +10201,7 @@ async function rawRequest(req) {
 // packages/core/src/comic/loras-http.ts
 init_lora_store();
 init_loras();
-import fs44 from "node:fs";
+import fs45 from "node:fs";
 import path43 from "node:path";
 function lorasGet() {
   const items = listLoras().map((item) => ({
@@ -9938,7 +10229,7 @@ function lorasGet() {
 function loraPreviewGet(name2) {
   if (!validLoraName(name2)) return Response.json({ ok: false, error: "Invalid LoRA name" }, { status: 400 });
   const file2 = previewFile(name2);
-  if (file2 && !readLoraIndex().items[name2]?.previewRemoved) return new Response(fs44.readFileSync(file2), { headers: { "content-type": "image/" + (path43.extname(file2) === ".jpg" ? "jpeg" : path43.extname(file2).slice(1)), "cache-control": "no-store" } });
+  if (file2 && !readLoraIndex().items[name2]?.previewRemoved) return new Response(fs45.readFileSync(file2), { headers: { "content-type": "image/" + (path43.extname(file2) === ".jpg" ? "jpeg" : path43.extname(file2).slice(1)), "cache-control": "no-store" } });
   return Response.json({ ok: false, error: "Preview not found" }, { status: 404 });
 }
 
@@ -9946,7 +10237,7 @@ function loraPreviewGet(name2) {
 init_lora_store();
 init_paths();
 init_loras();
-import fs45 from "node:fs";
+import fs46 from "node:fs";
 import path44 from "node:path";
 import { createHash, randomUUID as randomUUID3 } from "node:crypto";
 import { Readable, Transform } from "node:stream";
@@ -10088,31 +10379,31 @@ async function downloadTo(url2, dest, options = {}) {
       await response.body.cancel();
       throw new Error("\u4E0B\u8F7D\u5730\u5740\u8FD4\u56DE\u4E86\u7F51\u9875\u6216\u9519\u8BEF\u4FE1\u606F\uFF0C\u6CA1\u6709\u8FD4\u56DE LoRA \u6587\u4EF6");
     }
-    fs45.mkdirSync(path44.dirname(dest), { recursive: true });
+    fs46.mkdirSync(path44.dirname(dest), { recursive: true });
     const tmp = `${dest}.${randomUUID3()}.part`;
     let bytes = 0;
     const length = Number(response.headers.get("content-length"));
     const totalBytes = length > 0 && !response.headers.get("content-encoding") ? length : void 0;
-    const hash = options.sha256 ? createHash("sha256") : void 0;
+    const hash2 = options.sha256 ? createHash("sha256") : void 0;
     options.onProgress?.(0, totalBytes);
     try {
       const meter = new Transform({
         transform(chunk, _encoding, callback) {
           bytes += chunk.length;
-          hash?.update(chunk);
+          hash2?.update(chunk);
           options.onProgress?.(bytes, totalBytes);
           callback(null, chunk);
         }
       });
-      await pipeline(Readable.fromWeb(response.body), meter, fs45.createWriteStream(tmp));
+      await pipeline(Readable.fromWeb(response.body), meter, fs46.createWriteStream(tmp));
       if (!bytes || totalBytes !== void 0 && bytes !== totalBytes) throw new Error("\u4E0B\u8F7D\u6587\u4EF6\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u8BD5");
-      if (hash && hash.digest("hex").toLowerCase() !== options.sha256.toLowerCase())
+      if (hash2 && hash2.digest("hex").toLowerCase() !== options.sha256.toLowerCase())
         throw new Error("LoRA \u7684 SHA256 \u6821\u9A8C\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5");
       if (options.model) validateSafetensors(tmp);
-      fs45.renameSync(tmp, dest);
+      fs46.renameSync(tmp, dest);
       return { bytes, contentType };
     } finally {
-      fs45.rmSync(tmp, { force: true });
+      fs46.rmSync(tmp, { force: true });
     }
   };
   return await tryInOrder([
@@ -10121,16 +10412,16 @@ async function downloadTo(url2, dest, options = {}) {
   ]);
 }
 function validateSafetensors(file2) {
-  const fd = fs45.openSync(file2, "r");
+  const fd = fs46.openSync(file2, "r");
   try {
-    const size = fs45.fstatSync(fd).size;
+    const size = fs46.fstatSync(fd).size;
     const prefix = Buffer.alloc(8);
-    if (fs45.readSync(fd, prefix, 0, 8, 0) !== 8) fail2("LoRA \u6587\u4EF6\u4E0D\u5B8C\u6574");
+    if (fs46.readSync(fd, prefix, 0, 8, 0) !== 8) fail2("LoRA \u6587\u4EF6\u4E0D\u5B8C\u6574");
     const headerSize = Number(prefix.readBigUInt64LE());
     if (!Number.isSafeInteger(headerSize) || headerSize < 2 || headerSize > 100 * 1024 * 1024 || headerSize + 8 >= size)
       fail2("\u4E0B\u8F7D\u6587\u4EF6\u4E0D\u662F\u6709\u6548\u7684 safetensors \u6743\u91CD");
     const header = Buffer.alloc(headerSize);
-    fs45.readSync(fd, header, 0, headerSize, 8);
+    fs46.readSync(fd, header, 0, headerSize, 8);
     const tensors = JSON.parse(header.toString("utf8"));
     if (!tensors || typeof tensors !== "object" || Array.isArray(tensors)) fail2("LoRA \u6743\u91CD\u5934\u683C\u5F0F\u4E0D\u6B63\u786E");
     const ranges = Object.entries(tensors).filter(([key]) => key !== "__metadata__").map(([, tensor]) => {
@@ -10146,7 +10437,7 @@ function validateSafetensors(file2) {
     }
     if (!ranges.length || end !== size - headerSize - 8) fail2("LoRA \u6743\u91CD\u6570\u636E\u4E0D\u5B8C\u6574");
   } finally {
-    fs45.closeSync(fd);
+    fs46.closeSync(fd);
   }
 }
 function toMirror(rawUrl, site) {
@@ -10211,9 +10502,9 @@ function safeFileName(raw) {
 }
 function readLoraCatalog() {
   const file2 = path44.join(COMIC_PATHS.scripts, "loras.json");
-  if (!fs45.existsSync(file2)) return { items: {} };
+  if (!fs46.existsSync(file2)) return { items: {} };
   try {
-    const parsed = JSON.parse(fs45.readFileSync(file2, "utf8"));
+    const parsed = JSON.parse(fs46.readFileSync(file2, "utf8"));
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed) || parsed.items !== void 0 && (!parsed.items || typeof parsed.items !== "object" || Array.isArray(parsed.items)))
       fail2("LoRA \u6E05\u5355\u683C\u5F0F\u4E0D\u6B63\u786E");
     return { ...parsed, items: parsed.items ?? {} };
@@ -10223,14 +10514,14 @@ function readLoraCatalog() {
 }
 function writeLoraCatalog(catalog) {
   const file2 = path44.join(COMIC_PATHS.scripts, "loras.json");
-  fs45.mkdirSync(path44.dirname(file2), { recursive: true });
+  fs46.mkdirSync(path44.dirname(file2), { recursive: true });
   const tmp = `${file2}.${randomUUID3()}.tmp`;
   try {
-    fs45.writeFileSync(tmp, `${JSON.stringify(catalog, null, 2)}
+    fs46.writeFileSync(tmp, `${JSON.stringify(catalog, null, 2)}
 `, "utf8");
-    fs45.renameSync(tmp, file2);
+    fs46.renameSync(tmp, file2);
   } finally {
-    fs45.rmSync(tmp, { force: true });
+    fs46.rmSync(tmp, { force: true });
   }
 }
 async function importLoraFromCivitai(input, onProgress) {
@@ -10246,10 +10537,10 @@ async function importLoraFromCivitai(input, onProgress) {
     if (!versionId) fail2("\u8FD9\u4E2A\u6A21\u578B\u8FD8\u6CA1\u6709\u53EF\u7528\u7248\u672C");
   }
   if (!versionId) fail2("\u6CA1\u89E3\u6790\u51FA\u7248\u672C\u53F7");
-  const version = await getJson(`${base3}/api/v1/model-versions/${versionId}`);
-  if (!version.model?.type || !["lora", "locon"].includes(version.model.type.toLowerCase()))
+  const version2 = await getJson(`${base3}/api/v1/model-versions/${versionId}`);
+  if (!version2.model?.type || !["lora", "locon"].includes(version2.model.type.toLowerCase()))
     fail2("\u8FD9\u4E2A\u94FE\u63A5\u4E0D\u662F LoRA \u6A21\u578B\uFF0C\u8BF7\u9009\u62E9 LoRA / LoCon");
-  const candidates = (version.files ?? []).filter(
+  const candidates = (version2.files ?? []).filter(
     (item) => item.type === "Model" && /\.safetensors$/i.test(item.name ?? "") && (!item.metadata?.format || item.metadata.format.toLowerCase() === "safetensor" || item.metadata.format.toLowerCase() === "safetensors")
   );
   const file2 = candidates.find((item) => item.primary) ?? candidates[0];
@@ -10258,7 +10549,7 @@ async function importLoraFromCivitai(input, onProgress) {
   const token = getCivitaiToken();
   if (token) url2.searchParams.set("token", token);
   const direct = url2.toString();
-  const name2 = safeFileName(file2.name ?? `${version.model?.name ?? "lora"}-${versionId}.safetensors`);
+  const name2 = safeFileName(file2.name ?? `${version2.model?.name ?? "lora"}-${versionId}.safetensors`);
   const dest = path44.join(lorasWeightDir(), name2);
   const grab = await downloadFirst([toMirror(direct, site), direct], dest, {
     model: true,
@@ -10268,36 +10559,36 @@ async function importLoraFromCivitai(input, onProgress) {
   const bytes = grab.bytes;
   onProgress?.({ phase: "preview", name: name2, bytes });
   let preview = false;
-  const images = (version.images ?? []).filter((item) => typeof item.url === "string" && item.url);
+  const images = (version2.images ?? []).filter((item) => typeof item.url === "string" && item.url);
   const image = images.find((item) => item.type === "image" && !/\.(mp4|webm)$/i.test(item.url ?? "")) ?? images.find((item) => !/\.(mp4|webm)$/i.test(item.url ?? ""));
   if (image?.url) {
     const staging = path44.join(lorasWeightDir(), `${name2}.preview.download`);
     try {
       const shot = await downloadTo(image.url, staging);
       const ext = imageExtension(shot.contentType, image.url);
-      fs45.renameSync(staging, path44.join(lorasWeightDir(), `${name2}.preview.${ext}`));
+      fs46.renameSync(staging, path44.join(lorasWeightDir(), `${name2}.preview.${ext}`));
       for (const other of PREVIEW_EXTS) {
         if (other === ext) continue;
         const stale = path44.join(lorasWeightDir(), `${name2}.preview.${other}`);
-        if (fs45.existsSync(stale)) fs45.rmSync(stale, { force: true });
+        if (fs46.existsSync(stale)) fs46.rmSync(stale, { force: true });
       }
       preview = true;
     } catch {
-      if (fs45.existsSync(staging)) fs45.rmSync(staging, { force: true });
+      if (fs46.existsSync(staging)) fs46.rmSync(staging, { force: true });
       preview = false;
     }
   }
-  const label = `${version.model?.name ?? name2}${version.name ? ` \xB7 ${version.name}` : ""}`.slice(0, 80);
-  const trained = (version.trainedWords ?? []).filter(Boolean);
+  const label = `${version2.model?.name ?? name2}${version2.name ? ` \xB7 ${version2.name}` : ""}`.slice(0, 80);
+  const trained = (version2.trainedWords ?? []).filter(Boolean);
   const trigger = triggerFromTrainedWords(trained);
   const kind = trigger && (trained[0] ?? "").length <= 60 ? "character" : "style";
-  const note = (version.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
+  const note = (version2.description ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
   const catalog = readLoraCatalog();
   catalog.items[name2] = {
     label,
     kind,
     ...trigger ? { trigger } : {},
-    baseModels: version.baseModel ? [version.baseModel] : [],
+    baseModels: version2.baseModel ? [version2.baseModel] : [],
     ...note ? { note } : {},
     downloadUrl: input.trim()
   };
@@ -10312,7 +10603,7 @@ async function importLoraFromCivitai(input, onProgress) {
 init_models();
 init_paths();
 init_spec();
-import fs46 from "node:fs";
+import fs47 from "node:fs";
 function modelsPayload() {
   return {
     current: currentDefaultModelVersion(),
@@ -10340,7 +10631,7 @@ async function modelsPost(request) {
     const message = err instanceof Error ? err.message : String(err);
     return Response.json({ ok: false, error: message }, { status: 404 });
   }
-  const raw = JSON.parse(fs46.readFileSync(COMIC_PATHS.promptLib, "utf8"));
+  const raw = JSON.parse(fs47.readFileSync(COMIC_PATHS.promptLib, "utf8"));
   const note = typeof raw.model?._note === "string" ? raw.model._note : void 0;
   raw.model = note ? { version: record.id, _note: note } : { version: record.id };
   writePromptLib(raw);
@@ -10349,7 +10640,7 @@ async function modelsPost(request) {
 
 // packages/core/src/models/downloader.ts
 import crypto from "node:crypto";
-import fs47 from "node:fs";
+import fs48 from "node:fs";
 import path45 from "node:path";
 var jobs = /* @__PURE__ */ new Map();
 function now() {
@@ -10366,19 +10657,19 @@ function downloadJob(id) {
   return active ? snapshot(active) : null;
 }
 async function sha256(file2) {
-  return new Promise((resolve2, reject2) => {
-    const hash = crypto.createHash("sha256");
-    const stream = fs47.createReadStream(file2);
-    stream.on("data", (chunk) => hash.update(chunk));
+  return new Promise((resolve3, reject2) => {
+    const hash2 = crypto.createHash("sha256");
+    const stream = fs48.createReadStream(file2);
+    stream.on("data", (chunk) => hash2.update(chunk));
     stream.on("error", reject2);
-    stream.on("end", () => resolve2(hash.digest("hex")));
+    stream.on("end", () => resolve3(hash2.digest("hex")));
   });
 }
 async function downloadOne(item, job, signal) {
   const target = targetPath(item);
   const part = `${target}.part`;
-  fs47.mkdirSync(path45.dirname(target), { recursive: true });
-  const existing = fs47.existsSync(part) ? fs47.statSync(part).size : 0;
+  fs48.mkdirSync(path45.dirname(target), { recursive: true });
+  const existing = fs48.existsSync(part) ? fs48.statSync(part).size : 0;
   const urls = item.urls.filter(Boolean);
   if (!urls.length) throw new Error("\u8FD9\u4E2A\u6761\u76EE\u6CA1\u6709\u76F4\u94FE\uFF1B\u8BF7\u6309 source \u624B\u52A8\u4E0B\u8F7D");
   let lastError = null;
@@ -10398,7 +10689,7 @@ async function downloadOne(item, job, signal) {
       const totalHeader = Number((response.headers.get("content-range") ?? "").split("/").pop());
       job.total = Number.isFinite(totalHeader) && totalHeader > 0 ? totalHeader : existing + length;
       job.bytes = ranged ? existing : 0;
-      const stream = fs47.createWriteStream(part, { flags: ranged ? "a" : "w" });
+      const stream = fs48.createWriteStream(part, { flags: ranged ? "a" : "w" });
       if (!response.body) throw new Error("\u54CD\u5E94\u6CA1\u6709 body");
       const reader = response.body.getReader();
       try {
@@ -10409,24 +10700,24 @@ async function downloadOne(item, job, signal) {
             job.bytes += value.byteLength;
             job.updatedAt = now();
             if (!stream.write(Buffer.from(value))) {
-              await new Promise((resolve2) => stream.once("drain", () => resolve2()));
+              await new Promise((resolve3) => stream.once("drain", () => resolve3()));
             }
           }
         }
       } finally {
-        await new Promise((resolve2, reject2) => {
-          stream.end(() => resolve2());
+        await new Promise((resolve3, reject2) => {
+          stream.end(() => resolve3());
           stream.on("error", reject2);
         });
       }
       if (item.sha256) {
         const got = await sha256(part);
         if (got.toLowerCase() !== item.sha256.toLowerCase()) {
-          fs47.rmSync(part, { force: true });
+          fs48.rmSync(part, { force: true });
           throw new Error(`SHA256 \u4E0D\u5339\u914D\uFF08\u671F\u671B ${item.sha256.slice(0, 12)}\u2026\uFF0C\u5B9E\u9645 ${got.slice(0, 12)}\u2026\uFF09`);
         }
       }
-      fs47.renameSync(part, target);
+      fs48.renameSync(part, target);
       job.bytes = item.bytes || job.bytes;
       job.total = item.bytes || job.total;
       job.state = "done";
@@ -10489,7 +10780,7 @@ async function verifyItem(id) {
   const item = itemById(id);
   if (!item) throw new Error(`catalog \u91CC\u6CA1\u6709 ${id}`);
   const target = targetPath(item);
-  if (!fs47.existsSync(target)) throw new Error("\u6587\u4EF6\u4E0D\u5B58\u5728");
+  if (!fs48.existsSync(target)) throw new Error("\u6587\u4EF6\u4E0D\u5B58\u5728");
   const actual = await sha256(target);
   return { ok: actual.toLowerCase() === item.sha256.toLowerCase(), expected: item.sha256, actual };
 }
@@ -10527,7 +10818,7 @@ async function catalogVerify(id) {
 }
 
 // packages/plugin/src/host/cloud-route.ts
-import fs49 from "node:fs";
+import fs50 from "node:fs";
 
 // packages/core/src/cloud/client.ts
 function base2(url2) {
@@ -10732,7 +11023,7 @@ function buildWanGraph(params) {
 }
 
 // packages/core/src/cloud/jobs.ts
-import fs48 from "fs";
+import fs49 from "fs";
 import path46 from "path";
 import { execFile as execFile3 } from "child_process";
 init_env();
@@ -10750,10 +11041,10 @@ function asset(root, id, file2) {
   return path46.join(jobDir2(id, root), file2);
 }
 function runFfmpeg2(args) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     execFile3(ffmpegPath(process.env.WS_ROOT ?? "D:/Local_AI"), args, { windowsHide: true }, (error) => {
       if (error) reject2(error);
-      else resolve2();
+      else resolve3();
     });
   });
 }
@@ -10769,7 +11060,7 @@ function startJob3(request, root) {
     remoteUrl: request.url
   };
   jobs2.set(id, job);
-  fs48.mkdirSync(jobDir2(id, root), { recursive: true });
+  fs49.mkdirSync(jobDir2(id, root), { recursive: true });
   void runJob(job, request, root);
   return job;
 }
@@ -10781,7 +11072,7 @@ async function runJob(job, request, root) {
     const bytes = Buffer.from(request.imageBase64.replace(/^data:[^;]+;base64,/, ""), "base64");
     if (!bytes.length) throw new Error("\u9996\u5E27\u56FE\u7247\u662F\u7A7A\u7684");
     const name2 = request.filename?.replace(/[^\w.-]/g, "_") || `cloud_${job.id}.png`;
-    fs48.writeFileSync(path46.join(dir, name2), bytes);
+    fs49.writeFileSync(path46.join(dir, name2), bytes);
     job.phase = "\u4E0A\u4F20\u9996\u5E27";
     const remoteImage = await uploadImage(request.url, bytes, name2);
     job.phase = "\u63D0\u4EA4\u5DE5\u4F5C\u6D41";
@@ -10802,9 +11093,9 @@ async function runJob(job, request, root) {
     const promptId = await submitPrompt(request.url, graph);
     job.phase = "\u8FDC\u7AEF\u751F\u6210";
     const started = Date.now();
-    let outputs = null;
+    let outputs;
     for (; ; ) {
-      await new Promise((resolve2) => setTimeout(resolve2, 4e3));
+      await new Promise((resolve3) => setTimeout(resolve3, 4e3));
       const progress = await pollPrompt(request.url, promptId);
       job.message = progress.status === "failed" ? progress.error ?? "\u751F\u6210\u5931\u8D25" : `\u8FDC\u7AEF\u8FD0\u884C\u4E2D\uFF08\u961F\u5217 ${progress.queued ?? 0}\uFF0C\u8FD0\u884C ${progress.running ?? 0}\uFF09\uFF0C\u5DF2\u7B49 ${Math.round((Date.now() - started) / 1e3)}s`;
       if (progress.status === "failed") throw new Error(progress.error ?? "\u8FDC\u7AEF\u751F\u6210\u5931\u8D25");
@@ -10819,14 +11110,14 @@ async function runJob(job, request, root) {
     const raw = await downloadFile(request.url, outputs[0]);
     const ext = path46.extname(outputs[0].filename) || ".webp";
     const rawPath = asset(root, job.id, `raw${ext}`);
-    fs48.writeFileSync(rawPath, raw);
+    fs49.writeFileSync(rawPath, raw);
     job.phase = "\u8F6C\u7801";
     const mp4 = asset(root, job.id, "clip.mp4");
     await runFfmpeg2(["-y", "-i", rawPath, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p", "-an", mp4]);
     const poster = asset(root, job.id, "poster.jpg");
     await runFfmpeg2(["-y", "-i", mp4, "-frames:v", "1", poster]).catch(() => void 0);
     job.videoPath = mp4;
-    if (fs48.existsSync(poster)) job.posterPath = poster;
+    if (fs49.existsSync(poster)) job.posterPath = poster;
     job.status = "succeeded";
     job.phase = "\u5B8C\u6210";
     job.message = "\u751F\u6210\u5B8C\u6210";
@@ -10860,22 +11151,22 @@ function cloudView(job) {
     message: job.message,
     error: job.error ?? null,
     createdAt: job.createdAt,
-    hasVideo: Boolean(job.videoPath && fs49.existsSync(job.videoPath)),
+    hasVideo: Boolean(job.videoPath && fs50.existsSync(job.videoPath)),
     videoUrl: job.videoPath ? `/cloud/job/${job.id}/video` : null,
     posterUrl: job.posterPath ? `/cloud/job/${job.id}/poster` : null
   };
 }
-async function handleCloud(req, res, path52) {
-  if (path52 === "/cloud/health" && req.method === "GET") {
+async function handleCloud(req, res, path53) {
+  if (path53 === "/cloud/health" && req.method === "GET") {
     const url2 = new URL(req.url ?? "/", "http://127.0.0.1").searchParams.get("url") ?? "";
     if (!url2) {
       sendJson(res, 400, { ok: false, error: "\u7F3A url" });
       return true;
     }
-    sendJson(res, 200, { ok: true, ...await cloudHealth(url2) });
+    sendJson(res, 200, await cloudHealth(url2));
     return true;
   }
-  if (path52 === "/cloud/wan" && req.method === "POST") {
+  if (path53 === "/cloud/wan" && req.method === "POST") {
     let body;
     try {
       body = await readJsonSafe(req);
@@ -10899,11 +11190,11 @@ async function handleCloud(req, res, path52) {
     sendJson(res, 200, { ok: true, job: cloudView(job) });
     return true;
   }
-  if (path52 === "/cloud/jobs" && req.method === "GET") {
+  if (path53 === "/cloud/jobs" && req.method === "GET") {
     sendJson(res, 200, { ok: true, jobs: listJobs3().map((job) => cloudView(job)) });
     return true;
   }
-  const one = /^\/cloud\/job\/([A-Za-z0-9]+)$/.exec(path52);
+  const one = /^\/cloud\/job\/([A-Za-z0-9]+)$/.exec(path53);
   if (one && req.method === "GET") {
     const job = getJob2(one[1]);
     if (!job) {
@@ -10913,17 +11204,17 @@ async function handleCloud(req, res, path52) {
     sendJson(res, 200, { ok: true, job: cloudView(job) });
     return true;
   }
-  const media = /^\/cloud\/job\/([A-Za-z0-9]+)\/(video|poster)$/.exec(path52);
+  const media = /^\/cloud\/job\/([A-Za-z0-9]+)\/(video|poster)$/.exec(path53);
   if (media && req.method === "GET") {
     const job = getJob2(media[1]);
     const file2 = media[2] === "video" ? job?.videoPath : job?.posterPath;
-    if (!file2 || !fs49.existsSync(file2)) {
+    if (!file2 || !fs50.existsSync(file2)) {
       sendJson(res, 404, { ok: false, error: "\u4EA7\u7269\u8FD8\u6CA1\u751F\u6210\u597D" });
       return true;
     }
     const type = media[2] === "video" ? "video/mp4" : "image/jpeg";
     res.writeHead(200, { "content-type": type, "cache-control": "no-store" });
-    fs49.createReadStream(file2).pipe(res);
+    fs50.createReadStream(file2).pipe(res);
     return true;
   }
   return false;
@@ -10935,7 +11226,7 @@ init_bgm();
 // packages/core/src/dub/http.ts
 init_comic();
 init_bgm();
-import fs51 from "node:fs";
+import fs52 from "node:fs";
 import path49 from "node:path";
 
 // packages/core/src/dub/index.ts
@@ -10956,10 +11247,10 @@ init_disk();
 init_bgm();
 init_script();
 import { spawn as spawn6 } from "node:child_process";
-import fs50 from "node:fs";
+import fs51 from "node:fs";
 import path47 from "node:path";
 function run4(command, args, cwd) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     const child = spawn6(command, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stderr?.on("data", (chunk) => {
@@ -10967,7 +11258,7 @@ function run4(command, args, cwd) {
     });
     child.on("error", reject2);
     child.on("close", (code) => {
-      if (code === 0) resolve2();
+      if (code === 0) resolve3();
       else reject2(new Error(`${path47.basename(command)} \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}
 ${err.slice(-2e3)}`));
     });
@@ -10975,10 +11266,10 @@ ${err.slice(-2e3)}`));
 }
 function ffprobe() {
   const probe = path47.join(path47.dirname(ffmpegExe()), "ffprobe.exe");
-  return fs50.existsSync(probe) ? probe : "ffprobe";
+  return fs51.existsSync(probe) ? probe : "ffprobe";
 }
 async function durationOf(file2) {
-  const out = await new Promise((resolve2, reject2) => {
+  const out = await new Promise((resolve3, reject2) => {
     const child = spawn6(
       ffprobe(),
       ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file2],
@@ -10994,7 +11285,7 @@ async function durationOf(file2) {
     });
     child.on("error", reject2);
     child.on("close", (code) => {
-      if (code === 0) resolve2(text.trim());
+      if (code === 0) resolve3(text.trim());
       else reject2(new Error(`ffprobe \u9000\u51FA\u7801 ${code ?? "\u672A\u77E5"}\uFF1A${err}`));
     });
   });
@@ -11004,13 +11295,13 @@ async function durationOf(file2) {
 }
 function replaceFile(tmp, dest) {
   const bak = `${dest}.bak`;
-  if (fs50.existsSync(bak)) fs50.unlinkSync(bak);
-  if (fs50.existsSync(dest)) fs50.renameSync(dest, bak);
+  if (fs51.existsSync(bak)) fs51.unlinkSync(bak);
+  if (fs51.existsSync(dest)) fs51.renameSync(dest, bak);
   try {
-    fs50.renameSync(tmp, dest);
-    if (fs50.existsSync(bak)) fs50.unlinkSync(bak);
+    fs51.renameSync(tmp, dest);
+    if (fs51.existsSync(bak)) fs51.unlinkSync(bak);
   } catch (err) {
-    if (!fs50.existsSync(dest) && fs50.existsSync(bak)) fs50.renameSync(bak, dest);
+    if (!fs51.existsSync(dest) && fs51.existsSync(bak)) fs51.renameSync(bak, dest);
     throw err;
   }
 }
@@ -11021,8 +11312,8 @@ async function renderVideo(project, view2, mode) {
   const { layout, dir } = layoutOf(project);
   const work = path47.join(dir, "dub", "work", mode);
   const frameDir = path47.join(work, "frames");
-  fs50.rmSync(work, { recursive: true, force: true });
-  fs50.mkdirSync(frameDir, { recursive: true });
+  fs51.rmSync(work, { recursive: true, force: true });
+  fs51.mkdirSync(frameDir, { recursive: true });
   const frames = [];
   const segments = [];
   const seen = /* @__PURE__ */ new Map();
@@ -11087,7 +11378,7 @@ async function renderVideo(project, view2, mode) {
     frames
   };
   const planFile = path47.join(work, "plan.json");
-  fs50.writeFileSync(planFile, JSON.stringify(plan), "utf8");
+  fs51.writeFileSync(planFile, JSON.stringify(plan), "utf8");
   await run4(resolvePython(), [COMIC_PATHS.renderer, "frames", planFile]);
   const sample = segments.find((segment) => segment.audio);
   const rate = sample ? await sampleRate(sample.audio) : 32e3;
@@ -11142,9 +11433,9 @@ async function renderVideo(project, view2, mode) {
   }
   const videoListFile = path47.join(work, "video.txt");
   const audioListFile = path47.join(work, "audio.txt");
-  fs50.writeFileSync(videoListFile, `${videoList.join("\n")}
+  fs51.writeFileSync(videoListFile, `${videoList.join("\n")}
 `, "utf8");
-  fs50.writeFileSync(audioListFile, `${audioList.join("\n")}
+  fs51.writeFileSync(audioListFile, `${audioList.join("\n")}
 `, "utf8");
   const silentVideo = path47.join(work, "picture.mp4");
   const mixedAudio = path47.join(work, "voice.wav");
@@ -11167,7 +11458,7 @@ async function renderVideo(project, view2, mode) {
     tmp
   ]);
   const dest = videoPath(project, mode);
-  fs50.mkdirSync(path47.dirname(dest), { recursive: true });
+  fs51.mkdirSync(path47.dirname(dest), { recursive: true });
   let final = tmp;
   const bgm = normalizeBgm(loadDub(project).bgm);
   if (bgm.mode === "file") {
@@ -11188,7 +11479,7 @@ async function renderVideo(project, view2, mode) {
   return dest;
 }
 function sampleRate(file2) {
-  return new Promise((resolve2, reject2) => {
+  return new Promise((resolve3, reject2) => {
     const child = spawn6(
       ffprobe(),
       ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=sample_rate", "-of", "default=noprint_wrappers=1:nokey=1", file2],
@@ -11201,7 +11492,7 @@ function sampleRate(file2) {
     child.on("error", reject2);
     child.on("close", (code) => {
       const rate = Number(text.trim());
-      if (code === 0 && Number.isFinite(rate) && rate > 0) resolve2(rate);
+      if (code === 0 && Number.isFinite(rate) && rate > 0) resolve3(rate);
       else reject2(new Error(`\u8BFB\u4E0D\u5230\u91C7\u6837\u7387\uFF1A${file2}`));
     });
   });
@@ -11241,7 +11532,6 @@ async function finish(job, status, error) {
   job.error = error;
   job.finishedAt = (/* @__PURE__ */ new Date()).toISOString();
   job.updatedAt = job.finishedAt;
-  registry2().running = false;
   try {
     await releaseDubApi();
   } catch (err) {
@@ -11257,16 +11547,25 @@ function launch(job, task) {
   if (reg.running) throw new Error("\u5DF2\u6709\u8BD5\u542C\u6216\u5BFC\u51FA\u5728\u8DD1\u3002\u7B49\u5B83\u7ED3\u675F\u518D\u5F00\u59CB\u4E0B\u4E00\u4EF6\u3002");
   reg.running = true;
   reg.jobs.set(job.id, job);
-  void task().then(async () => {
-    if (job.status === "running") await finish(job, "succeeded");
-  }).catch(async (err) => {
-    const message = err instanceof Error ? err.message : String(err);
-    const blocker = blockerOf(err);
-    if (blocker) {
-      job.blocker = blocker;
-      log(job, `\u663E\u5361\u88AB ${blocker.label} \u5360\u7740\uFF0C\u8BD5\u542C\u6CA1\u6CD5\u5F00\u58F0`);
+  void withGpuLease({ owner: "dub", task: job.id, phase: job.kind }, async () => {
+    try {
+      await task();
+      if (job.status === "running") await finish(job, "succeeded");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const blocker = blockerOf(err);
+      if (blocker) {
+        job.blocker = blocker;
+        log(job, `\u663E\u5361\u88AB ${blocker.label} \u5360\u7740\uFF0C\u8BD5\u542C\u6CA1\u6CD5\u5F00\u58F0`);
+      }
+      await finish(job, "failed", message);
     }
-    await finish(job, "failed", message);
+  }).catch((err) => {
+    job.status = "failed";
+    job.error = err instanceof Error ? err.message : String(err);
+    job.finishedAt = job.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  }).finally(() => {
+    reg.running = false;
   });
   return job;
 }
@@ -11444,8 +11743,8 @@ function dubMediaGet(request, name2) {
     if (!safe) return new Response("\u4E0D\u80FD\u8BFB\u53D6\u8FD9\u4E2A\u6587\u4EF6", { status: 400 });
     const abs = path49.resolve(root, rel);
     if (abs !== root && !abs.startsWith(root + path49.sep)) return new Response("\u8DEF\u5F84\u8D8A\u754C", { status: 400 });
-    if (!fs51.existsSync(abs) || !fs51.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u6587\u4EF6", { status: 404 });
-    const data = fs51.readFileSync(abs);
+    if (!fs52.existsSync(abs) || !fs52.statSync(abs).isFile()) return new Response("\u627E\u4E0D\u5230\u6587\u4EF6", { status: 404 });
+    const data = fs52.readFileSync(abs);
     const ext = path49.extname(abs).toLowerCase();
     return new Response(new Uint8Array(data), {
       headers: {
@@ -11477,47 +11776,47 @@ async function send(res, response) {
 function notAllowed(res, method) {
   return send(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
 }
-async function handleDub(req, res, path52) {
-  if (path52 !== "/dub" && !path52.startsWith("/dub/")) return false;
+async function handleDub(req, res, path53) {
+  if (path53 !== "/dub" && !path53.startsWith("/dub/")) return false;
   const method = String(req.method ?? "GET");
-  if (path52 === "/dub") {
+  if (path53 === "/dub") {
     if (method === "GET") return send(res, dubCollectionGet());
     if (method === "POST") return send(res, await dubCollectionPost(await nodeRequest(req)));
     if (method === "DELETE") return send(res, await dubCollectionDelete(await nodeRequest(req)));
     return notAllowed(res, method);
   }
-  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path52);
+  const job = /^\/dub\/jobs\/([\w-]+)$/.exec(path53);
   if (job) {
     return method === "GET" ? send(res, dubJobGet(job[1])) : notAllowed(res, method);
   }
-  const media = /^\/dub\/([^/]+)\/media$/.exec(path52);
+  const media = /^\/dub\/([^/]+)\/media$/.exec(path53);
   if (media) {
     if (method !== "GET") return notAllowed(res, method);
     await writeWebResponse(req, res, dubMediaGet(await nodeRequest(req), decodeURIComponent(media[1])));
     return true;
   }
-  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path52);
+  const preview = /^\/dub\/([^/]+)\/preview$/.exec(path53);
   if (preview) {
     return method === "POST" ? send(res, await dubPreviewPost(await nodeRequest(req), decodeURIComponent(preview[1]))) : notAllowed(res, method);
   }
-  const exp = /^\/dub\/([^/]+)\/export$/.exec(path52);
+  const exp = /^\/dub\/([^/]+)\/export$/.exec(path53);
   if (exp) {
     return method === "POST" ? send(res, await dubExportPost(await nodeRequest(req), decodeURIComponent(exp[1]))) : notAllowed(res, method);
   }
-  const bgm = /^\/dub\/([^/]+)\/bgm$/.exec(path52);
+  const bgm = /^\/dub\/([^/]+)\/bgm$/.exec(path53);
   if (bgm) {
     const name2 = decodeURIComponent(bgm[1]);
     if (method === "GET") return send(res, dubBgmGet(name2));
     if (method === "POST") return send(res, await dubBgmPost(await nodeRequest(req), name2));
     return notAllowed(res, method);
   }
-  const project = /^\/dub\/([^/]+)$/.exec(path52);
+  const project = /^\/dub\/([^/]+)$/.exec(path53);
   if (project) {
     const name2 = decodeURIComponent(project[1]);
     if (method === "GET") return send(res, dubProjectGet(name2));
     if (method === "POST") return send(res, await dubProjectPost(await nodeRequest(req), name2));
   }
-  return send(res, Response.json({ error: "not found", path: path52 }, { status: 404 }));
+  return send(res, Response.json({ error: "not found", path: path53 }, { status: 404 }));
 }
 
 // packages/core/src/script/logic.ts
@@ -11884,7 +12183,7 @@ function stripFixScenes(fixes, ids) {
 // packages/core/src/script/disk.ts
 init_comic();
 init_paths();
-import fs52 from "node:fs";
+import fs53 from "node:fs";
 import os3 from "node:os";
 import path50 from "node:path";
 function scriptFile(name2) {
@@ -11903,7 +12202,7 @@ function scriptOptions() {
   };
 }
 function handedOff(name2) {
-  return fs52.existsSync(comicFile(name2));
+  return fs53.existsSync(comicFile(name2));
 }
 function reservedIds(name2, script) {
   const ids = new Set(script.pages.flatMap((page) => page.panels.map((panel) => panel.id)));
@@ -11914,9 +12213,9 @@ function reservedIds(name2, script) {
 }
 function readScript(name2) {
   const file2 = scriptFile(name2);
-  if (!fs52.existsSync(file2)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
+  if (!fs53.existsSync(file2)) throw new ScriptError(`\u627E\u4E0D\u5230\u6F2B\u753B\u811A\u672C: ${name2}`);
   try {
-    return parseScript(JSON.parse(fs52.readFileSync(file2, "utf8")));
+    return parseScript(JSON.parse(fs53.readFileSync(file2, "utf8")));
   } catch (err) {
     if (err instanceof ScriptError) throw err;
     throw new ScriptError(`script.json \u4E0D\u662F\u5408\u6CD5 JSON: ${err instanceof Error ? err.message : err}`);
@@ -11924,20 +12223,20 @@ function readScript(name2) {
 }
 function writeScript(name2, script) {
   const file2 = scriptFile(name2);
-  fs52.mkdirSync(path50.dirname(file2), { recursive: true });
-  fs52.writeFileSync(file2, `${JSON.stringify(script, null, 1)}
+  fs53.mkdirSync(path50.dirname(file2), { recursive: true });
+  fs53.writeFileSync(file2, `${JSON.stringify(script, null, 1)}
 `, "utf8");
 }
 function listScripts() {
   const root = COMIC_PATHS.projects;
-  if (!fs52.existsSync(root)) return [];
+  if (!fs53.existsSync(root)) return [];
   const out = [];
-  for (const entry of fs52.readdirSync(root, { withFileTypes: true })) {
+  for (const entry of fs53.readdirSync(root, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
     const file2 = path50.join(root, entry.name, "script.json");
-    if (!fs52.existsSync(file2)) continue;
+    if (!fs53.existsSync(file2)) continue;
     try {
-      const script = parseScript(JSON.parse(fs52.readFileSync(file2, "utf8")));
+      const script = parseScript(JSON.parse(fs53.readFileSync(file2, "utf8")));
       out.push({
         name: entry.name,
         title: script.title.trim() || entry.name,
@@ -11946,8 +12245,8 @@ function listScripts() {
         panelCount: panelCount(script.pages),
         confirmed: script.confirmed,
         label: confirmLabel(script.confirmed),
-        handedOff: fs52.existsSync(path50.join(root, entry.name, "comic.json")),
-        updatedAt: fs52.statSync(file2).mtime.toISOString()
+        handedOff: fs53.existsSync(path50.join(root, entry.name, "comic.json")),
+        updatedAt: fs53.statSync(file2).mtime.toISOString()
       });
     } catch {
     }
@@ -11960,8 +12259,8 @@ function loadScript(name2) {
 function createScript(name2) {
   const safe = assertSafeName(name2, "\u9879\u76EE\u540D");
   const file2 = scriptFile(safe);
-  if (fs52.existsSync(file2)) return { name: safe, existed: true };
-  if (fs52.existsSync(comicFile(safe))) {
+  if (fs53.existsSync(file2)) return { name: safe, existed: true };
+  if (fs53.existsSync(comicFile(safe))) {
     throw new ScriptError(`\u5DF2\u6709\u6F2B\u753B\u9879\u76EE\u300C${safe}\u300D\uFF0C\u8FD9\u4E2A\u5DE5\u5177\u4E0D\u63A5\u624B\u624B\u5EFA\u7684\u7A3F`);
   }
   const options = scriptOptions();
@@ -12003,16 +12302,16 @@ function confirmStep(name2, step, draft) {
   }
 }
 function validateInTemp(spec, fixes) {
-  const dir = fs52.mkdtempSync(path50.join(os3.tmpdir(), "comic-script-"));
+  const dir = fs53.mkdtempSync(path50.join(os3.tmpdir(), "comic-script-"));
   try {
     const specPath = path50.join(dir, "comic.json");
-    fs52.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
+    fs53.writeFileSync(specPath, `${JSON.stringify(spec, null, 1)}
 `, "utf8");
-    fs52.writeFileSync(path50.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
+    fs53.writeFileSync(path50.join(dir, "fixes.json"), `${JSON.stringify(fixes, null, 1)}
 `, "utf8");
     return validate2({ specPath }).errors;
   } finally {
-    fs52.rmSync(dir, { recursive: true, force: true });
+    fs53.rmSync(dir, { recursive: true, force: true });
   }
 }
 function handoff(name2, script) {
@@ -12026,11 +12325,11 @@ function handoff(name2, script) {
   const errors = [...pageDialogueProblems(spec), ...validateInTemp(spec, stripped.fixes)];
   if (errors.length) throw new ScriptError(errors.join("\n"));
   const dir = path50.dirname(specPath);
-  fs52.mkdirSync(panelsDir(specPath), { recursive: true });
-  fs52.mkdirSync(pagesDir(specPath), { recursive: true });
+  fs53.mkdirSync(panelsDir(specPath), { recursive: true });
+  fs53.mkdirSync(pagesDir(specPath), { recursive: true });
   writeSpecFile(specPath, spec);
   const layout = path50.join(dir, "layout.json");
-  if (!fs52.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
+  if (!fs53.existsSync(layout)) writeLayoutFile(layout, DEFAULT_LAYOUT);
   if (existing && stripped.changed) saveFixes(specPath, stripped.fixes);
 }
 
@@ -12110,20 +12409,20 @@ async function send2(res, response) {
   });
   res.end(await response.text());
 }
-async function handleScript(req, res, path52) {
-  if (path52 !== "/script" && !path52.startsWith("/script/")) return false;
+async function handleScript(req, res, path53) {
+  if (path53 !== "/script" && !path53.startsWith("/script/")) return false;
   const method = String(req.method ?? "GET");
-  if (path52 === "/script" && method === "GET") {
+  if (path53 === "/script" && method === "GET") {
     await send2(res, scriptCollectionGet());
     return true;
   }
-  if (path52 === "/script" && method === "POST") {
+  if (path53 === "/script" && method === "POST") {
     await send2(res, await scriptCollectionPost(await nodeRequest(req)));
     return true;
   }
-  const detail = /^\/script\/([^/]+)$/.exec(path52);
+  const detail = /^\/script\/([^/]+)$/.exec(path53);
   if (!detail) {
-    await send2(res, Response.json({ error: "not found", path: path52 }, { status: 404 }));
+    await send2(res, Response.json({ error: "not found", path: path53 }, { status: 404 }));
     return true;
   }
   const name2 = decodeURIComponent(detail[1]);
@@ -12136,6 +12435,278 @@ async function handleScript(req, res, path52) {
     return true;
   }
   await send2(res, Response.json({ error: "method not allowed", method }, { status: 405 }));
+  return true;
+}
+
+// packages/core/src/prompts/store.ts
+init_config();
+import fs54 from "node:fs";
+import path51 from "node:path";
+import { createHash as createHash2, randomUUID as randomUUID4 } from "node:crypto";
+var PromptError = class extends Error {
+  status;
+  constructor(message, status = 400) {
+    super(message);
+    this.status = status;
+  }
+};
+var fail3 = (message) => {
+  throw new PromptError(message);
+};
+var object = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+var strings = (v) => Array.isArray(v) && v.every((s) => typeof s === "string" && !!s.trim());
+var integer = (v) => Number.isSafeInteger(v) && Number(v) >= 0;
+var date = (v) => typeof v === "string" && Number.isFinite(Date.parse(v));
+var hash = (s) => createHash2("sha256").update(s).digest("hex");
+var empty = () => ({ schemaVersion: 1, revision: 0, entries: [], copies: [] });
+function validateContent(v) {
+  if (!object(v)) fail3("\u8BCD\u6761\u5FC5\u987B\u662F JSON \u5BF9\u8C61");
+  const c = v;
+  for (const k of ["name", "text", "note", "source"]) if (typeof c[k] !== "string") fail3(`${k} \u5FC5\u987B\u662F\u6587\u672C`);
+  if (!c.name.trim()) fail3("\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A");
+  if (!c.text.trim()) fail3("\u6B63\u6587\u4E0D\u80FD\u4E3A\u7A7A");
+  if (!["positive", "negative"].includes(String(c.polarity))) fail3("\u7528\u9014\u5FC5\u987B\u4E3A positive \u6216 negative");
+  if (!object(c.categories) || !["work", "character", "plot"].every((k) => strings(c.categories[k]))) fail3("\u5206\u7C7B work / character / plot \u5FC5\u987B\u662F\u6587\u672C\u6570\u7EC4");
+  if (!strings(c.tags)) fail3("\u6807\u7B7E\u5FC5\u987B\u662F\u6587\u672C\u6570\u7EC4");
+  if (!object(c.constraints)) fail3("\u9002\u7528\u7EA6\u675F\u5FC5\u987B\u662F\u5BF9\u8C61");
+  for (const [k, value] of Object.entries(c.constraints)) {
+    if (!["baseModel", "lora", "trigger", "triggerSource", "fingerprint"].includes(k) || typeof value !== "string") fail3(`\u7EA6\u675F ${k} \u5FC5\u987B\u662F\u5DF2\u77E5\u6587\u672C\u5B57\u6BB5`);
+  }
+}
+function validateVersion(v) {
+  validateContent(v);
+  const row = v;
+  if (!integer(row.revision) || row.revision < 1 || !date(row.updatedAt)) fail3("\u8BCD\u6761\u4FEE\u8BA2\u53F7\u6216\u4FEE\u6539\u65F6\u95F4\u65E0\u6548");
+}
+function validateLibrary(v) {
+  if (!object(v) || v.schemaVersion !== 1 || !integer(v.revision) || !Array.isArray(v.entries) || !Array.isArray(v.copies)) fail3("\u5E93\u7ED3\u6784\u65E0\u6548\uFF1A\u9700\u8981 schemaVersion=1\u3001revision\u3001entries\u3001copies");
+  const lib = v;
+  const ids = /* @__PURE__ */ new Set();
+  for (const e of lib.entries) {
+    validateVersion(e);
+    if (typeof e.id !== "string" || !e.id || ids.has(e.id)) fail3("\u8BCD\u6761 ID \u7F3A\u5931\u6216\u91CD\u590D");
+    ids.add(e.id);
+    if (!date(e.createdAt) || !["draft", "published"].includes(e.state) || typeof e.locked !== "boolean" || typeof e.archived !== "boolean") fail3("\u8BCD\u6761\u72B6\u6001\u3001\u9501\u5B9A\u3001\u5F52\u6863\u6216\u521B\u5EFA\u65F6\u95F4\u65E0\u6548");
+    if (e.importKey !== void 0 && typeof e.importKey !== "string") fail3("\u5BFC\u5165\u6765\u6E90\u952E\u65E0\u6548");
+    if (e.published) {
+      validateVersion(e.published);
+      if (e.published.revision > e.revision) fail3("\u53D1\u5E03\u7248\u4FEE\u8BA2\u4E0D\u80FD\u665A\u4E8E\u5F53\u524D\u7248\u672C");
+    }
+    if (e.state === "published" && (!e.published || JSON.stringify(version(e)) !== JSON.stringify(e.published))) fail3("\u53D1\u5E03\u72B6\u6001\u5FC5\u987B\u5BF9\u5E94\u5F53\u524D\u53D1\u5E03\u5FEB\u7167");
+  }
+  const copyIds = /* @__PURE__ */ new Set();
+  for (const c of lib.copies) {
+    if (!object(c) || typeof c.id !== "string" || !c.id || copyIds.has(c.id) || !ids.has(c.entryId) || !integer(c.revision) || !date(c.at) || typeof c.destination !== "string" || !["text", "snapshot"].includes(c.format) || !["published", "draft"].includes(c.version) || typeof c.warningAcknowledged !== "boolean") fail3("\u590D\u5236\u8BB0\u5F55\u7ED3\u6784\u65E0\u6548");
+    copyIds.add(c.id);
+    validateVersion(c.snapshot);
+    if (c.snapshot.revision !== c.revision) fail3("\u590D\u5236\u8BB0\u5F55\u4FEE\u8BA2\u53F7\u4E0D\u5339\u914D");
+  }
+}
+function content(c) {
+  validateContent(c);
+  return structuredClone({ name: c.name, text: c.text, polarity: c.polarity, categories: c.categories, tags: c.tags, note: c.note, source: c.source, constraints: c.constraints });
+}
+function version(e) {
+  return { ...content(e), revision: e.revision, updatedAt: e.updatedAt };
+}
+function promptWarnings(c) {
+  if (!c.constraints.lora) return ["\u672A\u9A8C\u8BC1\uFF1A\u6CA1\u6709\u7ED1\u5B9A\u53EF\u6838\u5BF9\u7684 LoRA \u4FE1\u606F\uFF1B\u6587\u672C\u4E0D\u4FDD\u8BC1\u51FA\u56FE\u6548\u679C"];
+  const out = [];
+  if (!c.constraints.triggerSource || !c.constraints.trigger) out.push("\u672A\u9A8C\u8BC1\uFF1A\u8BF7\u586B\u5199\u89E6\u53D1\u8BCD\u53CA\u5176\u5143\u6570\u636E\u6216\u4EBA\u5DE5\u786E\u8BA4\u6765\u6E90");
+  if (c.constraints.trigger && !c.text.includes(c.constraints.trigger)) out.push("\u5DF2\u77E5\u51B2\u7A81\uFF1A\u6B63\u6587\u672A\u5305\u542B\u767B\u8BB0\u7684 LoRA \u89E6\u53D1\u8BCD\uFF08\u4EC5\u8B66\u544A\uFF0C\u4E0D\u81EA\u52A8\u6539\u5199\uFF09");
+  return out;
+}
+function searchPrompts(entries, f = {}) {
+  return entries.filter((e) => e.archived === !!f.archived && (!f.q || `${e.name}
+${e.text}`.toLowerCase().includes(f.q.toLowerCase())) && ["work", "character", "plot"].every((k) => !f[k]?.length || f[k].some((s) => e.categories[k].includes(s))) && (!f.tags?.length || f.tags.every((s) => e.tags.includes(s))));
+}
+function duplicates(entries, c, exclude) {
+  return entries.filter((e) => !e.archived && e.id !== exclude && e.text === c.text && e.polarity === c.polarity && ["baseModel", "lora", "trigger", "fingerprint"].every((k) => e.constraints[k] === c.constraints[k])).map((e) => e.id);
+}
+var PromptStore = class {
+  file;
+  legacy;
+  constructor(file2 = path51.join(workstationRoot(), "data/prompts/prompts.json"), legacy = path51.join(localAiRoot(), "scripts/comic/promptlib.json")) {
+    this.file = file2;
+    this.legacy = legacy;
+  }
+  read() {
+    if (!fs54.existsSync(this.file)) return { library: empty(), etag: "absent" };
+    const raw = fs54.readFileSync(this.file, "utf8");
+    let library;
+    try {
+      library = JSON.parse(raw);
+    } catch {
+      throw new PromptError("\u5E93\u6587\u4EF6\u4E0D\u662F\u6709\u6548 JSON\uFF1B\u8BF7\u4ECE\u5907\u4EFD\u6062\u590D\uFF0C\u539F\u6587\u4EF6\u672A\u6539\u52A8", 422);
+    }
+    validateLibrary(library);
+    return { library, etag: hash(raw) };
+  }
+  backups() {
+    const dir = path51.join(path51.dirname(this.file), "backups");
+    if (!fs54.existsSync(dir)) return [];
+    return fs54.readdirSync(dir).filter((n) => /^\d{13}-[a-f0-9-]+\.json$/.test(n)).sort().reverse().flatMap((name2) => {
+      try {
+        const lib = this.backup(name2);
+        return [{ name: name2, revision: lib.revision, at: new Date(Number(name2.slice(0, 13))).toISOString() }];
+      } catch {
+        return [];
+      }
+    });
+  }
+  backup(name2) {
+    if (!/^\d{13}-[a-f0-9-]+\.json$/.test(name2)) fail3("\u5907\u4EFD\u540D\u79F0\u65E0\u6548");
+    const lib = JSON.parse(fs54.readFileSync(path51.join(path51.dirname(this.file), "backups", name2), "utf8"));
+    validateLibrary(lib);
+    return lib;
+  }
+  previewRollback(name2) {
+    const target = this.backup(name2);
+    const current3 = this.read().library;
+    return { target, added: target.entries.filter((e) => !current3.entries.some((c) => c.id === e.id)).map((e) => e.name), removed: current3.entries.filter((e) => !target.entries.some((c) => c.id === e.id)).map((e) => e.name), changed: target.entries.filter((e) => {
+      const c = current3.entries.find((c2) => c2.id === e.id);
+      return c && JSON.stringify(c) !== JSON.stringify(e);
+    }).map((e) => e.name), copiesBefore: current3.copies.length, copiesAfter: target.copies.length };
+  }
+  previewImport(includePersona = false) {
+    const raw = fs54.readFileSync(this.legacy, "utf8");
+    const old = JSON.parse(raw);
+    if (!object(old)) fail3("\u65E7\u5E93\u5FC5\u987B\u4E3A JSON \u5BF9\u8C61");
+    const rows = [];
+    for (const group of ["character", "style", "negative", "scene", ...includePersona ? ["_persona"] : []]) {
+      const groupData = old[group];
+      if (!object(groupData)) continue;
+      for (const [key, text] of Object.entries(groupData)) {
+        if (key.startsWith("_") || typeof text !== "string" || !text.trim()) continue;
+        rows.push({ key: `${group}/${key}`, content: { name: key, text, polarity: group === "negative" || group === "_persona" && key === "negative" ? "negative" : "positive", categories: { work: [], character: [], plot: [] }, tags: [`legacy:${group}`], note: "\u65E7\u5206\u7EC4\u4FDD\u7559\u4E3A\u6807\u7B7E\uFF1B\u5206\u7C7B\u5F85\u4EBA\u5DE5\u786E\u8BA4", source: `scripts/comic/promptlib.json#${group}/${key}`, constraints: {} } });
+      }
+    }
+    const current3 = this.read().library;
+    const candidates = rows.map((row) => ({ ...row, conflict: current3.entries.find((e) => e.importKey === row.key)?.id, duplicates: duplicates(current3.entries, row.content) }));
+    return { sourceEtag: hash(raw), total: candidates.length, conflicts: candidates.filter((c) => c.conflict).length, candidates, ignored: ["sampling", "canvas", "model", "generation", "page_template"], personaNeedsConfirmation: !includePersona };
+  }
+  mutate(expected, command) {
+    fs54.mkdirSync(path51.dirname(this.file), { recursive: true });
+    const lock = `${this.file}.lock`;
+    let fd;
+    try {
+      fd = fs54.openSync(lock, "wx");
+    } catch {
+      throw new PromptError("\u8BCD\u5E93\u6B63\u5728\u4FDD\u5B58\uFF1B\u8BF7\u91CD\u65B0\u8F7D\u5165\u540E\u518D\u8BD5\uFF08\u9057\u7559\u9501\u8BF7\u786E\u8BA4\u6CA1\u6709\u4FDD\u5B58\u8FDB\u7A0B\u540E\u79FB\u9664\uFF09", 409);
+    }
+    try {
+      const before = this.read();
+      if (!expected || expected.revision !== before.library.revision || expected.etag !== before.etag) throw new PromptError("\u8BCD\u5E93\u5DF2\u88AB\u5176\u4ED6\u7A97\u53E3\u6216\u5916\u90E8\u7F16\u8F91\u4FEE\u6539\uFF0C\u8BF7\u4FDD\u7559\u5F53\u524D\u8F93\u5165\u5E76\u91CD\u65B0\u8F7D\u5165\u540E\u518D\u4FDD\u5B58", 409);
+      let lib = structuredClone(before.library);
+      const now2 = (/* @__PURE__ */ new Date()).toISOString();
+      const make = (c, importKey) => ({ ...content(c), id: randomUUID4(), revision: 1, createdAt: now2, updatedAt: now2, state: "draft", locked: false, archived: false, ...importKey ? { importKey } : {} });
+      if (command.action === "create") lib.entries.push(make(command.content));
+      else if (command.action === "rollback") lib = structuredClone(this.backup(command.backup));
+      else if (command.action === "import") {
+        const preview = this.previewImport(command.includePersona);
+        if (preview.sourceEtag !== command.sourceEtag) throw new PromptError("\u65E7\u5E93\u5DF2\u6539\u53D8\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u5BFC\u5165", 409);
+        for (const c of preview.candidates) if (!c.conflict) lib.entries.push(make(c.content, c.key));
+      } else {
+        const entry = lib.entries.find((e) => e.id === command.id);
+        if (!entry) throw new PromptError("\u8BCD\u6761\u4E0D\u5B58\u5728", 404);
+        if (command.action === "copy") {
+          if (entry.archived) fail3("\u5F52\u6863\u8BCD\u6761\u4E0D\u80FD\u590D\u5236");
+          const snap = command.version === "published" ? entry.published : command.version === "draft" ? version(entry) : void 0;
+          if (!snap) fail3("\u6CA1\u6709\u53D1\u5E03\u7248\uFF1B\u590D\u5236\u8349\u7A3F\u9700\u8981\u663E\u5F0F\u9009\u62E9");
+          const selected = snap;
+          if (selected.revision !== command.revision) throw new PromptError("\u590D\u5236\u7248\u672C\u5DF2\u7ECF\u6539\u53D8\uFF0C\u8BF7\u91CD\u65B0\u590D\u5236", 409);
+          if (!["text", "snapshot"].includes(command.format) || typeof command.destination !== "string" || typeof command.warningAcknowledged !== "boolean") fail3("\u590D\u5236\u767B\u8BB0\u683C\u5F0F\u65E0\u6548");
+          if (promptWarnings(selected).length && !command.warningAcknowledged) fail3("\u8BF7\u5148\u786E\u8BA4\u89E6\u53D1\u8BCD\u8B66\u544A\u6216\u672A\u9A8C\u8BC1\u63D0\u793A");
+          lib.copies.push({ id: randomUUID4(), entryId: entry.id, revision: selected.revision, at: now2, destination: command.destination, format: command.format, version: command.version, snapshot: structuredClone(selected), warningAcknowledged: command.warningAcknowledged });
+        } else if (command.action === "lock") {
+          if (typeof command.locked !== "boolean") fail3("\u9501\u5B9A\u503C\u5FC5\u987B\u662F\u5E03\u5C14\u503C");
+          entry.locked = command.locked;
+        } else {
+          if (entry.locked) fail3("\u8BCD\u6761\u5DF2\u9501\u5B9A\uFF0C\u8BF7\u5148\u89E3\u9501");
+          if (entry.archived && command.action !== "restore") fail3("\u8BCD\u6761\u5DF2\u5F52\u6863\uFF0C\u8BF7\u5148\u6062\u590D");
+          if (command.action === "save") {
+            Object.assign(entry, content(command.content));
+            entry.state = "draft";
+          } else if (command.action === "draft") entry.state = "draft";
+          else if (command.action === "archive") entry.archived = true;
+          else if (command.action === "restore") entry.archived = false;
+          else if (command.action !== "publish") fail3("\u672A\u77E5\u64CD\u4F5C");
+          entry.revision++;
+          entry.updatedAt = now2;
+          if (command.action === "publish") {
+            entry.state = "published";
+            entry.published = version(entry);
+          } else if (entry.state === "published") entry.state = "draft";
+        }
+      }
+      lib.revision = before.library.revision + 1;
+      validateLibrary(lib);
+      const dir = path51.join(path51.dirname(this.file), "backups");
+      fs54.mkdirSync(dir, { recursive: true });
+      fs54.writeFileSync(path51.join(dir, `${Date.now()}-${randomUUID4()}.json`), JSON.stringify(before.library, null, 2), { flag: "wx" });
+      const temp = `${this.file}.${randomUUID4()}.tmp`;
+      try {
+        fs54.writeFileSync(temp, JSON.stringify(lib, null, 2), { flag: "wx" });
+        fs54.renameSync(temp, this.file);
+      } finally {
+        if (fs54.existsSync(temp)) fs54.unlinkSync(temp);
+      }
+      this.prune();
+      return this.read();
+    } finally {
+      fs54.closeSync(fd);
+      fs54.unlinkSync(lock);
+    }
+  }
+  prune() {
+    const backups = this.backups();
+    const keep = new Set(backups.slice(0, 30).map((b) => b.name));
+    const days = /* @__PURE__ */ new Set();
+    for (const b of backups) if (Date.now() - Date.parse(b.at) <= 30 * 864e5 && !days.has(b.at.slice(0, 10))) {
+      keep.add(b.name);
+      days.add(b.at.slice(0, 10));
+    }
+    for (const b of backups) if (!keep.has(b.name)) fs54.unlinkSync(path51.join(path51.dirname(this.file), "backups", b.name));
+  }
+};
+
+// packages/plugin/src/host/prompts-route.ts
+async function handlePrompts(req, res, pathname, store = new PromptStore()) {
+  if (pathname !== "/prompts" && !pathname.startsWith("/prompts/")) return false;
+  let status = 200;
+  let result;
+  try {
+    const url2 = new URL(req.url ?? "/", "http://localhost");
+    const query = url2.searchParams;
+    if (req.method === "GET") {
+      if (pathname === "/prompts") {
+        const view2 = store.read();
+        result = { ...view2, entries: searchPrompts(view2.library.entries, { q: query.get("q") ?? "", work: query.getAll("work"), character: query.getAll("character"), plot: query.getAll("plot"), tags: query.getAll("tag"), archived: query.get("archived") === "true" }) };
+      } else if (pathname === "/prompts/backups") result = { backups: store.backups() };
+      else if (pathname === "/prompts/backup-preview") result = store.previewRollback(query.get("name") ?? "");
+      else if (pathname === "/prompts/import-preview") result = store.previewImport(query.get("persona") === "true");
+      else if (pathname.startsWith("/prompts/entry/")) {
+        const entry = store.read().library.entries.find((e) => e.id === decodeURIComponent(pathname.slice("/prompts/entry/".length)));
+        if (!entry) throw new PromptError("\u8BCD\u6761\u4E0D\u5B58\u5728", 404);
+        result = { entry, warnings: promptWarnings(entry) };
+      } else throw new PromptError("\u672A\u627E\u5230\u63D0\u793A\u8BCD\u63A5\u53E3", 404);
+    } else if (req.method === "POST") {
+      const body = await (await nodeRequest(req)).json();
+      if (pathname === "/prompts/check") {
+        validateContent(body.content);
+        result = { duplicates: duplicates(store.read().library.entries, body.content, body.id), warnings: promptWarnings(body.content) };
+      } else if (pathname === "/prompts") {
+        if (!body.command || !["create", "save", "publish", "draft", "archive", "restore", "lock", "import", "rollback", "copy"].includes(body.command.action)) throw new PromptError("\u672A\u77E5\u63D0\u793A\u8BCD\u64CD\u4F5C");
+        const view2 = store.mutate(body.expected, body.command);
+        result = { ...view2, warnings: view2.library.entries.flatMap((e) => promptWarnings(e).map((message) => ({ id: e.id, message }))) };
+      } else throw new PromptError("\u672A\u627E\u5230\u63D0\u793A\u8BCD\u63A5\u53E3", 404);
+    } else throw new PromptError("\u4E0D\u652F\u6301\u6B64 HTTP \u65B9\u6CD5", 405);
+  } catch (e) {
+    status = e instanceof PromptError ? e.status : e instanceof SyntaxError ? 400 : 500;
+    result = { error: e instanceof Error ? e.message : String(e), code: status === 409 ? "PROMPTLIB_CONFLICT" : "PROMPTLIB_ERROR" };
+  }
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(result));
   return true;
 }
 
@@ -12513,7 +13084,7 @@ function wsDubTool() {
       const name2 = String(args.name ?? "");
       if (!name2) return reject(`${action} \u9700\u8981 name`);
       const headers = { "content-type": "application/json" };
-      const post = (path52, payload) => new Request(`http://127.0.0.1/dub${path52}`, {
+      const post = (path53, payload) => new Request(`http://127.0.0.1/dub${path53}`, {
         method: "POST",
         headers,
         body: JSON.stringify(payload)
@@ -12568,9 +13139,9 @@ var PWSH_FALLBACK = joinPath(
 var inject = ["webServer", "tools"];
 var VERSION = "0.1.0";
 var PREFIX = "/dsh-local/ws";
-var PLUGIN_ROOT = resolve(path51.dirname(fileURLToPath2(import.meta.url)), "../../../..");
-var DIST_DIR = path51.dirname(fileURLToPath2(import.meta.url));
-var WINDOW_JS = path51.join(DIST_DIR, "window.js");
+var PLUGIN_ROOT = resolve2(path52.dirname(fileURLToPath2(import.meta.url)), "../../../..");
+var DIST_DIR = path52.dirname(fileURLToPath2(import.meta.url));
+var WINDOW_JS = path52.join(DIST_DIR, "window.js");
 var WINDOW_HTML = `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -12610,20 +13181,20 @@ function windowHtml() {
   );
 }
 function browserCandidates() {
-  const local = process.env.LOCALAPPDATA ?? path51.join(os4.homedir(), "AppData", "Local");
+  const local = process.env.LOCALAPPDATA ?? path52.join(os4.homedir(), "AppData", "Local");
   const pf = process.env.ProgramFiles ?? "C:\\Program Files";
   const pf86 = process.env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)";
   return [
-    path51.join(local, "Google", "Chrome", "Application", "chrome.exe"),
-    path51.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
-    path51.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
-    path51.join(local, "Microsoft", "Edge", "Application", "msedge.exe"),
-    path51.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
-    path51.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe")
+    path52.join(local, "Google", "Chrome", "Application", "chrome.exe"),
+    path52.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+    path52.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+    path52.join(local, "Microsoft", "Edge", "Application", "msedge.exe"),
+    path52.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+    path52.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe")
   ];
 }
 function findBrowser() {
-  return browserCandidates().find((file2) => fs53.existsSync(file2)) ?? null;
+  return browserCandidates().find((file2) => fs55.existsSync(file2)) ?? null;
 }
 function spawnDetached(command, args, options) {
   try {
@@ -12654,8 +13225,8 @@ function openWindow(req) {
   try {
     const browser = findBrowser();
     if (browser) {
-      const profile = path51.join(localAiRoot(), "cache", "window-profile");
-      fs53.mkdirSync(profile, { recursive: true });
+      const profile = path52.join(localAiRoot(), "cache", "window-profile");
+      fs55.mkdirSync(profile, { recursive: true });
       spawnDetached(
         browser,
         [
@@ -12709,7 +13280,7 @@ function sendHtml(res, html) {
 }
 function sendWindowJs(res) {
   try {
-    const body = fs53.readFileSync(WINDOW_JS);
+    const body = fs55.readFileSync(WINDOW_JS);
     res.statusCode = 200;
     res.setHeader("content-type", "text/javascript; charset=utf-8");
     res.setHeader("cache-control", "no-store");
@@ -12734,12 +13305,12 @@ async function readJson4(req) {
 }
 async function route(req, res) {
   const url2 = new URL(req.url ?? "/", "http://localhost");
-  const path52 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
-  if (path52 === "/catalog" && req.method === "GET") {
+  const path53 = url2.pathname.slice(PREFIX.length).replace(/\/+$/, "") || "/";
+  if (path53 === "/catalog" && req.method === "GET") {
     await writeWebResponse(req, res, catalogGet());
     return;
   }
-  const catalogDownload = /^\/catalog\/([\w.-]+)\/download$/.exec(path52);
+  const catalogDownload = /^\/catalog\/([\w.-]+)\/download$/.exec(path53);
   if (catalogDownload && req.method === "POST") {
     await writeWebResponse(req, res, catalogDownloadStart(catalogDownload[1]));
     return;
@@ -12748,16 +13319,16 @@ async function route(req, res) {
     await writeWebResponse(req, res, catalogDownloadCancel(catalogDownload[1]));
     return;
   }
-  const catalogCheck = /^\/catalog\/([\w.-]+)\/verify$/.exec(path52);
+  const catalogCheck = /^\/catalog\/([\w.-]+)\/verify$/.exec(path53);
   if (catalogCheck && req.method === "POST") {
     await writeWebResponse(req, res, await catalogVerify(catalogCheck[1]));
     return;
   }
-  if (path52 === "/lora-presets" && req.method === "GET") {
+  if (path53 === "/lora-presets" && req.method === "GET") {
     sendJson2(res, 200, { items: listLoraPresets().map((p) => ({ ...p, issues: presetIssues(p), usedBy: loraPresetUsage(p.id) })) });
     return;
   }
-  if (path52 === "/lora-presets" && req.method === "POST") {
+  if (path53 === "/lora-presets" && req.method === "POST") {
     try {
       sendJson2(res, 200, { item: saveLoraPreset(await readJson4(req)) });
     } catch (error) {
@@ -12765,11 +13336,11 @@ async function route(req, res) {
     }
     return;
   }
-  if (path52 === "/models" && req.method === "GET") {
+  if (path53 === "/models" && req.method === "GET") {
     await writeWebResponse(req, res, modelsGet());
     return;
   }
-  if (path52 === "/models" && req.method === "POST") {
+  if (path53 === "/models" && req.method === "POST") {
     let body = {};
     try {
       body = await readJson4(req);
@@ -12785,7 +13356,7 @@ async function route(req, res) {
     await writeWebResponse(req, res, await modelsPost(request));
     return;
   }
-  const loraPreview = /^\/loras\/preview\/(.+)$/.exec(path52);
+  const loraPreview = /^\/loras\/preview\/(.+)$/.exec(path53);
   if (loraPreview && req.method === "GET") {
     let name2 = loraPreview[1];
     try {
@@ -12796,14 +13367,14 @@ async function route(req, res) {
     await writeWebResponse(req, res, loraPreviewGet(name2));
     return;
   }
-  const loraImport = /^\/loras\/import\/([a-zA-Z0-9-]+)$/.exec(path52);
+  const loraImport = /^\/loras\/import\/([a-zA-Z0-9-]+)$/.exec(path53);
   if (loraImport && req.method === "GET") {
     const job = getLoraImport(loraImport[1]);
     res.setHeader("cache-control", "no-store");
     sendJson2(res, job ? 200 : 404, job ? { ok: true, job } : { ok: false, error: "\u5BFC\u5165\u4EFB\u52A1\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u5BFC\u5165\u94FE\u63A5" });
     return;
   }
-  if (path52 === "/loras/import" && req.method === "POST") {
+  if (path53 === "/loras/import" && req.method === "POST") {
     try {
       const body = await readJson4(req);
       const url3 = typeof body?.url === "string" ? body.url.trim() : "";
@@ -12818,22 +13389,23 @@ async function route(req, res) {
     }
     return;
   }
-  if (path52 === "/loras" && req.method === "GET") {
+  if (path53 === "/loras" && req.method === "GET") {
     await writeWebResponse(req, res, lorasGet());
     return;
   }
-  if (path52 === "/loras" || path52.startsWith("/loras/")) {
-    const response = await loraManage(await nodeToRequest(req), path52);
+  if (path53 === "/loras" || path53.startsWith("/loras/")) {
+    const response = await loraManage(await nodeToRequest(req), path53);
     if (response) {
       await writeWebResponse(req, res, response);
       return;
     }
   }
-  if (await handleCloud(req, res, path52)) return;
-  if (await handleComic(req, res, path52)) return;
-  if (await handleScript(req, res, path52)) return;
-  if (await handleDub(req, res, path52)) return;
-  if (req.method === "POST" && path52 === "/window/open") {
+  if (await handleCloud(req, res, path53)) return;
+  if (await handleComic(req, res, path53)) return;
+  if (await handleScript(req, res, path53)) return;
+  if (await handlePrompts(req, res, path53)) return;
+  if (await handleDub(req, res, path53)) return;
+  if (req.method === "POST" && path53 === "/window/open") {
     try {
       const body = await readJson4(req);
       windowTheme = sanitizeTheme(body.theme);
@@ -12843,37 +13415,37 @@ async function route(req, res) {
     sendJson2(res, result.ok ? 200 : 500, result);
     return;
   }
-  if (req.method === "GET" && path52 === "/window-heartbeat") {
+  if (req.method === "GET" && path53 === "/window-heartbeat") {
     windowAliveUntil = Date.now() + 6e3;
     sendJson2(res, 200, { ok: true });
     return;
   }
-  if (req.method === "GET" && path52 === "/window") {
+  if (req.method === "GET" && path53 === "/window") {
     sendHtml(res, windowHtml());
     return;
   }
-  if (req.method === "GET" && path52 === "/window.js") {
+  if (req.method === "GET" && path53 === "/window.js") {
     sendWindowJs(res);
     return;
   }
-  if (req.method === "GET" && path52 === "/window-version") {
+  if (req.method === "GET" && path53 === "/window-version") {
     try {
-      const stat = fs53.statSync(WINDOW_JS);
+      const stat = fs55.statSync(WINDOW_JS);
       sendJson2(res, 200, { version: String(stat.mtimeMs) });
     } catch {
       sendJson2(res, 404, { error: "window.js \u8FD8\u6CA1\u6784\u5EFA" });
     }
     return;
   }
-  if (req.method === "GET" && path52 === "/doctor") {
+  if (req.method === "GET" && path53 === "/doctor") {
     await writeWebResponse(req, res, Response.json(await runDoctor()));
     return;
   }
-  if (path52 === "/config/civitai-token" && req.method === "GET") {
+  if (path53 === "/config/civitai-token" && req.method === "GET") {
     sendJson2(res, 200, { configured: Boolean(getCivitaiToken()) });
     return;
   }
-  if (path52 === "/config/civitai-token" && req.method === "PUT") {
+  if (path53 === "/config/civitai-token" && req.method === "PUT") {
     try {
       const body = await readJson4(req);
       saveCivitaiToken(body && typeof body === "object" && "token" in body ? body.token : void 0);
@@ -12883,7 +13455,7 @@ async function route(req, res) {
     }
     return;
   }
-  if (req.method === "GET" && path52 === "/config") {
+  if (req.method === "GET" && path53 === "/config") {
     const loaded2 = currentSettings();
     sendJson2(res, 200, {
       ok: true,
@@ -12894,7 +13466,7 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "PUT" && path52 === "/config") {
+  if (req.method === "PUT" && path53 === "/config") {
     try {
       const current3 = currentSettings();
       const { next, issues } = mergeSettings(current3.settings, await readJson4(req));
@@ -12910,7 +13482,7 @@ async function route(req, res) {
     }
     return;
   }
-  if (req.method === "GET" && (path52 === "/" || path52 === "/ping")) {
+  if (req.method === "GET" && (path53 === "/" || path53 === "/ping")) {
     sendJson2(res, 200, {
       ok: true,
       plugin: name,
@@ -12922,36 +13494,36 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "GET" && path52 === "/services") {
+  if (req.method === "GET" && path53 === "/services") {
     sendJson2(res, 200, { ok: true, root: localAiRoot(), services: await serviceViews() });
     return;
   }
-  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path52);
+  const serviceWrite = /^\/services\/([^/]+)\/(start|stop|open)$/.exec(path53);
   if (req.method === "POST" && serviceWrite && SERVICE_ACTIONS2.has(serviceWrite[2])) {
     const result = await runServiceAction(serviceWrite[1], serviceWrite[2]);
     sendJson2(res, result.status, result.body);
     return;
   }
-  if (req.method === "GET" && path52 === "/media") {
+  if (req.method === "GET" && path53 === "/media") {
     const href = new URL(req.url ?? "/", "http://127.0.0.1").href;
     await writeWebResponse(req, res, jobMediaGet(new Request(href)));
     return;
   }
-  if (req.method === "GET" && path52 === "/media/external") {
+  if (req.method === "GET" && path53 === "/media/external") {
     const href = new URL(req.url ?? "/", "http://127.0.0.1").href;
     await writeWebResponse(req, res, externalMediaListGet(new Request(href)));
     return;
   }
-  if (req.method === "GET" && path52 === "/media/external/file") {
+  if (req.method === "GET" && path53 === "/media/external/file") {
     const href = new URL(req.url ?? "/", "http://127.0.0.1").href;
     await writeWebResponse(req, res, externalMediaFileGet(new Request(href)));
     return;
   }
-  if (req.method === "GET" && path52 === "/voices") {
+  if (req.method === "GET" && path53 === "/voices") {
     await writeWebResponse(req, res, voicesGet());
     return;
   }
-  const deleteJob = /^\/jobs\/([\w-]+)$/.exec(path52);
+  const deleteJob = /^\/jobs\/([\w-]+)$/.exec(path53);
   if (req.method === "DELETE" && deleteJob) {
     try {
       sendJson2(res, deleteJobRecord(deleteJob[1]) ? 200 : 404, { ok: true });
@@ -12960,25 +13532,25 @@ async function route(req, res) {
     }
     return;
   }
-  if (req.method === "GET" && path52 === "/jobs") {
+  if (req.method === "GET" && path53 === "/jobs") {
     const limit = Math.min(Number.parseInt(url2.searchParams.get("limit") ?? "20", 10) || 20, 100);
-    const alive = listJobs().filter((job) => fs53.existsSync(jobDir(job)));
+    const alive = listJobs().filter((job) => fs55.existsSync(jobDir(job)));
     const jobs3 = alive.slice(0, limit);
     sendJson2(res, 200, { ok: true, total: alive.length, jobs: jobs3 });
     return;
   }
-  if (req.method === "POST" && path52 === "/jobs") {
+  if (req.method === "POST" && path53 === "/jobs") {
     const job = await createJob(await rawRequest(req));
     sendJson2(res, 200, { ok: true, job });
     return;
   }
-  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path52);
+  const jobCancel = /^\/jobs\/([\w-]+)\/cancel$/.exec(path53);
   if (req.method === "POST" && jobCancel) {
     const result = await cancelJobAction(jobCancel[1]);
     sendJson2(res, result.status, result.body);
     return;
   }
-  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path52);
+  const jobContinue = /^\/jobs\/([\w-]+)\/continue$/.exec(path53);
   if (req.method === "POST" && jobContinue) {
     let body = {};
     try {
@@ -12996,7 +13568,7 @@ async function route(req, res) {
     sendJson2(res, result.status, result.body);
     return;
   }
-  if (req.method === "GET" && path52 === "/bgm") {
+  if (req.method === "GET" && path53 === "/bgm") {
     let project = "";
     try {
       project = new URL(String(req.url ?? "/bgm"), "http://127.0.0.1").searchParams.get("project") ?? "";
@@ -13011,7 +13583,7 @@ async function route(req, res) {
     });
     return;
   }
-  if (req.method === "POST" && path52 === "/bgm/upload") {
+  if (req.method === "POST" && path53 === "/bgm/upload") {
     const project = url2.searchParams.get("project") ?? "";
     const rawName = url2.searchParams.get("name") ?? "";
     if (!project) {
@@ -13029,12 +13601,12 @@ async function route(req, res) {
       return;
     }
     const projectDir = joinPath(localAiRoot(), "projects", "comic", project);
-    if (!fs53.existsSync(projectDir)) {
+    if (!fs55.existsSync(projectDir)) {
       sendJson2(res, 404, { ok: false, error: "\u9879\u76EE\u4E0D\u5B58\u5728" });
       return;
     }
     const dir = joinPath(projectDir, "media", "bgm");
-    fs53.mkdirSync(dir, { recursive: true });
+    fs55.mkdirSync(dir, { recursive: true });
     const chunks = [];
     let total = 0;
     for await (const chunk of req) {
@@ -13049,29 +13621,29 @@ async function route(req, res) {
       sendJson2(res, 400, { ok: false, error: "\u6587\u4EF6\u662F\u7A7A\u7684" });
       return;
     }
-    fs53.writeFileSync(joinPath(dir, name2), Buffer.concat(chunks));
+    fs55.writeFileSync(joinPath(dir, name2), Buffer.concat(chunks));
     sendJson2(res, 200, { ok: true, name: name2, dir, files: listBgmFiles(projectDir) });
     return;
   }
-  if (req.method === "POST" && path52 === "/bgm/reveal") {
+  if (req.method === "POST" && path53 === "/bgm/reveal") {
     const project = url2.searchParams.get("project") ?? "";
     if (!project) {
       sendJson2(res, 400, { ok: false, error: "\u7F3A\u9879\u76EE\u540D" });
       return;
     }
     const dir = joinPath(localAiRoot(), "projects", "comic", project, "media", "bgm");
-    fs53.mkdirSync(dir, { recursive: true });
+    fs55.mkdirSync(dir, { recursive: true });
     spawn7("explorer.exe", [dir], { detached: true, stdio: "ignore", windowsHide: true }).unref();
     sendJson2(res, 200, { ok: true, dir });
     return;
   }
-  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path52);
+  const jobDetail = /^\/jobs\/([\w-]+)$/.exec(path53);
   if (req.method === "GET" && jobDetail) {
     const result = jobStatus(jobDetail[1]);
     sendJson2(res, result.status, result.body);
     return;
   }
-  const jobOpen = /^\/jobs\/([\w-]+)\/open$/.exec(path52);
+  const jobOpen = /^\/jobs\/([\w-]+)\/open$/.exec(path53);
   if (req.method === "POST" && jobOpen) {
     const job = readJob(jobOpen[1]);
     if (!job) {
@@ -13093,13 +13665,13 @@ async function route(req, res) {
       sendJson2(res, 400, { ok: false, error: "\u8FD9\u4E2A\u4F5C\u4E1A\u6CA1\u6709\u53EF\u6253\u5F00\u7684\u4EA7\u7269" });
       return;
     }
-    const file2 = resolve(outDir, name2);
-    const root = resolve(localAiRoot());
-    if (file2 !== root && !file2.startsWith(root + sep)) {
+    const file2 = resolve2(outDir, name2);
+    const root = resolve2(localAiRoot());
+    if (file2 !== root && !file2.startsWith(root + sep2)) {
       sendJson2(res, 400, { ok: false, error: "\u8DEF\u5F84\u8D8A\u754C" });
       return;
     }
-    if (!fs53.existsSync(file2) || !fs53.statSync(file2).isFile()) {
+    if (!fs55.existsSync(file2) || !fs55.statSync(file2).isFile()) {
       sendJson2(res, 404, { ok: false, error: "\u6587\u4EF6\u4E0D\u5B58\u5728" });
       return;
     }
@@ -13107,7 +13679,7 @@ async function route(req, res) {
     sendJson2(res, 200, { ok: true, file: file2 });
     return;
   }
-  const jobReveal = /^\/jobs\/([\w-]+)\/reveal$/.exec(path52);
+  const jobReveal = /^\/jobs\/([\w-]+)\/reveal$/.exec(path53);
   if (req.method === "POST" && jobReveal) {
     const job = readJob(jobReveal[1]);
     if (!job) {
@@ -13119,41 +13691,22 @@ async function route(req, res) {
       joinPath(jobDir(job), "output"),
       joinPath(jobWorkDir(job.id), "output")
     ].filter(Boolean);
-    const root = resolve(localAiRoot());
-    let target = "";
-    for (const candidate of candidates) {
-      const abs = resolve(candidate);
-      if (abs !== root && !abs.startsWith(root + sep)) continue;
-      if (fs53.existsSync(abs)) {
-        target = abs;
-        break;
-      }
-    }
+    const target = findOutputDirectory(candidates, localAiRoot());
     if (!target) {
-      for (const candidate of candidates) {
-        let abs = resolve(candidate);
-        while (abs.startsWith(root + sep) && !fs53.existsSync(abs)) abs = path52.dirname(abs);
-        if (fs53.existsSync(abs) && abs.startsWith(root)) {
-          target = abs;
-          break;
-        }
-      }
-    }
-    if (!target) {
-      sendJson2(res, 404, { ok: false, error: "\u8FD9\u4E2A\u4F5C\u4E1A\u7684\u76EE\u5F55\u5DF2\u7ECF\u88AB\u5220\u4E86" });
+      sendJson2(res, 404, { ok: false, error: "\u627E\u4E0D\u5230\u4F5C\u4E1A\u76EE\u5F55\u53CA\u6839\u76EE\u5F55\u5185\u7684\u4E0A\u7EA7\u76EE\u5F55\u3002\u8BF7\u68C0\u67E5\u8BBE\u7F6E\u4E2D\u7684 Local_AI \u6839\u76EE\u5F55\u3001\u6062\u590D\u76EE\u5F55\u6216\u91CD\u65B0\u751F\u6210\u4EA7\u7269\u3002" });
       return;
     }
     spawn7("cmd.exe", ["/c", "start", "", target], { detached: true, stdio: "ignore", windowsHide: true }).unref();
     sendJson2(res, 200, { ok: true, dir: target });
     return;
   }
-  if (req.method === "POST" && path52 === "/restart") {
+  if (req.method === "POST" && path53 === "/restart") {
     const launcher = joinPath(localAiRoot(), "scripts", "launch-restart.ps1");
-    if (!fs53.existsSync(launcher)) {
+    if (!fs55.existsSync(launcher)) {
       sendJson2(res, 404, { ok: false, error: `\u627E\u4E0D\u5230 ${launcher}` });
       return;
     }
-    const shell = fs53.existsSync(PWSH_FALLBACK) ? PWSH_FALLBACK : "pwsh";
+    const shell = fs55.existsSync(PWSH_FALLBACK) ? PWSH_FALLBACK : "pwsh";
     spawn7(shell, ["-NoProfile", "-File", launcher], {
       detached: true,
       stdio: "ignore",
@@ -13162,7 +13715,7 @@ async function route(req, res) {
     sendJson2(res, 200, { ok: true, message: "\u91CD\u542F\u4EFB\u52A1\u5DF2\u6295\u9012\uFF0C\u5927\u7EA6 10 \u79D2\u540E\u7A97\u53E3\u4F1A\u5173\u6389\u518D\u6253\u5F00" });
     return;
   }
-  sendJson2(res, 404, { ok: false, error: "not found", path: path52 });
+  sendJson2(res, 404, { ok: false, error: "not found", path: path53 });
 }
 async function handler(req, res) {
   res.on("error", () => {
@@ -13188,7 +13741,7 @@ async function startupReconcile() {
 }
 async function releaseManaged() {
   try {
-    await stopOwnedAll();
+    await dispose();
     await reapOwned();
   } catch (error) {
     console.error("[local-ai-workstation] \u91CA\u653E\u6258\u7BA1\u8FDB\u7A0B\u5931\u8D25", error);
@@ -13204,9 +13757,7 @@ function apply(ctx, config) {
     () => ctx.webServer.register({ kind: "prefix", path: PREFIX, handler }),
     "local-ai-workstation: /dsh-local/ws"
   );
-  ctx.effect(() => () => {
-    void releaseManaged();
-  }, "local-ai-workstation: release owned");
+  ctx.effect(() => () => releaseManaged(), "local-ai-workstation: release owned");
   ctx.tools.register(wsServiceTool());
   ctx.tools.register(wsJobTool());
   ctx.tools.register(wsComicTool());

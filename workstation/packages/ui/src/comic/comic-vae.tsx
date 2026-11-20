@@ -7,7 +7,7 @@ import { modelsClient } from '../shared/api/models-client';
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { PageError, PageLoading, PageEmpty } from '../shared/ui/page-feedback';
 import { Progress } from '../shared/ui/page-frame';
-import { Button, Card, Pill } from "../primitives";
+import { Button } from "../primitives";
 
 function bytesText(value: number): string {
   if (!value) return "0 B";
@@ -21,6 +21,10 @@ function bytesText(value: number): string {
   return `${size.toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
 }
 
+function statusClass(tone: "on" | "off" | undefined): string {
+  return tone === "on" ? "text-xs text-ws-ok" : tone === "off" ? "text-xs text-ws-bad" : "text-xs text-ws-warn";
+}
+
 function stateText(item: CatalogItem): { label: string; tone: "on" | "off" | undefined } {
   if (item.download?.state === "running") return { label: "下载中", tone: undefined };
   if (item.download?.state === "queued") return { label: "排队中", tone: undefined };
@@ -30,15 +34,6 @@ function stateText(item: CatalogItem): { label: string; tone: "on" | "off" | und
   return { label: "未安装", tone: "off" };
 }
 
-/**
- * VAE 页。
- *
- * VAE 是潜空间与像素之间的编解码器：出图解一半，改图（img2img / 局部重画）编一半。
- * 它按底模清单绑定（`scripts/comic/models/<id>.json` 的 `vae`），不是全局开关，
- * 所以这页分成两块：
- *   1. 机器上 VAE 目录里登记过的文件（catalog 的 kind=vae）——下载 / 校验 / 路径；
- *   2. 哪份底模正在用哪份 VAE —— 以及那份文件在不在，缺了哪个一眼看见。
- */
 export default function ComicVae() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
@@ -64,38 +59,34 @@ export default function ComicVae() {
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <Card
-        title="VAE"
-        actions={
-          <span className="flex items-center gap-2 normal-case tracking-normal">
-            {vaes ? `${installed}/${vaes.length} 已安装` : null}
+    <div className="flex flex-col gap-6">
+      <section>
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-base font-semibold">VAE</h2>
+          <div className="flex items-center gap-2 text-xs text-ws-dim">
+            {vaes ? <span>{installed}/{vaes.length} 已安装</span> : null}
             <Button onClick={() => catalogResource.refresh()}>刷新</Button>
-          </span>
-        }
-      >
-        <p className="mt-0 mb-2 leading-relaxed text-ws-dim">
-          VAE 负责把潜空间还原成像素（出图），以及把参考图压回潜空间（改图）。每份底模在清单里各绑一份，用错会发灰、发糊或色偏。
-        </p>
+          </div>
+        </header>
         {error || catalogResource.error ? <PageError>{error || catalogResource.error}</PageError> : null}
         {vaes == null ? <PageLoading>读取 VAE 目录…</PageLoading> : null}
         {vaes && !vaes.length ? <PageEmpty action={<Link href="/settings">检查工作站路径</Link>}>catalog 里还没有 VAE 条目，请核对资源配置。</PageEmpty> : null}
-        <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
+        <div className="divide-y divide-ws-border border-y border-ws-border">
           {(vaes ?? []).map((item) => {
             const state = stateText(item);
             const running = item.download?.state === "running" || item.download?.state === "queued";
             return (
-              <article key={item.id} className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-ws-border bg-ws-surface p-3 shadow-ws-soft">
+              <article key={item.id} className="flex min-w-0 flex-col gap-2 py-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <strong className="block text-[12.5px]">{item.label}</strong>
-                    <code className="mt-0.5 block truncate text-ws-dim" title={item.target}>
+                    <strong className="block text-sm">{item.label}</strong>
+                    <code className="mt-0.5 block truncate text-xs text-ws-dim" title={item.target}>
                       {item.target}
                     </code>
                   </div>
-                  <Pill state={state.tone}>{state.label}</Pill>
+                  <span className={statusClass(state.tone)}>{state.label}</span>
                 </div>
-                <div className="flex flex-wrap gap-y-1 text-ws-dim">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ws-dim">
                   <span>{bytesText(item.bytes)}</span>
                   {item.license ? <span>{item.license}</span> : null}
                   {item.required ? <span>必需</span> : <span>可选</span>}
@@ -103,13 +94,13 @@ export default function ComicVae() {
                 {running || item.status === "partial" ? (
                   <div className="flex flex-col gap-1">
                     <Progress label="VAE 下载进度" done={item.download?.bytes ?? 0} total={item.download?.total ?? 0} />
-                    <span className="text-ws-dim">
+                    <span className="text-xs text-ws-dim">
                       {bytesText(item.download?.bytes ?? item.actualBytes)} / {bytesText(item.download?.total ?? item.bytes)}
                     </span>
                   </div>
                 ) : null}
-                {item.download?.error ? <p className="m-0 text-ws-bad">{item.download.error}</p> : null}
-                {item.note ? <p className="m-0 leading-relaxed text-ws-dim">{item.note}</p> : null}
+                {item.download?.error ? <p className="m-0 text-sm text-ws-bad">{item.download.error}</p> : null}
+                {item.note ? <p className="m-0 text-sm text-ws-dim">{item.note}</p> : null}
                 <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
                   {running ? (
                     <Button onClick={() => void action(item, "DELETE")} busy={busy === item.id}>
@@ -139,26 +130,20 @@ export default function ComicVae() {
             );
           })}
         </div>
-      </Card>
+      </section>
 
-      <Card
-        title="底模绑定"
-        actions={
-          <Button onClick={() => modelsResource.refresh()}>
-            刷新
-          </Button>
-        }
-      >
-        <p className="mt-0 mb-2 leading-relaxed text-ws-dim">
-          绑定写在 <code>scripts/comic/models/&lt;id&gt;.json</code> 的 <code>vae</code> 字段。要换 VAE 就改那份清单，别在界面里临时挑——否则同一页换底模后颜色会跟着变。
-        </p>
+      <section className="border-t border-ws-border pt-6">
+        <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="m-0 text-base font-semibold">底模绑定</h2>
+          <Button onClick={() => modelsResource.refresh()}>刷新</Button>
+        </header>
         {modelsResource.error ? <PageError>{modelsResource.error}</PageError> : null}
         {modelsResource.data == null ? <PageLoading>读取底模清单…</PageLoading> : null}
         {modelsResource.data && !bases.length ? <PageEmpty action={<Link href="/settings">检查工作站路径</Link>}>还没有底模清单，请核对资源配置。</PageEmpty> : null}
         {bases.length ? (
-          <table className="w-full border-collapse text-left text-[12.5px]">
+          <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="text-ws-dim">
+              <tr className="text-xs text-ws-dim">
                 <th className="py-1 pr-3 font-normal">底模</th>
                 <th className="py-1 pr-3 font-normal">VAE 文件</th>
                 <th className="py-1 font-normal">状态</th>
@@ -168,19 +153,19 @@ export default function ComicVae() {
               {bases.map((item) => (
                 <tr key={item.id} className="border-t border-ws-border">
                   <td className="py-1.5 pr-3">
-                    {item.label} <code className="text-ws-dim">{item.id}</code>
-                    {item.id === current ? <span className="ml-2"><Pill state="on">当前默认</Pill></span> : null}
+                    {item.label} <code className="text-xs text-ws-dim">{item.id}</code>
+                    {item.id === current ? <span className="ml-2 text-xs text-ws-ok">当前默认</span> : null}
                   </td>
-                  <td className="py-1.5 pr-3"><code>{item.vae}</code></td>
+                  <td className="py-1.5 pr-3"><code className="text-xs">{item.vae}</code></td>
                   <td className="py-1.5">
-                    <Pill state={item.files?.vae ? "on" : "off"}>{item.files?.vae ? "在" : "缺"}</Pill>
+                    <span className={item.files?.vae ? 'text-xs text-ws-ok' : 'text-xs text-ws-bad'}>{item.files?.vae ? "在" : "缺"}</span>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : null}
-      </Card>
+      </section>
     </div>
   );
 }

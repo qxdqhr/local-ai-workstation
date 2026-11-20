@@ -35,6 +35,8 @@ export interface CorePaths {
   rvcPython: string;
   gptsovits: string;
   gptsovitsPython: string;
+  /** 词格工具（lyric-grid-tool）源码目录，2026-11-20 接入 */
+  lyricGrid: string;
   pythonDir: string;
   ffmpegDir: string;
 }
@@ -60,6 +62,7 @@ function compute(): CorePaths {
     rvcPython: detectRvcPython(),
     gptsovits: path.join(root, 'tools', 'GPT-SoVITS'),
     gptsovitsPython: detectGptsovitsPython(),
+    lyricGrid: path.join(root, 'tools', 'lyric-grid'),
     pythonDir: fileURLToPath(new URL('../python', import.meta.url)),
     ffmpegDir: ffmpegBinDir(root),
   };

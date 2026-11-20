@@ -5,8 +5,7 @@
  * 一旦注进 Harness 页面，宿主的按钮、输入框、列表会一起变形。
  * 需要重置的东西，只在 `.ws-app` 作用域里手写。
  *
- * 颜色一律引用 `--dsw-alias-*`：插件壳里由宿主提供；Next 壳以后补一份同名的
- * 静态值即可，组件本身不关心自己跑在哪个壳里。
+ * 颜色使用项目 --ws-* token，映射到 Tailwind theme；DSH 的兼容映射留在插件入口。
  */
 
 @layer theme, base, components, utilities;
@@ -56,10 +55,10 @@ main { padding: 22px 28px 48px; max-width: 1080px; margin-inline: auto; }
  * 宽度之外的**高度锁一屏**也在这里（见「工作台两栏骨架」那一节的说明）。
  */
 
-h1 { font-size: 22px; font-weight: 650; margin: 0 0 8px; }
-h2 { font-size: 16px; margin: 22px 0 10px; }
+h1 { font-size: var(--text-ws-title); font-weight: 650; margin: 0 0 8px; }
+h2 { font-size: var(--text-base); margin: 22px 0 10px; }
 /* 详细视图里的小节标题：与全局 h2 的 22px 上边距不同，它在卡片内部，只要一点间距 */
-.section-h { font-size: 14px; margin: 12px 0 6px; }
+.section-h { font-size: var(--text-sm); margin: 12px 0 6px; }
 p.lead { color: var(--muted); margin: 0 0 18px; }
 /* 原来这里还有一条 `.services` 的列定义，但全项目没有任何地方用这个类名：
    首页用的是 `grid hub`。删掉。 */
@@ -71,7 +70,7 @@ p.lead { color: var(--muted); margin: 0 0 18px; }
   padding: 14px;
 }
 
-label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+label { display: grid; gap: 4px; font-size: var(--text-sm); color: var(--muted); }
 /*
  * 占位文字必须显式给色。
  * 不给的话浏览器用默认的 darkgray（#757575），在 --panel-2 上只有 3.1:1，
@@ -159,11 +158,11 @@ audio { width: 100%; height: 32px; }
   max-height: 160px;
   overflow: auto;
   white-space: pre-wrap;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.45;
   color: var(--bad);
 }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
 form.stack { max-width: 720px; }
 
@@ -180,7 +179,7 @@ img.preview { max-width: 100%; border-radius: 8px; }
 .work-list li { grid-template-columns: minmax(0, 1fr) auto auto; }
 .doc-list li { grid-template-columns: 6.5em minmax(0, 1fr); }
 .doc-list code { overflow-wrap: anywhere; }
-code { font-family: var(--mono); font-size: 12px; background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
+code { font-family: var(--mono); font-size: var(--text-xs); background: var(--panel-2); padding: 1px 5px; border-radius: 5px; }
 
 .create-form-inline { display: grid; gap: 9px; }
 .create-form-inline header { margin-bottom: 0; }
@@ -265,24 +264,24 @@ main:has(.comic-shell) {
    * `edge-flush-cards: div.comic-actions ... (-14px gap)`，
    * 那 14px 正好是滚动条宽度。两条栏都加上，宽度才稳定不抖。
    */
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
 }
 .ws-right {
   /* 右栏里进度条是 sticky 的，滚动时保持可见 */
-  scrollbar-gutter: stable;
+  scrollbar-gutter: auto;
   /*
    * 左右留出内缩。右栏是滚动容器，不加的话子元素直接贴着它的边缘
    * （detector edge-flush-cards：1280px 下 detail-preview「0px gap」贴着左边）。
    * 注意这里用**负 margin 抵消不了**，所以左右各留同样宽度，视觉上对称。
    */
-  padding-left: 12px;
-  padding-right: 12px;
+  padding-left: 0;
+  padding-right: 0;
 }
 .comic-main { min-width: 0; }
 
 /* 文件输入：默认控件在各浏览器外观差异大，统一一下尺寸与字号 */
 .ref-box input[type="file"] {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   width: 100%;
   min-width: 0;
 }
@@ -294,7 +293,7 @@ main:has(.comic-shell) {
   padding: 10px 12px 8px;
   margin: 12px 0 4px;
 }
-.ref-box legend { padding: 0 6px; font-size: 12.5px; color: var(--muted); }
+.ref-box legend { padding: 0 6px; font-size: var(--text-sm); color: var(--muted); }
 .ref-list { list-style: none; margin: 4px 0 8px; padding: 0; }
 .ref-list li {
   display: flex;
@@ -302,11 +301,11 @@ main:has(.comic-shell) {
   gap: 8px;
   flex-wrap: wrap;
   padding: 4px 0;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
 }
 .ref-list li:last-child { border-bottom: 0; }
-.ref-list code { font-size: 12px; }
+.ref-list code { font-size: var(--text-xs); }
 /* LoRA 栏：勾选和强度同一行，触发词与说明各占满一行。
    中间若留一列空滑块位，未勾选的长说明会挤在右侧，和下一条叠在一起。 */
 .lora-row {
@@ -324,15 +323,15 @@ main:has(.comic-shell) {
  * 结果 gap 不生效，复选框和文字贴在一起（实际截图里就是那样）。
  * 在标签选择器上多一个 label 提高特异性即可，不必用 !important。
  */
-label.lora-on { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12.5px; }
+label.lora-on { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: var(--text-sm); }
 .lora-strength { align-items: center; gap: 7px; flex-wrap: nowrap; }
 .lora-strength input[type="range"] { width: 140px; }
-.lora-strength code { min-width: 3.2em; text-align: right; font-size: 12px; }
-.lora-trigger, .lora-note { font-size: 12px; line-height: 1.45; grid-column: 1 / -1; }
+.lora-strength code { min-width: 3.2em; text-align: right; font-size: var(--text-xs); }
+.lora-trigger, .lora-note { font-size: var(--text-xs); line-height: 1.45; grid-column: 1 / -1; }
 .lora-note { opacity: 0.85; }
 .lora-group { margin-top: 14px; }
 .lora-group:first-child { margin-top: 4px; }
-.lora-group > strong { display: block; margin: 0 0 2px; font-size: 13px; }
+.lora-group > strong { display: block; margin: 0 0 2px; font-size: var(--text-sm); }
 
 /* denoise 行：滑块 + 数值。数值用 code 固定宽度，拖动时不会左右跳 */
 .denoise-row { align-items: center; gap: 8px; }
@@ -420,7 +419,7 @@ label.lora-on { display: flex; align-items: center; gap: 7px; min-width: 0; font
    */
   background: var(--bg);
   border-top: 1px solid var(--line);
-  box-shadow: 0 -6px 12px rgb(0 0 0 / 28%);
+  box-shadow: none;
   z-index: 3;
 }
 /* 主按钮不再整行铺满：常驻条里铺满会像一条横幅 */
@@ -433,7 +432,7 @@ textarea.unfilled { border-color: var(--warn); color: var(--warn); }
 .comic-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
 .comic-head h1 { margin-bottom: 4px; }
 .comic-primary-row { flex: 1 0 100%; min-width: 0; }
-.comic-shell .comic-primary-row .acts-bottom { position: static; margin: 0; padding: 6px 0; }
+.comic-shell .comic-primary-row .acts-bottom { position: static; margin: 0; padding: 10px 0; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: none; }
 
 /* ---------------------------------------------------------------- 悬浮操作区 */
 /* 操作区。挪到**左下角**：它服务的是左栏那些设定与重跑动作，
@@ -446,13 +445,13 @@ textarea.unfilled { border-color: var(--warn); color: var(--warn); }
   max-height: 58vh;
   overflow: auto;
   z-index: 60;
-  background: color-mix(in srgb, var(--panel) 94%, black);
+  background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 12px;
   display: grid;
   gap: 10px;
-  box-shadow: 0 12px 34px rgb(0 0 0 / 45%);
+  box-shadow: none;
 }
 .comic-actions.collapsed { width: auto; padding: 8px 10px; }
 .comic-actions header { display: flex; justify-content: space-between; align-items: center; }
@@ -464,17 +463,17 @@ textarea.unfilled { border-color: var(--warn); color: var(--warn); }
   border: 1px solid var(--line);
   color: var(--muted);
   padding: 4px 9px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   border-radius: 8px;
 }
 .comic-actions .collapse-btn:hover { color: var(--text); border-color: var(--accent); }
-.acts-status, .acts-report { display: grid; gap: 3px; font-size: 12px; }
+.acts-status, .acts-report { display: grid; gap: 3px; font-size: var(--text-xs); }
 
 .comic-actions button.wide { width: 100%; text-align: center; }
 .comic-actions button.danger { background: transparent; border-color: var(--bad); color: var(--bad); }
 .comic-actions .hint {
   margin: 0 0 7px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   color: var(--muted);
 }
@@ -483,7 +482,7 @@ textarea.unfilled { border-color: var(--warn); color: var(--warn); }
    评审的 P1-6：原来 7~9 个按钮等权重、每个挂 2~3 行常驻说明，
    最响的物件成了命令堆；现在权重有层次，主操作一眼可辨。 */
 .comic-actions button.big {
-  font-size: 14px;
+  font-size: var(--text-sm);
   padding: 11px 12px;
   font-weight: 600;
 }
@@ -501,14 +500,14 @@ textarea.unfilled { border-color: var(--warn); color: var(--warn); }
   border: none;
   padding: 2px 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 .comic-actions button.disclosure:hover { color: var(--text); }
 .comic-actions button.disclosure[aria-expanded="true"] { color: var(--text); }
 /* 折叠态也要能看见「下一步该干嘛」，否则收起来就等于把状态藏了 */
 .collapsed-next {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--accent);
 }
@@ -579,7 +578,7 @@ textarea.unfilled { border-color: var(--warn); color: var(--warn); }
    行 = 分格，列 = 组。用原生 table，行列语义是白送的。
    横向可滚动：8 组 × 每列 150px 会超宽。 */
 .matrix-wrap { display: grid; gap: 8px; }
-.matrix-hint { margin: 0; font-size: 12px; max-width: 72ch; }
+.matrix-hint { margin: 0; font-size: var(--text-xs); max-width: 72ch; }
 /*
  * 矩阵：**不横向滚动**。
  *
@@ -622,7 +621,7 @@ table.matrix {
 .mx-corner,
 .mx-head,
 .mx-row {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   font-weight: 500;
   color: var(--muted);
   text-align: left;
@@ -633,21 +632,21 @@ table.matrix {
 /* 当前所在的那一列标出来，避免看串行 */
 .mx-head.current { color: var(--text); }
 .mx-head.current .mx-head-name { color: var(--accent); font-weight: 700; }
-.mx-head-name { display: block; color: var(--text); font-weight: 650; font-size: 12.5px; }
-.mx-head-style { display: block; font-family: var(--mono); font-size: 11px; color: var(--accent); }
-.mx-head-count { display: block; font-size: 11px; }
+.mx-head-name { display: block; color: var(--text); font-weight: 650; font-size: var(--text-sm); }
+.mx-head-style { display: block; font-family: var(--mono); font-size: var(--text-xs); color: var(--accent); }
+.mx-head-count { display: block; font-size: var(--text-xs); }
 .mx-head.current::after {
   content: "当前";
   display: inline-block;
   margin-top: 2px;
-  font-size: 10px;
+  font-size: var(--text-xs);
   padding: 1px 6px;
   border-radius: 999px;
   color: #1a1c14;
   background: var(--accent);
 }
 .mx-row { vertical-align: middle; }
-.mx-row-id { display: block; color: var(--text); font-family: var(--mono); font-weight: 650; font-size: 12.5px; }
+.mx-row-id { display: block; color: var(--text); font-family: var(--mono); font-weight: 650; font-size: var(--text-sm); }
 .mx-cell { vertical-align: middle; }
 .mx-cell.current { /* 当前列整列淡底，扫行时不串列 */
   background: color-mix(in srgb, var(--accent) 7%, transparent);
@@ -658,7 +657,7 @@ button.mx-thumb {
   border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
-  background: #10130d;
+  background: var(--panel-2);
   width: 100%;
   display: block;
   line-height: 0;
@@ -670,16 +669,16 @@ button.mx-thumb:hover { border-color: var(--accent); }
  * 若再按 3:4 推高度，窄屏上就会变成一条 73px 高的细缝，认不出画面。
  * 固定 104px 高 + object-fit: cover 保证任何宽度下都能看清「这是哪一格」。
  */
-button.mx-thumb img { width: 100%; display: block; height: 104px; object-fit: cover; }
+button.mx-thumb img { width: 100%; display: block; height: 140px; object-fit: contain; }
 /* 没出图：明确的空缺，不是错误 —— 用最安静的方式表达 */
 .mx-empty {
   display: grid;
   place-items: center;
   width: 100%;
   height: 104px;
-  font-size: 11.5px;
+  font-size: var(--text-xs);
   color: var(--muted);
-  background: #10130d;
+  background: var(--panel-2);
   border: 1px dashed color-mix(in srgb, var(--line) 60%, transparent);
   border-radius: 8px;
 }
@@ -739,10 +738,10 @@ button.mx-thumb img { width: 100%; display: block; height: 104px; object-fit: co
 }
 .progress-strip.live { border-color: var(--accent); }
 .ps-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.ps-count { font-size: 13px; color: var(--muted); }
-.ps-count strong { color: var(--text); font-size: 15px; }
-.ps-current { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-family: var(--mono); color: var(--accent); }
-.ps-eta { font-size: 13px; color: var(--muted); }
+.ps-count { font-size: var(--text-sm); color: var(--muted); }
+.ps-count strong { color: var(--text); font-size: var(--text-base); }
+.ps-current { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); font-family: var(--mono); color: var(--accent); }
+.ps-eta { font-size: var(--text-sm); color: var(--muted); }
 .ps-cancel { margin-left: auto; }
 .ps-bar {
   height: 6px;
@@ -800,7 +799,7 @@ button.mx-thumb img { width: 100%; display: block; height: 104px; object-fit: co
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
@@ -822,7 +821,7 @@ button.mx-thumb img { width: 100%; display: block; height: 104px; object-fit: co
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
@@ -836,7 +835,7 @@ button.ov-rerun {
   min-height: 26px;
   min-width: 30px;
   padding: 4px 8px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.2;
   background: transparent;
   color: var(--muted);
@@ -859,13 +858,13 @@ button.ov-rerun:hover:not(:disabled) { color: var(--accent); border-color: var(-
 .validate-panel.bad { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
 .vp-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .vp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.vp-list li { display: flex; align-items: baseline; gap: 7px; font-size: 13px; line-height: 1.5; }
+.vp-list li { display: flex; align-items: baseline; gap: 7px; font-size: var(--text-sm); line-height: 1.5; }
 .vp-mark {
   flex: none;
   width: 15px;
   height: 15px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   text-align: center;
   line-height: 15px;
@@ -880,7 +879,7 @@ button.vp-toggle {
   background: transparent;
   border: none;
   padding: 0;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 button.vp-toggle:hover { color: var(--text); }
@@ -888,14 +887,14 @@ button.vp-toggle:hover { color: var(--text); }
 /* ---------------------------------------------------------------- 历史版本（takes）
    同一格重跑前的旧图。核心用途是 A/B 对比与反悔。 */
 .takes { display: grid; gap: 6px; margin-top: 4px; }
-.takes-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.takes-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: var(--text-sm); }
 /*
  * 11.5px 落在可读下限之下（detector 的 tiny-text）。
  * 这一条是既有代码，但一直没被发现 —— 因为 .takes 只在**有历史版本时**才渲染，
  * 而没有 takes 时整块不出现。第一次重跑产生历史后它就露出来了。
  * 提到 12.5px，与 .takes-head 自身一致。
  */
-.takes-head .muted { font-size: 12.5px; }
+.takes-head .muted { font-size: var(--text-sm); }
 .takes-strip {
   display: flex;
   gap: 8px;
@@ -930,11 +929,11 @@ button.vp-toggle:hover { color: var(--text); }
   width: 100%;
   border-radius: 5px;
   display: block;
-  background: #10130d;
+  background: var(--panel-2);
 }
-.take figcaption { display: grid; gap: 1px; font-size: 11px; line-height: 1.35; }
+.take figcaption { display: grid; gap: 1px; font-size: var(--text-xs); line-height: 1.35; }
 .take-actions { display: flex; gap: 4px; flex-wrap: wrap; }
-.take-actions button { padding: 1px 6px; font-size: 11.5px; }
+.take-actions button { padding: 1px 6px; font-size: var(--text-xs); }
 
 .view-strip {
   display: flex;
@@ -968,7 +967,7 @@ button.vp-toggle:hover { color: var(--text); }
   .vc-when { display: none; }
 }
 .view-card:hover { border-color: var(--accent); }
-.view-card.active { border-color: var(--accent); background: var(--panel-2); box-shadow: inset 0 0 0 1px var(--accent); }
+.view-card.active { border-color: var(--accent); background: var(--panel-2); box-shadow: none; }
 
 /* ------------------------------------------------------------------ 组卡片
    这张卡片的身份来自**真实生成图**，不是来自文字。
@@ -977,7 +976,7 @@ button.vp-toggle:hover { color: var(--text); }
   position: relative;
   display: block;
   aspect-ratio: 4 / 3;
-  background: #10130d;
+  background: var(--panel-2);
   border-bottom: 1px solid var(--line);
 }
 .vc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -991,9 +990,9 @@ button.vp-toggle:hover { color: var(--text); }
   display: grid;
   place-items: center;
   height: 100%;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
-  background: #10130d;
+  background: var(--panel-2);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 45%, transparent);
 }
 /* 当前分组标记。用文字而不是纯色点 —— 颜色不该是唯一的信息载体。 */
@@ -1001,7 +1000,7 @@ button.vp-toggle:hover { color: var(--text); }
   position: absolute;
   left: 6px;
   top: 6px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
@@ -1011,7 +1010,7 @@ button.vp-toggle:hover { color: var(--text); }
 
 .vc-body { display: grid; gap: 5px; padding: 8px 9px 9px; }
 .vc-title { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
-.vc-when { font-size: 11px; color: var(--muted); flex: none; }
+.vc-when { font-size: var(--text-xs); color: var(--muted); flex: none; }
 
 /* 进度：一条细条 + 一个数字，替代原来两个胶囊。
    胶囊在这个语境里已经是状态标签（在听/没在听），借来当计数器会混淆。 */
@@ -1024,12 +1023,12 @@ button.vp-toggle:hover { color: var(--text); }
   overflow: hidden;
 }
 .vc-bar > span { display: block; height: 100%; background: var(--accent); }
-.vc-count { font-size: 11.5px; color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
+.vc-count { font-size: var(--text-xs); color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
 .vc-count.full { color: var(--ok); }
-.vc-meta { font-size: 11.5px; color: var(--muted); }
+.vc-meta { font-size: var(--text-xs); color: var(--muted); }
 
-.view-name { font-weight: 650; font-size: 13.5px; }
-.view-style { font-size: 11.5px; color: var(--accent); font-family: var(--mono); }
+.view-name { font-weight: 650; font-size: var(--text-sm); }
+.view-style { font-size: var(--text-xs); color: var(--accent); font-family: var(--mono); }
 
 .create-runs { display: grid; gap: 9px; }
 .create-runs header { align-items: baseline; margin-bottom: 0; }
@@ -1038,7 +1037,7 @@ button.style-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   padding: 5px 10px;
   border-radius: 999px;
   background: var(--panel-2);
@@ -1053,7 +1052,7 @@ button.style-chip.on { background: transparent; border-color: var(--accent); col
   border-radius: 50%;
   background: var(--warn);
   color: #1a1c14;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -1081,8 +1080,8 @@ button.style-chip.on { background: transparent; border-color: var(--accent); col
   align-items: center;
   padding: 6px 8px;
   margin: 10px 0;
-  background: color-mix(in srgb, var(--panel) 92%, transparent);
-  backdrop-filter: blur(6px);
+  background: var(--panel);
+
   border: 1px solid var(--line);
   border-radius: 10px;
 }
@@ -1094,12 +1093,12 @@ button.style-chip.on { background: transparent; border-color: var(--accent); col
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--text);
 }
 .cfg-bar > button:hover { border-color: var(--accent); background: var(--panel-2); }
-.cfg-k { color: var(--muted); font-size: 11.5px; }
-.cfg-v { font-family: var(--mono); font-size: 12px; }
+.cfg-k { color: var(--muted); font-size: var(--text-xs); }
+.cfg-v { font-family: var(--mono); font-size: var(--text-xs); }
 .cfg-v.warn { color: var(--warn); }
 
 /* 折叠开关做在标题上：整行可点，命中区域比一个小三角大得多 */
@@ -1111,10 +1110,10 @@ button.block-toggle {
   border: none;
   padding: 2px 0;
   color: var(--text);
-  font-size: 15px;
+  font-size: var(--text-base);
 }
 button.block-toggle:hover { color: var(--accent); }
-.block-caret { color: var(--muted); font-size: 11px; width: 11px; }
+.block-caret { color: var(--muted); font-size: var(--text-xs); width: 11px; }
 
 /*
  * 必须显式写这一条。
@@ -1143,9 +1142,9 @@ button.block-toggle:hover { color: var(--accent); }
    button 自带边框/内边距/居中文本，这里全部清掉，让它回到「一块图」的样子，
    但保留它作为按钮的可聚焦性。 */
 .ov-thumb {
-  background: #10130d;
+  background: var(--panel-2);
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 2px;
   /*
    * 缩略图高度按视口限，不再无条件按 3:4 撑满。
    *
@@ -1156,7 +1155,7 @@ button.block-toggle:hover { color: var(--accent); }
    * 画面仍然是最大的东西，只是不再无限膨胀。
    */
   aspect-ratio: 3 / 4;
-  max-height: min(210px, 22vh);
+  max-height: min(280px, 28vh);
   overflow: hidden;
   cursor: zoom-in;
   display: grid;
@@ -1168,17 +1167,16 @@ button.block-toggle:hover { color: var(--accent); }
 }
 .ov-thumb:hover:not(:disabled) { border-color: var(--accent); }
 .ov-thumb:disabled { cursor: default; opacity: 1; }
-.ov-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ov-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+.ov-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.ov-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: var(--text-sm); }
 .ov-scene {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.45;
   color: var(--text);
   display: -webkit-box;
-  /* 5 行而不是 3 行：缩略图限高之后这里有空间，而描述是挑图的主要依据。
-     仍然 clamp —— 太长的描述会把卡片撑成不同高度，网格会参差。 */
-  -webkit-line-clamp: 5;
+  /* 网格仅保留两行摘要，完整描述通过 title 和详细编辑读取。 */
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -1193,7 +1191,7 @@ button.block-toggle:hover { color: var(--accent); }
 }
 .detail-left { position: sticky; top: 14px; display: grid; gap: 6px; }
 .detail-preview {
-  background: #10130d;
+  background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
@@ -1251,13 +1249,13 @@ button.cmp-chip.adopt:hover { border-color: var(--ok); }
  * 原来整列标签都吃 legacy 的 `label { color: var(--muted) }`，
  * 在浅色主题下一排 12px 的浅灰标签糊在一起，谁也分不清哪行配哪个框。
  */
-.detail-right > label { color: var(--text); font-size: 12.5px; }
-.detail-right > label .text-ws-dim { color: var(--muted); font-size: 12px; }
+.detail-right > label { color: var(--text); font-size: var(--text-sm); }
+.detail-right > label .text-ws-dim { color: var(--muted); font-size: var(--text-xs); }
 .dialogue-block { border-top: 1px solid var(--line); padding-top: 10px; }
-.dialogue-block h3 { margin: 0 0 8px; font-size: 14px; }
+.dialogue-block h3 { margin: 0 0 8px; font-size: var(--text-sm); }
 /* 折叠标题（「这一格最终提交的提示词」）实测只有 548×17px 高。
    加垂直内边距到 ~26px，别让一行小字成为唯一的点击目标。 */
-details.compiled summary { cursor: pointer; font-size: 13px; color: var(--muted); padding: 4px 0; min-height: 26px; }
+details.compiled summary { cursor: pointer; font-size: var(--text-sm); color: var(--muted); padding: 4px 0; min-height: 26px; }
 
 /* ---------------------------------------------------------------- 对白落点示意 */
 /* 结构说明：.detail-preview 是 grid 居中的外框，里面放 .bubble-stage。
@@ -1332,7 +1330,7 @@ details.compiled summary { cursor: pointer; font-size: 13px; color: var(--muted)
   position: absolute;
   right: 4px;
   bottom: 4px;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 15px;
   padding: 0 5px;
   border-radius: 4px;
@@ -1344,7 +1342,7 @@ details.compiled summary { cursor: pointer; font-size: 13px; color: var(--muted)
 .stage-tag.preview-busy { left: auto; right: 8px; opacity: 0.85; }
 .guide-mark {
   flex: none;
-  font-size: 11px;
+  font-size: var(--text-xs);
   font-weight: 700;
   color: #1a1c14;
   background: var(--accent);
@@ -1450,10 +1448,10 @@ button.toggle.on { background: transparent; border-color: var(--accent); color: 
 .bubble-edit { border-top: 1px solid var(--line); padding-top: 6px; display: grid; gap: 5px; }
 .bubble-edit .row > input { flex: 1; min-width: 90px; }
 .coords { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; }
-label.coord { font-size: 11px; gap: 2px; }
-label.coord input { width: 100%; padding: 4px 6px; font-size: 12px; }
+label.coord { font-size: var(--text-xs); gap: 2px; }
+label.coord input { width: 100%; padding: 4px 6px; font-size: var(--text-xs); }
 /* 对白列表里的一行小提示（尾巴起点未定、尾巴坐标被藏起来之类） */
-p.coord-hint { font-size: 11.5px; margin: 0; }
+p.coord-hint { font-size: var(--text-xs); margin: 0; }
 .page-fig { margin: 0; display: grid; gap: 6px; }
 .page-fig img { width: 100%; border-radius: 8px; border: 1px solid var(--line); display: block; }
 .page-fig a { display: block; }
@@ -1469,7 +1467,7 @@ img.contact-img { width: 100%; border-radius: 8px; border: 1px solid var(--line)
 /* 导出条：成品图 tab 顶部 */
 .export-bar { display: grid; gap: 8px; margin-bottom: 4px; }
 .export-bar header { margin-bottom: 0; align-items: baseline; }
-label.check { gap: 6px; align-items: center; font-size: 13px; color: var(--text); }
+label.check { gap: 6px; align-items: center; font-size: var(--text-sm); color: var(--text); }
 label.check input { margin: 0; }
 
 /*
@@ -1546,7 +1544,7 @@ button.icon:hover { color: var(--bad); }
 }
 .left-tabs button {
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 /* 子 tab 面板：不再需要折叠块的外框，去掉多余外边距 */
 .left-tabbody > .card,
@@ -1579,7 +1577,7 @@ button.icon:hover { color: var(--bad); }
   flex-direction: column;
   height: 100%;
   min-width: 0;
-  box-shadow: 0 16px 28px -20px #070806;
+  box-shadow: none;
   transition: border-color 160ms ease-out, background-color 160ms ease-out, box-shadow 160ms ease-out;
 }
 .desk a.hub-card .muted { overflow-wrap: break-word; }
@@ -1592,7 +1590,7 @@ button.icon:hover { color: var(--bad); }
   font-variant-numeric: tabular-nums;
 }
 .desk a.hub-card:hover,
-.desk a.proj-card:hover { box-shadow: 0 18px 32px -16px #070806; }
+.desk a.proj-card:hover { border-color: var(--line); }
 .desk .work-list { font-variant-numeric: tabular-nums; }
 .desk .work-list a:first-child { font-weight: 650; }
 
@@ -1631,7 +1629,7 @@ button.icon:hover { color: var(--bad); }
 .layer-index { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .part-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .part-compare figure { margin: 0; display: grid; gap: 6px; }
-.part-compare figcaption { color: var(--muted); font-size: 13px; }
+.part-compare figcaption { color: var(--muted); font-size: var(--text-sm); }
 .part-compare .layer-stage { width: 100%; }
 .part-prompt { display: grid; gap: 6px; }
 .part-prompt summary { cursor: pointer; }
@@ -1659,7 +1657,7 @@ button.icon:hover { color: var(--bad); }
 }
 .layer-pick code {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1701,23 +1699,25 @@ button.icon:hover { color: var(--bad); }
 @source "../../plugin/src/**/*.tsx";
 
 @theme {
-  --color-ws-bg: var(--dsw-alias-bg-base);
-  --color-ws-surface: var(--dsw-alias-bg-layer-1);
-  --color-ws-raised: var(--dsw-alias-bg-layer-2);
-  --color-ws-border: var(--dsw-alias-border-l1);
-  --color-ws-border-strong: var(--dsw-alias-border-l2);
-  --color-ws-text: var(--dsw-alias-label-primary);
-  --color-ws-dim: var(--dsw-alias-label-secondary);
-  --color-ws-idle: var(--dsw-alias-state-idle-primary);
-  --color-ws-ok: var(--dsw-alias-state-success-primary);
-  --color-ws-bad: var(--dsw-alias-state-error-primary);
-  --color-ws-warn: var(--dsw-alias-state-warn-primary);
-  --color-ws-brand: var(--dsw-alias-brand-primary);
+  --color-ws-bg: var(--ws-bg);
+  --color-ws-surface: var(--ws-surface);
+  --color-ws-raised: var(--ws-raised);
+  --color-ws-border: var(--ws-border);
+  --color-ws-border-strong: var(--ws-border-strong);
+  --color-ws-text: var(--ws-text);
+  --color-ws-dim: var(--ws-dim);
+  --color-ws-idle: var(--ws-idle);
+  --color-ws-ok: var(--ws-ok);
+  --color-ws-bad: var(--ws-bad);
+  --color-ws-warn: var(--ws-warn);
+  --color-ws-brand: var(--ws-brand);
   --color-ws-canvas: var(--color-ws-bg);
   --color-ws-brand-soft: var(--color-ws-brand);
 
-  --shadow-ws-soft: 0 1px 2px rgb(0 0 0 / 0.07);
-  --shadow-ws-card: 0 1px 2px rgb(0 0 0 / 0.06), 0 12px 28px rgb(0 0 0 / 0.07);
+  --shadow-ws-soft: none;
+  --shadow-ws-card: none;
+  --text-ws-title: 22px;
+  --text-ws-title--line-height: 1.3;
 
   --font-ws-sans: "Segoe UI", "Microsoft YaHei", sans-serif;
   --font-ws-mono: Consolas, "Cascadia Mono", monospace;
@@ -1726,8 +1726,13 @@ button.icon:hover { color: var(--bad); }
 }
 
 @layer base {
+  :where(.ws-scope) :where(h1) { font-size: var(--text-ws-title); font-weight: 600; }
+  :where(.ws-scope) :where(h2) { font-size: var(--text-base); font-weight: 600; }
+  :where(.ws-scope) :where(h3) { font-size: var(--text-sm); font-weight: 600; }
   /* 只作用于面板内部。宿主样式一律不碰。 */
 .ws-scope {
+  font-size: var(--text-sm);
+  line-height: 1.5;
   --color-ws-canvas: color-mix(in srgb, var(--color-ws-bg) 72%, var(--color-ws-surface) 28%);
 }
 
@@ -1797,6 +1802,13 @@ button.icon:hover { color: var(--bad); }
   display: none;
 }
 
+/* Pane headers own tab positioning; only their content regions scroll. */
+.comic-pane-tabs .ws-tabbar {
+  margin: 0;
+  flex-wrap: nowrap;
+  border-bottom: 0;
+}
+
 /* 内嵌 panel 的页签保留原来的上下留白；左栏、脚本、Live2D 各有自己的节奏。 */
 .ws-app .tabs {
   --ws-tabbar-margin: 20px 0 14px;
@@ -1836,7 +1848,7 @@ button.icon:hover { color: var(--bad); }
   background: transparent;
   color: var(--color-ws-dim);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
@@ -1940,47 +1952,48 @@ button.icon:hover { color: var(--bad); }
   .ws-tabnav .ws-tab {
     padding-right: 7px;
     padding-left: 7px;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
 }
 
 /* ------------------------------------------------------------------ 独立窗口 */
 /*
- * 独立浏览器窗口里没有 DSH 宿主，拿不到 --dsw-alias-*。
- * 这里给一套自包含的浅色/深色 fallback，避免出现“暗底黑字”。
+ * 项目自带亮暗主题；根节点声明让 Tailwind theme 变量在独立网页中正确计算。
  */
+:root,
 body:not([data-dsh-theme]) .ws-window {
-  --dsw-alias-bg-base: #f5f4ef;
-  --dsw-alias-bg-layer-1: #ffffff;
-  --dsw-alias-bg-layer-2: #ecebe5;
-  --dsw-alias-border-l1: #d8d6cd;
-  --dsw-alias-border-l2: #b9b5a8;
-  --dsw-alias-label-primary: #1b1b18;
-  --dsw-alias-label-secondary: #6d6a60;
-  --dsw-alias-state-idle-primary: #a5a197;
-  --dsw-alias-state-success-primary: #3d8b5f;
-  --dsw-alias-state-error-primary: #b4372e;
-  --dsw-alias-state-warn-primary: #a86b1f;
-  --dsw-alias-brand-primary: #8a6a3b;
+  --ws-bg: #f5f4ef;
+  --ws-surface: #ffffff;
+  --ws-raised: #ecebe5;
+  --ws-border: #d8d6cd;
+  --ws-border-strong: #b9b5a8;
+  --ws-text: #1b1b18;
+  --ws-dim: #6d6a60;
+  --ws-idle: #a5a197;
+  --ws-ok: #3d8b5f;
+  --ws-bad: #b4372e;
+  --ws-warn: #a86b1f;
+  --ws-brand: #8a6a3b;
   background: var(--color-ws-canvas);
   color: var(--color-ws-text);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
+  :root,
   body:not([data-dsh-theme]) .ws-window {
-    --dsw-alias-bg-base: #151715;
-    --dsw-alias-bg-layer-1: #1c1f1c;
-    --dsw-alias-bg-layer-2: #252923;
-    --dsw-alias-border-l1: #333a33;
-    --dsw-alias-border-l2: #4a5348;
-    --dsw-alias-label-primary: #e8eadf;
-    --dsw-alias-label-secondary: #9aa394;
-    --dsw-alias-state-idle-primary: #6b7469;
-    --dsw-alias-state-success-primary: #6fbf8f;
-    --dsw-alias-state-error-primary: #e07a6e;
-    --dsw-alias-state-warn-primary: #d9a45b;
-    --dsw-alias-brand-primary: #d6b26a;
+    --ws-bg: #151715;
+    --ws-surface: #1c1f1c;
+    --ws-raised: #252923;
+    --ws-border: #333a33;
+    --ws-border-strong: #4a5348;
+    --ws-text: #e8eadf;
+    --ws-dim: #9aa394;
+    --ws-idle: #6b7469;
+    --ws-ok: #6fbf8f;
+    --ws-bad: #e07a6e;
+    --ws-warn: #d9a45b;
+    --ws-brand: #d6b26a;
     color-scheme: dark;
   }
 }

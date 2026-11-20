@@ -17,11 +17,11 @@ import { normalizeBgm, type BgmConfig } from "./comic/bgm.ts";
 import { panelFile } from "./comic/paths.ts";
 import { loadSpec } from "./comic/spec.ts";
 import { resolveView } from "./comic/views.ts";
-import { boot } from "./queue";
-import { jobWorkDir } from "./paths";
-import { newJobId, writeJob } from "./store";
-import type { Job, Lang } from "./types";
-import { assertCharacterName, ensureCharacterDir, voiceDir } from "./voices";
+import { boot } from "./queue.ts";
+import { jobWorkDir } from "./paths.ts";
+import { newJobId, writeJob } from "./store.ts";
+import type { Job, Lang } from "./types.ts";
+import { assertCharacterName, ensureCharacterDir, voiceDir } from "./voices.ts";
 
 function clean(text: string) {
   return text.replace(/\0/g, "").trim();
@@ -48,6 +48,12 @@ function createFromJson(body: Record<string, unknown>): Job {
     return createCharacter(body, listed.map((item) => String(item)));
   }
   throw new Error("未知作业类型");
+}
+
+export function startAnimateJob(body: Record<string, unknown>): Job {
+  const job = createAnimate(body);
+  boot();
+  return job;
 }
 
 function createAnimate(body: Record<string, unknown>): Job {
@@ -138,6 +144,8 @@ function createAnimate(body: Record<string, unknown>): Job {
     subtitle: merged.subtitle,
     interp: merged.interp,
     bgm: merged.bgm,
+    // 可选画布：{ width, height, band }（热点有声片用它把字幕放到白带里）
+    ...(body.canvas && typeof body.canvas === "object" ? { canvas: body.canvas } : {}),
   });
   writeJob(job);
   return job;
@@ -220,6 +228,44 @@ function readImageMode(body: Record<string, unknown>, label = "") {
   return { mode, denoise, reference, mask };
 }
 
+function readRandomLoraSources(body: Record<string, unknown>) {
+  const raw = body.randomLoraSources;
+  if (!Array.isArray(raw)) return undefined;
+  const out: { name: string; kind: string; strength_model: number; strength_clip: number; strengthSource?: 'policy' | 'hint' }[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const row = item as Record<string, unknown>;
+    if (typeof row.name !== 'string' || !row.name) continue;
+    if (typeof row.kind !== 'string' || !row.kind) continue;
+    if (!Number.isFinite(row.strength_model) || !Number.isFinite(row.strength_clip)) continue;
+    const strengthSource = row.strengthSource === 'policy' || row.strengthSource === 'hint' ? row.strengthSource : undefined;
+    out.push({
+      name: row.name,
+      kind: row.kind,
+      strength_model: Number(row.strength_model),
+      strength_clip: Number(row.strength_clip),
+      ...(strengthSource ? { strengthSource } : {}),
+    });
+  }
+  return out.length ? out : undefined;
+}
+
+function readRandomPromptSources(body: Record<string, unknown>) {
+  const raw = body.randomPromptSources;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const out: Record<string, { id: string; revision: number; name: string }> = {};
+  for (const key of ["character", "plot", "work"] as const) {
+    const item = (raw as Record<string, unknown>)[key];
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const row = item as Record<string, unknown>;
+    if (typeof row.id !== "string" || !row.id) continue;
+    if (!Number.isInteger(row.revision) || Number(row.revision) < 1) continue;
+    if (typeof row.name !== "string") continue;
+    out[key] = { id: row.id, revision: Number(row.revision), name: row.name };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 function createImage(body: Record<string, unknown>, id?: string) {
   const positive = clean(String(body.positive ?? ""));
   if (!positive) throw new Error("请填写正向提示词");
@@ -227,6 +273,8 @@ function createImage(body: Record<string, unknown>, id?: string) {
   const height = Number(body.height ?? 1152);
   if (width < 256 || width > 2048 || height < 256 || height > 2048) throw new Error("宽高需在 256 到 2048 之间");
   const gen = readImageMode(body);
+  const randomPromptSources = readRandomPromptSources(body);
+  const randomLoraSources = readRandomLoraSources(body);
   const job = base(
     "image",
     positive.slice(0, 32) || "文生图",
@@ -242,10 +290,25 @@ function createImage(body: Record<string, unknown>, id?: string) {
       denoise: gen.denoise,
       reference: gen.reference,
       mask: gen.mask,
+      ...(randomPromptSources ? { randomPromptSources } : {}),
+      ...(randomLoraSources ? { randomLoraSources } : {}),
+      ...(body.scheduled === true ? { scheduled: true } : {}),
     },
     id,
   );
   writeJob(job);
+  return job;
+}
+
+/** 写入文生图作业记录，不启动队列调度器（供测试与纯落盘场景）。 */
+export function createImageJob(body: Record<string, unknown>): Job {
+  return createImage(body);
+}
+
+/** 程序内提交文生图作业（定时模块等），与 HTTP POST /jobs 字段一致。 */
+export function enqueueImageJob(body: Record<string, unknown>): Job {
+  const job = createImageJob(body);
+  boot();
   return job;
 }
 
@@ -269,6 +332,24 @@ async function createImageForm(form: FormData) {
   };
   const reference = await save("reference", "reference.png");
   const mask = await save("mask", "mask.png");
+  const rawSources = form.get("randomPromptSources");
+  let randomPromptSources: unknown;
+  if (typeof rawSources === "string" && rawSources.trim()) {
+    try {
+      randomPromptSources = JSON.parse(rawSources);
+    } catch {
+      randomPromptSources = undefined;
+    }
+  }
+  const rawLoraSources = form.get("randomLoraSources");
+  let randomLoraSources: unknown;
+  if (typeof rawLoraSources === "string" && rawLoraSources.trim()) {
+    try {
+      randomLoraSources = JSON.parse(rawLoraSources);
+    } catch {
+      randomLoraSources = undefined;
+    }
+  }
   return createImage(
     {
       modelVersion: form.get("modelVersion"),
@@ -282,6 +363,8 @@ async function createImageForm(form: FormData) {
       denoise: form.get("denoise"),
       reference,
       mask,
+      ...(randomPromptSources ? { randomPromptSources } : {}),
+      ...(randomLoraSources ? { randomLoraSources } : {}),
     },
     id,
   );

@@ -65,34 +65,27 @@ export default function DubLibrary({ speakers, weights, refMissing }: Props) {
   }
 
   return (
-    <section className="rounded-xl border border-ws-border bg-ws-surface p-3.5 grid gap-2">
+    <section className="grid gap-4 border-t border-ws-border py-4">
       <DraftNotice recovered={draft.recovered} conflict={draft.conflict} />
-      <header>
-        <strong>角色库</strong>
-        <span className="text-ws-dim">全局。一个人是一对已经训好的权重。</span>
-      </header>
+      <strong>角色库</strong>
       {refMissing.length ? (
         <p className="text-ws-bad">
           还不能开声：{refMissing.join("；")}。把固定参考音写进{" "}
           <code>tools/GPT-SoVITS/GPT_SoVITS/configs/tts_infer.yaml</code> 的 custom 段。
         </p>
-      ) : (
-        <p className="text-ws-dim">推理配置里的固定参考音已就绪。界面不管理 wav。</p>
-      )}
+      ) : null}
       {!weights.gpt.length || !weights.sovits.length ? (
-        <p className="text-ws-dim">
-          权重目录是空的。先在 GPT-SoVITS 原来的 WebUI 里训练，训完再回到这里登记。
-        </p>
+        <p className="m-0 text-sm text-ws-warn">权重目录为空，需先训练 GPT / SoVITS 权重。</p>
       ) : null}
       {Object.keys(list).length ? (
         <ul className="m-0 list-none p-0 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
           {Object.entries(list).map(([speakerId, speaker]) => (
             <li
               key={speakerId}
-              className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-ws-border bg-ws-surface p-3 shadow-ws-soft"
+              className="flex min-w-0 flex-col gap-3 border-b border-ws-border py-3"
             >
               <span className="min-w-0">
-                <strong className="block truncate text-[12.5px]">{speaker.name}</strong>
+                <strong className="block truncate text-sm">{speaker.name}</strong>
                 <code className="mt-0.5 block truncate text-ws-dim" title={speakerId}>
                   {speakerId}
                 </code>

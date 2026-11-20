@@ -1,0 +1,916 @@
+/**
+ * 热点池 → DeepSeek 剧本 → script.json / comic.json 自动交接。
+ *
+ * 读 work/comic-daily/hot-topics.json，选题打分，调 AI 写 4×2 格稿，
+ * 把 cast 映射成 promptlib 里的单人/双人 characterTags。
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { localAiRoot } from "../config.ts";
+import type { ShotStyle } from "../schedule/types.ts";
+import { DEFAULT_LAYOUT, writeLayoutFile, writeSpecFile } from "./project.ts";
+import { loadPromptLib, loadSpec } from "./spec.ts";
+import { COMIC_PATHS, comicProjectDir } from "./paths.ts";
+import type { CanvasConfig, PromptLibrary } from "./types.ts";
+import { confirmStep, createScript, saveDraft } from "../script/disk.ts";
+import type { ComicScript } from "../script/logic.ts";
+import { renumber, type ScriptStep } from "../script/logic.ts";
+
+export class HotAutoError extends Error {}
+
+/** 热点卡片，与 hot-topic-sync.py 写入的结构一致。 */
+export interface HotTopic {
+  id: string;
+  source: string;
+  title: string;
+  url: string;
+  heat?: number;
+  date: string;
+  state: "pending" | "used" | "expired" | string;
+  collectedAt?: string;
+  usedAt?: string;
+}
+
+export interface HotPool {
+  schema?: number;
+  updatedAt?: string;
+  items: HotTopic[];
+}
+
+export interface HotTopicSource {
+  kind: "hot-topic";
+  title: string;
+  url: string;
+  source: string;
+  hotId: string;
+  generatedAt: string;
+  /** 本次抽签使用的角色 key */
+  cast?: string[];
+}
+
+export type HotComicScript = Omit<ComicScript, "source"> & {
+  source?: HotTopicSource;
+  /** normalize 软约束告警（不阻塞流程）。 */
+  warnings?: string[];
+};
+
+export interface PickHotOpts {
+  /** 基准日期，默认今天（UTC+8 日历日按 ISO date 字段比较）。 */
+  now?: Date;
+  maxAgeDays?: number;
+}
+
+export interface CastEntry {
+  key: string;
+  appearance: string;
+  persona: string;
+}
+
+/** 有 GPT-SoVITS 声线的角色（明日方舟等无声线角色不参与自动出片）。 */
+export const VOICE_CAST = [
+  "hanami_saki",
+  "fujita_kotone",
+  "hanami_ume",
+  "kuramoto_china",
+  "himezaki_rinami",
+  "shizuku_sumika",
+  "tsukimura_temari",
+  "arimura_mao",
+  "katsuragi_lilja",
+  "shinosawa_hiro",
+  "juo_sena",
+  "hataya_misuzu",
+  "amaya_tsubame",
+] as const;
+
+export type VoiceCastKey = (typeof VOICE_CAST)[number];
+
+const DEFAULT_TONES = ["无特殊感情", "轻快", "认真", "害羞", "惊讶", "慌张"] as const;
+
+/** 每角色可用语气（prompt 白名单 + normalize 过滤）。 */
+export const TONE_WHITELIST: Record<string, readonly string[]> = {
+  hanami_saki: ["认真", "害羞", "别扭+责怪", "抓狂", "欣喜", "无特殊感情"],
+  fujita_kotone: ["轻快", "敷衍", "惊讶+吐槽", "撒娇", "无特殊感情"],
+  hanami_ume: ["活力", "欣喜+激动", "慌张", "委屈", "激动", "无特殊感情"],
+  kuramoto_china: [...DEFAULT_TONES],
+  himezaki_rinami: [...DEFAULT_TONES],
+  shizuku_sumika: [...DEFAULT_TONES],
+  tsukimura_temari: [...DEFAULT_TONES],
+  arimura_mao: [...DEFAULT_TONES],
+  katsuragi_lilja: [...DEFAULT_TONES],
+  shinosawa_hiro: [...DEFAULT_TONES],
+  juo_sena: [...DEFAULT_TONES],
+  hataya_misuzu: [...DEFAULT_TONES],
+  amaya_tsubame: [...DEFAULT_TONES],
+};
+
+/** closeup 风格 8 格固定景别轮换（英文关键词写进 scene 开头）。 */
+export const SHOT_ROTATION = [
+  "wide shot",
+  "medium shot",
+  "medium shot",
+  "close-up",
+  "medium shot",
+  "close-up",
+  "low angle",
+  "close-up",
+] as const;
+
+export const HOT_CANVAS: CanvasConfig = { width: 864, height: 1536, note: "9:16 hot comic" };
+export const HOT_CANVAS_FALLBACK: CanvasConfig = { width: 832, height: 1472, note: "9:16 fallback" };
+
+export const SHOT_FRAMING_POSITIVE =
+  "no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame";
+
+export const SHOT_FRAMING_NEGATIVE = "extreme close-up, face filling the frame, cropped head, tight face shot";
+
+const SHOT_KEYWORDS = /\b(wide shot|medium shot|close[- ]?up|low angle|wide angle)\b/i;
+
+const ZH_MAX_LEN = 14;
+const TEXT_MAX_LEN = 16;
+
+const CAST_PERSONA: Record<string, string> = {
+  hanami_saki: "花海咲季：要强、体面、怕被看穿，家事全能",
+  fujita_kotone: "藤田ことね：精打细算、嘴上不饶人、其实温柔",
+  hanami_ume: "花海佑芽：想被认可、跟着姐姐、笨拙的努力",
+  kuramoto_china: "仓本千奈：天然、认真还债、偶尔脱线",
+  himezaki_rinami: "姬崎莉波：温柔大姐姐、照顾人、稳得住场",
+  shizuku_sumika: "篠泽广：冷淡寡言、洞察力强、偶尔毒舌",
+  tsukimura_temari: "月村手毬：好胜、自律、对身材很在意",
+  arimura_mao: "有村麻央：酷帅反差、舞台感强、嘴硬",
+  katsuragi_lilja: "葛城リーリヤ：努力家、略怯场、真诚",
+  shinosawa_hiro: "篠泽広系练习生：认真、礼貌、带点拘谨",
+  juo_sena: "十王诗央：自信从容、领导力、爱开玩笑",
+  hataya_misuzu: "叶山翠：利落干脆、行动派、护短",
+  amaya_tsubame: "天谷燕：热心肠、嗓门大、讲义气",
+};
+
+const CAST_LABEL: Record<string, string> = {
+  hanami_saki: "咲季",
+  fujita_kotone: "ことね",
+  hanami_ume: "佑芽",
+  kuramoto_china: "千奈",
+  himezaki_rinami: "莉波",
+  shizuku_sumika: "広",
+  tsukimura_temari: "手毬",
+  arimura_mao: "麻央",
+  katsuragi_lilja: "リーリヤ",
+  shinosawa_hiro: "広",
+  juo_sena: "诗央",
+  hataya_misuzu: "翠",
+  amaya_tsubame: "燕",
+};
+
+const DUO_TAGS: Record<string, string> = {
+  "hanami_saki+fujita_kotone": "saki_and_kotone",
+  "fujita_kotone+hanami_saki": "saki_and_kotone",
+  "hanami_saki+hanami_ume": "saki_and_ume",
+  "hanami_ume+hanami_saki": "saki_and_ume",
+  "hanami_ume+fujita_kotone": "ume_and_kotone",
+  "fujita_kotone+hanami_ume": "ume_and_kotone",
+};
+
+const DEEPSEEK_API = "https://api.deepseek.com/chat/completions";
+const DEEPSEEK_MODEL = "deepseek-chat";
+const DEFAULT_CREDENTIALS = path.join(
+  process.env.USERPROFILE ?? process.env.HOME ?? "",
+  ".dsh",
+  ".credentials.yaml",
+);
+
+const SCORE_BOOST = ["为什么", "如何", "怎么", "该不该", "争议", "女子", "男子", "老人", "孩子"];
+const SCORE_PENALTY = ["会晤", "峰会", "元首", "总统", "外交"];
+
+export function hotTopicsFile(custom?: string): string {
+  return custom ?? path.join(localAiRoot(), "work", "comic-daily", "hot-topics.json");
+}
+
+export function readHotPool(file?: string): HotPool {
+  const target = file ?? hotTopicsFile();
+  if (!fs.existsSync(target)) {
+    throw new HotAutoError(`没有热点池：${target}（先跑 hot-topic-sync.py）`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fs.readFileSync(target, "utf8"));
+  } catch (err) {
+    throw new HotAutoError(`热点池不是合法 JSON (${target}): ${err instanceof Error ? err.message : err}`);
+  }
+  const body = parsed as Record<string, unknown>;
+  const items = Array.isArray(body.items) ? body.items : [];
+  return {
+    schema: typeof body.schema === "number" ? body.schema : undefined,
+    updatedAt: typeof body.updatedAt === "string" ? body.updatedAt : undefined,
+    items: items.filter(isHotTopic),
+  };
+}
+
+export interface HotPoolSnapshot {
+  updatedAt?: string;
+  pending: number;
+  total: number;
+  recent: HotTopic[];
+}
+
+/** 读热点池快照（只读，文件缺失时返回空池）。 */
+export function readHotPoolSnapshot(): HotPoolSnapshot {
+  try {
+    const pool = readHotPool();
+    const pending = pool.items.filter((item) => item.state === "pending");
+    return {
+      updatedAt: pool.updatedAt,
+      pending: pending.length,
+      total: pool.items.length,
+      recent: pending.slice(0, 5),
+    };
+  } catch {
+    return { pending: 0, total: 0, recent: [] };
+  }
+}
+
+function isHotTopic(raw: unknown): raw is HotTopic {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return false;
+  const row = raw as Record<string, unknown>;
+  return (
+    typeof row.id === "string" &&
+    typeof row.source === "string" &&
+    typeof row.title === "string" &&
+    typeof row.url === "string" &&
+    typeof row.date === "string" &&
+    typeof row.state === "string"
+  );
+}
+
+function parseIsoDate(s: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s.trim());
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+function calendarAgeDays(date: string, now: Date): number | null {
+  const start = parseIsoDate(date);
+  if (!start) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const itemDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  return Math.floor((today.getTime() - itemDay.getTime()) / 86_400_000);
+}
+
+/** 热点标题打分：生活冲突类加分，时政外交减分，有 heat 再加一分。 */
+export function scoreHotTopic(title: string, heat?: number): number {
+  let score = 0;
+  if (SCORE_BOOST.some((k) => title.includes(k))) score += 2;
+  if (SCORE_PENALTY.some((k) => title.includes(k))) score -= 3;
+  if (typeof heat === "number" && heat > 0) score += 1;
+  return score;
+}
+
+export function pickHotTopic(pool: HotPool, opts: PickHotOpts = {}): HotTopic | null {
+  const now = opts.now ?? new Date();
+  const maxAge = opts.maxAgeDays ?? 7;
+  const candidates = pool.items.filter((item) => {
+    if (item.state !== "pending") return false;
+    const age = calendarAgeDays(item.date, now);
+    if (age === null || age < 0 || age > maxAge) return false;
+    return true;
+  });
+  if (!candidates.length) return null;
+  candidates.sort((a, b) => {
+    const diff = scoreHotTopic(b.title, b.heat) - scoreHotTopic(a.title, a.heat);
+    return diff !== 0 ? diff : a.collectedAt?.localeCompare(b.collectedAt ?? "") ?? 0;
+  });
+  return candidates[0];
+}
+
+export function readDeepSeekKey(credentialsPath = DEFAULT_CREDENTIALS): string {
+  if (!credentialsPath) {
+    throw new HotAutoError("未指定凭证文件路径");
+  }
+  if (!fs.existsSync(credentialsPath)) {
+    throw new HotAutoError(`找不到凭证文件：${credentialsPath}`);
+  }
+  const text = fs.readFileSync(credentialsPath, "utf8");
+  const m = /^\s*DEEPSEEK_API_KEY:\s*(\S+)\s*$/m.exec(text);
+  if (!m) {
+    throw new HotAutoError("凭证文件里没有 DEEPSEEK_API_KEY");
+  }
+  return m[1].trim();
+}
+
+function seededUnit(seed: number): number {
+  const x = Math.sin(seed) * 10000;
+  return x - Math.floor(x);
+}
+
+/** 从有声线角色池抽签：主推 1 人 + 30% 概率加第二人。 */
+export function pickCastPicked(seed: number): VoiceCastKey[] {
+  const pool = [...VOICE_CAST];
+  const primaryIdx = Math.floor(seededUnit(seed) * pool.length);
+  const primary = pool.splice(primaryIdx, 1)[0];
+  if (seededUnit(seed + 1) < 0.3 && pool.length) {
+    const duoIdx = Math.floor(seededUnit(seed + 2) * pool.length);
+    return [primary, pool[duoIdx]];
+  }
+  return [primary];
+}
+
+export function loadHotCast(castKeys: string[], lib?: PromptLibrary): CastEntry[] {
+  const promptLib = lib ?? loadPromptLib();
+  return castKeys
+    .filter((key) => (VOICE_CAST as readonly string[]).includes(key))
+    .map((key) => ({
+      key,
+      appearance: promptLib.character[key] ?? "",
+      persona: CAST_PERSONA[key] ?? key,
+    }))
+    .filter((entry) => entry.appearance);
+}
+
+const VARIETY_SHOTS = ["medium shot", "wide shot", "low angle", "wide angle"] as const;
+
+/** 按镜头风格生成逐格景别序列。 */
+export function buildShotRotation(style: ShotStyle, panelCount: number): string[] {
+  if (style === "closeup") {
+    return Array.from({ length: panelCount }, (_, i) => SHOT_ROTATION[i % SHOT_ROTATION.length]);
+  }
+  const maxClose = style === "wide" ? 1 : 2;
+  const slots = Array.from({ length: panelCount }, () => "medium shot");
+  if (panelCount > 0) slots[0] = "wide shot";
+  const positions =
+    maxClose === 1
+      ? [Math.min(panelCount - 1, Math.max(1, Math.floor(panelCount * 0.4)))]
+      : [
+          Math.min(panelCount - 1, Math.max(1, Math.floor(panelCount * 0.35))),
+          Math.min(panelCount - 1, Math.max(2, Math.floor(panelCount * 0.65))),
+        ];
+  for (const pos of positions.slice(0, maxClose)) {
+    if (pos > 0 && pos < panelCount) slots[pos] = "close-up";
+  }
+  for (let i = 1; i < panelCount; i++) {
+    if (slots[i] === "close-up") continue;
+    slots[i] = VARIETY_SHOTS[i % VARIETY_SHOTS.length];
+  }
+  return slots;
+}
+
+function toneOptionsBlock(castKeys: string[]): string {
+  return castKeys
+    .map((key) => {
+      const label = CAST_LABEL[key] ?? key;
+      const tones = (TONE_WHITELIST[key] ?? DEFAULT_TONES).join(" / ");
+      return `  - ${key}（${label}）：${tones}`;
+    })
+    .join("\n");
+}
+
+function comedyRolesBlock(cast: CastEntry[]): string {
+  if (cast.length < 2) {
+    return `本片为单人主线。让 ${cast[0]?.key ?? "主角"} 在认真/天然之间自己制造反差即可。`;
+  }
+  const a = cast[0];
+  const b = cast[1];
+  return `角色喜剧分工（ボケ/ツッコミ，必须遵守）：
+- ${a.key}（${CAST_LABEL[a.key] ?? a.key}）= **ボケ**：把小事做成仪式感或理解偏一格
+- ${b.key}（${CAST_LABEL[b.key] ?? b.key}）= **ツッコミ**：冷脸戳破、吐槽句短
+全片至少 **2 个「装傻→吐槽」回合**，每个回合必须由ツッコミ收尾。`;
+}
+
+const ACT_NAMES = ["起", "承", "转", "合"] as const;
+
+const ACT_PAGE_HINTS: Record<(typeof ACT_NAMES)[number], readonly string[]> = {
+  起: ["钩子与反常开场", "立住处境", "抛出核心矛盾", "情绪基调"],
+  承: ["日常铺垫露情绪", "摩擦升级", "埋小伏笔", "笑点回合"],
+  转: ["认知/关系翻面", "说破或靠近", "小高潮", "张力拉满"],
+  合: ["金句收尾", "兑现钩子", "情绪落点", "留白或余韵"],
+};
+
+/** 四幕页数分配：4 页各 1；8 页及以上按约 25% 四舍五入。 */
+export function distributeActPageCounts(pages: number): number[] {
+  if (pages === 4) return [1, 1, 1, 1];
+  const q = Math.round(pages * 0.25);
+  return [q, q, q, pages - 3 * q];
+}
+
+/** 逐页职责说明（供 prompt 与测试）。 */
+export function buildPageResponsibilities(pages: number): string[] {
+  const counts = distributeActPageCounts(pages);
+  const lines: string[] = [];
+  let pageNum = 1;
+  for (let actIdx = 0; actIdx < ACT_NAMES.length; actIdx++) {
+    const act = ACT_NAMES[actIdx];
+    const hints = ACT_PAGE_HINTS[act];
+    for (let seg = 0; seg < counts[actIdx]; seg++) {
+      const hint = hints[seg % hints.length];
+      const segNote = counts[actIdx] > 1 ? `，${act}·第 ${seg + 1} 段` : "";
+      lines.push(`第 ${pageNum} 页：${act}·${hint}${segNote}`);
+      pageNum += 1;
+    }
+  }
+  return lines;
+}
+
+function shotListForPanels(panelCount: number, shotStyle: ShotStyle): string {
+  const rotation = buildShotRotation(shotStyle, panelCount);
+  return rotation
+    .map((s, i) => `p${String(i + 1).padStart(2, "0")} ${s}`)
+  .join(" / ");
+}
+
+function pageStructureBlock(pages: number): string {
+  const panelCount = pages * 2;
+  const responsibilities = buildPageResponsibilities(pages);
+  const perPage = responsibilities.map((line) => `   - ${line}`).join("\n");
+  if (pages === 4) {
+    return `3. ${pages} 页结构：起（钩子）→ 承（日常铺垫露情绪）→ 转（说破/靠近）→ 合（金句收尾，兑现第 1 页钩子）。
+   逐页职责：
+${perPage}`;
+  }
+  const counts = distributeActPageCounts(pages);
+  const actSummary = ACT_NAMES.map((act, i) => `${act}×${counts[i]}`).join(" → ");
+  let block = `3. ${pages} 页、每页 2 格（共 ${panelCount} 格）结构：四幕分配 ${actSummary}（各幕约 25%）。
+   逐页职责（\`beat\` 须体现该页职责关键词）：
+${perPage}`;
+  if (pages > 8) {
+    const twistPage = distributeActPageCounts(pages).slice(0, 3).reduce((a, b) => a + b, 0) + 1;
+    block += `
+   **长篇节奏**：每 4 页须安排一个小高潮（小翻面）；全片有一次大翻面，落在第 ${twistPage} 页附近（承/转交界）。`;
+  }
+  return block;
+}
+
+export function buildDraftPrompt(
+  hot: HotTopic,
+  cast: CastEntry[],
+  pages = 4,
+  shotStyle: ShotStyle = "balanced",
+): string {
+  const panelCount = pages * 2;
+  const castBlock = cast
+    .map((c) => `- ${c.key}（${c.persona}）\n  官方外貌串（scene 里必须沿用）：${c.appearance}`)
+    .join("\n");
+  const whitelist = cast.map((c) => c.key).join(" / ");
+  const shotList = shotListForPanels(panelCount, shotStyle);
+  const structureBlock = pageStructureBlock(pages);
+  return `你是一名擅长四格短漫的编剧。请把下面这条真实热点，改写成一部 ${pages} 页、每页 2 格（共 ${panelCount} 格）的日常小漫画剧本。
+
+热点标题：${hot.title}
+热点来源：${hot.source}
+热点链接：${hot.url}
+
+可用角色（必须从中选 1~2 人，不要新增角色）：
+${castBlock}
+
+${comedyRolesBlock(cast)}
+
+硬性要求：
+1. 不要写成新闻播报，也不要复述热点；只借用它的**处境或情绪**，落到角色之间的日常摩擦上。
+2. 第 1 格必须是反常画面或一句反常台词（钩子），不能平铺直叙。
+${structureBlock}
+4. 中文写 \`beat\`（一句话节拍）、\`plot\`（这页发生什么）。
+5. 英文写 \`panels[].scene\`（给生图模型的画面描述；发色瞳色必须与上面「官方外貌串」一致，写清构图/光线，不要写文字内容）。
+6. 字段 \`cast\` 必须从白名单选 1~2 个角色 key：${whitelist}。
+7. **对白是「中字日音」**：每一句 \`dialogue\` 对象必须同时给
+   - \`speaker\`：说话角色的 key（只能是 ${whitelist} 里的）
+   - \`text\`：**日文**念稿（自然的口语日语，不要敬语堆砌，短句）
+   - \`zh\`：这句的**中文**翻译（成片底部字幕用，不念出来）
+   - \`tone\`：语气标记，**只能**从该说话人对应白名单里选一个：
+${toneOptionsBlock(cast.map((c) => c.key))}
+   中文 \`zh\` 每句 ≤ ${ZH_MAX_LEN} 字；日文 \`text\` 每句 ≤ ${TEXT_MAX_LEN} 字符（含假名）。
+   全片目标 ≥2 格 \`dialogue: []\`（沉默格）；其余格每格 1~2 句。
+   第 ${panelCount} 格（金句）只留一句对白。
+9. 景别固定轮换（\`scene\` 开头用英文景别词，按格序）：
+   ${shotList}
+   每格 scene 末尾必须带上：${SHOT_FRAMING_POSITIVE}
+10. 只输出 JSON，不要任何解释、不要 markdown 代码块。
+
+输出格式（严格按这个结构）：
+{
+  "title": "不超过 12 字的中文标题",
+  "theme": "一句话说明这部漫画讲什么",
+  "cast": ["hanami_saki"],
+  "pages": [
+    {
+      "beat": "起：...",
+      "plot": "...",
+      "panels": [
+        {"id": "p01", "scene": "English prompt...", "dialogue": [{"speaker": "hanami_saki", "text": "この切符、あげるわ。", "zh": "这张票，给你吧。", "tone": "别扭"}]},
+        {"id": "p02", "scene": "English prompt...", "dialogue": []}
+      ]
+    }
+  ]
+}`;
+}
+
+export interface CallDeepSeekOpts {
+  apiUrl?: string;
+  model?: string;
+  timeoutMs?: number;
+  fetchImpl?: typeof fetch;
+}
+
+export async function callDeepSeek(
+  key: string,
+  prompt: string,
+  opts: CallDeepSeekOpts = {},
+): Promise<Record<string, unknown>> {
+  const api = opts.apiUrl ?? DEEPSEEK_API;
+  const model = opts.model ?? DEEPSEEK_MODEL;
+  const timeoutMs = opts.timeoutMs ?? 180_000;
+  const fetchFn = opts.fetchImpl ?? fetch;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response: Response;
+  try {
+    response = await fetchFn(api, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: "你是严谨的漫画编剧，只输出合法 JSON。" },
+          { role: "user", content: prompt },
+        ],
+        temperature: 1.0,
+        max_tokens: 16000,
+        response_format: { type: "json_object" },
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new HotAutoError(`DeepSeek 请求超时（>${timeoutMs}ms）`);
+    }
+    throw new HotAutoError(`DeepSeek 请求失败: ${err instanceof Error ? err.message : err}`);
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const bodyText = await response.text();
+  if (!response.ok) {
+    const snippet = bodyText.slice(0, 400);
+    throw new HotAutoError(`DeepSeek HTTP ${response.status}: ${snippet}`);
+  }
+
+  let data: Record<string, unknown>;
+  try {
+    data = JSON.parse(bodyText) as Record<string, unknown>;
+  } catch {
+    throw new HotAutoError(`DeepSeek 响应不是 JSON: ${bodyText.slice(0, 200)}`);
+  }
+
+  const choices = data.choices;
+  if (!Array.isArray(choices) || !choices.length) {
+    throw new HotAutoError(`DeepSeek 响应缺 choices: ${bodyText.slice(0, 200)}`);
+  }
+  const message = (choices[0] as Record<string, unknown>).message as Record<string, unknown> | undefined;
+  const content = message?.content;
+  if (typeof content !== "string" || !content.trim()) {
+    throw new HotAutoError("DeepSeek 响应里没有 message.content");
+  }
+  try {
+    return JSON.parse(content) as Record<string, unknown>;
+  } catch (err) {
+    throw new HotAutoError(`AI 内容不是合法 JSON: ${err instanceof Error ? err.message : err}`);
+  }
+}
+
+/** 把 AI 给出的 cast key 映射成 promptlib 的 characterTags（单人串或双人串）。 */
+export function mapCastToCharacterTags(
+  cast: string[],
+  lib: Pick<PromptLibrary, "character">,
+): string[] {
+  const valid = cast.map((k) => k.trim()).filter((k) => (VOICE_CAST as readonly string[]).includes(k));
+  if (!valid.length) {
+    return lib.character.hanami_saki ? ["hanami_saki"] : ["hanami_saki"];
+  }
+  if (valid.length === 1) return [valid[0]];
+  const duoKey = `${valid[0]}+${valid[1]}`;
+  const duo = DUO_TAGS[duoKey];
+  if (duo && lib.character[duo]) return [duo];
+  return [valid[0]];
+}
+
+function asRecord(raw: unknown): Record<string, unknown> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new HotAutoError("稿的格式不对");
+  }
+  return raw as Record<string, unknown>;
+}
+
+/** scene 开头补景别词（已有则跳过），末尾补少贴脸约束。 */
+export function prefixShotType(
+  scene: string,
+  panelIndex: number,
+  rotation: readonly string[] = SHOT_ROTATION,
+): string {
+  const shot = rotation[panelIndex] ?? rotation[0] ?? "medium shot";
+  let out = SHOT_KEYWORDS.test(scene) ? scene : `${shot}, ${scene}`;
+  if (!out.includes("40-70%")) out = `${out}, ${SHOT_FRAMING_POSITIVE}`;
+  return out;
+}
+
+/** 过滤 tone：白名单外清空。 */
+export function filterTone(
+  speaker: string,
+  tone: string,
+): { tone?: string; cleared: boolean } {
+  if (!tone) return { cleared: false };
+  const allowed = TONE_WHITELIST[speaker] ?? DEFAULT_TONES;
+  if (allowed.includes(tone)) return { tone, cleared: false };
+  return { cleared: true };
+}
+
+/** 截断对白长度；返回新值与是否截断。 */
+export function truncateDialogue(zh: string, text: string): { zh: string; text: string; zhTrimmed: boolean; textTrimmed: boolean } {
+  let zhTrimmed = false;
+  let textTrimmed = false;
+  let outZh = zh;
+  let outText = text;
+  if (outZh.length > ZH_MAX_LEN) {
+    outZh = outZh.slice(0, ZH_MAX_LEN);
+    zhTrimmed = true;
+  }
+  if (outText.length > TEXT_MAX_LEN) {
+    outText = outText.slice(0, TEXT_MAX_LEN);
+    textTrimmed = true;
+  }
+  return { zh: outZh, text: outText, zhTrimmed, textTrimmed };
+}
+
+export function normalizeDraft(
+  raw: Record<string, unknown>,
+  hot: HotTopic,
+  lib: PromptLibrary,
+  expectedPages = 4,
+  shotStyle: ShotStyle = "balanced",
+  castPicked?: string[],
+): HotComicScript {
+  const warnings: string[] = [];
+  let silentCount = 0;
+  const pagesRaw = raw.pages;
+  if (!Array.isArray(pagesRaw) || pagesRaw.length !== expectedPages) {
+    throw new HotAutoError(`页数不是 ${expectedPages}（实际 ${Array.isArray(pagesRaw) ? pagesRaw.length : 0}）`);
+  }
+
+  const panelCount = expectedPages * 2;
+  const shotRotation = buildShotRotation(shotStyle, panelCount);
+  let globalPanelIndex = 0;
+  const scriptPages = pagesRaw.map((pageRaw, pageIndex) => {
+    const page = asRecord(pageRaw);
+    const panelsRaw = page.panels;
+    if (!Array.isArray(panelsRaw) || panelsRaw.length !== 2) {
+      throw new HotAutoError(`第 ${pageIndex + 1} 页格数不是 2（实际 ${Array.isArray(panelsRaw) ? panelsRaw.length : 0}）`);
+    }
+    const panels = panelsRaw.map((panelRaw) => {
+      const panel = asRecord(panelRaw);
+      const sceneRaw = String(panel.scene ?? "").trim();
+      if (!sceneRaw) throw new HotAutoError("有一格 scene 为空");
+      const scene = prefixShotType(sceneRaw, globalPanelIndex, shotRotation);
+      globalPanelIndex += 1;
+      const dialogueRaw = panel.dialogue;
+      const dialogue = Array.isArray(dialogueRaw)
+        ? dialogueRaw
+            .map((lineRaw) => {
+              const line = asRecord(lineRaw);
+              const speaker = String(line.speaker ?? "").trim();
+              const textRaw = String(line.text ?? "").trim();
+              if (!textRaw) return null;
+              const zhRaw = String(line.zh ?? "").trim();
+              const toneRaw = String(line.tone ?? "").trim();
+              const { zh, text, zhTrimmed, textTrimmed } = truncateDialogue(zhRaw, textRaw);
+              if (zhTrimmed) warnings.push(`台词 zh 超长已截断（${panel.id ?? globalPanelIndex}）`);
+              if (textTrimmed) warnings.push(`台词 text 超长已截断（${panel.id ?? globalPanelIndex}）`);
+              const toneResult = filterTone(speaker, toneRaw);
+              if (toneResult.cleared) warnings.push(`tone 不在白名单已清空（${panel.id ?? globalPanelIndex}：${toneRaw}）`);
+              return {
+                speaker,
+                text,
+                ...(zh ? { zh } : {}),
+                ...(toneResult.tone ? { tone: toneResult.tone } : {}),
+              };
+            })
+            .filter((line): line is { speaker: string; text: string; zh?: string; tone?: string } => Boolean(line))
+        : [];
+      if (!dialogue.length) silentCount += 1;
+      return { id: String(panel.id ?? ""), scene, dialogue };
+    });
+    return {
+      beat: String(page.beat ?? ""),
+      plot: String(page.plot ?? ""),
+      panels,
+    };
+  });
+
+  if (silentCount < 2) {
+    warnings.push(`沉默格只有 ${silentCount} 个`);
+  }
+
+  const castRaw = raw.cast ?? raw.characterTags;
+  const castList = Array.isArray(castRaw)
+    ? castRaw.map((c) => String(c).trim()).filter(Boolean)
+    : [];
+
+  const renumbered = renumber(scriptPages);
+  const characterTags = mapCastToCharacterTags(castList, lib);
+
+  const picked = castPicked?.length ? castPicked : castList;
+  return {
+    theme: String(raw.theme ?? hot.title),
+    characterTags,
+    styleTag: "comic_panel",
+    negativeTag: "panel_duo",
+    title: String(raw.title ?? hot.title).slice(0, 20),
+    confirmed: { theme: false, outline: false, plot: false, prompts: false },
+    pages: renumbered,
+    ...(warnings.length ? { warnings } : {}),
+    source: {
+      kind: "hot-topic",
+      title: hot.title,
+      url: hot.url,
+      source: hot.source,
+      hotId: hot.id,
+      generatedAt: new Date().toISOString(),
+      cast: picked,
+    },
+  };
+}
+
+function projectName(hot: HotTopic, now = new Date()): string {
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  const suffix = hot.id.slice(-6);
+  return `hot-${mm}${dd}-${suffix}`;
+}
+
+function markHotUsed(hotId: string, file?: string): void {
+  const target = file ?? hotTopicsFile();
+  const pool = readHotPool(target);
+  const item = pool.items.find((c) => c.id === hotId);
+  if (!item) return;
+  item.state = "used";
+  item.usedAt = new Date().toISOString();
+  const out = {
+    schema: pool.schema ?? 1,
+    updatedAt: new Date().toISOString(),
+    items: pool.items,
+  };
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `${JSON.stringify(out, null, 1)}\n`, "utf8");
+}
+
+export interface CreateHotComicOpts {
+  dryRun?: boolean;
+  /** 漫画页数（每页 2 格） */
+  pages?: number;
+  shotStyle?: ShotStyle;
+  /** 抽签种子（默认用当前时间） */
+  castSeed?: number;
+  /** 选题基准日 */
+  now?: Date;
+  hotPoolFile?: string;
+  credentialsPath?: string;
+  promptLibPath?: string;
+  fetchImpl?: typeof fetch;
+}
+
+export interface CreateHotComicDryResult {
+  dryRun: true;
+  hot: HotTopic;
+  script: HotComicScript;
+  projectName: string;
+  castPicked: string[];
+  shotStyle: ShotStyle;
+  warnings?: string[];
+}
+
+export interface CreateHotComicResult {
+  dryRun: false;
+  name: string;
+  scriptPath: string;
+  specPath: string;
+  castPicked: string[];
+  shotStyle: ShotStyle;
+}
+
+function applyHotProjectCanvas(name: string, lib: PromptLibrary): void {
+  const dir = comicProjectDir(name);
+  const specPath = path.join(dir, "comic.json");
+  const { spec } = loadSpec(name);
+  const canvas = HOT_CANVAS;
+  const negBase = lib.negative[spec.negative_tag] ?? "";
+  const negative = [negBase, SHOT_FRAMING_NEGATIVE].filter(Boolean).join(", ");
+  writeSpecFile(specPath, { ...spec, canvas, negative });
+  const layoutPath = path.join(dir, "layout.json");
+  const w = Math.round(canvas.width / 1.6);
+  const h = Math.round(canvas.height / 1.6);
+  writeLayoutFile(layoutPath, { ...DEFAULT_LAYOUT, panel_size: [w, h] });
+}
+
+/** 编辑批注：让第二个 AI 调用先挑毛病（2026-11-19 加，治「剧情意义不明」）。 */
+export function buildCritiquePrompt(hot: HotTopic, draft: Record<string, unknown>, pages = 4): string {
+  const panelCount = pages * 2;
+  const twistPage = distributeActPageCounts(pages).slice(0, 3).reduce((a, b) => a + b, 0) + 1;
+  return `你是严厉的漫画编辑，专门毙掉「看不懂在讲什么」的短漫稿子。
+
+原始热点：${hot.title}
+篇幅：${pages} 页、${panelCount} 格
+待审剧本（JSON）：
+${JSON.stringify(draft)}
+
+逐条检查，只挑真问题，不要客气也不要凑数：
+1. **意义**：读完能不能用一句话说清「这部漫画讲了谁的什么事、最后落在什么情绪」？说不清就是致命伤。
+2. **转折**：第 ${twistPage} 页附近有没有真正的翻面（认知/立场/关系变化）？如果只是「又说了一遍」，就是没有转。
+3. **因果**：${pages} 页之间有没有推进关系？把任意一页抽掉，故事是否立刻断了？断不了说明这页是废页。
+4. **台词**：有没有台词在「解说画面」（比如画面已经在哭，还说「我好难过」）？有没有可以删掉一半而更狠的？
+5. **钩子**：第 1 格是否反常到让人想往下翻？还是平淡开场？
+6. **收尾**：第 ${pages} 页最后一句是否兑现了第 1 页的钩子，且是一句可以单拎出来的金句？${pages > 8 ? "长篇是否每 4 页有小高潮？" : ""}
+
+只输出 JSON：
+{"fatal": ["致命问题，1~3 条，每条一句话"], "fixes": ["具体改写建议，3~6 条，每条说清改哪一页哪一格、改成什么方向"]}`;
+}
+
+/** 按编辑批注重写整部剧本。 */
+export function buildRevisePrompt(
+  hot: HotTopic,
+  cast: CastEntry[],
+  draft: Record<string, unknown>,
+  critique: Record<string, unknown>,
+  pages = 4,
+  shotStyle: ShotStyle = "balanced",
+): string {
+  const panelCount = pages * 2;
+  const twistPage = distributeActPageCounts(pages).slice(0, 3).reduce((a, b) => a + b, 0) + 1;
+  const base = buildDraftPrompt(hot, cast, pages, shotStyle);
+  return `${base}
+
+---
+下列是你自己写的第一稿，以及编辑毙掉它的理由。请**按建议重写一部**，结构仍按 ${pages} 页 ${panelCount} 格：
+
+第一稿：
+${JSON.stringify(draft)}
+
+编辑意见：
+${JSON.stringify(critique)}
+
+重写要求：
+- 致命问题必须全部消除；让「用一句话说清讲了什么」成立。
+- 第 ${twistPage} 页附近必须是真翻面；${pages} 页之间因果递进，抽掉任何一页故事就断。
+- 台词不解说画面，能删就删；最后一格必须是能单拎出来的金句。
+- 只输出新版 JSON，字段与格式与第一稿完全一致。`;
+}
+
+export async function createHotComic(
+  opts: CreateHotComicOpts = {},
+): Promise<CreateHotComicDryResult | CreateHotComicResult> {
+  const pool = readHotPool(opts.hotPoolFile);
+  const hot = pickHotTopic(pool, { now: opts.now });
+  if (!hot) throw new HotAutoError("没有符合条件的待用热点");
+
+  const key = readDeepSeekKey(opts.credentialsPath);
+  const lib = loadPromptLib(opts.promptLibPath);
+  const pages = opts.pages ?? 4;
+  const shotStyle = opts.shotStyle ?? "balanced";
+  const castSeed = opts.castSeed ?? Date.now();
+  const castPicked = pickCastPicked(castSeed);
+  const cast = loadHotCast(castPicked, lib);
+  if (!cast.length) throw new HotAutoError("抽签角色在提示词库里没有外貌串");
+
+  // 两段式（2026-11-19）：先写一稿，再让「编辑」挑毛病，最后按批注重写。
+  // 任何一段失败都退回上一稿，不阻塞出片。
+  let raw = await callDeepSeek(key, buildDraftPrompt(hot, cast, pages, shotStyle), { fetchImpl: opts.fetchImpl });
+  try {
+    const critique = await callDeepSeek(key, buildCritiquePrompt(hot, raw, pages), { fetchImpl: opts.fetchImpl });
+    const revised = await callDeepSeek(key, buildRevisePrompt(hot, cast, raw, critique, pages, shotStyle), {
+      fetchImpl: opts.fetchImpl,
+    });
+    if (revised && Array.isArray((revised as Record<string, unknown>).pages)) raw = revised;
+  } catch {
+    // 审稿链路挂了就用初稿
+  }
+
+  const script = normalizeDraft(raw, hot, lib, pages, shotStyle, castPicked);
+  const name = projectName(hot, opts.now);
+
+  if (opts.dryRun) {
+    return { dryRun: true, hot, script, projectName: name, castPicked, shotStyle, warnings: script.warnings };
+  }
+
+  createScript(name);
+  saveDraft(name, script);
+  const steps: ScriptStep[] = ["theme", "outline", "plot", "prompts"];
+  let current: ComicScript = script;
+  for (const step of steps) {
+    current = confirmStep(name, step, current);
+  }
+
+  applyHotProjectCanvas(name, lib);
+  markHotUsed(hot.id, opts.hotPoolFile);
+
+  const scriptPath = path.join(COMIC_PATHS.projects, name, "script.json");
+  const specPath = path.join(COMIC_PATHS.projects, name, "comic.json");
+  return { dryRun: false, name, scriptPath, specPath, castPicked, shotStyle };
+}

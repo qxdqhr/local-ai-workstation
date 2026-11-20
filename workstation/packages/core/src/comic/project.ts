@@ -10,6 +10,7 @@ import path from "node:path";
 import { COMIC_PATHS, comicProjectDir, panelsDir, pagesDir } from "./paths.ts";
 import { currentDefaultModelVersion } from "./models.ts";
 import { SpecError } from "./spec.ts";
+import { prepareCharacterRegistry, readCharacterRegistry } from './character-registry.ts';
 import type { ComicPage, ComicSpec, Layout, Panel } from "./types.ts";
 
 /** 项目名 / 文件名白名单：字母数字、下划线、连字符、中文。 */
@@ -58,6 +59,7 @@ export function listProjects(): ProjectSummary[] {
     if (!fs.existsSync(specFile)) continue;
     try {
       const spec = JSON.parse(fs.readFileSync(specFile, "utf8")) as ComicSpec;
+      if (spec.characterMode === 'cast-v1') spec.characters = readCharacterRegistry(specFile)?.characters ?? spec.characters;
       const pdir = path.join(root, entry.name, "panels");
       const pagedir = path.join(root, entry.name, "pages");
       const generated = fs.existsSync(pdir)
@@ -69,7 +71,7 @@ export function listProjects(): ProjectSummary[] {
       out.push({
         name: entry.name,
         title: spec.title ?? entry.name,
-        characterTag: spec.character_tag,
+        characterTag: spec.characterMode === 'cast-v1' ? spec.characters?.map(c => c.name).join('、') || '未添加角色' : spec.character_tag,
         styleTag: spec.style_tag,
         panelCount: spec.panels?.length ?? 0,
         pageCount: spec.pages?.length ?? 0,
@@ -98,6 +100,8 @@ export const DEFAULT_LAYOUT: Layout = {
 };
 
 export interface CreateInput {
+  characterMode?: 'cast-v1';
+  loraPolicy?: 'group-only';
   name: string;
   title?: string;
   characterTag: string;
@@ -157,6 +161,8 @@ export function createProject(input: CreateInput): ProjectSummary {
   if (!modelVersion) throw new SpecError("提示词库没有默认模型版本，不能新建项目");
 
   const spec: ComicSpec = {
+    ...(input.loraPolicy === 'group-only' ? { loraPolicy: 'group-only' as const } : {}),
+    ...(input.characterMode === 'cast-v1' ? { characterMode: 'cast-v1' as const, characters: [], commonPrompt: '', loras: [] } : {}),
     title: input.title?.trim() || name,
     character_tag: input.characterTag,
     style_tag: input.styleTag,
@@ -194,7 +200,20 @@ export function writeLayoutFile(file: string, layout: Layout): void {
 
 /** 保存界面上编辑过的分格与对白。 */
 export function saveSpec(dir: string, spec: ComicSpec): void {
-  writeSpecFile(path.join(dir, "comic.json"), spec);
+  const file = path.join(dir, 'comic.json');
+  const registry = prepareCharacterRegistry(file, spec);
+  const previous = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+  try {
+    writeSpecFile(file, registry ? { ...spec, characterRevision: registry.value.revision } : spec);
+    if (registry?.changed) {
+      const temporary = registry.file + '.tmp';
+      fs.writeFileSync(temporary, JSON.stringify(registry.value, null, 2), 'utf8');
+      fs.renameSync(temporary, registry.file);
+    }
+  } catch (error) {
+    if (previous !== null) fs.writeFileSync(file, previous, 'utf8');
+    throw error;
+  }
 }
 
 /** 只重跑某几格时的覆盖表（fixes.json）。 */

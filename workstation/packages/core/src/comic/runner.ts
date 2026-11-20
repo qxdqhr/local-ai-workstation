@@ -20,10 +20,9 @@ import {
   comfyDownload,
   comfyLoraNames,
   comfySubmit,
-  comfyUploadImage,
   comfyWait,
 } from "./comfy.ts";
-import { panelsDir, panelFile, promptDumpFile, specDir } from "./paths.ts";
+import { panelsDir, panelFile, promptDumpFile } from "./paths.ts";
 import { ensureService } from "../services.ts";
 import { ComfyExecutionUnknown } from "../comfy-cancellation.ts";
 import { archiveCurrent, sameBytes } from "./archive.ts";
@@ -166,6 +165,14 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
   const started = Date.now();
   const { spec, specPath } = loadSpec(options.project);
   const lib = options.lib ?? loadPromptLib();
+  if (spec.canvas?.width && spec.canvas?.height) {
+    lib.canvas = {
+      ...lib.canvas,
+      width: spec.canvas.width,
+      height: spec.canvas.height,
+      note: spec.canvas.note ?? lib.canvas.note,
+    };
+  }
   if (spec.modelVersion) {
     if (!hasModelManifest(spec.modelVersion)) {
       throw new Error(`项目钉的模型版本 ${spec.modelVersion} 不存在`);
@@ -257,14 +264,7 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
     emit({ phase: "start", seed, message: `${stamp()} [${panel.id}] ${panel.title ?? ""}${dropNote}` });
 
     try {
-      /*
-       * 生成方式：t2i 直接提交；img2img 先把参考图送进 ComfyUI 的 input/。
-       *
-       * 参考图默认取「这一格自己的当前图」—— 也就是「把这张重画一遍」。
-       * 指定了 reference_panel 就用那一格的图（例如 p02 锚 p01 保连贯）。
-       * 两者都不存在就报错，而不是悄悄退化成文生图：那会让人以为
-       * 「图生图没效果」，实际是根本没走图生图。
-       */
+      // 漫画分格统一文生图，旧参考图与遮罩不参与提交。
       const gen = resolveGeneration(lib, effective, panel);
 
       /*
@@ -310,61 +310,6 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
         // 于是逐格缩放静默失效
         loras: compiled.loras,
       };
-      if (gen.mode === "img2img" || gen.mode === "inpaint" || gen.mode === "edit") {
-        /*
-         * 参考值可能是格 id（"p01"）或角色设定图（"ref:saki"）。
-         * 后者是外部图片拷进项目后登记的，所以第一格也能图生图 ——
-         * 没有它的话，新项目第一格永远无图可参考。
-         */
-        const refVal = gen.referencePanel;
-        let refPath: string;
-        if (refVal?.startsWith("ref:")) {
-          const id = refVal.slice(4);
-          const reg = (effective.references ?? []).find((x) => x.id === id);
-          if (!reg) {
-            throw new Error(
-              `找不到设定图 "${id}"。已登记的：${
-                (effective.references ?? []).map((x) => x.id).join("、") || "（无）"
-              }`,
-            );
-          }
-          refPath = path.join(specDir(specPath), reg.file);
-        } else {
-          refPath = refVal ? panelFile(specPath, refVal) : dest;
-        }
-        if (!fs.existsSync(refPath)) {
-          throw new Error(
-            refVal
-              ? `参考 ${refVal} 还没有图，先把它出了或换一张设定图`
-              : `${panel.id} 还没有图，img2img 需要一张参考图（可指定 reference_panel 或先上传设定图）`,
-          );
-        }
-        graphOpts.inputImage = await comfyUploadImage(refPath, {
-          baseUrl: options.baseUrl,
-          signal: options.signal,
-        });
-      }
-
-      /*
-       * 局部重画：遮罩必须是这一格自己那张（白=重画）。
-       * 缺了直接报错，不退回 img2img —— 否则用户以为「只改了一块」，
-       * 实际整张都重画了，而且看日志也看不出来。
-       */
-      if (gen.mode === "inpaint") {
-        const maskRel = (panel as { mask?: string }).mask?.trim();
-        if (!maskRel) {
-          throw new Error(`${panel.id} 选了局部重画，但没有遮罩（comic.json 里 panel.mask 为空）`);
-        }
-        const maskPath = path.isAbsolute(maskRel) ? maskRel : path.join(specDir(specPath), maskRel);
-        if (!fs.existsSync(maskPath)) {
-          throw new Error(`${panel.id} 的遮罩不存在：${maskRel}`);
-        }
-        graphOpts.maskImage = await comfyUploadImage(maskPath, {
-          baseUrl: options.baseUrl,
-          signal: options.signal,
-        });
-      }
-
       const promptId = await comfySubmit(
         lib,
         compiled.positive,

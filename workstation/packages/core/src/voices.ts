@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
-import { PATHS } from "./paths";
-import type { Lang } from "./types";
+import { PATHS } from "./paths.ts";
+import type { Lang } from "./types.ts";
 
 export interface BuildConfig {
   f0Lo: number | null;

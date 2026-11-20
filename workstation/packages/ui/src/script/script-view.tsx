@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { api, routeMissingMessage } from "../api";
 import { Link } from "../shell";
 import { WorkspacePage } from "../shared/ui/page-layout";
+import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import ScriptEditor from "./script-editor";
 import type { ComicScript } from "@ws/core/script/logic";
 
@@ -21,9 +22,11 @@ interface Options {
 export default function ScriptView({ name }: { name: string }) {
   const [state, setState] = useState<{ script: ComicScript; handedOff: boolean; options: Options } | null>(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setError(''); setState(null);
     void (async () => {
       try {
         const [detailRes, listRes] = await Promise.all([
@@ -35,6 +38,7 @@ export default function ScriptView({ name }: { name: string }) {
         if (!detailRes.ok || !detail.script) {
           throw new Error(routeMissingMessage(detail) || detail.error || `HTTP ${detailRes.status}`);
         }
+        if (!listRes.ok || !list.options) throw new Error('无法读取脚本角色与画风选项，请重试');
         if (cancelled) return;
         setState({
           script: detail.script,
@@ -48,7 +52,7 @@ export default function ScriptView({ name }: { name: string }) {
     return () => {
       cancelled = true;
     };
-  }, [name]);
+  }, [name, attempt]);
 
   if (error) {
     return (
@@ -59,12 +63,12 @@ export default function ScriptView({ name }: { name: string }) {
             <Link href="/script">← 全部脚本</Link>
           </span>
         </div>
-        <p className="text-ws-bad">{error}</p>
+        <PageError task="无法读取脚本" onRetry={() => setAttempt(value => value + 1)}>{error}</PageError>
       </div>
     );
   }
 
-  if (!state) return <p className="text-ws-dim px-7 pt-5">读取脚本…</p>;
+  if (!state) return <div className="px-7 pt-5"><PageLoading>读取脚本…</PageLoading></div>;
 
   return (
     <WorkspacePage>

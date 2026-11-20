@@ -3,10 +3,11 @@
 import { projectListsClient } from "../shared/api/project-lists-client";
 import { useDomainResource } from "../shared/api/use-domain-resource";
 import { Link } from "../shell";
-import { PageError, PageLoading, PageEmpty } from "../shared/ui/page-feedback";
+import { PageError, PageLoading } from "../shared/ui/page-feedback";
 import { ListPage } from "../shared/ui/page-layout";
+import { PagedList } from "../shared/ui/paged-list";
+import { ProjectDeleteButton } from "../shared/ui/project-delete-button";
 import ScriptCreate from "./script-create";
-
 
 /**
  * 漫画脚本列表的客户端版。
@@ -19,36 +20,31 @@ export default function ScriptIndex() {
 
   return (
     <ListPage>
-      <div className="flex flex-wrap items-center gap-2 justify-between items-baseline">
-        <h1>漫画脚本</h1>
-        <span className="text-ws-dim">
-          <Link href="/">← 概览</Link>
-        </span>
-      </div>
-      <p className="max-w-[62ch] leading-[1.55]">先确认主题、大纲、每页剧情和每格提示词，再交给漫画构建出图。这里不写对白，也不出图。</p>
-      <div id="script-create"><ScriptCreate /></div>
+      <ScriptCreate />
       {error ? <PageError task="无法读取脚本列表" onRetry={refresh}>读不到脚本列表：{error}</PageError> : null}
-      <h2>稿</h2>
       {scripts == null && !error ? <PageLoading>读取脚本…</PageLoading> : null}
-      {scripts?.length ? (
-        <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
-          {scripts.map((script) => (
-            <Link key={script.name} className="rounded-xl border border-ws-border bg-ws-surface p-3.5 grid gap-1.5 text-ws-text hover:no-underline hover:border-ws-brand hover:bg-ws-surface" href={`/script/${encodeURIComponent(script.name)}`}>
-              <header>
+      {scripts ? (
+        <PagedList
+          items={scripts}
+          rowHeight={72}
+          searchText={(script) => `${script.name} ${script.title ?? ''}`}
+          searchPlaceholder="搜索项目名或标题"
+          empty="还没有脚本，点右下角的 + 新建一个。"
+          renderRow={(script) => (
+            <div className="grid w-full grid-cols-[minmax(260px,1.2fr)_minmax(220px,1fr)_150px_88px] items-center gap-6 px-3 text-ws-text hover:bg-ws-raised">
+              <Link className="grid min-w-0 gap-1 text-ws-text hover:no-underline" href={`/script/${encodeURIComponent(script.name)}`}>
                 <strong>{script.title || script.name}</strong>
-                <span className={script.handedOff ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-warn"}>
-                  {script.handedOff ? "已交接" : "未交接"}
-                </span>
-              </header>
-              <p className="text-ws-dim m-0">
-                <code>{script.name}</code> · {script.pageCount} 页 · {script.panelCount} 格
-              </p>
-              <p className="text-ws-dim">{script.label}</p>
-            </Link>
-          ))}
-        </div>
-      ) : scripts ? (
-        <PageEmpty action={<a href="#script-create" onClick={() => document.querySelector<HTMLInputElement>("#script-create input")?.focus()}>填写项目名开题</a>}>还没有脚本，先填写项目名。</PageEmpty>
+                <span className="truncate text-xs text-ws-dim">{script.name}</span>
+              </Link>
+              <Link className="grid gap-1 text-xs hover:no-underline" href={`/script/${encodeURIComponent(script.name)}`}>
+                <span className={script.handedOff ? 'text-ws-ok' : 'text-ws-warn'}>{script.handedOff ? '已交接' : script.label}</span>
+                <span className="tabular-nums text-ws-dim">{script.pageCount} 页 · {script.panelCount} 格</span>
+              </Link>
+              <time className="text-right text-xs tabular-nums text-ws-dim" dateTime={script.updatedAt} title={new Date(script.updatedAt).toLocaleString()}>{new Date(script.updatedAt).toLocaleDateString()}</time>
+              <ProjectDeleteButton kind="script" name={script.name} label={script.title || script.name} domain="script" onDeleted={refresh} />
+            </div>
+          )}
+        />
       ) : null}
     </ListPage>
   );

@@ -1,11 +1,11 @@
+"use client";
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { modelsClient, type ModelItem } from '../shared/api/models-client';
-"use client";
 
 import { useEffect, useRef, useState } from "react";
 
-import { Button, Card, Pill } from "../primitives";
+import { Button } from "../primitives";
 
 function samplingText(item: ModelItem): string {
   const sampling = item.sampling;
@@ -17,7 +17,7 @@ function FileMark({ name, ok }: { name: string; ok: boolean }) {
   return (
     <span className="inline-flex items-center gap-1">
       <code>{name}</code>
-      <Pill state={ok ? "on" : "off"}>{ok ? "在" : "缺"}</Pill>
+      <span className={ok ? 'text-xs text-ws-ok' : 'text-xs text-ws-bad'}>{ok ? '在' : '缺'}</span>
     </span>
   );
 }
@@ -61,11 +61,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
           {issues.map((issue, index) => (
             <p
               key={`${issue.level}-${issue.id}-${index}`}
-              className={
-                issue.level === "error"
-                  ? "m-0 rounded-[10px] border border-ws-bad bg-ws-surface px-3 py-2 text-[12.5px]"
-                  : "m-0 rounded-[10px] border border-ws-warn bg-ws-surface px-3 py-2 text-[12.5px]"
-              }
+              className={issue.level === 'error' ? 'm-0 text-sm text-ws-bad' : 'm-0 text-sm text-ws-warn'}
             >
               {issue.id ? `${issue.id}：` : ""}
               {issue.message}
@@ -73,8 +69,8 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
           ))}
         </div>
       ) : null}
-      <Card title="底模">
-        <p className="text-ws-dim">作用范围：全局默认。供未指定底模的新配置使用；已有项目和风格组显式保存的底模不变。</p>
+      <section>
+        <h2 className="m-0 mb-3 text-base font-semibold">底模</h2>
         {models == null && !error ? <PageLoading>读取底模…</PageLoading> : null}
         <div className="flex flex-col gap-2">
           {(models?.items ?? []).map((item) => {
@@ -84,25 +80,21 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
                 key={item.id}
                 className={
                   active
-                    ? "rounded-[10px] border border-ws-brand bg-ws-surface px-3 py-2"
-                    : "rounded-[10px] border border-ws-border px-3 py-2"
+                    ? "border-b border-ws-border bg-ws-raised px-3 py-3"
+                    : "border-b border-ws-border px-3 py-3"
                 }
               >
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <strong>{item.label}</strong>
                     <span className="ml-2 text-ws-dim">{item.id}</span>
-                    {active ? (
-                      <span className="ml-2">
-                        <Pill state="on">当前默认</Pill>
-                      </span>
-                    ) : null}
+                    {active ? <span className="ml-2 text-xs text-ws-ok">当前默认</span> : null}
                   </div>
                   <Button tone="primary" busy={busy === item.id} disabled={active || !!busy} onClick={() => void useModel(item.id)}>
                     设为全局默认
                   </Button>
                 </div>
-                <p className="mt-2 mb-0 flex flex-wrap gap-y-1 text-[12.5px]">
+                <p className="mt-2 mb-0 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <FileMark name={item.checkpoint} ok={!!item.files?.checkpoint} />
                   <FileMark name={item.clip_name} ok={!!item.files?.clip} />
                   <FileMark name={item.vae} ok={!!item.files?.vae} />
@@ -112,7 +104,7 @@ export default function ComicModels({ onCurrent }: { onCurrent?: (id: string) =>
             );
           })}
         </div>
-      </Card>
+      </section>
     </div>
   );
 }

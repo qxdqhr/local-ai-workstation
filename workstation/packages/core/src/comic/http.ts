@@ -16,14 +16,17 @@ import { specDir } from "./paths.ts";
 import { panelAudioSummary } from "./animate-audio.ts";
 import { loadAnimateConfig, saveAnimateConfig, type AnimateConfig } from "./animate.ts";
 import { assertProjectDir, createProject, deleteProject, listProjects, saveSpec } from "./project.ts";
+import { readCharacterRegistry } from './character-registry.ts';
 import { exportZip, previewPanel } from "./render.ts";
 import { loadPromptLib, loadSpec } from "./spec.ts";
 import { promoteTake, removeTake } from "./takes.ts";
 import type { ComicSpec, Dialogue, Layout } from "./types.ts";
 import { validate } from "./validate.ts";
-import { createRuns, deleteRun, listRuns, resolveView } from "./views.ts";
+import { countSpecDir, createRuns, deleteRun, listRuns, resolveView } from "./views.ts";
 import { ensureThumbnail } from "./thumb.ts";
 import { panelFile } from "./paths.ts";
+import { readHotPoolSnapshot } from './hot-auto.ts';
+import { readResearchPool } from './research-pool.ts';
 
 const ASSET_TYPES: Record<string, string> = {
   ".png": "image/png",
@@ -61,6 +64,8 @@ export async function comicCollectionPost(request: Request): Promise<Response> {
     const body = (await request.json()) as Record<string, unknown>;
     if (String(body.action ?? "") !== "create") return Response.json({ error: "未知操作" }, { status: 400 });
     const project = createProject({
+      characterMode: body.characterMode === 'cast-v1' ? 'cast-v1' : undefined,
+      loraPolicy: body.loraPolicy === 'group-only' ? 'group-only' : undefined,
       name: String(body.name ?? ""),
       title: body.title == null ? undefined : String(body.title),
       characterTag: String(body.characterTag ?? ""),
@@ -596,6 +601,9 @@ export async function comicReferenceDelete(request: Request, name: string): Prom
     const { spec } = loadSpec(view.specPath);
     const hit = (spec.references ?? []).find((item) => item.id === id);
     if (!hit) return Response.json({ error: `没有登记过 "${id}"` }, { status: 404 });
+    const characters = readCharacterRegistry(view.specPath)?.characters ?? spec.characters ?? [];
+    const used = characters.filter(c => c.referenceIds?.includes(id));
+    if (used.length) return Response.json({ error: `先解除角色参考图关联：${used.map(c => c.name).join('、')}` }, { status: 409 });
     const file = path.join(specDir(view.specPath), hit.file);
     if (fs.existsSync(file)) fs.rmSync(file, { force: true });
     const next = { ...spec, references: (spec.references ?? []).filter((item) => item.id !== id) };
@@ -609,11 +617,20 @@ export async function comicReferenceDelete(request: Request, name: string): Prom
 const DIALOGUE_KEYS = ["kind", "at", "size", "tail", "tail_from", "tail_width", "no_tail", "no_fill", "text", "zh", "lead"] as const;
 const KINDS = new Set(["speech", "thought", "narration"]);
 
-/** GET /comic/<name>/animate —— 运镜参数 + 可出动画的分格。 */
+/**
+ * GET /comic/<name>/animate —— 运镜参数 + 可出动画的分格。
+ *
+ * `?run=` 决定在**哪一组**上做动画（基准 = 不带参数）：
+ *   - 分格的 imageRel 是相对**这一组**的目录，前端拼 URL 时必须带同一个 run，
+ *     否则图会从基准目录取走（「选了变体组，动画页还是基准的图」就是这个）；
+ *   - 顺带把「基准 + 各组」的清单一起发回去，让动画页能自己换组，
+ *     不必先回漫画页。
+ */
 export async function comicAnimateGet(request: Request, name: string): Promise<Response> {
   try {
     const run = new URL(request.url).searchParams.get("run");
-    const view = resolveView(decodeURIComponent(name), run);
+    const project = decodeURIComponent(name);
+    const view = resolveView(project, run);
     const { spec } = loadSpec(view.specPath);
     const config = loadAnimateConfig(view.project, view.run);
     const panels = spec.panels.map((panel) => {
@@ -631,6 +648,19 @@ export async function comicAnimateGet(request: Request, name: string): Promise<R
     });
     const animateDir = path.join(view.dir, "animate");
     const book = path.join(animateDir, "animate.mp4");
+
+    // 基准自己的计数（不随 ?run= 变），用来在分组下拉里显示「基准 8/8 格」
+    const baseView = resolveView(project, null);
+    const baseSpec = view.run ? loadSpec(baseView.specPath).spec : spec;
+    const base = countSpecDir(baseView.dir, baseSpec, project);
+    const runs = listRuns(project).map((item) => ({
+      id: item.id,
+      title: item.title,
+      panelCount: item.panelCount,
+      generated: item.generated,
+      createdAt: item.createdAt,
+    }));
+
     return Response.json({
       project: view.project,
       run: view.run,
@@ -638,6 +668,8 @@ export async function comicAnimateGet(request: Request, name: string): Promise<R
       dir: view.dir,
       config,
       panels,
+      base: { title: base.title, panelCount: base.panelCount, generated: base.generated },
+      runs,
       video: fs.existsSync(book) ? { file: "animate/animate.mp4", mtimeMs: fs.statSync(book).mtimeMs } : null,
     });
   } catch (error) {
@@ -689,4 +721,22 @@ function sanitizeDialogue(input: unknown): Dialogue[] {
     if (typeof out.text !== "string") out.text = "";
     return out as unknown as Dialogue;
   });
+}
+
+export async function comicResearchPoolGet(): Promise<Response> {
+  try {
+    const pool = readResearchPool();
+    return Response.json({ ok: true, ...pool });
+  } catch (error) {
+    return fail(error, 500);
+  }
+}
+
+export async function comicHotPoolGet(): Promise<Response> {
+  try {
+    const pool = readHotPoolSnapshot();
+    return Response.json({ ok: true, ...pool });
+  } catch (error) {
+    return fail(error, 500);
+  }
 }

@@ -12,7 +12,7 @@ import { useFormDraft } from '../shared/drafts/use-form-draft';
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { ListPage } from '../shared/ui/page-layout';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
-import { Button, Card, Field, Input, Textarea, cx } from '../primitives.tsx';
+import { Button, Field, Input, Textarea, cx } from '../primitives.tsx';
 
 
 const URL_KEY = 'ws.cloud.baseUrl';
@@ -163,19 +163,16 @@ export function CloudIndex() {
       {draft.recovered ? <PageLoading>已恢复云端表单草稿。</PageLoading> : null}
       {draft.conflict ? <PageError>另一窗口修改了草稿，已暂停自动写入。请先保留当前内容。</PageError> : null}
       {healthResource.error || jobResource.error ? <PageError task="无法读取云端状态" recovery="核对远端地址与服务状态后重试；已有任务不会重新提交。" onRetry={() => { healthResource.refresh(); jobResource.refresh(); }}>{healthResource.error || jobResource.error}</PageError> : null}
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-y-3">
-        <div className="min-w-0">
-          <h1 className="m-0 text-[22px] font-semibold">云端生成</h1>
-          <p className="mt-2 mb-0 max-w-[68ch] leading-relaxed text-ws-dim">
-            把首帧和提示词送到远端那台 48G 显卡上，用 Wan2.2 出图生视频，完成后把 mp4 拉回来。
-          </p>
-        </div>
-        {job ? <StatusPill job={job} /> : null}
-      </header>
+      {job ? (
+        <header className="mb-5 flex flex-wrap items-center justify-end gap-y-3">
+          <StatusPill job={job} />
+        </header>
+      ) : null}
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(360px,460px)]">
-        <section className="grid content-start gap-4">
-          <Card title="远端">
+        <section className="grid content-start gap-6">
+          <section>
+            <h2 className="m-0 mb-3 text-base font-semibold">远端</h2>
             <div className="flex flex-wrap items-end gap-2">
               <Field label="ComfyUI 地址" error={fieldErrors.baseUrl || healthResource.error || undefined} hint="公网可访问的那个地址，带 http:// 或 https://">
                 <Input
@@ -190,21 +187,22 @@ export function CloudIndex() {
               </Button>
             </div>
             {health ? (
-              <p className={cx('m-0 text-[12.5px]', health.ok ? 'text-ws-ok' : 'text-ws-bad')}>
+              <p className={cx('m-0 text-sm', health.ok ? 'text-ws-ok' : 'text-ws-bad')}>
                 {health.ok ? '已连上：' : '连不上：'}
                 {health.detail}
               </p>
             ) : null}
-          </Card>
+          </section>
 
-          <Card title="首帧与提示词">
+          <section className="border-t border-ws-border pt-6">
+            <h2 className="m-0 mb-3 text-base font-semibold">首帧与提示词</h2>
             <label className="grid gap-2">
-              <span className="text-[12.5px] text-ws-dim">首帧图片（也就是动画的第 1 帧）</span>
+              <span className="text-sm text-ws-dim">首帧图片</span>
               <input
                 type="file"
                 accept="image/*"
                 onChange={(event) => onPick(event.target.files?.[0] ?? null)}
-                className="text-[12.5px]"
+                className="text-sm"
               />
             </label>
             {image ? (
@@ -217,7 +215,7 @@ export function CloudIndex() {
 
             <Button
               type="button"
-              className="justify-self-start text-[12.5px] text-ws-dim hover:text-ws-text"
+              className="justify-self-start text-sm text-ws-dim hover:text-ws-text"
               onClick={() => setShowAdvanced((prev) => !prev)}
             >
               {showAdvanced ? '收起高级参数' : '展开高级参数'}
@@ -254,18 +252,17 @@ export function CloudIndex() {
             {error ? <PageError task="云端生成未完成" recovery="检查首帧图、远端地址和提示词；按错误详情修正后，再点生成。">{error}</PageError> : null}
 
             <div className="flex flex-wrap items-center gap-2">
-              <Button tone="primary" onClick={() => void submit()} busy={busy} disabled={running}>
+              <Button tone="primary" className="enabled:bg-ws-brand enabled:text-ws-bg" onClick={() => void submit()} busy={busy} disabled={running}>
                 {running ? '远端生成中…' : '提交生成'}
               </Button>
-              <span className="text-[12px] text-ws-dim">
-                832×480 / 33 帧 大约 1 分钟；720p 会慢三四倍。
-              </span>
+              <span className="text-xs tabular-nums text-ws-dim">{width}×{height} · {length} 帧 · {steps} 步</span>
             </div>
-          </Card>
+          </section>
         </section>
 
-        <section className="grid content-start gap-4">
-          <Card title="产物">
+        <section className="grid content-start gap-4 border-l border-ws-border pl-6">
+          <section>
+            <h2 className="m-0 mb-3 text-base font-semibold">产物</h2>
             {job?.videoUrl ? (
               <video
                 src={api(job.videoUrl)}
@@ -275,12 +272,10 @@ export function CloudIndex() {
                 poster={job.posterUrl ? api(job.posterUrl) : undefined}
               />
             ) : (
-              <p className="m-0 text-[13px] text-ws-dim">
-                {job ? '还在跑，完成后这里会出现成片。' : '还没有产物。提交一次就有了。'}
-              </p>
+              <p className="m-0 text-sm text-ws-dim">{job ? '生成中…' : '还没有产物。'}</p>
             )}
             {job ? (
-              <div className="grid gap-1 text-[12.5px] text-ws-dim">
+              <div className="grid gap-1 text-sm text-ws-dim">
                 <span>
                   {job.phase} · {job.message}
                 </span>
@@ -292,7 +287,7 @@ export function CloudIndex() {
                 ) : null}
               </div>
             ) : null}
-          </Card>
+          </section>
         </section>
       </div>
     </ListPage>
@@ -305,7 +300,7 @@ function StatusPill({ job }: { job: CloudJobView }) {
   return (
     <span
       className={cx(
-        'inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2.5 py-1 text-[12px]',
+        'text-xs',
         tone === 'ok' && 'text-ws-ok',
         tone === 'bad' && 'text-ws-bad',
         tone === 'warn' && 'text-ws-warn',

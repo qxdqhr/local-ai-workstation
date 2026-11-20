@@ -22,7 +22,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   return body as T;
 }
 
-export type Domain = 'comic' | 'script' | 'dub' | 'animate' | 'cloud' | 'models' | 'runtime' | 'settings';
+export type Domain = 'comic' | 'script' | 'dub' | 'animate' | 'cloud' | 'models' | 'runtime' | 'settings' | 'mocap' | 'remix';
 const events = new EventTarget();
 const channelKey = 'ws:invalidate:v1';
 export function invalidate(domain: Domain, project?: string) {

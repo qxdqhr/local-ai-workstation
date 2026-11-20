@@ -13,6 +13,10 @@ import { processImage } from "../packages/core/src/proc.ts";
 import { reapOwned } from "../packages/core/src/services.ts";
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "ws-owned-"));
+const home = process.env.LOCAL_AI_HOME;
+const config = process.env.LOCAL_AI_CONFIG;
+process.env.LOCAL_AI_HOME = root;
+process.env.LOCAL_AI_CONFIG = path.join(root, "config.json");
 configureCore({ root, workstation: root });
 const ownedFile = path.join(root, "data", "logs", "owned.json");
 
@@ -68,6 +72,10 @@ try {
 } finally {
   if (pidAlive(pid)) child.kill();
   resetCoreConfig();
+  if (home === undefined) delete process.env.LOCAL_AI_HOME;
+  else process.env.LOCAL_AI_HOME = home;
+  if (config === undefined) delete process.env.LOCAL_AI_CONFIG;
+  else process.env.LOCAL_AI_CONFIG = config;
   fs.rmSync(root, { recursive: true, force: true });
 }
 

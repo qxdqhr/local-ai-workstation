@@ -1,6 +1,6 @@
+"use client";
 import { usePresentedTask } from '../shared/tasks/task-center';
 import { presentJob } from '../shared/tasks/task-presentation';
-"use client";
 
 import { useEffect, useMemo, useState, useRef} from "react";
 import { api } from "../api";
@@ -11,9 +11,11 @@ import { useTaskPolling } from '../shared/api/use-task-polling';
 import { invalidate, isCancelled, errorMessage } from '../shared/api/request';
 import { useEditorDraft } from '../shared/drafts/use-editor-draft';
 import { isAnimateConfig } from './animate-draft';
-import { Button, Card, Input, Select, Tabs, cx } from '../primitives';
+import { Button, Input, Select, Tabs, cx } from '../primitives';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { Progress } from '../shared/ui/page-frame';
+import { viewUrl, writeViewUrl } from '../app/route-state';
+import { Link } from '../shell';
 
 export type AnimateAudioMode = "reuse" | "tts" | "none";
 export type AnimateAudioOverflow = "trim" | "extend" | "speed";
@@ -106,6 +108,14 @@ export interface AnimatePanelRow {
   audio?: PanelAudioInfo;
 }
 
+export interface AnimateRunOption {
+  id: string;
+  title: string;
+  panelCount: number;
+  generated: number;
+  createdAt: string;
+}
+
 export interface AnimateProjectView {
   project: string;
   run: string | null;
@@ -113,6 +123,10 @@ export interface AnimateProjectView {
   dir: string;
   config: AnimateConfig;
   panels: AnimatePanelRow[];
+  /** 基准项目的真实计数（不随 run 变），分组下拉用 */
+  base?: { title: string; panelCount: number; generated: number };
+  /** 这个项目的全部变体组，动画页可以直接换组 */
+  runs?: AnimateRunOption[];
   video: { file: string; mtimeMs: number } | null;
 }
 
@@ -200,7 +214,9 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   );
   const [focus, setFocus] = useState<string | null>(null);
   const [job, setJob] = useState<JobRow | null>(null);
-  usePresentedTask(job ? {...presentJob({...job,type:"animate",createdAt:""}), domain: 'animate', title: view.project + ': 动画生成', href: '/animate/' + encodeURIComponent(view.project)} : null);
+  const animateHref =
+    '/animate/' + encodeURIComponent(view.project) + (view.run ? `?run=${encodeURIComponent(view.run)}` : '');
+  usePresentedTask(job ? {...presentJob({...job,type:"animate",createdAt:""}), domain: 'animate', title: view.project + ': 动画生成', href: animateHref} : null);
   const [log, setLog] = useState("");
   const [showLog, setShowLog] = useState(false);
   const [error, setError] = useState("");
@@ -216,16 +232,36 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   const busy = job?.status === "queued" || job?.status === "running";
   const readyPanels = useMemo(() => view.panels.filter((panel) => panel.ready), [view.panels]);
   const focusOverride = focus ? config.panels[focus] ?? {} : null;
+  /** 图 / 视频 / 导出的 URL 都必须带同一个 run，否则会静默取到基准目录的那一份 */
+  const runSuffix = view.run ? `&run=${encodeURIComponent(view.run)}` : "";
+  const runs = view.runs ?? [];
+  const baseStats = view.base;
 
   const videoSrc = useMemo(() => {
     if (job?.status === "succeeded") return mediaSrc(job.id, "animate.mp4");
     if (view.video) {
       return api(
-        `/comic/${encodeURIComponent(view.project)}/assets?name=${encodeURIComponent(view.video.file)}&v=${view.video.mtimeMs}`,
+        `/comic/${encodeURIComponent(view.project)}/assets?name=${encodeURIComponent(view.video.file)}&v=${view.video.mtimeMs}${view.run ? `&run=${encodeURIComponent(view.run)}` : ''}`,
       );
     }
     return "";
-  }, [job, view.project, view.video]);
+  }, [job, view.project, view.video, view.run]);
+
+  /**
+   * 换分组：写进 URL（刷新/后退都能回到同一组），SectionRoute 用 run 做 key 整页重挂载。
+   * 有未保存的动画参数时先问一句 —— 参数是**按组**存的。
+   */
+  function switchRun(next: string | null) {
+    if (next === view.run) return;
+    if (draft.dirty && !window.confirm("当前有未保存的动画参数。切换分组会换成那一组自己的 animate.json，继续？")) return;
+    const url = viewUrl();
+    if (next) url.searchParams.set('run', next);
+    else url.searchParams.delete('run');
+    /* tab / panel 是漫画页的参数，带到动画页没有意义 */
+    url.searchParams.delete('tab');
+    url.searchParams.delete('panel');
+    writeViewUrl(url);
+  }
 
   function toggle(id: string) {
     setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -245,7 +281,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
     setSaving(true);
     setError("");
     try {
-      const body = await animateActionsClient.save(view.project, next);
+      const body = await animateActionsClient.save(view.project, view.run, next);
       if (!draft.accepted(next, body.config ?? next)) {
         setNotice('参数已保存，但期间发生了编辑或外窗更新。请核对后再次保存。');
         return false;
@@ -486,10 +522,44 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         {draft.conflict ? <PageError>配置或草稿已被另一窗口修改，已暂停自动写入。</PageError> : null}
         {bgmResource.error ? <PageError>{bgmResource.error}</PageError> : null}
       </div>
+      {/*
+        图像分组：漫画页选的是哪一组，动画就做哪一组。
+        下拉里同时列出基准和全部变体组，带各自出图进度 —— 没出图的组建不了动画。
+      */}
+      <div className="flex flex-wrap items-end gap-3 border-b border-ws-border pb-3">
+        <label className="grid min-w-[260px] flex-1 gap-1.5 text-ws-dim">
+          图像分组
+          <Select
+            value={view.run ?? ""}
+            disabled={busy || pending}
+            onChange={(event) => switchRun(event.target.value || null)}
+          >
+            <option value="">
+              {`基准${baseStats ? `（${baseStats.generated}/${baseStats.panelCount} 格）` : ""}`}
+            </option>
+            {runs.map((item) => (
+              <option key={item.id} value={item.id}>
+                {`${item.title || item.id}（${item.generated}/${item.panelCount} 格）`}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <p className="m-0 flex flex-wrap items-center gap-2 text-xs text-ws-dim">
+          <span>
+            {view.run ? "当前：变体组" : "当前：基准"} · {view.panels.filter((panel) => panel.ready).length}/
+            {view.panels.length} 格有图
+          </span>
+          <Link
+            href={`/comic/${encodeURIComponent(view.project)}${view.run ? `?run=${encodeURIComponent(view.run)}` : ""}`}
+          >
+            {view.run ? "去漫画里改这一组" : "去漫画里建组 / 出图"}
+          </Link>
+        </p>
+      </div>
       <Tabs label="动画生成分区" value={tab} onChange={setTab} items={['分格','运镜参数','声音','字幕','补帧','背景音乐','完成'].map(key => ({key,label:key}))} />
-      <div hidden={tab !== '分格'}><Card className="grid gap-2">
+      <div hidden={tab !== '分格'} className="grid gap-2 border-t border-ws-border pt-4">
         <header className="flex flex-wrap items-center gap-2 justify-between">
-          <h2 className="m-0">分格</h2>
+          <h2 className="m-0 text-base font-semibold">分格</h2>
           <span className="text-ws-dim">
             <Button type="button" className="border-0 p-0 text-ws-brand" onClick={selectAll}>
               全选已出图
@@ -523,7 +593,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
                     className="block h-auto w-full rounded"
                     alt={panel.id}
                     src={api(
-                      `/comic/${encodeURIComponent(view.project)}/assets?name=${encodeURIComponent(panel.imageRel)}&w=160`,
+                      `/comic/${encodeURIComponent(view.project)}/assets?name=${encodeURIComponent(panel.imageRel)}&w=160${runSuffix}`,
                     )}
                     width={96}
                     height={124}
@@ -531,12 +601,12 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
                 ) : (
                   <span className="text-ws-dim">{panel.id}</span>
                 )}
-                <span className="text-[11px] text-ws-dim">
+                <span className="text-xs text-ws-dim">
                   {panel.id}
                   {hasOver ? " · 覆盖" : ""}
                 </span>
                 {panel.audio ? (
-                  <span className="text-[10px] leading-tight text-ws-dim" title={panel.audio.detail}>
+                  <span className="text-xs leading-tight text-ws-dim" title={panel.audio.detail}>
                     {panel.audio.status === "silent"
                       ? "无对白"
                       : panel.audio.hasWav
@@ -548,11 +618,15 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
             );
           })}
         </div>
-        {!readyPanels.length ? <p className="text-ws-dim">这部还没有分格图，先去漫画页出图。</p> : null}
-      </Card></div>
+        {!readyPanels.length ? (
+          <p className="text-ws-dim">
+            {view.run ? "这一组还没有分格图，先去漫画里给这一组出图。" : "这部还没有分格图，先去漫画页出图。"}
+          </p>
+        ) : null}
+      </div>
 
-      <Card className="grid gap-2">
-        <div hidden={tab !== "运镜参数"}><div className="grid gap-2">
+      <div className="grid gap-4">
+        <div hidden={tab !== "运镜参数"}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
         <h2 className="m-0">运镜参数</h2>
         <label className="grid gap-1.5 text-ws-dim">
           每格时长（秒）
@@ -611,7 +685,6 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           手持微抖（0=无）
           {numInput(config.handheld ?? 0, (n) => setGlobal("handheld", Math.max(0, Math.min(1, n))), 0.05, 0, 1)}
         </label>
-        <p className="text-ws-dim">景深只虚化远景板；手持用固定种子抖动，同参数可复现。</p>
 
         {focus && focusOverride ? (
           <div className="grid gap-2 border-t border-ws-border pt-2.5">
@@ -690,7 +763,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         )}
 
         </div></div>
-        <div hidden={tab !== '声音'}><div className="grid gap-2">
+        <div hidden={tab !== '声音'}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
           <h2 className="m-0">声音</h2>
           <label className="grid gap-1.5 text-ws-dim">
             音轨来源
@@ -731,7 +804,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         </div>
 
         </div>
-        <div hidden={tab !== '字幕'}><div className="grid gap-2">
+        <div hidden={tab !== '字幕'}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
           <h2 className="m-0">字幕</h2>
           <label className="flex flex-wrap items-center gap-2" style={{ gap: 8, alignItems: "center" }}>
             <input className="size-3.5 accent-[var(--color-ws-brand)]" type="checkbox"
@@ -769,11 +842,10 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
               120,
             )}
           </label>
-          <p className="text-ws-dim">字幕叠在画面底部正中；字体与断行与有声漫画 frames 共用同一套逻辑。</p>
         </div>
 
         </div>
-        <div hidden={tab !== '补帧'}><div className="grid gap-2">
+        <div hidden={tab !== '补帧'}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
           <h2 className="m-0">补帧</h2>
           <label className="grid gap-1.5 text-ws-dim">
             补帧方式
@@ -802,7 +874,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         </div>
 
         </div>
-        <div hidden={tab !== '背景音乐'}><div className="grid gap-2">
+        <div hidden={tab !== '背景音乐'}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
           <h2 className="m-0">背景音乐</h2>
           <label className="flex flex-wrap items-center gap-2" style={{ gap: 8, alignItems: "center" }}>
             <input className="size-3.5 accent-[var(--color-ws-brand)]" type="checkbox"
@@ -927,7 +999,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
             <span className="text-ws-dim">{progressPercent(log, job?.status)}%</span>
           </div>
           <Progress label="动画生成进度" done={progressPercent(log, job?.status)} total={100} />
-          {showLog && log ? <pre className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-surface px-2.5 py-2 font-ws-mono text-[12px]">{log}</pre> : null}
+          {showLog && log ? <pre className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-surface px-2.5 py-2 font-ws-mono text-xs">{log}</pre> : null}
         </div>
 
         {videoSrc ? (
@@ -935,7 +1007,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         ) : (
           <p className="text-ws-dim">生成后会在这里预览 mp4。</p>
         )}
-      </Card>
+      </div>
 
 
     </div>

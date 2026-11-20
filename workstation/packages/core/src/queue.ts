@@ -1,11 +1,11 @@
-import { continueCharacter } from "./review";
-import { runAnimate, runCharacterPrepare, runCharacterTrain, runImage, runModel, runTts } from "./runners";
-import { ensureCharacterDefaults } from "./voices";
-import { releaseIdle, gpuBlocker, stopOwnedAll, withGpuLease, GpuLeaseBusyError } from "./services";
-import { Cancelled } from "./proc";
+import { continueCharacter } from "./review.ts";
+import { runAnimate, runCharacterPrepare, runCharacterTrain, runImage, runModel, runTts } from "./runners.ts";
+import { ensureCharacterDefaults } from "./voices.ts";
+import { releaseIdle, gpuBlocker, stopOwnedAll, withGpuLease, GpuLeaseBusyError } from "./services.ts";
+import { Cancelled } from "./proc.ts";
 import { ComfyExecutionUnknown, observeComfy, ownedPrompts } from "./comfy-cancellation.ts";
-import { appendLog, listJobs, readJob, updateJob } from "./store";
-import type { Job } from "./types";
+import { appendLog, listJobs, readJob, updateJob } from "./store.ts";
+import type { Job } from "./types.ts";
 
 const controllers = new Map<string, AbortController>();
 let timer: NodeJS.Timeout | null = null;

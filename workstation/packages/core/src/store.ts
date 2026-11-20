@@ -3,17 +3,19 @@ import path from "path";
 import { PATHS, jobDir } from "./paths.ts";
 import type { Job } from "./types.ts";
 
-const jobsDir = PATHS.jobsDir;
+function jobsDir() {
+  return PATHS.jobsDir;
+}
 
 function ensure() {
-  fs.mkdirSync(jobsDir, { recursive: true });
+  fs.mkdirSync(jobsDir(), { recursive: true });
   fs.mkdirSync(PATHS.logsDir, { recursive: true });
   fs.mkdirSync(PATHS.workJobs, { recursive: true });
 }
 
 function fileOf(id: string) {
   if (!/^[\w-]+$/.test(id)) throw new Error("非法作业编号");
-  return path.join(jobsDir, `${id}.json`);
+  return path.join(jobsDir(), `${id}.json`);
 }
 
 export interface JobIndexDiagnostic { file: string; message: string }
@@ -42,8 +44,8 @@ export function scanJobs(): { jobs: Job[]; diagnostics: JobIndexDiagnostic[] } {
   ensure();
   const jobs: Job[] = [];
   const diagnostics: JobIndexDiagnostic[] = [];
-  for (const name of fs.readdirSync(jobsDir).filter(name => name.endsWith('.json'))) {
-    const file = path.join(jobsDir, name);
+  for (const name of fs.readdirSync(jobsDir()).filter(name => name.endsWith('.json'))) {
+    const file = path.join(jobsDir(), name);
     try { jobs.push(parseJob(file)); }
     catch (error) { diagnostics.push({ file, message: error instanceof Error ? error.message : String(error) }); }
   }
@@ -123,6 +125,25 @@ export function deleteJobRecord(id: string): boolean {
   const job = readJob(id);
   if (!job) return false;
   if (!['succeeded', 'failed', 'cancelled'].includes(job.status)) throw new Error('进行中的作业不能删除，请先取消');
+  fs.unlinkSync(fileOf(id));
+  return true;
+}
+
+/**
+ * 删除作业记录，并把它生成的产物一起删掉。
+ *
+ * 为什么单独一个函数而不是给上面加开关：这条路径**不可恢复**
+ * （图删了就没了），语义必须和「只删索引」明确分开，调用方显式选。
+ *
+ * 只删 `output/`：日志与 `input/`（上传的参考图/遮罩）留着，
+ * 出了事还能回溯；连工程一起清是工程目录那边的事。
+ */
+export function deleteJobWithOutputs(id: string): boolean {
+  const job = readJob(id);
+  if (!job) return false;
+  if (!['succeeded', 'failed', 'cancelled'].includes(job.status)) throw new Error('进行中的作业不能删除，请先取消');
+  const outDir = path.join(jobDir(job), 'output');
+  if (fs.existsSync(outDir)) fs.rmSync(outDir, { recursive: true, force: true });
   fs.unlinkSync(fileOf(id));
   return true;
 }

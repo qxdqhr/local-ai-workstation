@@ -1,15 +1,16 @@
 ﻿import fs from 'node:fs';
 import path from 'node:path';
 import { listLoras } from '../comic/loras.ts';
+import { pickRandomLoras } from '../comic/random-lora-pick.ts';
 import { atomicWrite, changeLoraIndex, loraDirs, localLoraFiles, validLoraName } from './lora-store.ts';
 
 function validate(body: any, partial = false) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error('Expected an object');
-  const allowed = ['name','label','kind','trigger','baseModels','strengthHint','note','downloadUrl','downloads'];
+  const allowed = ['name','label','kind','kindPending','trigger','baseModels','strengthHint','note','downloadUrl','downloads'];
   if (Object.keys(body).some(key => !allowed.includes(key))) throw Error('Unknown field');
   if (!partial && !validLoraName(body.name)) throw Error('Invalid LoRA name');
   for (const key of ['label','trigger','note','downloadUrl']) if (body[key] !== undefined && (typeof body[key] !== 'string' || body[key].length > 20000)) throw Error(`Invalid ${key}`);
-  if (body.kind !== undefined && !['style','character','detail','slider','other'].includes(body.kind)) throw Error('Invalid kind');
+  if (body.kind !== undefined && !['style','character','action','scene','clothing','quality','slider','other'].includes(body.kind)) throw Error('Invalid kind');
   if (body.baseModels !== undefined && (!Array.isArray(body.baseModels) || body.baseModels.some((v: any) => typeof v !== 'string' || !v || v.length > 200))) throw Error('Invalid baseModels');
   if (body.strengthHint !== undefined && (!body.strengthHint || !Number.isFinite(body.strengthHint.model) || !Number.isFinite(body.strengthHint.clip))) throw Error('Invalid strengthHint');
   if (body.downloads !== undefined && (!Number.isSafeInteger(body.downloads) || body.downloads < 0)) throw Error('Invalid downloads');
@@ -28,6 +29,25 @@ export async function loraManage(request: Request, pathname: string): Promise<Re
       if (!Array.isArray(body.names) || body.names.some((name: any) => !validLoraName(name) || !candidates.includes(name))) throw Error('Invalid local selection');
       changeLoraIndex(index => { for (const name of body.names) { index.items[name] = { name, label: name, baseModels: ['*'], source: 'local', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }; index.deleted = index.deleted.filter(n => n !== name); } });
       return Response.json({ ok: true, data: body.names.map(view) });
+    }
+    if (pathname === '/loras/random-pick' && (request.method === 'GET' || request.method === 'POST')) {
+      const body = request.method === 'POST' ? await request.json() : {};
+      const modelVersion = typeof body.modelVersion === 'string' ? body.modelVersion.trim() : '';
+      if (!modelVersion) throw Error('请选择底模');
+      const count = body.count === 3 ? 3 : 2;
+      const catalog = listLoras();
+      const rawExclude = Array.isArray(body.excludeKinds) ? body.excludeKinds.map(String) : [];
+      const excludeKinds = rawExclude.filter((k: string) =>
+        (['style', 'character', 'action', 'scene', 'clothing', 'quality', 'slider'] as string[]).includes(k),
+      );
+      const result = pickRandomLoras(catalog, {
+        count,
+        modelVersion,
+        locks: body.locks,
+        current: body.current,
+        ...(excludeKinds.length ? { excludeKinds } : {}),
+      });
+      return Response.json({ ok: true, ...result });
     }
     if (pathname === '/loras' && request.method === 'POST') {
       const body = await request.json(); validate(body);
@@ -63,7 +83,11 @@ export async function loraManage(request: Request, pathname: string): Promise<Re
     if (request.method === 'PATCH' && !match[2]) {
       const body = await request.json(); validate(body, true);
       if (body.name !== undefined && body.name !== name) throw Error('Name is immutable');
-      changeLoraIndex(index => { index.items[name] = { ...view(name), ...index.items[name], ...body, updatedAt: new Date().toISOString() }; });
+      changeLoraIndex(index => {
+        const patch = { ...body, updatedAt: new Date().toISOString() } as Record<string, unknown>;
+        if (body.kind !== undefined) delete patch.kindPending;
+        index.items[name] = { ...view(name), ...index.items[name], ...patch };
+      });
       return Response.json({ ok: true, data: view(name) });
     }
     if (request.method === 'DELETE' && !match[2]) {

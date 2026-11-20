@@ -1,3 +1,5 @@
+"use client";
+import { ComicCharacters } from './comic-characters';
 import { ProjectModelPicker } from './project-model-picker';
 import { LoraConfig } from './lora-config';
 import { draftKey, readDraft, useDraftPersistence } from '../shared/drafts/draft-store';
@@ -10,10 +12,10 @@ import { useComicProject } from './use-comic-project';
 import { useComicSubscription } from './use-comic-subscription';
 import { comicEditorReducer } from './comic-editor-reducer';
 import type { Detail, Job, DriftReport, RunView } from './comic-contracts';
-"use client";
 
 import { api } from '../api';
 import { Link } from '../shell';
+import { Dialog, Button } from '../primitives';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComicSpec, ValidationReport } from '@ws/core/comic';
 import { randomSeed } from "./comic-fields.tsx";
@@ -26,7 +28,7 @@ import type { PageState } from "./comic-pages.tsx";
 import { CreateRunsForm, ViewSwitcher, runLabel } from "./comic-runs.tsx";
 import type { RunSummary } from "./comic-runs.tsx";
 import ProgressStrip from "./comic-progress.tsx";
-import ValidationPanel from './comic-validate.tsx';
+
 import ComicMatrix from './comic-matrix.tsx';
 import ComicQueue from './comic-queue.tsx';
 import { composeFingerprint } from './compose-fingerprint.ts';
@@ -431,137 +433,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
   /** 已经为哪个组合发过作业（防止 effect 重跑时重复提交） */
   const kickedRef = useRef<string | null>(null);
 
-  /*
-   * 角色设定图的登记表单。refPath 是本机路径 —— 不走 multipart 上传，
-   * 因为这是本地桌面工具（启动器本来就读本机路径），
-   * 少一层上传界面，也不会把大图塞进请求体。
-   */
-  /*
-   * 设定图走浏览器文件选择。
-   *
-   * 不能用「本机路径输入框」：浏览器出于安全**不会**给出 file 输入的完整路径
-   * （value 是 fakepath），所以界面这边只能拿到文件本身，必须走 multipart。
-   * keep 一份 previewUrl 是本地 objectURL，只用于登记前的预览。
-   */
-  const [refFile, setRefFile] = useState<File | null>(null);
-  const [refPreview, setRefPreview] = useState("");
-  const [refId, setRefId] = useState("");
-  const [refMsg, setRefMsg] = useState("");
-
-  /** 由文件名推导引用名（与服务端同一套规则，让界面能预告最终名字） */
-  function deriveRefId(filename: string): string {
-    const stem = filename.replace(/\.[^.]+$/, "");
-    const cleaned = stem
-      .toLowerCase()
-      .replace(/[^a-z0-9_-]+/g, "_")
-      .replace(/^_+|_+$/g, "")
-      .slice(0, 32);
-    return cleaned || "ref";
-  }
-
-  /** 选中文件：校验类型/大小，生成预览，并预告引用名 */
-  function pickRefFile(f: File | null) {
-    setRefMsg("");
-    if (refPreview) URL.revokeObjectURL(refPreview);
-    if (!f) {
-      setRefFile(null);
-      setRefPreview("");
-      return;
-    }
-    if (!/^image\/(png|jpeg|webp)$/.test(f.type)) {
-      setRefFile(null);
-      setRefPreview("");
-      setRefMsg(`不支持的类型 ${f.type || "（未知）"}，只接受 PNG / JPEG / WebP`);
-      return;
-    }
-    if (f.size > 32 * 1024 * 1024) {
-      setRefFile(null);
-      setRefPreview("");
-      setRefMsg(`文件 ${(f.size / 1024 / 1024).toFixed(1)} MB 超过 32 MB 上限`);
-      return;
-    }
-    setRefFile(f);
-    setRefPreview(URL.createObjectURL(f));
-    setRefId((prev) => prev || deriveRefId(f.name));
-  }
-
-  /** 登记一张设定图：把文件传给服务端，它拷进项目 references/ 并写进 spec */
-  async function addReference() {
-    if (!refFile) return;
-    setRefMsg("");
-    try {
-      const fd = new FormData();
-      fd.append("image", refFile);
-      if (refId.trim()) fd.append("id", refId.trim());
-      const res = await fetch(api(`/comic/${encodeURIComponent(project)}/reference`), {
-        method: "POST",
-        body: fd, // 不要手写 Content-Type，浏览器要自己带 boundary
-      });
-      const data = (await res.json()) as {
-        error?: string;
-        reference?: { id: string };
-        staged?: boolean;
-        stageError?: string;
-      };
-      if (!res.ok) {
-        setRefMsg(data.error ?? `登记失败（HTTP ${res.status}）`);
-        return;
-      }
-      if (refPreview) URL.revokeObjectURL(refPreview);
-      setRefFile(null);
-      setRefPreview("");
-      setRefId("");
-      setRefMsg(
-        data.staged
-          ? `已登记 ${data.reference?.id}，并已推送到 ComfyUI，现在就能当参考用`
-          : // 不谎报成功：项目内登记好了，但 ComfyUI 没收到，
-            // 出图时会走 runner 的上传兜底，这里如实说明
-            `已登记 ${data.reference?.id}。但推送到 ComfyUI 失败（${
-              data.stageError ?? "未知原因"
-            }），出图时会再试；若持续失败请检查 ComfyUI 是否在运行`,
-      );
-      await loadDetail();
-    } catch (e) {
-      setRefMsg(e instanceof Error ? e.message : String(e));
-    }
-  }
-
-  /**
-   * 设置某一页的统一参考。
-   * 写进 draft.pages[].reference —— 与 spec 一起保存，所以不会丢。
-   */
-  function setPageRef(pageNo: number, value: string) {
-    setDraft((prev) =>
-      prev
-        ? {
-            ...prev,
-            pages: (prev.pages ?? []).map((x) =>
-              x.page === pageNo ? { ...x, reference: value || undefined } : x,
-            ),
-          }
-        : prev,
-    );
-    setDirty(true);
-  }
-
-  /** 移除设定图（项目内的那份图片也删掉） */
-  async function removeReference(id: string) {
-    try {
-      const res = await fetch(api(`/comic/${encodeURIComponent(project)}/reference?id=${encodeURIComponent(id)}`),
-        { method: "DELETE" },
-      );
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setRefMsg(data.error ?? `移除失败（HTTP ${res.status}）`);
-        return;
-      }
-      setRefMsg(`已移除 ${id}`);
-      await loadDetail();
-    } catch (e) {
-      setRefMsg(e instanceof Error ? e.message : String(e));
-    }
-  }
-
   // 恢复未跑完的队列
   useEffect(() => {
     if (queueInitRef.current) return;
@@ -794,11 +665,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
     }
   }
 
-  /** 全篇人设框显示的是「当前真正生效的文本」：spec 有就用 spec，否则用词库默认。 */
-  const personaPositive = draft?.persona?.trim() ? (draft.persona ?? "") : (persona?.positive ?? "");
-  const personaNegative = draft?.negative?.trim() ? (draft.negative ?? "") : (persona?.negative ?? "");
-  const positiveOverridden = Boolean(draft?.persona?.trim());
-  const negativeOverridden = Boolean(draft?.negative?.trim());
 
   /*
    * 设定块与人设块的折叠状态。
@@ -900,9 +766,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
     { key: "group", label: "风格分组" },
     { key: "settings", label: "项目设定" },
     { key: "lora", label: "LoRA" },
-    { key: "persona", label: "人设提示词" },
+    { key: "persona", label: "角色管理" },
     { key: "actions", label: "操作" },
   ];
+  // Both fixed pane headers share a single visual treatment; panels keep their own scroll.
+  const paneTabClass = 'rounded-none! active:translate-y-0! group relative inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-0 border-b-2 border-transparent bg-transparent px-2 text-sm text-ws-dim hover:bg-ws-raised hover:text-ws-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ws-brand aria-selected:border-ws-text aria-selected:bg-ws-raised aria-selected:font-semibold aria-selected:text-ws-text';
+  const paneCountClass = 'text-xs font-normal tabular-nums text-ws-dim';
   const TABS: { key: Tab; label: string; count: string; srCount: string }[] = [
     {
       key: "panels",
@@ -941,7 +810,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
   const [confirmDeleteRun, setConfirmDeleteRun] = useState(false);
 
   const renderActions = (part: 'primary' | 'advanced') => (detail && draft ? (
-              <ComicActions part={part} currentGroup={currentRun ? `当前组：${currentRun}` : "当前组：基准"}
+              <ComicActions part={part} currentGroup={currentRun ? `当前组：${runLabel(currentRun, undefined, currentRun).name}` : "当前组：基准"}
                 state={{
                   comfyOnline: detail.env.comfyOnline,
                   running,
@@ -969,34 +838,32 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 }
                 onCompose={() => void run("compose")}
                 onContact={() => void run("contact")}
-                onValidate={() => void run("validate")}
-                onDrift={() => void run("drift")}
                 onGotoPages={() => setTab("pages")}
                 onCancel={() => void cancel()}
               />
           ) : null);
 
   return (
-    <div className="comic-shell">
+    <div className="comic-shell grid-cols-[clamp(360px,28vw,440px)_minmax(0,1fr)] gap-x-5">
       {/*
         公共头部：项目名 / 变体组标记 / 角色·风格·采样参数 / 返回链接。
         两栏共用一条标题行，不放进任何一栏 —— 放进右栏会让它在左栏之上不成立，
         放进左栏又会被左栏自己的滚动带走。
       */}
       <header className="comic-head">
-        <div>
-          <h1>
+        <div className="w-full min-w-0">
+          <div className="flex items-center justify-between gap-4"><h1 className="min-w-0 break-words">
             {detail?.spec.title ?? project}
-            {currentRun ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn spaced">变体组</span> : null}
-          </h1>
+            {currentRun ? <span className="ml-3 inline-flex items-center text-xs font-normal text-ws-warn">变体组</span> : null}
+          </h1><Link href="/comic" className="shrink-0 text-sm">← 漫画列表</Link></div>
           {/*
             头部在数据回来之前就要显示（它是两栏的公共标题行），
             所以这里全部用可选链 —— 参数那行读不到就先不显示。
           */}
           {detail ? (
-            <p className="text-ws-dim">
+            <p className="max-w-[100ch] truncate text-xs text-ws-dim" title={`${project} · ${(detail.spec.characterMode === 'cast-v1' ? (detail.spec.characters ?? []).map(c => c.name).join('、') || '未添加角色' : detail.spec.character_tag)} · ${detail.spec.style_tag} · ${detail.spec.modelVersion || '全局默认'} · ${detail.options.canvas.width}×${detail.options.canvas.height} · ${detail.options.sampling.steps} 步 / cfg ${detail.options.sampling.cfg} · ${detail.options.sampling.sampler_name}`}>
               {project}
-              {currentRun ? ` / ${currentRun}` : "（基准）"} · 角色 {detail.spec.character_tag} · 风格{" "}
+              {currentRun ? ` / ${currentRun}` : "（基准）"} · 角色 {detail.spec.characterMode === 'cast-v1' ? (detail.spec.characters ?? []).map(c => c.name).join('、') || '未添加角色' : detail.spec.character_tag} · 风格{" "}
               {detail.spec.style_tag} · 底模 {detail.spec.modelVersion || '全局默认'} · {detail.options.canvas.width}×{detail.options.canvas.height} ·{" "}
               {detail.options.sampling.steps} 步 / cfg {detail.options.sampling.cfg} ·{" "}
               {detail.options.sampling.sampler_name}
@@ -1005,10 +872,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
             <p className="text-ws-dim">{project}</p>
           )}
         </div>
-        <span className="flex flex-wrap items-center gap-2">
-          <Link href="/comic">← 漫画列表</Link>
-          <Link href="/">首页</Link>
-        </span>
         {renderActions('primary')}
       </header>
 
@@ -1038,7 +901,34 @@ export default function ComicWorkspace({ project }: { project: string }) {
               两者都是**元数据**；而分格网格是正在做的事。原来它们上下堆在一起，
               改剧情时人设会被滚出视野，得来回滚。左栏 sticky 常显就没这个问题了。
             */}
-            <div className="ws-left">
+            <div className="ws-left flex min-h-0 flex-col overflow-hidden bg-ws-surface">
+<div className="comic-pane-tabs flex-none border-b border-ws-border bg-ws-surface px-2">
+<div className="flex min-h-11 min-w-0 flex-nowrap overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="左栏分区" onKeyDown={onLeftTabKeyDown}>
+              {LEFT_TABS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  id={"lefttab-" + t.key}
+                  aria-selected={leftTab === t.key}
+                  aria-controls={"leftpanel-" + t.key}
+                  aria-label={t.label}
+                  title={t.label}
+                  tabIndex={leftTab === t.key ? 0 : -1}
+                  className={paneTabClass}
+                  onClick={() => setLeftTab(t.key)}
+                  ref={(el) => { leftTabRefs.current[t.key] = el; }}
+                >
+                  {t.key === 'group' ? '分组' : t.key === 'settings' ? '设定' : t.key === 'persona' ? '角色' : t.label}
+                  {t.key === "lora" && (draft.loras?.length ?? 0) > 0 ? (
+                    <span className={paneCountClass} aria-hidden="true">{draft.loras!.length}</span>
+                  ) : null}
+                </button>
+              ))}
+            </div>
+</div>
+<div className="comic-pane-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 [scrollbar-gutter:stable]">
+
             {/*
               左栏内部横向 tab。
               操作条与待办队列在 tab **上方**常驻 —— 前者是最常用的动作（出图/拼页），
@@ -1055,7 +945,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
             */}
             <ComfyGuard />
 
-            <ComicQueue
+            {leftTab === 'group' || leftTab === 'actions' ? <ComicQueue
               entries={queueEntries}
               secondsPerPanel={progress.avg > 0 ? progress.avg : 55}
               onOpen={(runId) => switchView(runId || null)}
@@ -1070,30 +960,10 @@ export default function ComicWorkspace({ project }: { project: string }) {
               }
               onQueueAll={() => setQueue(queueEntries.map((e) => e.runId))}
               onClearQueue={() => setQueue([])}
-            />
+            /> : null}
 
             {/* 子 tab 栏。键盘左右键可切换 —— 见 onLeftTabKeyDown */}
-            <div className="tabs left-tabs ws-tabbar" role="tablist" aria-label="左栏分区" onKeyDown={onLeftTabKeyDown}>
-              {LEFT_TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  id={"lefttab-" + t.key}
-                  aria-selected={leftTab === t.key}
-                  aria-controls={"leftpanel-" + t.key}
-                  tabIndex={leftTab === t.key ? 0 : -1}
-                  className={leftTab === t.key ? "ws-tab is-active" : "ws-tab"}
-                  onClick={() => setLeftTab(t.key)}
-                  ref={(el) => { leftTabRefs.current[t.key] = el; }}
-                >
-                  {t.label}
-                  {t.key === "lora" && (draft.loras?.length ?? 0) > 0 ? (
-                    <span className="ws-tab-count">{draft.loras!.length}</span>
-                  ) : null}
-                </button>
-              ))}
-            </div>
+
 
             <div
               className="min-h-[200px] left-tabbody"
@@ -1102,13 +972,13 @@ export default function ComicWorkspace({ project }: { project: string }) {
               aria-labelledby={"lefttab-" + "group"}
               hidden={leftTab !== "group"}
             >
-<div className="mb-1 mt-3.5 grid gap-2">
+<div className="grid gap-4 py-3">
                 <div className="flex flex-wrap items-center gap-2 justify-between items-baseline">
-                  <strong>生成分组 · LoRA 配置</strong>
+                  <strong>风格分组</strong>
                   <span className="flex flex-wrap items-center gap-2">
                     <button onClick={() => setCreatingRuns((v) => !v)}>{creatingRuns ? "收起" : "＋ 按 LoRA 组合建组"}</button>
-                    <span className="text-ws-dim">
-                      共 {detail.runs.length} 组 · 各组图/成品/导出互相隔离
+                    <span className="text-xs text-ws-dim">
+                      {detail.runs.length} 个变体组
                     </span>
                   </span>
                 </div>
@@ -1120,13 +990,13 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   onSelect={switchView}
                 />
                 {creatingRuns ? (
-                  <CreateRunsForm
+                  <Dialog open={creatingRuns} title="按 LoRA 组合建组" onClose={() => setCreatingRuns(false)} footer={<Button onClick={() => setCreatingRuns(false)}>取消</Button>}><div className="max-h-[65vh] overflow-y-auto pr-1"><CreateRunsForm
                     project={project}
                     styles={detail.options.styles}
                     sourceRun={currentRun}
                     onCreated={(ids) => void afterCreateRuns(ids)}
                     onClose={() => setCreatingRuns(false)}
-                  />
+                  /></div></Dialog>
                 ) : null}
                 {currentRun ? (
                   <div className="flex flex-wrap items-center gap-2">
@@ -1163,7 +1033,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
                         >
                           删除这一组
                         </button>
-                        <span className="text-ws-dim">整组删掉：它的分格图、成品页、导出都会一起删除。</span>
                       </>
                     )}
                   </div>
@@ -1184,7 +1053,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               aria-labelledby={"lefttab-" + "settings"}
               hidden={leftTab !== "settings"}
             >
-<div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 settings-block" id="block-settings">
+<div className="grid gap-4 py-3 [&_label]:grid [&_label]:content-start [&_label]:gap-1.5 settings-block" id="block-settings">
                 <header>
                   {/* 标题本身是折叠开关：整行可点，命中区域够大 */}
                   {/*
@@ -1192,17 +1061,16 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     「进去就该看到内容」，折起来没有意义。
                     留着按钮会变成点了没反应的死控件。
                   */}
-                  <strong>项目设定</strong>
-                  <span className="text-ws-dim">
-                    改角色/风格会改变<strong>还没出图</strong>的格的提示词；已经出好的图不会自动重画
+                  <span className="text-xs leading-relaxed text-ws-dim">
+                    保存后用于后续生成；已有图片需手动重跑。
                   </span>
                 </header>
 
-                <div id="block-settings-body" className="grid gap-2">
-                <ProjectModelPicker value={draft.modelVersion ?? detail.spec.modelVersion ?? ''} loras={draft.loras??[]} onChange={modelVersion=>{setDraft(prev=>prev?{...prev,modelVersion}:prev);setDirty(true);}} />
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <div id="block-settings-body" className="grid gap-4">
+                <ProjectModelPicker value={draft.modelVersion ?? detail.spec.modelVersion ?? ''} loras={[...(draft.loras??[]), ...(draft.characterMode === 'cast-v1' && draft.loraPolicy !== 'group-only' ? (draft.characters??[]).flatMap(c=>c.loras??[]) : [])]} onChange={modelVersion=>{setDraft(prev=>prev?{...prev,modelVersion}:prev);setDirty(true);}} />
+                <div className="grid grid-cols-2 items-start gap-4 [&_input]:min-w-0 [&_input]:w-full [&_select]:min-w-0 [&_select]:w-full">
                   <label>
-                    标题（只影响界面显示）
+                    显示标题
                     <input
                       value={draft.title ?? ""}
                       onChange={(e) => {
@@ -1212,8 +1080,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     />
                   </label>
                   <label>
-                    负向 tag（词库预设；全篇负向框留空时生效）
+                    <span>负向预设</span>
                     <select
+                      aria-label="负向预设"
                       value={draft.negative_tag}
                       onChange={(e) => {
                         setDraft((prev) => (prev ? { ...prev, negative_tag: e.target.value } : prev));
@@ -1224,11 +1093,14 @@ export default function ComicWorkspace({ project }: { project: string }) {
                         <option key={n}>{n}</option>
                       ))}
                     </select>
+                    <span className="text-xs text-ws-dim" title={draft.negative?.trim() || detail.options.persona.negative?.trim() || '未被覆盖的分格使用所选预设'}>
+                      当前来源：{draft.negative?.trim() ? '全篇负向（覆盖预设）' : detail.options.persona.negative?.trim() ? '词库默认（覆盖预设）' : `预设 ${draft.negative_tag}`}
+                    </span>
                   </label>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label>
+                <div className={`grid items-start gap-4 [&_select]:w-full ${draft.characterMode === 'cast-v1' ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                  {draft.characterMode !== 'cast-v1' ? (                  <label>
                     角色 tag
                     <select
                       value={draft.character_tag}
@@ -1241,10 +1113,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                         <option key={c}>{c}</option>
                       ))}
                     </select>
-                  </label>
-                  <details><summary>高级：画面描述预设</summary>
+                  </label>) : null}
                   <label>
-                    画面描述预设（辅助）
+                    画面描述预设
                     <select
                       value={draft.style_tag}
                       onChange={(e) => {
@@ -1257,7 +1128,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
                       ))}
                     </select>
                   </label>
-                  </details>
                 </div>
 
                 {/* 风格串是一长串英文词，整行铺满会到 120+ 字符 —— 眼睛会丢行。
@@ -1268,178 +1138,13 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   这个串纹丝不动 —— 它显示的是上一次保存的真相。
                   风格是全篇属性，与哪一格无关，所以这里也不需要看 panel。
                 */}
-                <p className="text-ws-dim style-string">
-                  画面描述提示词（<strong>编辑态</strong>，切换即变）：
-                  <code>{detail.options.styleStrings[draft.style_tag] ?? "（这个词库里没有）"}</code>
-                </p>
-                <p className="text-ws-dim">
-                  注意：这里只是预览。真正的提示词要<strong>保存之后</strong>才会更新，
-                  已出图的格也不会自动重画。
-                </p>
-
-                {/*
-                  生成方式。默认 t2i —— 与接图生图之前的行为完全一致。
-                  图生图不是「另一种出图质量」，而是**换 latent 来源**：
-                  以某张已出的图为起点重画，靠 denoise 决定改多少。
-                  所以它天然是逐格的（「拿 p01 当参考」），这里只给全篇默认，
-                  单格覆盖在每一格的详情里。
-                */}
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label>
-                    生成方式
-                    <select
-                      value={draft.generation?.mode ?? "t2i"}
-                      onChange={(e) => {
-                        const mode = e.target.value as "t2i" | "img2img";
-                        setDraft((prev) =>
-                          prev
-                            ? {
-                                ...prev,
-                                generation: {
-                                  ...prev.generation,
-                                  mode,
-                                  // 从 t2i 切到 img2img 时落一个起点值，免得留空
-                                  denoise: prev.generation?.denoise ?? 0.55,
-                                },
-                              }
-                            : prev,
-                        );
-                        setDirty(true);
-                      }}
-                    >
-                      <option value="t2i">文生图（默认）</option>
-                      <option value="img2img">图生图（参考已有图重画）</option>
-                    </select>
-                  </label>
-
-                  {(draft.generation?.mode ?? "t2i") === "img2img" ? (
-                    <label>
-                      改动幅度 denoise
-                      <span className="flex flex-wrap items-center gap-2 denoise-row">
-                        <input
-                          type="range"
-                          min={0.1}
-                          max={0.9}
-                          step={0.05}
-                          value={draft.generation?.denoise ?? 0.55}
-                          onChange={(e) => {
-                            const denoise = Number(e.target.value);
-                            setDraft((prev) =>
-                              prev ? { ...prev, generation: { ...prev.generation, denoise } } : prev,
-                            );
-                            setDirty(true);
-                          }}
-                        />
-                        <code>{(draft.generation?.denoise ?? 0.55).toFixed(2)}</code>
-                      </span>
-                    </label>
-                  ) : (
-                    <p className="text-ws-dim">
-                      逐格出图，靠种子与提示词控制。要「以某张图为基础重画」再切到图生图。
-                    </p>
-                  )}
-                </div>
-
-                {(draft.generation?.mode ?? "t2i") === "img2img" ? (
-                  <p className="text-ws-dim">
-                    <strong>低</strong>（约 0.3）＝ 基本保留原图，会连瑕疵一起继承；
-                    <strong>高</strong>（约 0.8）＝ 趋近文生图，参考的作用接近消失。
-                    参考图默认取<strong>这一格自己已有的图</strong>（等于「把这张重画一遍」）；
-                    想让某格锚定另一格（例如 p02 参考 p01 保持连贯），在该格详情里指定。
-                    还没有图的格必须先出一次图，否则图生图无处可依。
-                  </p>
-                ) : null}
-
-                {/*
-                  角色设定图。存在的理由：img2img 默认只能参考「项目里已出图的格」，
-                  于是新项目第一格无处可参考、全篇也没法锚同一张脸。
-                  登记后参考值写 "ref:<id>"，第一格也能图生图。
-                */}
-                <fieldset className="ref-box">
-                  <legend>角色设定图（可复用参考）</legend>
-                  <p className="text-ws-dim">
-                    把外部图片（立绘、设定图、手绘草图）登记进项目，就能在
-                    <strong>图生图</strong>里当参考 —— 包括<strong>第一格</strong>，
-                    以及全篇锚定同一张脸。
-                  </p>
-
-                  {(draft.references ?? []).length ? (
-                    <ul className="ref-list">
-                      {(draft.references ?? []).map((r) => (
-                        <li key={r.id}>
-                          <code>ref:{r.id}</code>
-                          <span>{r.label || r.id}</span>
-                          <span className="text-ws-dim">{r.file}</span>
-                          <button
-                            type="button"
-                            disabled={Boolean(busy)}
-                            onClick={() => void removeReference(r.id)}
-                            title={`从项目里移除设定图 ${r.id}（项目内的那份图片也删掉）`}
-                          >
-                            移除
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-ws-dim">还没有登记设定图。</p>
-                  )}
-
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    <label>
-                      选择图片
-                      <input
-                        type="file"
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={(e) => pickRefFile(e.target.files?.[0] ?? null)}
-                      />
-                    </label>
-                    <label>
-                      引用名
-                      <input
-                        value={refId}
-                        onChange={(e) => setRefId(e.target.value)}
-                        placeholder="saki（选中图片后自动填）"
-                        spellCheck={false}
-                      />
-                    </label>
-                  </div>
-                  {/*
-                    两个条件都写上，而不是只判 refFile。
-                    refPreview 只在 pickRefFile 成功时与 refFile 一起设置，
-                    所以实际上二者同生共死；但把不变量写在条件里，
-                    「src 不会是空」这件事就是代码里看得到的，而不是靠推理 ——
-                    检测器的 broken-image 规则正是盯这一点。
-                  */}
-                  {refFile && refPreview ? (
-                    <div className="my-1.5 flex items-center gap-2.5 text-[12.5px]">
-                      {/*
-                        本地 objectURL 预览，用原生图片标签。
-                        这个地址是 blob: 临时对象，图片优化器拿不到它；
-                        图就在本机内存里，也没有 LCP/带宽问题。
-                        （注释里不要写出标签字面量 —— 检测器的 broken-image 规则
-                        是拿正则扫原文的，不排除注释，会被这段文字误伤。）
-                      */}
-                      <img src={refPreview} alt={`待登记的设定图 ${refFile.name}`} />
-                      <span className="text-ws-dim">
-                        {refFile.name} · {(refFile.size / 1024).toFixed(0)} KB
-                      </span>
-                    </div>
-                  ) : null}
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={Boolean(busy) || !refFile}
-                      onClick={() => void addReference()}
-                    >
-                      登记这张设定图
-                    </button>
-                    {refMsg ? <span className="text-ws-dim">{refMsg}</span> : null}
-                  </div>
-                </fieldset>
+                <details open className="border-b border-ws-border pb-3 text-xs text-ws-dim">
+                  <summary className="cursor-pointer py-1">预览画面描述提示词</summary>
+                  <p className="mt-2 break-words font-ws-mono leading-relaxed">{detail.options.styleStrings[draft.style_tag] ?? "（这个词库里没有）"}</p>
+                </details>
 
                 {draft.style_tag === "comic_page" ? (
-                  <p className="m-0 rounded-lg border border-ws-warn/45 bg-ws-warn/10 px-2.5 py-2 text-[12.5px] leading-[1.55]">
+                  <p className="m-0 rounded-lg border border-ws-warn/45 bg-ws-warn/10 px-2.5 py-2 text-sm leading-[1.55]">
                     注意：<code>comic_page</code> 是「让模型画一整页四格」的风格，与本流程
                     「一格一图 + 程序拼页」相冲 —— 模型会自己排版，格数每次都不一样。建议改用{" "}
                     <code>comic_panel</code>。
@@ -1453,10 +1158,10 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 它是一条要你动手的警告，不是常驻参考 —— 折起来等于把它藏了。
               */}
               {needsSeedCleanup ? (
-                <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
-                  <header>
+                <div className="border border-ws-warn/45 bg-ws-warn/10 p-3">
+                  <header className="flex flex-wrap items-baseline gap-2">
                     <strong>这个项目带着旧版遗留</strong>
-                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">建议清理</span>
+                    <span className="inline-flex items-center text-xs text-ws-warn">建议清理</span>
                   </header>
                   <p className="text-ws-dim">
                     旧版新建项目时会把全篇种子抄进每一格（{seedCleanupPanels.join("、")}），
@@ -1485,79 +1190,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
               aria-labelledby={"lefttab-" + "persona"}
               hidden={leftTab !== "persona"}
             >
-<div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 prompt-block" id="block-persona">
-                <header>
-<strong>人设提示词（全篇）</strong>
-                  <span className="text-ws-dim">
-                    每一格都会把它拼在最前面，后面才接这一格的剧情段和风格段
-                  </span>
-                </header>
-
-                <div id="block-persona-body" className="grid gap-2">
-                <p className="text-ws-dim">
-                  拼装规则：<code>人设段 + 剧情段 + 风格段</code>。人设段就是下面这个框，
-                  剧情段在每格的「画面/剧情」里改 —— <strong>出图的差异全部来自剧情段</strong>。
-                  默认人设取自 <code>promptlib.json</code> 的 <code>_persona</code>
-                  （即 ComfyUI <code>基本图片生成.json</code> 两个 CLIPTextEncode 节点的内容）。
-                </p>
-
-                <label>
-                  全篇人设段{" "}
-                  {positiveOverridden ? (
-                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">已覆盖默认</span>
-                  ) : (
-                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-dim">用词库默认</span>
-                  )}
-                  <textarea
-                    rows={5}
-                    value={personaPositive}
-                    onChange={(e) => {
-                      setDraft((prev) => (prev ? { ...prev, persona: e.target.value } : prev));
-                      setDirty(true);
-                    }}
-                    placeholder="留空即用词库默认"
-                  />
-                </label>
-
-                <label>
-                  全篇负向提示词{" "}
-                  {negativeOverridden ? (
-                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">已覆盖默认</span>
-                  ) : (
-                    <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-dim">用词库默认</span>
-                  )}
-                  <textarea
-                    rows={3}
-                    value={personaNegative}
-                    onChange={(e) => {
-                      setDraft((prev) => (prev ? { ...prev, negative: e.target.value } : prev));
-                      setDirty(true);
-                    }}
-                    placeholder="留空即用词库默认"
-                  />
-                </label>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDraft((prev) => (prev ? { ...prev, persona: undefined, negative: undefined } : prev));
-                      setDirty(true);
-                    }}
-                    disabled={!positiveOverridden && !negativeOverridden}
-                  >
-                    恢复成词库默认
-                  </button>
-                  <button
-                    type="button"
-                    disabled
-                    title="下一步：把这里换成可复用的提示词库组件（标签选择 / 词条引用 / 预设）"
-                  >
-                    从提示词库插入（下一步）
-                  </button>
-                </div>
-                </div>
-              </div>
+<ComicCharacters spec={draft} defaultPositive={detail.options.persona.positive} defaultLoras={detail.options.lora.active} projectCharacters={detail.options.projectCharacters} characterPositive={detail.options.characterStrings?.[draft.character_tag]} onChange={next => { setDraft(next); setDirty(true); }} />
             </div>
             <div
               className="min-h-[200px] left-tabbody"
@@ -1569,9 +1202,47 @@ export default function ComicWorkspace({ project }: { project: string }) {
 {renderActions('advanced')}
             </div>
 
-            </div>
+
+</div>
+</div>
             {/* 右栏：干活的地方。进度、校验、日志、分格/成品图/联络表/矩阵 */}
-            <section className="comic-main ws-right">
+            <section className="comic-main ws-right flex min-h-0 flex-col overflow-hidden bg-ws-surface">
+<div className="comic-pane-tabs flex-none border-b border-ws-border bg-ws-surface px-2">
+<div className="flex min-h-11 min-w-0 flex-nowrap overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="漫画工作台视图" onKeyDown={onTabKeyDown}>
+              {/*
+                每件事都为了满足 tablist 的约定：
+                - 三个 tab 的 aria-controls 必须指向**真实存在**的面板，
+                  所以下面把三个 tabpanel 全渲染出来，非当前的用 hidden 收掉。
+                  （原来只渲染当前那个，另两个 aria-controls 是悬空 IDREF。）
+                - 漫游 tabindex：只有选中的 tab 在 Tab 序列里，其余 tabIndex={-1}，
+                  用左右方向键在 tab 之间移动（见 onTabKeyDown）。
+              */}
+              {TABS.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  role="tab"
+                  id={`tab-${t.key}`}
+                  aria-selected={tab === t.key}
+                  aria-controls={`tabpanel-${t.key}`}
+                  tabIndex={tab === t.key ? 0 : -1}
+                  className={paneTabClass}
+                  onClick={() => setTab(t.key)}
+                  ref={(el) => {
+                    tabRefs.current[t.key] = el;
+                  }}
+                >
+                  {t.label}{" "}
+                  <span className={paneCountClass} aria-hidden="true">
+                    {t.count}
+                  </span>
+                  <span className="sr-only">{t.srCount}</span>
+                </button>
+              ))}
+            </div>
+</div>
+<div className="comic-pane-scroll min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-3 [scrollbar-gutter:stable]">
+
             {/*
               进度条：8 分钟等待期间唯一「一直看得见」的东西。
               放在 job 卡片之前并且是 sticky 的 —— 作业卡片会被滚走，这条不会。
@@ -1593,7 +1264,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
             {job && !jobInThisView && jobStatus === "running" ? (
               <div className="validate-panel">
                 <div className="vp-head">
-                  <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">别处有作业在跑</span>
+                  <span className="inline-flex items-center text-xs text-ws-warn">别处有作业在跑</span>
                   <span className="text-ws-dim">
                     {job.project} 正在跑「{job.action}」，所以这一组暂时不能提交新作业。
                   </span>
@@ -1603,7 +1274,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     它同时清空排队，免得用户以为还有下一组会自动开始。
                   */}
                   <button
-                    className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-[12px] text-ws-brand hover:border-ws-brand"
+                    className="flex-none border border-ws-border bg-ws-surface px-[7px] py-[1px] font-ws-mono text-xs text-ws-brand hover:border-ws-brand"
                     onClick={() => void stopAll()}
                     title="停掉正在跑的作业；排队的组也不会再自动开始"
                   >
@@ -1617,54 +1288,17 @@ export default function ComicWorkspace({ project }: { project: string }) {
               校验结果：可点条目 + warnings 折叠。
               原来只显示错误数量，warnings 完全不渲染（critique #9 只给 1 分）。
             */}
-            <ValidationPanel
-              report={detail.validation}
-              onJump={(id) => {
-                setTab("panels");
-                setOpenPanel(id);
-              }}
-            />
+            {detail.validation.errors.length ? <div role="alert" className="grid gap-2 border-b border-ws-border pb-3 text-xs text-ws-bad">{detail.validation.errors.map((message, index) => <span key={index}>{message}</span>)}</div> : null}
 
             {job ? <JobPanel job={job} /> : null}
-            {drift ? <DriftPanel report={drift} /> : null}
+
 
             {/*
               用 role=tablist/tab + aria-selected。
               原来只是三个 <button>，屏幕阅读器会把「分格 8」整个念成按钮名，
               也读不出「哪个是当前选中的」。计数移到 aria-label 之外，避免混进可访问名。
             */}
-             <div className="tabs ws-tabbar" role="tablist" aria-label="漫画工作台视图" onKeyDown={onTabKeyDown}>
-              {/*
-                每件事都为了满足 tablist 的约定：
-                - 三个 tab 的 aria-controls 必须指向**真实存在**的面板，
-                  所以下面把三个 tabpanel 全渲染出来，非当前的用 hidden 收掉。
-                  （原来只渲染当前那个，另两个 aria-controls 是悬空 IDREF。）
-                - 漫游 tabindex：只有选中的 tab 在 Tab 序列里，其余 tabIndex={-1}，
-                  用左右方向键在 tab 之间移动（见 onTabKeyDown）。
-              */}
-              {TABS.map((t) => (
-                <button
-                  key={t.key}
-                  type="button"
-                  role="tab"
-                  id={`tab-${t.key}`}
-                  aria-selected={tab === t.key}
-                  aria-controls={`tabpanel-${t.key}`}
-                  tabIndex={tab === t.key ? 0 : -1}
-                  className={tab === t.key ? "ws-tab is-active" : "ws-tab"}
-                  onClick={() => setTab(t.key)}
-                  ref={(el) => {
-                    tabRefs.current[t.key] = el;
-                  }}
-                >
-                  {t.label}{" "}
-                  <span className="ws-tab-count" aria-hidden="true">
-                    {t.count}
-                  </span>
-                  <span className="sr-only">{t.srCount}</span>
-                </button>
-              ))}
-            </div>
+
 
             {/*
               三个 tabpanel 全部渲染，非当前的用 hidden 收掉。
@@ -1722,30 +1356,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   /* 真实气泡预览要按「当前组」的 spec/layout 画，所以把视图带下去 */
                   project={project}
                   run={currentRun}
-                  refOptions={detail.panels
-                    .filter((p) => p.generated)
-                    .map((p) => ({ id: p.id, title: p.title ?? "" }))}
-                  refList={(draft.references ?? []).map((r) => ({
-                    id: r.id,
-                    label: r.label ?? r.id,
-                  }))}
-                  pageRef={(() => {
-                    /*
-                     * 「本页统一参考」：先找出这一格属于哪一页。
-                     * 找不到页就不渲染那一栏（而不是显示一个空壳下拉）。
-                     */
-                    const pg = (draft.pages ?? []).find((x) =>
-                      (x.panels ?? []).includes(panelState.id),
-                    );
-                    if (!pg) return undefined;
-                    return {
-                      page: `第 ${pg.page} 页`,
-                      panels: pg.panels ?? [],
-                      value: pg.reference ?? "",
-                      onChange: (v: string) => setPageRef(pg.page, v),
-                    };
-                  })()}
+                  characters={draft.characterMode === 'cast-v1' ? draft.characters ?? [] : undefined}
                   onEdit={(patch) => editPanel(panelState.id, patch)}
+                  legacyLoraActive={draft.loraPolicy !== 'group-only' && ((draft.characters??[]).some(c=>c.loras?.some(l=>l.enabled!==false)) || (draftPanel.lora_scale!=null && draftPanel.lora_scale!==1))}
                   onSeed={(value) => editPanel(panelState.id, { seed: value })}
                   onSeedRandom={() => {
                     /*
@@ -1778,6 +1391,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 />
               ) : (
                 <PanelOverview
+                  characters={draft.characterMode === 'cast-v1' ? draft.characters ?? [] : undefined}
                   panels={panels}
                   compiled={detail.compiled}
                   selected={selectedPanels}
@@ -1864,7 +1478,9 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 }}
               />
             </div>
-            </section>
+
+</div>
+</section>
           </>
         )}
     </div>
@@ -1876,12 +1492,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
 function JobPanel({ job }: { job: Job }) {
   const tail = job.events.slice(-40);
   return (
-    <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
-      <header>
+    <div className="border-t border-ws-border pt-3">
+      <header className="flex flex-wrap items-baseline gap-2">
         <strong>
           作业 {job.action} · {job.project}
         </strong>
-        <span className={job.status === "running" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-warn" : job.status === "succeeded" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-bad"}>
+        <span className={job.status === "running" ? "text-xs text-ws-warn" : job.status === "succeeded" ? "text-xs text-ws-ok" : "text-xs text-ws-bad"}>
           {job.status === "running"
             ? `进行中 ${job.progress.done}/${job.progress.total || "?"}`
             : job.status === "succeeded"
@@ -1899,7 +1515,7 @@ function JobPanel({ job }: { job: Job }) {
           {job.result.seconds != null ? `${job.result.seconds}s` : ""}
         </p>
       ) : null}
-      <pre className="m-0 max-h-[280px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-raised text-ws-text border border-ws-border px-2.5 py-2.5 font-ws-mono text-[12px]">
+      <pre className="m-0 max-h-[280px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-raised text-ws-text border border-ws-border px-2.5 py-2.5 font-ws-mono text-xs">
         {tail
           .map((e) => {
             const head = e.panelId ? `[${e.index}/${e.total}] ${e.panelId}` : "";
@@ -1914,47 +1530,6 @@ function JobPanel({ job }: { job: Job }) {
         「取消当前作业」这一个动作 —— 同一屏里三个不同叫法的取消按钮
         （取消 / 取消当前作业 / 取消它）会让人不确定它们是不是同一件事。
       */}
-    </div>
-  );
-}
-
-function DriftPanel({ report }: { report: DriftReport }) {
-  return (
-    <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
-      <header>
-        <strong>配色漂移</strong>
-        <span className={report.verdict === "一致" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : report.verdict === "有漂移" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-bad" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim"}>
-          {report.verdict}
-        </span>
-      </header>
-      <p className="text-ws-dim">
-        红棕发像素的色相圆统计，只在发像素占比够高的格之间比较。判据：圆标准差 ≤ {report.thresholdDeg}° 为一致。
-        {report.hairHueCircularSd != null ? ` 本次 ${report.hairHueCircularSd}°，集中度 R=${report.concentration}。` : ""}
-        {report.distinctSeeds > 1 ? ` 用了 ${report.distinctSeeds} 个种子，独立种子的格最可能漂。` : ""}
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>格</th>
-            <th>种子</th>
-            <th>发像素%</th>
-            <th>色相</th>
-            <th>集中度</th>
-          </tr>
-        </thead>
-        <tbody>
-          {report.panels.map((p) => (
-            <tr key={p.panel}>
-              <td>{p.panel}</td>
-              <td className="text-ws-dim">{p.seed}</td>
-              <td>{p.hairPct.toFixed(2)}</td>
-              <td>{p.hue == null ? "—" : `${p.hue}°`}</td>
-              <td>{p.concentration}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="text-ws-dim">色相紧只说明配色一致；发型结构、脸型、比例不在指标内，那部分靠人眼看联络表。</p>
     </div>
   );
 }

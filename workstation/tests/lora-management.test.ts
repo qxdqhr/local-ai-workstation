@@ -21,7 +21,7 @@ test('LoRA management persistence, scan, trash, validation and preview', async (
   try {
     fs.writeFileSync(path.join(dir, 'local.safetensors'), 'weights');
     assert.deepEqual((await call('POST', '/loras/import-local', { scan: true })).data, ['local.safetensors']);
-    let result = await call('POST', '/loras', { name: 'local.safetensors', kind: 'detail' });
+    let result = await call('POST', '/loras', { name: 'local.safetensors', kind: 'quality' });
     assert.equal(result.ok, true); assert.equal(result.data.present, true); assert.equal(result.data.sizeBytes, 7);
     result = await call('PATCH', '/loras/local.safetensors', { label: 'Renamed', kind: 'slider', trigger: 'test', downloads: 3 });
     assert.equal(result.data.label, 'Renamed'); assert.equal(result.data.kind, 'slider');

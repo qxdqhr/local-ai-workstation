@@ -1,12 +1,13 @@
+"use client";
 import { draftKey, readDraft, clearDraft, useDraftPersistence } from '../shared/drafts/draft-store';
 import { errorMessage } from '../shared/api/request';
 import { scriptEditorClient } from '../shared/api/script-editor-client';
 import { DraftNotice } from '../shared/drafts/draft-notice';
-"use client";
 
+import { CharacterPickerDialog } from '../characters/character-picker';
 import { Button } from '../primitives';
 import { Link } from "../shell";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   nextConfirmed,
   panelCount,
@@ -49,7 +50,10 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<null | "save" | ScriptStep>(null);
   const [tab, setTab] = useState<ScriptStep>("theme");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const tabRefs = useRef<Partial<Record<ScriptStep, HTMLButtonElement | null>>>({});
+  const contentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (contentRef.current) contentRef.current.scrollTop = 0; }, [tab, pageIndex]);
 
   const flags = nextConfirmed(saved, draft);
   const dirty =
@@ -90,15 +94,6 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
       pages.splice(next, 0, item);
       return { ...prev, pages };
     });
-  }
-
-  function toggleCharacter(tag: string) {
-    setDraft((prev) => ({
-      ...prev,
-      characterTags: prev.characterTags.includes(tag)
-        ? prev.characterTags.filter((item) => item !== tag)
-        : [...prev.characterTags, tag],
-    }));
   }
 
   async function send(action: "save" | "confirm", step?: ScriptStep) {
@@ -145,12 +140,13 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div data-script-editor className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2 gap-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <code>{name}</code>
-          {dirty ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">未保存</span> : null}
-          <span className={handedOff ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim"}>{handedOff ? "已交接" : "未交接"}</span>
+          {dirty ? <span className="text-xs text-ws-warn">未保存</span> : null}
+          <span className={handedOff ? 'text-xs text-ws-ok' : 'text-xs text-ws-dim'}>{handedOff ? "已交接" : "未交接"}</span>
+          <span className="text-xs tabular-nums text-ws-dim">{draft.pages.length} 页 · {total}/64 格</span>
           {handedOff ? <Link href={`/comic/${encodeURIComponent(name)}`}>到漫画构建里出图</Link> : null}
         </div>
       </div>
@@ -162,7 +158,7 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
         </p>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col rounded-xl border border-ws-border bg-ws-surface p-3.5">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-ws-surface">
         {/*
           页签栏原来用 `sticky top-0 z-[3]` + 负外边距贴在卡片顶上。
           在滚动容器里它会被后面的面板盖住（内容压到页签上面），
@@ -170,8 +166,8 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
           页签 flex-none 钉在卡片顶部，下面的面板区 flex-1 自己滚。
           不再依赖 sticky / z-index，也就没有覆盖问题。
         */}
-        <div className="flex-none border-b border-ws-border/55 pb-2">
-        <div className="tabs ws-tabbar" role="tablist" aria-label="漫画脚本的四步" onKeyDown={onTabKeyDown}>
+        <div className="flex-none border-b border-ws-border px-3">
+        <div className="flex" role="tablist" aria-label="漫画脚本的四步" onKeyDown={onTabKeyDown}>
           {steps.map((step) => (
             <button
               key={step}
@@ -181,14 +177,14 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
               aria-selected={tab === step}
               aria-controls={`script-panel-${step}`}
               tabIndex={tab === step ? 0 : -1}
-              className={tab === step ? "ws-tab is-active inline-flex min-h-[44px] items-center gap-2" : "ws-tab inline-flex min-h-[44px] items-center gap-2"}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-none! border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-ws-dim hover:bg-ws-raised aria-selected:border-ws-text aria-selected:bg-ws-raised aria-selected:font-semibold aria-selected:text-ws-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ws-brand active:translate-y-0!"
               onClick={() => setTab(step)}
               ref={(el) => {
                 tabRefs.current[step] = el;
               }}
             >
               {stepName(step)}
-              <span className={flags[step] ? "text-[12px] font-normal text-ws-ok" : "text-[12px] font-normal text-ws-warn"}>
+              <span className={flags[step] ? "text-xs font-normal text-ws-ok" : "text-xs font-normal text-ws-warn"}>
                 {flags[step] ? "已确认" : "待确认"}
               </span>
             </button>
@@ -197,11 +193,10 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
 
         </div>
 
-      <p className="text-ws-dim">{tab === 'theme' ? '设定主题、角色与画风。' : tab === 'outline' ? '设置每页提要和格数。' : tab === 'plot' ? '扩写每页剧情，不进入画面描述。' : '填写每格画面提示词，确认后交接漫画构建。'}</p>
-        <div className="flex flex-wrap justify-start gap-2 pt-2">
-          <button type="button" disabled={busy !== null || !dirty} onClick={() => void send("save")}>
+        <div className="flex flex-none items-center gap-2 border-b border-ws-border px-4 py-3">
+          <Button type="button" disabled={busy !== null || !dirty} onClick={() => void send("save")}>
             {busy === "save" ? "正在保存…" : "保存"}
-          </button>
+          </Button>
           <Confirm busy={busy} step={tab} flags={flags} handedOff={handedOff} onConfirm={(step) => void send("confirm", step)} />
         </div>
       <div className="flex min-h-0 flex-1 gap-4">
@@ -215,8 +210,8 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
         {draft.pages.map((_, index) => <button key={index} type="button" aria-current={index === Math.min(pageIndex, last) ? 'page' : undefined} className={index === Math.min(pageIndex, last) ? 'min-h-11 shrink-0 rounded-md bg-ws-raised px-2 py-2 text-left font-semibold text-ws-brand' : 'min-h-11 shrink-0 rounded-md px-2 py-2 text-left text-ws-dim hover:bg-ws-raised'} onClick={() => setPageIndex(index)}>第 {index + 1} 页</button>)}
       </nav> : null}
       {/* 面板区自己滚：页签栏永远停在卡片顶部，不会被内容压住 */}
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto pt-3">
-      <div className="grid gap-4">
+      <div ref={contentRef} data-script-scroll className="min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-4 [scrollbar-gutter:stable]">
+      <div className="grid gap-4 [&_label:not(.script-check)]:grid [&_label]:gap-2">
 
       <section
         className="grid gap-3.5"
@@ -227,39 +222,28 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
       >
         <label>
           主题（中文，不进提示词）
-          <textarea value={draft.theme} onChange={(e) => setDraft((prev) => ({ ...prev, theme: e.target.value }))} />
+          <textarea rows={5} className="leading-relaxed" value={draft.theme} onChange={(e) => setDraft((prev) => ({ ...prev, theme: e.target.value }))} />
         </label>
-        <div>
-          <span className="text-[11.5px] text-ws-dim">角色，按勾选顺序</span>
-          {draft.characterTags.length ? (
-            <p className="text-ws-dim text-[12px]">当前顺序：{draft.characterTags.join("，")}</p>
-          ) : (
-            <p className="text-ws-dim">还没选。至少一名。取消再勾可以改顺序。</p>
-          )}
-          <ul className="m-0 grid list-none gap-2 p-0">
-            {options.characters.map((character) => {
-              const order = draft.characterTags.indexOf(character.tag);
-              return (
-                <li key={character.tag}>
-                  <label className="flex items-start gap-2">
-                    <input
-                      type="checkbox"
-                      checked={order >= 0}
-                      onChange={() => toggleCharacter(character.tag)}
-                    />
-                    <span className="flex-none basis-5 font-semibold leading-[1.4] tabular-nums text-ws-brand" aria-hidden="true">
-                      {order >= 0 ? order + 1 : ""}
-                    </span>
-                    <span>
-                      {character.tag}
-                      {order >= 0 ? <span className="sr-only">，顺序 {order + 1}</span> : null}
-                      <span className="mt-0.5 block text-[12px] font-normal leading-[1.45] text-ws-dim">{character.text}</span>
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+        <div className="grid gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" onClick={() => setPickerOpen(true)} data-script-character-picker>选择角色</Button>
+            {draft.characterTags.length ? (
+              <p className="m-0 text-ws-dim text-xs">当前顺序：{draft.characterTags.join("，")}</p>
+            ) : (
+              <p className="m-0 text-ws-dim text-xs">还没选。至少一名。</p>
+            )}
+          </div>
+          <CharacterPickerDialog
+            open={pickerOpen}
+            multiple
+            max={2}
+            selected={draft.characterTags}
+            onClose={() => setPickerOpen(false)}
+            onConfirm={(keys) => {
+              setDraft((prev) => ({ ...prev, characterTags: keys }));
+              setPickerOpen(false);
+            }}
+          />
         </div>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <label>
@@ -296,10 +280,7 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
         aria-labelledby="script-tab-outline"
         style={{ display: tab === 'outline' ? undefined : 'none' }}
       >
-        <p className="text-ws-dim">
-          每页 1 格或 2 格，默认 2。排进页的格现在是 {total}，最多 64。
-          {handedOff ? " 已经交接，只能在末尾加减页，或改最后一页的格数。" : " 还没交接，页可以调换。"}
-        </p>
+        {handedOff ? <p className="m-0 text-xs text-ws-dim">已交接：仅可在末尾增减页，或修改最后一页格数。</p> : null}
         <label>
           标题
           <input value={draft.title} onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))} />
@@ -309,8 +290,8 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
           return (
             <div className="grid gap-2 border-t border-ws-border/55 pt-3.5" style={{ display: index === Math.min(pageIndex, last) ? undefined : "none" }} key={`page-${index}`} >
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <p className="m-0 text-[15px] font-semibold">第 {index + 1} 页</p>
-                <label className="flex w-auto flex-row items-center gap-2">
+                <p className="m-0 text-base font-semibold">第 {index + 1} 页</p>
+                <label className="script-check flex w-auto flex-row items-center gap-2">
                   格数
                   <select
                     value={page.panels.length}
@@ -346,7 +327,7 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
             </div>
           );
         })}
-        <button type="button" disabled={total >= 64} onClick={addPage}>
+        <button className="justify-self-start" type="button" disabled={total >= 64} onClick={addPage}>
           在末尾加一页
         </button>
       </section>
@@ -358,14 +339,13 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
         aria-labelledby="script-tab-plot"
         style={{ display: tab === 'plot' ? undefined : 'none' }}
       >
-        <p className="text-ws-dim">扩写上面的提要。这段不进画面描述，也不印在页眉上。</p>
         {draft.pages.map((page, index) => (
           <div className="grid gap-2 border-t border-ws-border/55 pt-3.5" style={{ display: index === Math.min(pageIndex, last) ? undefined : "none" }} key={`plot-${index}`} >
-            <p className="m-0 text-[15px] font-semibold">第 {index + 1} 页</p>
+            <p className="m-0 text-base font-semibold">第 {index + 1} 页</p>
             <p className="text-ws-dim m-0 max-w-[65ch] leading-[1.55]">{page.beat.trim() || "还没有提要"}</p>
             <label>
               剧情
-              <textarea value={page.plot} onChange={(e) => patchPage(index, { ...page, plot: e.target.value })} />
+              <textarea rows={10} className="leading-relaxed" value={page.plot} onChange={(e) => patchPage(index, { ...page, plot: e.target.value })} />
             </label>
           </div>
         ))}
@@ -378,18 +358,19 @@ export default function ScriptEditor({ name, initial, initialHandedOff, options 
         aria-labelledby="script-tab-prompts"
         style={{ display: tab === 'prompts' ? undefined : 'none' }}
       >
-        <p className="text-ws-dim">英文短句，一格一个镜头。这一格谁出场，写在这句话里。</p>
         {draft.pages.map((page, index) => (
           <div className="grid gap-3 border-t border-ws-border/55 pt-3.5" style={{ display: index === Math.min(pageIndex, last) ? undefined : "none" }} key={`scene-${index}`} >
             <div className="grid content-start gap-1.5">
-              <p className="m-0 text-[15px] font-semibold">第 {index + 1} 页</p>
+              <p className="m-0 text-base font-semibold">第 {index + 1} 页</p>
               <p className="m-0 max-w-[65ch] leading-[1.55]">{page.plot.trim() || "这一页还没有剧情。"}</p>
             </div>
-            <div className="grid gap-2">
+            <div className="grid grid-cols-2 items-start gap-4">
               {page.panels.map((panel, panelIndex) => (
                 <label key={`${panel.id || "new"}-${panelIndex}`}>
                   {panel.id || "新格"} 的画面
                   <textarea
+                    rows={9}
+                    className="font-ws-mono leading-relaxed"
                     value={panel.scene}
                     placeholder="英文短句，一格一个镜头"
                     onChange={(e) => {
@@ -431,7 +412,7 @@ function Confirm({
   const label =
     step === "prompts" ? (handedOff ? "再次确认并交接" : "确认提示词并交接") : `确认${stepName(step)}`;
   return (
-    <Button tone="primary" disabled={busy !== null || blocked} onClick={() => onConfirm(step)}>
+    <Button tone="primary" className="enabled:bg-ws-brand enabled:text-ws-bg" disabled={busy !== null || blocked} onClick={() => onConfirm(step)}>
       {busy === step ? "正在确认…" : blocked && prior ? `先确认${stepName(prior)}` : label}
     </Button>
   );

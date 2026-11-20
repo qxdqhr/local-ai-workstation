@@ -40,6 +40,7 @@ function service(patch: Partial<ServiceView> = {}): ServiceView {
     url: 'http://127.0.0.1:8188',
     gpu: true,
     listening: false,
+    ready: false,
     owned: false,
     pinned: false,
     ...patch,

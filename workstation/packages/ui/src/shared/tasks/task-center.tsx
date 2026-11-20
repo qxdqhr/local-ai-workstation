@@ -1,4 +1,5 @@
 import { Progress } from '../ui/page-frame';
+import { ListTodo } from 'lucide-react';
 ﻿import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { JobsPayload } from '../../hub/runtime';
 import type { TaskPresentation, CloudTask } from './task-presentation';
@@ -20,7 +21,7 @@ export function usePresentedTask(task: TaskPresentation | null) {
     for (const listener of listeners) listener();
   }, [serialized]);
 }
-export function TaskCenter({ jobs, onPoll }: { jobs: JobsPayload | null; onPoll?: () => Promise<void> }) {
+export function TaskCenter({ jobs, onPoll, sidebar = false, collapsed = false }: { jobs: JobsPayload | null; onPoll?: () => Promise<void>; sidebar?: boolean; collapsed?: boolean }) {
   const [open, setOpen] = useState(false);
   const [remote, setRemote] = useState<TaskPresentation[]>([]);
   const [unavailable, setUnavailable] = useState('');
@@ -70,9 +71,10 @@ export function TaskCenter({ jobs, onPoll }: { jobs: JobsPayload | null; onPoll?
   const running = visible.filter(t => t.status !== 'unknown').length;
   const unknown = visible.length - running;
   const domains = {single:'单次生成',comic:'漫画',dub:'配音',animate:'动画',cloud:'云端'};
-  return <div className="border-b border-ws-border px-4 py-1 text-[12px]">
-    <Button aria-expanded={open} onClick={() => setOpen(!open)}>运行中 {running}{unknown ? ` · 待核实 ${unknown}` : ''}</Button>
-    {open ? <div className="max-h-64 overflow-auto py-2">
+  const label = `运行中 ${running}${unknown ? ` · 待核实 ${unknown}` : ''}`;
+  return <div className={sidebar ? 'relative flex-none border-t border-ws-border p-2 text-xs' : 'border-b border-ws-border px-4 py-1 text-xs'} onKeyDown={event => { if (event.key === 'Escape') setOpen(false); }}>
+    {sidebar ? <button type="button" aria-label={label} title={label} aria-expanded={open} onClick={() => setOpen(!open)} className={`flex min-h-10 w-full items-center rounded text-sm hover:bg-ws-raised focus-visible:outline-2 focus-visible:outline-ws-brand ${collapsed ? 'justify-center' : 'gap-3 px-2 text-left'}`}><ListTodo size={18} className="shrink-0" aria-hidden="true" />{!collapsed ? <span>{label}</span> : null}</button> : <Button aria-expanded={open} onClick={() => setOpen(!open)}>{label}</Button>}
+    {open ? <div role={sidebar ? 'region' : undefined} aria-label={sidebar ? '运行中任务' : undefined} className={sidebar ? 'absolute bottom-0 left-full z-40 ml-2 max-h-[70vh] w-[360px] overflow-auto rounded border border-ws-border bg-ws-surface p-4' : 'max-h-64 overflow-auto py-2'}>
       {unavailable ? <p role="status">{unavailable}</p> : null}
 <p>全局观察：排队、运行、取消中；未知状态单列待核实。仅含服务可读任务与本次访问的项目任务，不是全量历史。操作请回原页。</p>
       {visible.length ? visible.map((task) => <div key={`${task.domain}:${task.id}`} className="flex flex-wrap items-center gap-2 border-b border-ws-border py-2">

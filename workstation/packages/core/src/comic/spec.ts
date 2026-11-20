@@ -7,10 +7,21 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { characterMap } from "../characters/store.ts";
+import type { PromptStore } from "../prompts/store.ts";
 import { listLoras } from "./loras.ts";
 import { resolveModel } from "./models.ts";
+import { readCharacterRegistry, characterProjectDir } from './character-registry.ts';
 import { COMIC_PATHS, fixesPath, resolveSpecPath } from "./paths.ts";
 import type { CanvasConfig, ComicSpec, Fixes, Layout, LoraOption, PanelFix, PromptLibrary, SamplingConfig } from "./types.ts";
+
+const PROMPTLIB_CACHE_MS = 60_000;
+let promptLibCache: { key: string; at: number; lib: PromptLibrary } | null = null;
+
+/** 测试或热更新后清缓存。 */
+export function clearPromptLibCache(): void {
+  promptLibCache = null;
+}
 
 export class SpecError extends Error {}
 
@@ -44,8 +55,15 @@ function overlayCanvas(base: CanvasConfig, over?: Partial<CanvasConfig>): Canvas
   };
 }
 
-export function loadPromptLib(file?: string): PromptLibrary {
-  const lib = readJson<PromptLibrary>(file ?? COMIC_PATHS.promptLib, "提示词库");
+export function loadPromptLib(file?: string, promptsStore?: PromptStore): PromptLibrary {
+  const target = file ?? COMIC_PATHS.promptLib;
+  const cacheKey = `${target}\0${promptsStore?.file ?? ''}`;
+  const now = Date.now();
+  if (promptLibCache && promptLibCache.key === cacheKey && now - promptLibCache.at < PROMPTLIB_CACHE_MS) {
+    return structuredClone(promptLibCache.lib);
+  }
+
+  const lib = readJson<PromptLibrary>(target, "提示词库");
   for (const key of ["model", "sampling", "canvas", "character", "style", "negative"] as const) {
     if (!lib[key]) throw new SpecError(`提示词库缺 ${key} 段`);
   }
@@ -72,7 +90,9 @@ export function loadPromptLib(file?: string): PromptLibrary {
       note: entry.note,
     }));
   lib.lora = { _note: lib.lora?._note, available };
-  return lib;
+  lib.character = { ...lib.character, ...characterMap(promptsStore) };
+  promptLibCache = { key: cacheKey, at: now, lib: structuredClone(lib) };
+  return structuredClone(lib);
 }
 
 /**
@@ -92,6 +112,16 @@ export function loadSpec(projectOrSpec: string): { spec: ComicSpec; specPath: st
   }
   if (!Array.isArray(spec.pages) || !spec.pages.length) {
     throw new SpecError("漫画定义里 pages 为空");
+  }
+  if (spec.characterMode === 'cast-v1') {
+    const registry = readCharacterRegistry(specPath);
+    if (registry) { spec.characters = registry.characters; spec.characterRevision = registry.revision; }
+    const root = characterProjectDir(specPath);
+    const base = root && path.join(root, 'comic.json');
+    if (base && path.resolve(base) !== specPath && fs.existsSync(base)) {
+      const baseSpec = readJson<ComicSpec>(base, '项目定义');
+      spec.references = [...new Map([...(baseSpec.references ?? []), ...(spec.references ?? [])].map(r => [r.id, r])).values()];
+    }
   }
   return { spec, specPath };
 }

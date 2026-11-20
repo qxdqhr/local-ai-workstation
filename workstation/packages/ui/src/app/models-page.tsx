@@ -29,17 +29,11 @@ export function ModelsPage() {
   const currentModel = useDomainResource(modelsClient.list, 'models');
   const [modelTab, setModelTab] = useState<'base' | 'files' | 'vae' | 'lora' | 'presets'>('base');
   useEffect(()=>{const key=new URL(route,'http://local').searchParams.get('tab');if(key&&['base','files','vae','lora','presets'].includes(key))setModelTab(key as typeof modelTab);},[route]);
-  return (<TabsScope value={modelTab}><PageFrame legacy={false} workspace className="gap-3 px-4 py-4">
+  return (<TabsScope value={modelTab}><PageFrame legacy={false} workspace className="gap-4 px-4 pt-5 pb-10 sm:px-7">
             <header className="flex flex-col items-start gap-3">
-              <div>
-                <h1 className="m-0 text-[18px]">模型管理</h1>
-                <p className="mt-1 mb-0 text-[12.5px] text-ws-dim">
-                  底模 + 文本编码器 + VAE + LoRA 四件套，正好是 ComfyUI 出图一条链上的四个加载器；缺哪件，哪一页会标「缺」。
-                </p>
-              </div>
               <Tabs label={"\u6a21\u578b\u5206\u533a"} value={modelTab} onChange={(key) => { setModelTab(key as typeof modelTab); const url=new URL(route,'http://local'); url.searchParams.set('tab',key); shell.navigate('/models'+url.search); }} items={[{key:'base',label:'底模'},{key:'files',label:'权重文件'},{key:'vae',label:'VAE'},{key:'lora',label:'LoRA'},{key:'presets',label:'LoRA 组合'}]} />
             </header>
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-auto [&_.ws-card]:rounded-none [&_.ws-card]:border-0 [&_.ws-card]:px-0">
               <TabPanel tab="presets">{modelTab === 'presets' ? <LoraPresetsPage /> : null}</TabPanel>
               <TabPanel tab="base">{modelTab === 'base' ? <ComicModels onCurrent={setModelVersion} /> : null}</TabPanel>
               <TabPanel tab="files">{modelTab === 'files' ? <ModelFiles /> : null}</TabPanel>

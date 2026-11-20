@@ -48,7 +48,7 @@ export interface SettingsBootstrap {
   workstation?: string;
 }
 
-const SERVICE_IDS: ServiceId[] = ["comfyui", "indextts", "indextts-worker", "rvc", "uvr", "gptsovits"];
+const SERVICE_IDS: ServiceId[] = ["comfyui", "indextts", "indextts-worker", "rvc", "uvr", "gptsovits", "lyricgrid"];
 
 const DEFAULT_SERVICES: Record<ServiceId, ServiceSetting> = {
   comfyui: { port: 8188, enabled: true },
@@ -57,10 +57,18 @@ const DEFAULT_SERVICES: Record<ServiceId, ServiceSetting> = {
   rvc: { port: 7865, enabled: true },
   uvr: { port: 9873, enabled: true },
   gptsovits: { port: 9874, enabled: true },
+  lyricgrid: { port: 3100, enabled: true },
 };
 
-function defaultRoot(): string {
+/** 测试误写 `process.env.LOCAL_AI_HOME = undefined` 时 Node 会落成字面量 "undefined"。 */
+function localAiHomeFromEnv(): string | undefined {
   const env = process.env.LOCAL_AI_HOME?.trim();
+  if (!env || env === "undefined") return undefined;
+  return env;
+}
+
+function defaultRoot(): string {
+  const env = localAiHomeFromEnv();
   if (env) return path.resolve(env);
   const cwd = process.cwd();
   return path.basename(cwd).toLowerCase() === "workstation" ? path.resolve(cwd, "..") : path.resolve(cwd);
@@ -106,7 +114,7 @@ export function settingsFileFor(root: string): string {
 
 export function loadSettings(bootstrap: SettingsBootstrap = {}): LoadedSettings {
   const issues: SettingsIssue[] = [];
-  let root = path.resolve(process.env.LOCAL_AI_HOME?.trim() || bootstrap.root || defaultRoot());
+  let root = path.resolve(localAiHomeFromEnv() || bootstrap.root || defaultRoot());
   let file = settingsFileFor(root);
   const raw = readJson(file, issues);
   const exists = fs.existsSync(file);

@@ -6,7 +6,11 @@ import { modelFilesClient, type CatalogItem } from '../shared/api/model-files-cl
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { PageError, PageLoading, PageEmpty } from '../shared/ui/page-feedback';
 import { Progress } from '../shared/ui/page-frame';
-import { Button, Card, Pill } from "../primitives";
+import { Button } from "../primitives";
+
+function statusClass(tone: "on" | "off" | undefined): string {
+  return tone === "on" ? "text-xs text-ws-ok" : tone === "off" ? "text-xs text-ws-bad" : "text-xs text-ws-warn";
+}
 
 function bytesText(value: number): string {
   if (!value) return "0 B";
@@ -71,42 +75,37 @@ export default function ModelFiles() {
   }
 
   return (
-    <Card
-      title="权重文件"
-      actions={
-        <span className="flex items-center gap-2 normal-case tracking-normal">
-          {items ? `${items.filter((item) => item.status === "installed").length}/${items.length} 已安装` : null}
+    <section>
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="m-0 text-base font-semibold">权重文件</h2>
+        <div className="flex items-center gap-2 text-xs text-ws-dim">
+          {items ? <span>{items.filter((item) => item.status === "installed").length}/{items.length} 已安装</span> : null}
           <Button onClick={() => void load()} busy={busy === "__reload"}>
             刷新
           </Button>
-        </span>
-      }
-    >
+        </div>
+      </header>
       {error || resource.error ? <PageError>{error || resource.error}</PageError> : null}
       {items == null ? <PageLoading>读取模型目录…</PageLoading> : null}
       {items && !items.length ? <PageEmpty action={<Link href="/settings">检查工作站路径</Link>}>还没有模型目录。请核对根目录与模型目录配置。</PageEmpty> : null}
-      <p className="m-0 leading-relaxed text-ws-dim">
-        这里只留出图要按文件名找到的其余权重：底模、文本编码器、运镜深度。LoRA 在「LoRA」页登记与下载，VAE 在「VAE」页管理。已安装的条目只提供校验，不再给下载按钮。
-      </p>
-      <div className="grid gap-3 grid-cols-1 xl:grid-cols-2">
+      <div className="divide-y divide-ws-border border-y border-ws-border xl:columns-2 xl:gap-x-8">
         {(items ?? []).map((item) => {
           const state = stateText(item);
           const running = item.download?.state === "running" || item.download?.state === "queued";
           return (
-            <article key={item.id} className="flex min-w-0 flex-col gap-2 rounded-[10px] border border-ws-border bg-ws-surface p-3 shadow-ws-soft">
+            <article key={item.id} className="flex min-w-0 break-inside-avoid flex-col gap-2 py-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <strong className="block text-[12.5px]">{item.label}</strong>
-                  <code className="mt-0.5 block truncate text-ws-dim" title={item.target}>
+                  <strong className="block text-sm">{item.label}</strong>
+                  <code className="mt-0.5 block truncate text-xs text-ws-dim" title={item.target}>
                     {item.target}
                   </code>
                 </div>
-                <Pill state={state.tone}>{state.label}</Pill>
+                <span className={statusClass(state.tone)}>{state.label}</span>
               </div>
 
-              <div className="flex flex-wrap gap-y-1 text-ws-dim">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ws-dim">
                 <span title={kindHint(item.kind)}>{item.kind}</span>
-                {kindHint(item.kind) ? <span className="text-ws-dim">{kindHint(item.kind)}</span> : null}
                 <span>{bytesText(item.bytes)}</span>
                 {item.license ? <span>{item.license}</span> : null}
                 {item.required ? <span>必需</span> : <span>可选</span>}
@@ -159,6 +158,6 @@ export default function ModelFiles() {
           );
         })}
       </div>
-    </Card>
+    </section>
   );
 }

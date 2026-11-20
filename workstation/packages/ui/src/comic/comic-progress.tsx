@@ -91,7 +91,7 @@ export default function ProgressStrip({
           {!running ? (
             <span
               className={
-                job.status === "succeeded" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : job.status === "cancelled" ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-dim" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-bad"
+                job.status === "succeeded" ? "text-xs text-ws-ok" : job.status === "cancelled" ? "text-xs text-ws-dim" : "text-xs text-ws-bad"
               }
             >
               {" "}

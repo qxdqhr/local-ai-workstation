@@ -75,6 +75,7 @@ export function validate(options: ValidateOptions): ValidationReport {
     ["style_tag", lib.style, "画风"],
     ["negative_tag", lib.negative, "负向"],
   ] as const) {
+    if (key === 'character_tag' && spec.characterMode === 'cast-v1') continue;
     const tag = spec[key];
     if (!tag) errors.push(`漫画定义缺字段 ${key}`);
     else if (!table[tag]) {
@@ -161,7 +162,7 @@ export function validate(options: ValidateOptions): ValidationReport {
   for (const [name, reason] of dropped) warnings.push(`LoRA ${name} 已剔除：${reason}`);
 
   if (compiled.length) {
-    if (distinct.persona !== 1) {
+    if (spec.characterMode !== 'cast-v1' && distinct.persona !== 1) {
       errors.push(
         `人设段不一致（${distinct.persona} 种）。一致性靠逐字相同，不是靠语义相近 —— ` +
           `检查是不是某格填了「本格人设」`,

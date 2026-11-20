@@ -174,7 +174,7 @@ export function wsComicTool() {
         },
         project: { type: 'string', description: '项目目录名。除 list、models、models-use、loras 外必填' },
         id: { type: 'string', description: 'models-use 要设成默认的底模版本 id' },
-        run: { type: 'string', description: '变体组名。省略表示基准项目' },
+        run: { type: 'string', description: '变体组名。省略表示基准项目；detail / export / animate 都按它取对应的组' },
         only: { type: 'array', items: { type: 'string' }, description: 'gen 时只出这些格' },
         force: { type: 'boolean' },
         panels: {

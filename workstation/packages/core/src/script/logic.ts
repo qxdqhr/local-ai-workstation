@@ -17,6 +17,26 @@ export type ScriptStep = "theme" | "outline" | "plot" | "prompts";
 export interface ScriptPanel {
   id: string;
   scene: string;
+  /**
+   * 这一格的对白（2026-11-19 加）。
+   *
+   * 以前对白只能进 comic.json 的 pages[].dialogue，脚本稿里写不了，
+   * 于是「热点漫画」自动出的稿子全是无台词格，配音链路整条接不上。
+   * 现在允许稿子里写：speaker 是角色 key（saki / kotone / ume …），
+   * text 是日文念稿，zh 是中文（成片底部字幕，不念出来），tone 是语气。
+   */
+  dialogue?: ScriptLine[];
+}
+
+/** 脚本稿里的一句对白。 */
+export interface ScriptLine {
+  speaker: string;
+  /** 日文念稿（给 TTS） */
+  text: string;
+  /** 中文译文（给字幕） */
+  zh?: string;
+  /** 语气标记，取值来自该说话人的语气目录 */
+  tone?: string;
 }
 
 export interface ScriptPage {
@@ -40,6 +60,11 @@ export interface ComicScript {
   title: string;
   confirmed: ScriptConfirmed;
   pages: ScriptPage[];
+  /**
+   * 剧本来源（2026-11-19 修）：热点自动出稿时记下「从哪条热点来的」。
+   * 以前这字段在 handoff 读写一圈后会被 parseScript 丢掉，事后查不到出处。
+   */
+  source?: object;
 }
 
 export const DEFAULT_SEED = 20260214;
@@ -138,6 +163,10 @@ export function parseDraft(raw: unknown): ComicScript {
     title: String(body.title ?? ""),
     confirmed: blankConfirmed(),
     pages: body.pages.map(parsePage),
+    // 来源要留在稿里，否则热点出处丢了
+    ...(body.source && typeof body.source === "object" && !Array.isArray(body.source)
+      ? { source: body.source as Record<string, unknown> }
+      : {}),
   };
 }
 
@@ -153,7 +182,22 @@ function parsePage(raw: unknown): ScriptPage {
 
 function parsePanel(raw: unknown): ScriptPanel {
   const body = asRecord(raw);
-  return { id: String(body.id ?? "").trim(), scene: String(body.scene ?? "") };
+  const panel: ScriptPanel = { id: String(body.id ?? "").trim(), scene: String(body.scene ?? "") };
+  // 对白要跟着稿走（2026-11-19）：漏掉这一步，自动出的台词在读写一圈后就没了
+  if (Array.isArray(body.dialogue)) {
+    const lines: ScriptLine[] = [];
+    for (const rawLine of body.dialogue) {
+      const line = asRecord(rawLine);
+      const text = String(line.text ?? "").trim();
+      if (!text) continue;
+      const speaker = String(line.speaker ?? "").trim();
+      const zh = String(line.zh ?? "").trim();
+      const tone = String(line.tone ?? "").trim();
+      lines.push({ speaker, text, ...(zh ? { zh } : {}), ...(tone ? { tone } : {}) });
+    }
+    if (lines.length) panel.dialogue = lines;
+  }
+  return panel;
 }
 
 export function pageIds(pages: ScriptPage[]): string[][] {
@@ -224,7 +268,12 @@ export function renumber(pages: ScriptPage[]): ScriptPage[] {
     ...page,
     panels: page.panels.map((panel) => {
       n += 1;
-      return { id: formatPanelId(n), scene: panel.scene };
+      // dialogue 必须跟着走：漏掉它，「热点漫画」自动出的台词就全丢了（2026-11-19 修）
+      return {
+        id: formatPanelId(n),
+        scene: panel.scene,
+        ...(panel.dialogue && panel.dialogue.length ? { dialogue: panel.dialogue } : {}),
+      };
     }),
   }));
 }
@@ -237,9 +286,10 @@ export function allocateIds(pages: ScriptPage[], previousIds: Set<string>, reser
   return pages.map((page) => ({
     ...page,
     panels: page.panels.map((panel) => {
+      const dialogue = panel.dialogue && panel.dialogue.length ? { dialogue: panel.dialogue } : {};
       if (panel.id && previousIds.has(panel.id)) {
         used.add(panel.id);
-        return { id: panel.id, scene: panel.scene };
+        return { id: panel.id, scene: panel.scene, ...dialogue };
       }
       if (panel.id && reservedSet.has(panel.id)) {
         throw new ScriptError(`格 ${panel.id} 已经用过，不能再放回页里`);
@@ -249,7 +299,7 @@ export function allocateIds(pages: ScriptPage[], previousIds: Set<string>, reser
       } while (used.has(formatPanelId(max)));
       const id = formatPanelId(max);
       used.add(id);
-      return { id, scene: panel.scene };
+      return { id, scene: panel.scene, ...dialogue };
     }),
   }));
 }
@@ -316,6 +366,8 @@ export function reconcile(prev: ComicScript, draft: ComicScript, options: Reconc
     title: draft.title,
     confirmed: prev.confirmed,
     pages,
+    // 来源要跟着走（2026-11-19）：新稿带就用新的，否则沿用旧的，别让热点出处丢掉
+    ...(draft.source ?? prev.source ? { source: draft.source ?? prev.source } : {}),
   };
   next.confirmed = nextConfirmed(prev, next);
   return next;
@@ -422,11 +474,24 @@ export function buildHandoffSpec(script: ComicScript, existing: ComicSpec | null
   }
 
   const carried = dialogueByPanel(existing);
+  // 稿子里新写的对白优先于旧稿带来的（2026-11-19）：自动出稿时 dialogue 直接写在 panel 上。
+  const fromScript = new Map<string, Dialogue[]>();
+  for (const panel of flat) {
+    const lines = panel.dialogue ?? [];
+    const spoken = lines
+      .filter((line) => (line.text ?? "").trim())
+      .map((line) => ({
+        kind: "speech" as const,
+        text: line.text.trim(),
+        ...(line.zh && line.zh.trim() ? { zh: line.zh.trim() } : {}),
+      }));
+    if (spoken.length) fromScript.set(panel.id, spoken);
+  }
   const pages: ComicPage[] = script.pages.map((page, index) => {
     const ids = page.panels.map((panel) => panel.id);
     const dialogue: Record<string, Dialogue[]> = {};
     for (const id of ids) {
-      const lines = carried.get(id);
+      const lines = fromScript.get(id) ?? carried.get(id);
       if (lines) dialogue[id] = lines;
     }
     const built: ComicPage = { page: index + 1, caption: `第${index + 1}页`, panels: ids };

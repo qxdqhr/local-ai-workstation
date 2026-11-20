@@ -15,8 +15,13 @@
  * 前端用 /api/comic/jobs/<id>/stream 轮询这份登记表，拿到逐格进度。
  */
 
-import { runComic } from "./";
-import type { PanelProgress } from "./";
+/*
+ * 直接指向具体模块，不要 `from "./"`：
+ * 目录导入在打包器里能过，但裸 node（测试、CLI 里 `node --test`/`node x.ts`）
+ * 会直接抛 ERR_UNSUPPORTED_DIR_IMPORT，连一个纯 HTTP 路由的测试都跑不起来。
+ */
+import { runComic } from "./runner.ts";
+import type { PanelProgress } from "./types.ts";
 import { cancelOwnedPrompts, ownedPrompts, observeComfy, ComfyExecutionUnknown, type OwnedPrompt } from "../comfy-cancellation.ts";
 import { withGpuLease } from "../services.ts";
 

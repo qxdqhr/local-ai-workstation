@@ -60,9 +60,7 @@ export default function DubView({ name }: { name: string }) {
           <Link href={`/comic/${encodeURIComponent(name)}`}>改台词</Link>
         </span>
       </div>
-      <p className="max-w-[62ch] leading-[1.55]">
-        对白是只读的。改字回到漫画项目，改完后这一句会变成待确认，需要重新选一次说话人。
-      </p>
+      <p className="m-0 text-xs text-ws-dim">修改漫画台词后，需要重新确认说话人。</p>
       <DubProject initial={view} />
       </ListPage>
     </WorkspacePage>

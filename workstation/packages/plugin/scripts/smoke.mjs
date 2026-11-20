@@ -187,6 +187,29 @@ await route.handler(
 );
 check('未知配音作业返回 404', dubJobMissing.statusCode === 404, String(dubJobMissing.statusCode));
 
+const mocapRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/mocap', socket: { remoteAddress: '127.0.0.1' } }, mocapRes);
+let mocapBody = null;
+try {
+  mocapBody = JSON.parse(mocapRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/mocap 返回 200', mocapRes.statusCode === 200, `${mocapRes.statusCode} ${mocapRes.body.slice(0, 160)}`);
+check('/mocap 带 data', Boolean(mocapBody?.ok && mocapBody?.data && typeof mocapBody.data === 'object'));
+check('/mocap data.limits', Boolean(mocapBody?.data?.limits?.message));
+
+const remixRes = fakeRes();
+await route.handler({ method: 'GET', url: '/dsh-local/ws/remix', socket: { remoteAddress: '127.0.0.1' } }, remixRes);
+let remixBody = null;
+try {
+  remixBody = JSON.parse(remixRes.body);
+} catch {
+  /* 下面断言会报错 */
+}
+check('/remix 返回 200', remixRes.statusCode === 200, `${remixRes.statusCode} ${remixRes.body.slice(0, 160)}`);
+check('/remix 带 data.guide', Boolean(remixBody?.ok && remixBody?.data?.guide?.bpm === 132));
+
 const mediaMissingJob = fakeRes();
 await route.handler(
   { method: 'GET', url: '/dsh-local/ws/media?job=nope&kind=output&name=x', socket: { remoteAddress: '127.0.0.1' } },

@@ -34,6 +34,6 @@ export function api(path: string): string {
 export function routeMissingMessage(body: unknown): string | null {
   if (!body || typeof body !== 'object') return null;
   const error = (body as { error?: unknown }).error;
-  if (error === 'not found') return '宿主还没加载这条路由，重启 DSH 后再试';
+  if (error === 'not found') return '宿主还没加载这条路由，重启工作站服务 后再试';
   return null;
 }

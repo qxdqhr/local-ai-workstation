@@ -1,7 +1,7 @@
+"use client";
 import { loraPresetsClient } from '../shared/api/lora-presets-client';
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { Link } from '../shell';
-"use client";
 
 
 import { api } from '../api';
@@ -122,7 +122,7 @@ export function ViewSwitcher({
   ];
 
   return (
-    <div className="view-strip">
+    <div className="grid gap-2" role="group" aria-label="风格分组">
       {cards.map((card) => {
         const active = card.run === current;
         const full = card.panelCount > 0 && card.generated === card.panelCount;
@@ -131,7 +131,7 @@ export function ViewSwitcher({
           <button
             key={card.key}
             type="button"
-            className={active ? "view-card active" : "view-card"}
+            className={`grid w-full grid-cols-[64px_minmax(0,1fr)] gap-3 rounded border bg-ws-surface p-2 text-left hover:bg-ws-raised ${active ? 'border-ws-brand bg-ws-raised!' : 'border-ws-border'}`}
             onClick={() => onSelect(card.run)}
             /* 选中状态原来只有颜色；补上程序化状态，读屏才知道当前在哪一组 */
             aria-current={active ? "true" : undefined}
@@ -149,22 +149,22 @@ export function ViewSwitcher({
               差别得"读"才知道。放上真实生成图之后，扫一眼就能分辨风格 ——
               而这个身份别的产品偷不走。
             */}
-            <span className="vc-cover">
+            <span className="relative flex h-20 w-16 items-center justify-center overflow-hidden rounded bg-ws-raised">
               {card.cover ? (
-                <img src={card.cover.thumb} alt="" loading="lazy" />
+                <img className="h-full w-full object-cover" src={card.cover.thumb} alt="" loading="lazy" />
               ) : (
                 /* 没出过图的组：虚线占位，明确表示"还没跑"，而不是"跑失败了" */
-                <span className="vc-cover-empty">未出图</span>
+                <span className="text-xs text-ws-dim">未出图</span>
               )}
-              {active ? <span className="vc-here">当前</span> : null}
             </span>
 
-            <span className="vc-body">
-              <span className="vc-title">
-                <span className="view-name">{card.name}</span>
-                {card.when ? <span className="vc-when">{card.when}</span> : null}
+            <span className="grid min-w-0 content-center gap-1">
+              <span className="flex items-start justify-between gap-2">
+                <span className="min-w-0 break-words text-sm font-semibold">{card.name}</span>
+                {active ? <span className="shrink-0 text-xs text-ws-brand">当前</span> : null}
+
               </span>
-              <span className="view-style">{card.style}</span>
+              <span className="text-xs text-ws-dim">{card.style}</span>
               {/*
                 进度用一条细进度条 + 一个数字，替代原来两个胶囊。
                 原来「4/4 格」和「0 页」是两个 pill，得读两遍才知道进行到哪；
@@ -178,7 +178,7 @@ export function ViewSwitcher({
                   {card.generated}/{card.panelCount} 格
                 </span>
               </span>
-              <span className="vc-meta">
+              <span className="text-xs text-ws-dim">
                 {card.composed > 0 ? `${card.composed} 页成品` : "未拼页"}
                 {card.exports ? ` · 导出 ${card.exports}` : ""}
               </span>
@@ -241,16 +241,7 @@ export function CreateRunsForm({
   }
 
   return (
-    <div className="rounded-xl border border-ws-border bg-ws-surface p-3.5 create-runs">
-      <header>
-        <strong>按 LoRA 组合建组</strong>
-        <button onClick={onClose}>收起</button>
-      </header>
-      <p className="text-ws-dim">
-        每个组合建一组：各自有独立的 <code>panels/</code>、<code>pages/</code>、
-        <code>exports/</code>，所以各组出图、拼页、导出互不覆盖。建好后在下面切组编辑。
-      </p>
-      <p>复制当前组已保存的剧情、对白、布局、画面描述和种子；每个组合创建独立分组。若有未保存编辑，请先保存再建组。</p>
+    <div className="grid gap-4 create-runs">
       <Link href="/models?tab=presets">管理 LoRA 组合 →</Link>
       {presets.error?<p role="alert">{presets.error}</p>:null}
       <div className="grid gap-2">{presets.data?.map(p=><label className="run-choice" key={p.id}><input type="checkbox" checked={picked.includes(p.id)} disabled={!!p.issues?.length||copyCurrent} onChange={()=>toggle(p.id)}/><span>{p.name} · {p.loras.length} 项 · {p.modelVersion}{p.issues?.length?' · '+p.issues.join('；'):''}</span></label>)}</div>
@@ -259,7 +250,7 @@ export function CreateRunsForm({
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex flex-wrap items-center gap-2 check">
           <input type="checkbox" checked={copyScenes} onChange={(e) => setCopyScenes(e.target.checked)} />
-          <span>复制基准的剧情与对白（只换风格，便于对比）</span>
+          <span>复制剧情与对白（只换风格，便于对比）</span>
         </label>
         <label className="flex flex-wrap items-center gap-2 check">
           <input type="checkbox" checked={reshuffleSeed} onChange={(e) => setReshuffleSeed(e.target.checked)} />
@@ -270,7 +261,6 @@ export function CreateRunsForm({
         <button className="btn-strong" disabled={busy || (!picked.length && !copyCurrent)} onClick={() => void submit()}>
           {busy ? "建立中…" : `建 ${copyCurrent ? 1 : picked.length} 组`}
         </button>
-        {!picked.length ? <span className="text-ws-dim">请选择组合或复制当前配置。</span> : null}
       </div>
       {error ? <p className="text-ws-bad">{error}</p> : null}
     </div>

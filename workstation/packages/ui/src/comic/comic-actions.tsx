@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ChevronDown, ChevronRight } from 'lucide-react';
+import { Button } from '../primitives';
 import type { ValidationReport } from '@ws/core/comic';
 
 /**
@@ -102,8 +104,6 @@ export default function ComicActions({
   onRerun,
   onCompose,
   onContact,
-  onValidate,
-  onDrift,
   onGotoPages,
   onCancel,
 }: {
@@ -116,16 +116,14 @@ export default function ComicActions({
   onRerun: (reshuffle: boolean) => void;
   onCompose: () => void;
   onContact: () => void;
-  onValidate: () => void;
-  onDrift: () => void;
   /** 跳到成品图 tab（主操作轮到「导出」时用） */
   onGotoPages: () => void;
   onCancel: () => void;
 }) {
   const [open, setOpen] = useState(true);
   const [reshuffle, setReshuffle] = useState(true);
-  const [showDiagnostics, setShowDiagnostics] = useState(false);
-  const [showRerun, setShowRerun] = useState(false);
+
+  const [showRerun, setShowRerun] = useState(true);
 
   useEffect(() => {
     /*
@@ -150,9 +148,7 @@ export default function ComicActions({
 
   // 有校验错误就把诊断撑开 —— 错误会挡住出图，藏起来等于让人找不到原因
   const hasErrors = Boolean(state.report && state.report.errors.length);
-  useEffect(() => {
-    if (hasErrors) setShowDiagnostics(true);
-  }, [hasErrors]);
+
 
   function setOpenPersist(next: boolean) {
     setOpen(next);
@@ -256,27 +252,28 @@ export default function ComicActions({
 
   const main = (<div className="acts-bottom">
         {currentGroup ? <strong>{currentGroup}</strong> : null}
-        <button
-          className={primary.tone === "primary" ? "btn-strong big" : "big"}
+        <Button
+          tone={primary.tone === 'primary' ? 'primary' : 'default'}
+          className={primary.tone === "primary" ? "big font-semibold enabled:bg-ws-brand enabled:text-ws-bg enabled:hover:bg-ws-brand" : "big"}
           disabled={primary.disabled}
           onClick={primary.run}
           title={primary.hint}
           aria-describedby="act-primary-hint"
         >
           {primary.label}
-        </button>
-        <button
+        </Button>
+        <Button
           disabled={!state.dirty || state.busy === "save"}
           onClick={onSave}
           title={HELP.save}
         >
           {state.busy === "save" ? "保存中…" : state.dirty ? "保存" : "已保存"}
-        </button>
-        <button disabled={blocked} onClick={onContact} title={HELP.contact}>
-          联络表
-        </button>
-        {state.dirty ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">未保存</span> : null}
-        {hasErrors ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-bad">{state.report!.errors.length} 个错误</span> : null}
+        </Button>
+        <Button disabled={blocked} onClick={onContact} title={HELP.contact}>
+          生成联络表
+        </Button>
+        {state.dirty ? <span className="text-xs text-ws-warn">未保存</span> : null}
+        {hasErrors ? <span className="text-xs text-ws-bad">{state.report!.errors.length} 个错误</span> : null}
         {/*
           说明始终留在可访问树里（aria-describedby 指向它），
           但视觉上只在 hover/focus 主操作时出现 ——
@@ -288,16 +285,16 @@ export default function ComicActions({
   if (part === 'primary') return <section aria-label="漫画主操作" className="comic-primary-row">{main}</section>;
 
   // 折叠态也把当前主操作带出来，否则收起来就完全不知道下一步该干嘛
-  if (!open) {
+  if (!open && part !== 'advanced') {
     return (
       <div className="comic-actions collapsed">
         <button
           className="collapse-btn"
           onClick={() => setOpenPersist(true)}
-          title={part === 'advanced' ? '展开高级操作' : `展开操作区（当前：${primary.label}）`}
+          title={`展开操作区（当前：${primary.label}）`}
         >
           « 操作
-          {part === 'advanced' ? <span>高级操作</span> : <span className="collapsed-next">{primary.label}</span>}
+          <span className="collapsed-next">{primary.label}</span>
         </button>
       </div>
     );
@@ -315,12 +312,12 @@ export default function ComicActions({
     <>
       {part === 'all' ? main : null}
 
-      <div className="comic-actions">
+      <div className={part === 'advanced' ? "comic-actions border-0 bg-transparent p-0" : "comic-actions"}>
         <header>
-        <strong>操作</strong>
-        <button className="collapse-btn" onClick={() => setOpenPersist(false)} title="折叠操作区">
+        <strong>{part === 'advanced' ? '任务操作' : '操作'}</strong>
+        {part !== 'advanced' && <button className="collapse-btn" onClick={() => setOpenPersist(false)} title="折叠操作区">
           »
-        </button>
+        </button>}
       </header>
 
       {/*
@@ -343,19 +340,17 @@ export default function ComicActions({
         在常驻条的嵌套 flex 里怎么调都会把条撑高或压住按钮。
         它靠 id 与主按钮的 aria-describedby 关联，位置在哪都成立。
       */}
-      <p className="m-0 mb-[7px] text-[11.5px] leading-[1.5] text-ws-dim on-demand">
-        {primary.hint}
-      </p>
+      {part !== 'advanced' ? <p className="m-0 mb-[7px] text-xs leading-[1.5] text-ws-dim on-demand">{primary.hint}</p> : null}
 
       {/* ---- 状态（不需要常驻，留在正常流里） ---- */}
       <div className="acts-status">
-        <span className={state.comfyOnline ? "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-ok border-[#3f5a38]" : "inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-[12px] text-ws-bad"}>
+        {part !== 'advanced' ? <span className={state.comfyOnline ? "inline-flex items-center text-xs text-ws-ok" : "inline-flex items-center text-xs text-ws-bad"}>
           ComfyUI {state.comfyOnline ? "在听" : "没在听"}
-        </span>
+        </span> : null}
         <span className="text-ws-dim">
           {state.generatedCount}/{state.panelCount} 格已出图
         </span>
-        {state.selectedCount ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-warn">选中 {state.selectedCount} 格</span> : null}
+        {state.selectedCount ? <span className="text-xs text-ws-warn">选中 {state.selectedCount} 格</span> : null}
       </div>
 
       {/* ---- 3) 重跑（低频，折起来） ---- */}
@@ -365,10 +360,10 @@ export default function ComicActions({
           onClick={() => setShowRerun((v) => !v)}
           aria-expanded={showRerun}
         >
-          {showRerun ? "▾" : "▸"} 重跑 / 换种子
+          {showRerun ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />} 重跑 / 换种子
         </button>
         {showRerun ? (
-          <div className="grid gap-[3px] rounded-lg bg-ws-surface/55 px-2 py-1.5">
+          <div className="grid gap-3 py-3">
             <label className="flex flex-wrap items-center gap-2 reshuffle-row">
               <input
                 type="checkbox"
@@ -377,43 +372,10 @@ export default function ComicActions({
               />
               <span>重跑时换新种子</span>
             </label>
-            <p className="m-0 mb-[7px] text-[11.5px] leading-[1.5] text-ws-dim">{HELP.reshuffle}</p>
             <button className="w-full text-center" disabled={!state.comfyOnline || blocked} onClick={() => onRerun(reshuffle)} title={HELP.rerun}>
               {state.selectedCount ? `重跑选中的 ${state.selectedCount} 格` : "全部重跑"}
               {reshuffle ? "（换种子）" : ""}
             </button>
-            <p className="m-0 mb-[7px] text-[11.5px] leading-[1.5] text-ws-dim">{HELP.rerun}</p>
-          </div>
-        ) : null}
-      </div>
-
-      {/* ---- 4) 诊断（默认收起；有错误自动展开） ---- */}
-      <div className="grid gap-[3px] border-t border-ws-border pt-[9px]">
-        <button
-          className="disclosure"
-          onClick={() => setShowDiagnostics((v) => !v)}
-          aria-expanded={showDiagnostics}
-        >
-          {showDiagnostics ? "▾" : "▸"} 诊断
-          {hasErrors ? <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full border border-ws-border px-2 py-0.5 text-ws-bad">有错误</span> : null}
-        </button>
-        {showDiagnostics ? (
-          <div className="grid gap-[3px] rounded-lg bg-ws-surface/55 px-2 py-1.5">
-            <div className="acts-row">
-              <button className="flex-1 text-center" disabled={blocked} onClick={onValidate} title={HELP.validate}>
-                校验
-              </button>
-              <button className="flex-1 text-center" disabled={blocked} onClick={onDrift} title={HELP.drift}>
-                漂移
-              </button>
-            </div>
-            {state.report ? (
-              <p className="m-0 mb-[7px] text-[11.5px] leading-[1.5] text-ws-dim">
-                {state.report.ok ? "契约成立。" : `${state.report.errors.length} 个错误，详情见页面上方的校验面板（可点跳转）。`}
-                人设段 {state.report.distinctSegments.persona} · 风格段 {state.report.distinctSegments.style} ·
-                剧情段 {state.report.distinctSegments.scene} · 种子 {state.report.distinctSegments.seed}
-              </p>
-            ) : null}
           </div>
         ) : null}
       </div>

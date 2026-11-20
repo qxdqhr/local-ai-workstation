@@ -1,6 +1,6 @@
 ﻿import { request } from './request';
 export interface LoraCatalogItem {
-  name: string; label?: string; kind?: string; trigger?: string; baseModels: string[];
+  name: string; label?: string; kind?: string; kindPending?: boolean; trigger?: string; baseModels: string[];
   strengthHint?: { model: number; clip: number }; note?: string;
   downloadUrl?: string; downloadNote?: string; previewUrl?: string;
   createdAt?: string; updatedAt?: string; sizeBytes?: number; source?: string; downloads?: number;

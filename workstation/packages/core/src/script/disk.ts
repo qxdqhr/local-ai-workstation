@@ -8,17 +8,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  DEFAULT_LAYOUT,
-  assertSafeName,
-  loadFixes,
-  loadPromptLib,
-  loadSpec,
-  saveFixes,
-  validate,
-  writeLayoutFile,
-  writeSpecFile,
-} from "../comic/index.ts";
+import { DEFAULT_LAYOUT, assertSafeName, writeLayoutFile, writeSpecFile } from '../comic/project.ts';
+import { loadFixes, loadPromptLib, loadSpec, saveFixes } from '../comic/spec.ts';
+import { validate } from '../comic/validate.ts';
 import { COMIC_PATHS, comicProjectDir, pagesDir, panelsDir } from "../comic/paths.ts";
 import type { ComicSpec, Fixes } from "../comic/types.ts";
 import {

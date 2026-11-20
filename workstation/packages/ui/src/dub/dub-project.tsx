@@ -1,6 +1,6 @@
+"use client";
 import { usePresentedTask } from '../shared/tasks/task-center';
 import { presentDub } from '../shared/tasks/task-presentation';
-"use client";
 
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -9,7 +9,7 @@ import { dubActionsClient } from '../shared/api/dub-actions-client';
 import { useTaskPolling } from '../shared/api/use-task-polling';
 import { invalidate, isCancelled, errorMessage } from '../shared/api/request';
 import { useFormDraft } from '../shared/drafts/use-form-draft';
-import { Button, Card, Select, Pill, Tabs } from '../primitives';
+import { Button, Card, Select, Tabs } from '../primitives';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { DubBgm } from './dub-bgm';
 import type { DubJob, DubMode, DubProjectView, DubRow, LineStatus } from "@ws/core/dub/types";
@@ -220,7 +220,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-4 max-[860px]:grid-cols-1">
-      <Card className="rounded-xl border border-ws-border bg-ws-surface p-3.5 grid gap-2 col-start-2 row-start-1 min-w-0 shadow-ws-soft max-[860px]:static max-[860px]:col-start-1 max-[860px]:row-start-1">
+      <Card className="sticky top-4 grid min-w-0 gap-4 col-start-2 row-start-1 rounded-none border-0 border-l border-ws-border bg-transparent p-0 pl-4 shadow-none">
         <div className="flex flex-wrap items-center gap-2 justify-between">
           <strong>成片</strong>
           <span className="text-ws-dim">1080×1920，只有人声</span>
@@ -235,7 +235,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
           </Select>
         </label>
         <DubBgm project={initial.name} disabled={busy} />
-        <Button tone="primary" type="button" disabled={busy || view.blockers.length > 0} onClick={exportVideo}>
+        <Button tone="primary" className="enabled:bg-ws-brand enabled:text-ws-bg" type="button" disabled={busy || view.blockers.length > 0} onClick={exportVideo}>
           {exportLabel}
         </Button>
         <div aria-live="polite">
@@ -287,7 +287,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
         ) : (
           <p className="text-ws-dim">还没有这一版成片。</p>
         )}
-        {job ? <pre className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-surface px-2.5 py-2 font-ws-mono text-[12px]">{job.logs.join("\n") || (busy ? "进行中…" : "")}</pre> : null}
+        {job ? <pre className="m-0 max-h-[180px] overflow-auto whitespace-pre-wrap rounded-lg bg-ws-surface px-2.5 py-2 font-ws-mono text-xs">{job.logs.join("\n") || (busy ? "进行中…" : "")}</pre> : null}
       </Card>
 
       <div className="grid gap-2 col-start-1 row-start-1 min-w-0 max-[860px]:col-start-1 max-[860px]:row-start-2">
@@ -298,11 +298,11 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
           <Button disabled={pageIndex >= pages.length - 1} onClick={() => setPageIndex(index => Math.min(pages.length - 1,index + 1))}>下一页</Button>
         </div>
         {pages.map((page,index) => (
-          <article hidden={index !== Math.min(pageIndex, pages.length - 1)} key={page.page} className="rounded-xl border border-ws-border bg-ws-surface p-3.5">
+          <article hidden={index !== Math.min(pageIndex, pages.length - 1)} key={page.page} className="grid gap-3 pt-3">
             <header>
               <h2>
                 第 {page.page} 页
-                {page.caption ? <span className="text-ws-dim"> {page.caption}</span> : null}
+                {page.caption && page.caption.replace(/\s/g, '') !== `第${page.page}页` ? <span className="text-ws-dim"> {page.caption}</span> : null}
               </h2>
             </header>
             {page.shots.map((shot) => (
@@ -326,12 +326,12 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                             {shot.lines.length > 1 ? ` · 第 ${row.index + 1} 句` : ""}
                             {row.kind !== "speech" && !row.silent ? ` · ${KIND[row.kind] ?? "对白"}` : ""}
                           </span>
-                          <Pill state={state.pill === "on" ? "on" : state.pill === "bad" || state.pill === "off" ? "off" : undefined}>{state.label}</Pill>
+                          <span className={state.pill === "on" ? "text-xs text-ws-ok" : state.pill === "bad" ? "text-xs text-ws-bad" : state.pill === "off" ? "text-xs text-ws-dim" : "text-xs text-ws-warn"}>{state.label}</span>
                         </div>
                         {row.silent ? (
                           <p className="text-ws-dim">{row.reason}</p>
                         ) : (                          <>
-                            <p className="m-0 text-[16px] leading-[1.5]">{row.text}</p>
+                            <p className="m-0 text-base leading-[1.5]">{row.text}</p>
                             {row.zh ? <p className="text-ws-dim m-0">字幕 {row.zh}</p> : null}
                             {row.lead ? <p className="text-ws-dim">念之前停 {row.lead} 秒</p> : null}
                             {row.reason ? <PageError>{row.reason}</PageError> : null}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-gpu-lease-'));
@@ -11,8 +12,9 @@ const state = globalThis.__leaseTest = { root, ref, ports: new Map(), killed: []
 const defs = { comfyui:8188, indextts:7860, 'indextts-worker':7861, rvc:7865, uvr:9873, gptsovits:9874 };
 state.defs = defs;
 const fixtures = {
-  config: `export const configuredDevice=()=> 'cpu'; export const configuredServices=()=>Object.fromEntries(Object.entries(s.defs).map(([id,port])=>[id,{port,enabled:true}]));`,
-  paths: `export const PATHS={logsDir:s.root,ffmpegDir:s.root,comfy:s.root,gptsovits:s.root,gptsovitsPython:process.execPath}; export const localAiRoot=()=>s.root;`,
+  config: `export const configuredDevice=()=> 'cpu'; export const configuredServices=()=>Object.fromEntries(Object.entries(s.defs).map(([id,port])=>[id,{port,enabled:true}])); export const localAiRoot=()=>s.root; export const workstationRoot=()=>s.root;`,
+  paths: `export const PATHS={logsDir:s.root,ffmpegDir:s.root,comfy:s.root,gptsovits:s.root,gptsovitsPython:process.execPath}; export const localAiRoot=()=>s.root; export function jobWorkDir(){return s.root;} export function jobDir(){return s.root;}`,
+  'comic-paths': `export const COMIC_PATHS={scripts:s.root,promptLib:s.root,renderer:s.root,projects:s.root}; export const localAiRoot=()=>s.root; export function resolveSpecPath(){return s.root;} export function panelsDir(){return s.root;} export function pagesDir(){return s.root;} export function specDir(){return s.root;} export function comicProjectDir(){return s.root;} export function fixesPath(){return s.root;} export function takeDir(){return s.root;} export function takeFile(){return s.root;} export function promptDumpFile(){return s.root;} export function panelFile(){return s.root;} export function pythonCandidates(){return [process.execPath];} export function firstExistingFont(){return '';}`,
   proc: `export class Cancelled extends Error {}
     export const baseEnv=()=>({}); export const resolveUserPython=()=>process.execPath;
     export async function portOpen(port) {s.probes++; if(s.probeWait) await s.probeWait; return s.ports.has(port);}
@@ -35,6 +37,12 @@ const fixtures = {
     export async function updateJob(id,fn){s.jobs=s.jobs.map(j=>j.id===id?fn(j):j);}`,
   runners: `async function run(job,signal){s.runs.push('queue'); if(s.queueWait)await s.queueWait; s.jobs=s.jobs.map(j=>j.id===job.id?{...j,status:signal.aborted?'cancelled':'succeeded'}:j);}
     export {run as runImage,run as runModel,run as runTts,run as runAnimate,run as runCharacterTrain,run as runCharacterPrepare};`,
+  'comfy-cancellation': `export class ComfyExecutionUnknown extends Error {}
+    export function observeComfy(_signal, fn) { return fn(); }
+    export function ownedPrompts() { return []; }
+    export function cancelOwnedPrompts() {}
+    export async function submitRequest() { return { prompt_id: 'p' }; }
+    export function rememberPrompt() {}`,
 };
 const result = await build({
   stdin: {contents: `export * from './packages/core/src/services.ts';
@@ -44,11 +52,25 @@ const result = await build({
     export {boot,dispose} from './packages/core/src/queue.ts';`, resolveDir: process.cwd()},
   bundle:true, write:false, platform:'node', format:'esm',
   plugins:[{name:'controlled-io',setup(build){
+    build.onResolve({filter: /runners\.ts$/}, () => ({ path: 'runners', namespace: 'fixture' }));
+    build.onResolve({filter: /\/runner\.ts$/}, (args) => {
+      if (args.importer.replaceAll('\\', '/').includes('/comic/jobs')) return { path: 'comic', namespace: 'fixture' };
+    });
     build.onResolve({filter:/.*/},args=>{
       const importer=args.importer.replaceAll('\\','/');
-      const name=args.path.replace(/^\.\.?\//,'').replace(/\.ts$/,'');
-      if(['config','paths','proc','voices','review','store','runners'].includes(name)) return {path:name,namespace:'fixture'};
-      if(importer.endsWith('/comic/jobs.ts') && args.path==='./')return {path:'comic',namespace:'fixture'};
+      const rel=args.path.replaceAll('\\','/');
+      const name=rel.replace(/^\.\.?\//,'').replace(/\.ts$/,'');
+      // 2026-11-19：`store` / `config` 只在 core/src 顶层替换。
+      // 不限定目录时，prompts/import-comic.ts 的 `./store.ts` 也会被 stub 掉，
+      // 缺 PromptStore/validateContent 会让整份 bundle 打包失败。
+      // 其余（paths / proc / voices / review / comfy-cancellation）保持全局替换，
+      // 否则 dub 会读到真的 paths 配置，合成用例会挂。
+      if (['store','config'].includes(name)) {
+        const topLevel = /\/packages\/core\/src\/[^/]+\.ts$/.test(importer);
+        if (topLevel) return {path:name,namespace:'fixture'};
+      } else if(['proc','voices','review','comfy-cancellation'].includes(name)) return {path:name,namespace:'fixture'};
+      if(name==='paths' && /\/comic\//.test(importer)) return {path:'comic-paths',namespace:'fixture'};
+      if(name==='paths') return {path:'paths',namespace:'fixture'};
       if(/\/dub\/(engine|jobs)\.ts$/.test(importer) && ['disk','script','render'].includes(name))return {path:name,namespace:'fixture'};
     });
     build.onLoad({filter:/.*/,namespace:'fixture'},args=>({contents:'const s=globalThis.__leaseTest;\n'+fixtures[args.path],loader:'js'}));
@@ -62,8 +84,11 @@ globalThis.setInterval=fn=>{tick=fn;return 1;};
 globalThis.clearInterval=()=>{};
 const settle=async()=>{for(let i=0;i<12;i++)await new Promise(r=>setImmediate(r));};
 const deferred=()=>{let resolve;const promise=new Promise(r=>{resolve=r;});return {promise,resolve};};
+const bundleDir=fs.mkdtempSync(path.join(os.tmpdir(),'ws-gpu-lease-'));
+const bundleFile=path.join(bundleDir,'api.mjs');
+fs.writeFileSync(bundleFile,result.outputFiles[0].text);
 try {
-  const api=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+  const api=await import(pathToFileURL(bundleFile).href);
   // Create an owned service through the real service manager (only OS IO is controlled).
   await api.ensureService('comfyui');
   const pid=state.ports.get(8188);
@@ -142,5 +167,9 @@ try {
 } finally {
   globalThis.fetch=realFetch;globalThis.setInterval=realInterval;globalThis.clearInterval=realClear;
   delete globalThis.__leaseTest;delete globalThis.__comicJobs;delete globalThis.__dubApi;delete globalThis.__dubJobs;delete globalThis.__wsGpuLease;delete globalThis.__wsBooted;
-  fs.rmSync(root,{recursive:true,force:true});
+  // 清理是尽力而为：Windows 上刚 import 过的 .mjs 可能还被句柄占着（EPERM），
+  // 不能因为删临时目录失败就把整轮测试判红（2026-11-19）
+  for (const target of [root, bundleDir]) {
+    try { fs.rmSync(target, { recursive: true, force: true }); } catch { /* 留给系统临时目录自己回收 */ }
+  }
 }

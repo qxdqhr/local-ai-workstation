@@ -9,6 +9,8 @@
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    { name: 'ui-not-to-server', severity: 'error', from: { path: '(^|/)packages/ui/src/' }, to: { path: '(^|/)packages/(server|web)/' } },
+    { name: 'server-not-to-shell', severity: 'error', from: { path: '(^|/)packages/server/src/' }, to: { path: '(^|/)packages/(ui|plugin|web)/' } },
     { name: 'plugin-client-not-to-host', severity: 'error', from: { path: '(^|/)packages/plugin/src/client/' }, to: { path: '(^|/)packages/plugin/src/host/' } },
     { name: 'plugin-host-not-to-client', severity: 'error', from: { path: '(^|/)packages/plugin/src/host/' }, to: { path: '(^|/)packages/plugin/src/client/' } },
     { name: 'ui-not-to-plugin', severity: 'error', from: { path: '(^|/)packages/ui/src/' }, to: { path: '(^|/)packages/plugin/' } },
@@ -18,7 +20,7 @@ module.exports = {
       severity: 'error',
       comment: '引擎不许依赖视图或宿主',
       from: { path: '(^|/)packages/core/src/' },
-      to: { path: '(^|/)packages/(ui|plugin)/' },
+      to: { path: '(^|/)packages/(ui|plugin|server|web)/' },
     },
     {
       name: 'view-not-to-node',
@@ -39,17 +41,18 @@ module.exports = {
       },
     },
     {
-      name: 'no-next-anywhere',
+      name: 'framework-only-in-web',
       severity: 'error',
-      comment: '外壳已退役，禁止再依赖 next 或 react-dom；独立窗口入口是唯一例外（自带 React）',
+      comment: 'Next 和 React DOM 仅属于 Web 外壳及旧插件独立窗口入口',
       from: {
         path: '(^|/)packages/',
-        pathNot: '(^|/)packages/plugin/src/client/window\\.tsx$',
+        pathNot: '(^|/)packages/(web/|plugin/src/client/window\\.tsx$)',
       },
       to: { path: '(^|/)(next|react-dom)(/|$)' },
     },
   ],
   options: {
+    exclude: { path: '(^|/)(\\.next|\\.runtime|dist|\\.build)/' },
     doNotFollow: { path: 'node_modules' },
     tsConfig: { fileName: 'tsconfig.json' },
     tsPreCompilationDeps: true,

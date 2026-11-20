@@ -17,6 +17,24 @@
     "./comic": "./src/comic/index.ts",
     "./dub": "./src/dub/index.ts",
     "./live2d": "./src/live2d/index.ts",
-    "./script": "./src/script/index.ts"
+    "./script": "./src/script/index.ts",
+    "./mocap": "./src/mocap/index.ts",
+    "./mocap/http": "./src/mocap/http.ts",
+    "./remix": "./src/remix/index.ts",
+    "./remix/http": "./src/remix/http.ts",
+    "./schedule/clock": "./src/schedule/clock.ts",
+    "./schedule/store": "./src/schedule/store.ts",
+    "./schedule/runner": "./src/schedule/runner.ts",
+    "./schedule/loop": "./src/schedule/loop.ts",
+    "./schedule/http": "./src/schedule/http.ts",
+    "./schedule/cleanup": "./src/schedule/cleanup.ts",
+    "./publish/http": "./src/publish/http.ts",
+    "./publish/meta": "./src/publish/meta.ts",
+    "./publish/store": "./src/publish/store.ts",
+    "./publish/settings": "./src/publish/settings.ts",
+    "./publish/jobs": "./src/publish/jobs.ts",
+    "./publish/status-poll": "./src/publish/status-poll.ts",
+    "./publish/providers/bilibili": "./src/publish/providers/bilibili.ts",
+    "./projects/delete.ts": "./src/projects/delete.ts"
   }
 }

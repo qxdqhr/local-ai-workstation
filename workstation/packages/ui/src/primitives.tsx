@@ -31,7 +31,7 @@ export function Button({ tone = 'default', busy = false, disabled, className, ch
       type="button"
       disabled={inactive}
       className={cx(
-        'box-border inline-flex appearance-none items-center justify-center gap-1.5 rounded-lg border bg-transparent px-3.5 py-[7px] text-[12.5px] transition-colors',
+        'box-border inline-flex appearance-none items-center justify-center gap-1.5 rounded-lg border bg-transparent px-3.5 py-[7px] text-sm transition-colors',
         'enabled:hover:border-ws-border-strong enabled:hover:bg-ws-raised',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ws-brand',
         tone === 'default' && 'border-ws-border',
@@ -74,7 +74,7 @@ export function IconButton({ label, className, children, ...rest }: IconButtonPr
 /* ------------------------------------------------------------------- input */
 
 const fieldClass =
-  'box-border w-full appearance-none rounded-lg border border-ws-border bg-ws-bg px-2.5 py-1.5 font-ws-mono text-[12.5px] text-ws-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ws-brand';
+  'box-border w-full appearance-none rounded-lg border border-ws-border bg-ws-bg px-2.5 py-1.5 font-ws-mono text-sm text-ws-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ws-brand';
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cx(fieldClass, className)} {...rest} />;
@@ -98,7 +98,7 @@ export function Checkbox({
   ...rest
 }: InputHTMLAttributes<HTMLInputElement> & { label: ReactNode }) {
   return (
-    <label className={cx('flex cursor-pointer items-center gap-2 text-[12.5px] text-ws-text', className)}>
+    <label className={cx('flex cursor-pointer items-center gap-2 text-sm text-ws-text', className)}>
       <input type="checkbox" className="size-3.5 accent-[var(--color-ws-brand)]" {...rest} />
       {label}
     </label>
@@ -148,9 +148,9 @@ export interface CardProps {
 
 export function Card({ title, actions, status, className, children }: CardProps) {
   return (
-    <section className={cx('box-border min-w-0 rounded-[10px] border border-ws-border bg-[linear-gradient(180deg,color-mix(in_srgb,var(--color-ws-surface)_96%,var(--color-ws-brand)_4%),var(--color-ws-surface))] px-3.5 py-3 shadow-ws-card', className)}>
+    <section className={cx('ws-card box-border min-w-0 rounded-[10px] border border-ws-border bg-ws-surface px-3.5 py-3 [&_.ws-card]:rounded-none [&_.ws-card]:border-0 [&_.ws-card]:bg-transparent [&_.ws-card]:p-0', className)}>
       {title ? (
-        <header className="mb-2 flex items-center justify-between font-semibold uppercase tracking-[0.08em] text-ws-dim">
+        <header className="mb-2 flex items-center justify-between font-semibold text-ws-text">
           <span className="flex items-center">
             {status === undefined ? null : (
               <span
@@ -201,7 +201,7 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
   const scope = useContext(TabsContext);
   const id = scope?.id ?? generated;
   return (
-    <div role="tablist" aria-label={label} className="ws-tabbar" onKeyDown={(event) => {
+    <div role="tablist" aria-label={label} className="flex min-w-0 flex-none gap-1 overflow-x-auto border-b border-ws-border [scrollbar-width:none]" onKeyDown={(event) => {
       const current = items.findIndex((item) => item.key === value);
       const next = event.key === 'ArrowRight' ? (current + 1) % items.length
         : event.key === 'ArrowLeft' ? (current - 1 + items.length) % items.length
@@ -223,10 +223,10 @@ export function Tabs({ items, value, onChange, label }: TabsProps) {
             aria-controls={`${id}-panel-${item.key}`}
             tabIndex={active ? 0 : -1}
             onClick={() => onChange(item.key)}
-            className={active ? 'ws-tab is-active' : 'ws-tab'}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-none! border-0 border-b-2 border-transparent bg-transparent px-3 text-sm text-ws-dim hover:bg-ws-raised aria-selected:border-ws-text aria-selected:bg-ws-raised aria-selected:font-semibold aria-selected:text-ws-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ws-brand active:translate-y-0!"
           >
             {item.label}
-            {typeof item.count === 'number' ? <span className="ws-tab-count">{item.count}</span> : null}
+            {typeof item.count === 'number' ? <span className="text-xs font-normal tabular-nums text-ws-dim">{item.count}</span> : null}
           </button>
         );
       })}
@@ -339,10 +339,10 @@ export function Pill({ state, children }: { state?: 'on' | 'off'; children: Reac
   return (
     <span
       className={cx(
-        'box-border inline-flex items-center rounded-full border border-ws-border px-2 py-px text-[11px] text-ws-dim',
+        'box-border inline-flex items-center text-xs text-ws-dim',
         state === 'on' &&
-          'border-[color-mix(in_srgb,var(--color-ws-ok)_55%,var(--color-ws-dim))] text-[color-mix(in_srgb,var(--color-ws-ok)_55%,var(--color-ws-text))]',
-        state === 'off' && 'border-ws-border text-ws-dim',
+          'text-ws-ok',
+        state === 'off' && 'text-ws-dim',
       )}
     >
       {children}

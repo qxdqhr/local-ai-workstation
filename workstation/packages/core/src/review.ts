@@ -1,9 +1,9 @@
 import fs from "fs";
 import path from "path";
-import { PATHS, jobDir } from "./paths";
-import { readJob, updateJob } from "./store";
-import type { SliceClip, SliceManifest } from "./types";
-import { voiceDir } from "./voices";
+import { PATHS, jobDir } from "./paths.ts";
+import { readJob, updateJob } from "./store.ts";
+import type { SliceClip, SliceManifest } from "./types.ts";
+import { voiceDir } from "./voices.ts";
 
 export interface ReviewBody {
   keep: string[];

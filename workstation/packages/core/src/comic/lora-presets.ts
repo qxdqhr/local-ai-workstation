@@ -13,16 +13,25 @@ export function presetIssues(preset:LoraPreset, modelVersion = preset.modelVersi
  for(const entry of preset.loras) { const asset=catalog.find(a=>a.name===entry.name); if(!asset?.present) issues.push('文件缺失：'+entry.name); else if(!asset.compatibleWith(modelVersion)) issues.push('底模不兼容：'+entry.name); }
  return issues;
 }
+export class LoraPresetConflictError extends Error {
+  code = 'LORA_PRESET_CONFLICT';
+  constructor(message = '已有同名 LoRA 组合') { super(message); }
+}
+
 function saveUnlocked(body:unknown):LoraPreset {
- const b=body as Partial<LoraPreset>;
+ const b=body as Partial<LoraPreset> & { overwrite?: boolean };
  if(!b || typeof b.name!=='string'||!b.name.trim()||b.name.length>80||typeof b.modelVersion!=='string'||!b.modelVersion.trim()||!Array.isArray(b.loras)) throw Error('请填写组合名称、底模和 LoRA');
  const catalog=listLoras();
  const loras=b.loras.map(l=>{if(!l||typeof l.name!=='string'||!l.name||!Number.isFinite(l.strength_model)||!Number.isFinite(l.strength_clip)||Math.abs(l.strength_model)>4||Math.abs(l.strength_clip)>4)throw Error('LoRA 名称或强度不合法');return {name:l.name,strength_model:l.strength_model,strength_clip:l.strength_clip,enabled:l.enabled!==false,trigger:typeof l.trigger==='string'?l.trigger:(catalog.find(a=>a.name===l.name)?.trigger??'')};});
  if(new Set(loras.map(l=>l.name)).size!==loras.length)throw Error('组合含重复 LoRA');
- const items=listLoraPresets();const previous=b.id?items.find(p=>p.id===b.id):undefined;
- if(b.id&&!previous)throw Error('来源组合已删除，请另存');
- if(previous&&b.revision!==previous.revision)throw Error('组合已被修改，请刷新后重试');
- const next:LoraPreset={id:previous?.id??randomUUID(),name:b.name.trim(),modelVersion:b.modelVersion,revision:(previous?.revision??0)+1,note:typeof b.note==='string'?b.note:'',loras,updatedAt:new Date().toISOString()};
+ const presetName=b.name.trim();
+ const items=listLoraPresets();
+ const byName=items.find(p=>p.name.trim()===presetName);
+ const previous=b.id?items.find(p=>p.id===b.id):byName&&b.overwrite?byName:undefined;
+ if(b.id&&!items.find(p=>p.id===b.id))throw Error('来源组合已删除，请另存');
+ if(!b.id&&byName&&!b.overwrite)throw new LoraPresetConflictError();
+ if(previous&&b.revision!==undefined&&b.revision!==previous.revision)throw Error('组合已被修改，请刷新后重试');
+ const next:LoraPreset={id:previous?.id??randomUUID(),name:presetName,modelVersion:b.modelVersion,revision:(previous?.revision??0)+1,note:typeof b.note==='string'?b.note:'',loras,updatedAt:new Date().toISOString()};
  const all=previous?items.map(p=>p.id===next.id?next:p):[...items,next];fs.mkdirSync(path.dirname(file()),{recursive:true});fs.writeFileSync(file()+'.tmp',JSON.stringify({version:1,items:all},null,2));fs.renameSync(file()+'.tmp',file());return next;
 }
 

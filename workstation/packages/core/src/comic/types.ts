@@ -36,7 +36,8 @@ export interface LoraOption {
   name: string;
   label?: string;
   /** 画风 / 角色 / 其他，界面用来分组或加提示 */
-  kind?: "style" | "character" | "detail" | "slider" | "other";
+  kind?: "style" | "character" | "action" | "scene" | "clothing" | "quality" | "slider" | "other";
+  kindPending?: boolean;
   /**
    * 触发词。caption 是 trigger 式训练的 LoRA，提示词里不写触发词基本不生效，
    * 所以由 resolveLoras 自动注入人设段 —— 不指望人记得手写。
@@ -228,6 +229,8 @@ export interface Dialogue {
 
 /** 一格画面。文件名就是 panels/<id>.png。 */
 export interface Panel {
+  /** Ordered project character IDs; [] explicitly represents a scene without characters. */
+  cast?: string[];
   id: string;
   title?: string;
   /**
@@ -295,6 +298,13 @@ export interface ComicPage {
 }
 
 export interface ComicSpec {
+  /** Explicit opt-in. Absent on legacy projects: their prompt behavior stays unchanged. */
+  characterMode?: 'cast-v1';
+  /** New simplified workflow: only the group's snapshot loads models; old values are retained. */
+  loraPolicy?: 'group-only';
+  characterRevision?: number;
+  characters?: ComicCharacter[];
+  commonPrompt?: string;
   title?: string;
   character_tag: string;
   style_tag: string;
@@ -333,6 +343,16 @@ export interface ComicSpec {
   references?: ReferenceImage[];
   panels: Panel[];
   pages: ComicPage[];
+  /** 项目级出图画布（覆盖词库默认尺寸，热点 9:16 等） */
+  canvas?: Partial<CanvasConfig>;
+}
+
+export interface ComicCharacter {
+  id: string;
+  name: string;
+  positive: string;
+  referenceIds?: string[];
+  loras?: LoraSpec[];
 }
 
 /** fixes.json：只重跑某几格时的覆盖。原 comic.json 保持不动，方便回退。 */

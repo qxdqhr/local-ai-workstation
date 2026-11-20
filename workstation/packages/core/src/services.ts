@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { spawn } from "node:child_process";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { PATHS, localAiRoot } from "./paths.ts";
 import { configuredDevice, configuredServices } from "./config.ts";
@@ -38,6 +39,8 @@ export const SERVICES: ServiceDef[] = [
   { id: "rvc", label: "RVC", port: 7865, url: "http://127.0.0.1:7865", gpu: true },
   { id: "uvr", label: "UVR5", port: 9873, url: "http://127.0.0.1:9873", gpu: true },
   { id: "gptsovits", label: "GPT-SoVITS", port: 9874, url: "http://127.0.0.1:9874", gpu: true },
+  // 词格工具（2026-11-20 接入）：独立 Next 应用，工作站只负责把它当子进程拉起 + 用 iframe 展示
+  { id: "lyricgrid", label: "词格工具", port: 3100, url: "http://127.0.0.1:3100", gpu: false },
 ];
 
 /** 把用户配置里的端口/启用状态叠到基础定义上。 */
@@ -63,6 +66,18 @@ export interface GpuLease {
   task: string;
   phase: string;
 }
+
+/**
+ * 每个服务「启动到端口打开」的最长等待预算。
+ *
+ * 2026-11-18 实测：IndexTTS 在 8GB 显存上要加载 IndexTTS-2 与 GPT 权重，
+ * 端口打开需要 3~5 分钟；原来统一 120s 会误判成「启动超时」并把刚起的进程杀掉。
+ * 没列出的服务仍走默认 120s。
+ */
+const START_TIMEOUT_MS: Partial<Record<ServiceId, number>> = {
+  comfyui: 180000,
+  indextts: 420000,
+};
 
 // Shared across entry points, including separately bundled/hot-reloaded callers.
 interface LeaseState {
@@ -175,6 +190,50 @@ function defOf(id: ServiceId) {
   return found;
 }
 
+/** ComfyUI 用 /system_stats；Gradio 页面用根路径。无 Web UI 的服务返回 null。 */
+export function readyProbePath(id: ServiceId): string | null {
+  if (id === "comfyui") return "/system_stats";
+  if (id === "indextts" || id === "rvc" || id === "uvr" || id === "gptsovits" || id === "lyricgrid") return "/";
+  return null;
+}
+
+type FetchLike = (input: string | URL, init?: RequestInit) => Promise<{ status: number }>;
+
+/** 端口已监听时探测 HTTP 是否就绪。注入 fetch 便于单测。 */
+export async function probeServiceReady(
+  id: ServiceId,
+  port: number,
+  fetchFn: FetchLike = fetch,
+  timeoutMs = 2000,
+): Promise<boolean> {
+  const probePath = readyProbePath(id);
+  if (!probePath) return false;
+  const url = `http://127.0.0.1:${port}${probePath}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetchFn(url, { signal: controller.signal });
+    return res.status >= 200 && res.status < 400;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+const readyCache = new Map<string, { ready: boolean; at: number }>();
+const READY_CACHE_MS = 2000;
+
+async function cachedProbeReady(id: ServiceId, port: number): Promise<boolean> {
+  const key = `${id}:${port}`;
+  const now = Date.now();
+  const hit = readyCache.get(key);
+  if (hit && now - hit.at < READY_CACHE_MS) return hit.ready;
+  const ready = await probeServiceReady(id, port);
+  readyCache.set(key, { ready, at: now });
+  return ready;
+}
+
 export async function syncServices() {
   for (const svc of serviceDefs()) {
     const open = await portOpen(svc.port);
@@ -191,20 +250,25 @@ export async function syncServices() {
 
 export async function serviceViews(): Promise<ServiceView[]> {
   await syncServices();
-  return serviceDefs().map((svc) => {
+  const rows: ServiceView[] = [];
+  for (const svc of serviceDefs()) {
     const rec = procs.get(svc.id);
-    return {
+    const listening = Boolean(rec);
+    const ready = listening ? await cachedProbeReady(svc.id, svc.port) : false;
+    rows.push({
       id: svc.id,
       label: svc.label,
       port: svc.port,
       url: svc.url,
       gpu: svc.gpu,
       enabled: svc.enabled ?? true,
-      listening: Boolean(rec),
+      listening,
+      ready,
       owned: Boolean(rec?.owned),
       pinned: Boolean(rec?.pinned),
-    };
-  });
+    });
+  }
+  return rows;
 }
 
 function ffmpegDir() {
@@ -296,6 +360,30 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
       env,
       logFile,
     });
+  } else if (id === "lyricgrid") {
+    // 词格工具（2026-11-20 接入）：上游是 Next 14 独立应用，代码放在 tools/lyric-grid，
+    // 由工作站当子进程拉起（和 ComfyUI 同一套 start/stop/端口探测）。
+    const nextBin = path.join(PATHS.lyricGrid, "node_modules", "next", "dist", "bin", "next");
+    if (!fs.existsSync(nextBin)) throw new Error(`词格工具没有安装依赖（缺 ${nextBin}），先在 tools/lyric-grid 跑 npm install`);
+    const dataDir = path.join(localAiRoot(), "data", "lyric-grid");
+    fs.mkdirSync(dataDir, { recursive: true });
+    env.LYRIC_GRID_DATA = dataDir;
+    // NODE_ENV 在 baseEnv() 里是只读类型，用 Object.assign 绕开类型（值本身就是要设的）
+    Object.assign(env, { NODE_ENV: "production" });
+    /*
+     * 2026-11-20：这个 Next 应用用普通 spawnService 拉起来时，会「Ready」之后立刻退出
+     * （日志里只剩一堆 Ready，端口一闪就没）。手工 detached 启动则稳定常驻，
+     * 所以单独走 detached：进程脱离工作站的生命周期，停止时按端口 PID 杀（stopService 已按 pid 停）。
+     */
+    const fd = fs.openSync(logFile, "a");
+    child = spawn(process.execPath, [nextBin, "start", "-p", String(svc.port), "-H", "127.0.0.1"], {
+      cwd: PATHS.lyricGrid,
+      env,
+      windowsHide: true,
+      detached: true,
+      stdio: ["ignore", fd, fd],
+    });
+    child.unref();
   } else {
     throw new Error(`不能启动 ${id}`);
   }
@@ -304,7 +392,7 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
   procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
   rememberOwned(id, pid, path.basename(child.spawnfile || ""));
   try {
-    await waitForPort(svc.port, svc.label, id === "comfyui" ? 180000 : 120000);
+    await waitForPort(svc.port, svc.label, START_TIMEOUT_MS[id] ?? 120000);
   } catch (err) {
     if (pid) await killPid(pid);
     procs.delete(id);
@@ -336,7 +424,23 @@ export async function stopService(id: ServiceId) {
   }
 }
 
+/**
+ * 不碰显卡的服务（词格工具这类）走这条：不占 GPU 租约、不检查显存占用。
+ * 2026-11-20：词格工具第一次启动被「GPU 正由 comic 占用」挡下，其实它纯 CPU。
+ */
+function cpuOnly(id: ServiceId): boolean {
+  return defOf(id).gpu === false;
+}
+
 export async function openService(id: ServiceId) {
+  if (cpuOnly(id)) {
+    if (id === "indextts-worker") throw new Error("念稿进程没有页面");
+    await stopOwnedExcept(id);
+    await startProcess(id, { pin: true });
+    const url = defOf(id).url;
+    if (!url) throw new Error("该服务没有页面");
+    return url;
+  }
   return serviceOperation(`open:${id}`, async () => {
     if (id === "indextts-worker") throw new Error("念稿进程没有页面");
     const blocker = await gpuBlockerDetail(id);
@@ -350,6 +454,11 @@ export async function openService(id: ServiceId) {
 }
 
 export async function startService(id: ServiceId) {
+  if (cpuOnly(id)) {
+    await stopOwnedExcept(id);
+    await startProcess(id, { pin: false });
+    return;
+  }
   return serviceOperation(`start:${id}`, async () => {
     const blocker = await gpuBlockerDetail(id);
     if (blocker) throw new GpuBusyError(blocker);
@@ -393,6 +502,9 @@ export async function gpuBlockerDetail(need: ServiceId | "subprocess"): Promise<
   await syncServices();
   for (const svc of serviceDefs()) {
     if (need !== "subprocess" && svc.id === need) continue;
+    // 2026-11-19：animate / mocap / remix 这类纯子进程作业用 ffmpeg 跑，
+    // 不碰显存，所以 ComfyUI 开着也不该拦它们（以前会被 owner 判定卡在 queued）。
+    if (need === "subprocess" && svc.id === "comfyui") continue;
     const rec = procs.get(svc.id);
     if (!rec) continue;
     if (rec.pinned) {
