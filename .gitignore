@@ -115,3 +115,14 @@ workstation/packages/plugin/dist/
 workstation/.lora-update-backups/
 workstation/*.log
 workstation/codex_*
+.workstation-web.lock
+
+# ── 运行时状态与本地副本（2026-11-20 补） ─────────────────────
+# 代理节点库副本：含服务器地址与 UUID，只在本地
+/guindb*.db
+# 工作站运行时数据（计划状态、投稿记录、备份）不入库；词条库有单独规则
+/workstation/data/schedule/
+/workstation/data/schedule-*.json
+/workstation/data/publish/
+# 验收/评审截图（*.png 全局已排除，这里连目录一起挡掉）
+/workstation/tests/review-evidence/
