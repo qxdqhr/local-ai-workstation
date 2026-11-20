@@ -101,10 +101,10 @@ projects\comic\<项目名>\jobs\<作业 id>\
 
 角色流程文档：
 
-- 念稿（IndexTTS）：[docs/角色IndexTTS念稿流程.md](docs/角色IndexTTS念稿流程.md)
-- AI 翻唱（RVC + UVR）：[docs/角色AI翻唱流程.md](docs/角色AI翻唱流程.md)
-- 漫画（ComfyUI + Anima）：[docs/角色漫画生成流程.md](docs/角色漫画生成流程.md)
-- 人声旋律转 Vocaloid 工程（计划）：[docs/人声旋律转Vocaloid工程计划.md](docs/人声旋律转Vocaloid工程计划.md)
+- 念稿（IndexTTS）：[docs/archive/角色IndexTTS念稿流程.md](docs/archive/角色IndexTTS念稿流程.md)
+- AI 翻唱（RVC + UVR）：[docs/archive/角色AI翻唱流程.md](docs/archive/角色AI翻唱流程.md)
+- 漫画（ComfyUI + Anima）：[docs/archive/角色漫画生成流程.md](docs/archive/角色漫画生成流程.md)
+- 人声旋律转 Vocaloid 工程（计划）：[docs/archive/人声旋律转Vocaloid工程计划.md](docs/archive/人声旋律转Vocaloid工程计划.md)
 
 ```
 D:\Local_AI
@@ -139,7 +139,7 @@ D:\Local_AI
 ├── cache\                       # pip 等缓存（避免占满 C:）
 ├── projects\comic\<项目>\        # 漫画：comic.json / layout.json / panels\ / pages\
 ├── workstation\                 # 工作站引擎与本地 Next.js 网页；
-│                                #   命令行见 docs/角色漫画生成流程.md
+│                                #   命令行见 docs/archive/角色漫画生成流程.md（已归档，现行看 workstation/docs/decisions-comic-workflow.md）
 └── scripts\
     ├── comic\comic.py           # 漫画绘图层（拼页、中文气泡），由 Node 调用
     ├── start_comfyui_anima.ps1
@@ -204,7 +204,7 @@ IndexTTS / TripoSG / GPT-SoVITS / RVC / UVR 的推理脚本使用相对路径，
 双击 `start_workstation.cmd` 启动本地 Next.js 服务，在浏览器打开 http://127.0.0.1:3000。首次安装与开发命令见 [工作站说明](workstation/README.md)。
 关闭网页只关视图，不会停止服务或作业；在启动终端按 Ctrl+C 停止。切换前先停用旧 DSH 工作站插件。
 
-迁移说明见 [Next.js 迁移计划](workstation/docs/NEXTJS-MIGRATION-PLAN.md)。旧独立窗口设计文档保留作历史记录。
+迁移说明见 [Next.js 迁移计划](workstation/docs/archive/NEXTJS-MIGRATION-PLAN.md)。旧独立窗口设计文档保留作历史记录。
 
 ## 启动
 

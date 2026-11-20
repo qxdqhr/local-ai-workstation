@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "One-click restart",
-    "description": "A settings-page button and a /restart command that quit and relaunch the whole DSH desktop app."
-  }
-}

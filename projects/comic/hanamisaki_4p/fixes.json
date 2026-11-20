@@ -1,7 +1,0 @@
-{
- "_about": "只重跑需要修的格。gen 时读这里覆盖 comic.json 的 seed / scene；原脚本保持不动，方便回退。",
- "p06": {
-  "seed": 771006,
-  "scene": "medium shot of the girl standing in a dim backstage corridor, one hand pressed to her chest and the other resting on the wall, catching her breath, closed eyes, relieved small smile, small sweat drops on her cheek, warm stage glow behind her, head and shoulders clearly framed"
- }
-}
