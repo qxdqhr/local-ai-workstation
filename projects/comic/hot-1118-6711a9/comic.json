@@ -1,0 +1,84 @@
+{
+ "title": "太空垃圾别乱丢",
+ "character_tag": "saki_and_kotone",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding a cardboard box above her head in a living room, dramatic pose, afternoon light from window, comedic expression, close-up on upper body"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing at the doorway with arms crossed, raising an eyebrow, slightly annoyed, kitchen background, soft indoor lighting, medium shot"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, sitting on the floor next to the cardboard box, pointing at old batteries inside, serious but flustered face, living room floor, warm light, medium shot"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, leaning against the wall, half-lidded eyes, smirking, arms crossed, indoor lighting, upper body shot"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, crouching next to hanami_saki and whispering, one hand near mouth, teasing expression, close-up on two girls, soft light"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, blushing deeply, looking away, hugging the cardboard box tightly, embarrassed expression, living room, warm light, medium close-up"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing up straight with the cardboard box, clearing throat, dignified but still blushing, living room, afternoon light, full shot"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, covering mouth to stifle laughter, nodding, eyes crinkled, standing beside hanami_saki, warm indoor light, medium shot"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ]
+  }
+ ],
+ "seed": 20260214
+}

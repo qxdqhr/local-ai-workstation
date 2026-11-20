@@ -1,0 +1,149 @@
+{
+ "theme": "要强的咲季在陪外国友人扫货时被拆穿不懂装懂，最终坦诚并收获友情。",
+ "characterTags": [
+  "saki_and_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "华强北的砍价课",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季举着写满英文的笔记本，宣布要当华强北砍价翻译。",
+   "plot": "咲季在宿舍宣布要帮外国朋友砍价，笔记本上却全是错误英文；ことね路过，一脸怀疑。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding a notebook with scribbled English, confident grin, dorm room background, morning light, close-up",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "任せて！英語で交渉するわ！",
+       "zh": "交给我！我会用英语谈判的！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, peeking over her shoulder with a skeptical look, dorm room background, side view, soft light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "その英語、合ってるの？",
+       "zh": "你那英语，对吗？",
+       "tone": "疑惑"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：在华强北，咲季对着一堆零件手忙脚乱，被ことね吐槽。",
+   "plot": "两人在华强北市场，咲季试图砍价但说错话，外国友人一脸茫然；ことね在旁叹气。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing in a crowded electronics market, holding a circuit board, confused expression, colorful stalls background, bright indoor lighting",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "えっと…ディスカウント…プリーズ？",
+       "zh": "呃…打折… please？",
+       "tone": "焦急"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, sighing with hand on forehead, market stalls background, side view, natural light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "もう、貸して。私がやる。",
+       "zh": "算了，给我。我来吧。",
+       "tone": "别扭"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：ことね利落砍价成功，咲季别扭道谢，被看穿逞强。",
+   "plot": "ことね用计算器和手势成功砍价，外国友人开心；咲季小声说谢谢，ことね戳破她。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, confidently holding a calculator and gesturing, foreign friend smiling, market stall background, warm light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "この値段でどう？",
+       "zh": "这个价格怎么样？",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, blushing and looking down, market background, soft light, close-up",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ありがと…助かったわ。",
+       "zh": "谢谢…帮大忙了。",
+       "tone": "害羞"
+      },
+      {
+       "speaker": "fujita_kotone",
+       "text": "無理しなくていいのに。",
+       "zh": "明明不用逞强的。",
+       "tone": "别扭"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：咲季承认自己英语不行，但砍价课学到了，两人相视而笑。",
+   "plot": "咲季坦白自己英语烂，ことね说下次教她，两人笑着继续逛。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, scratching her head with a wry smile, market background, bright light",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "英語は苦手なのよ…",
+       "zh": "我英语不好啦…",
+       "tone": "弱气"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "hanami_saki and fujita_kotone, gakuen_idolmaster, 1girl, red hair, blue eyes, double bun, sidelocks, energetic, and light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, walking side by side in the market, smiling at each other, sunset light through windows",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "次は教えてあげる。",
+       "zh": "下次我教你。",
+       "tone": "轻快"
+      },
+      {
+       "speaker": "hanami_saki",
+       "text": "期待してるわ！",
+       "zh": "我很期待！",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

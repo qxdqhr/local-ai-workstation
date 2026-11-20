@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261119-203024-m0ay",
+  "type": "image",
+  "createdAt": "2026-11-19T20:31:11.525Z",
+  "prompt": {
+    "positive": "megurine luka(vocaloid), pink long hair, medium close-up from the side of the younger sister's hand gripping the older sister's her hair, hips bucking against her mouth, explicit, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2087379838
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "grabbing breasts_anima_V1.1.safetensors",
+      "kind": "quality",
+      "strength_model": 0.75,
+      "strength_clip": 0.75,
+      "strengthSource": "hint",
+      "trigger": ""
+    },
+    {
+      "name": "Qtori_AnimaPreview2_byKonan.safetensors",
+      "kind": "style",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "0ed92722-4907-4d3e-abf7-a6862444d363",
+        "revision": 1,
+        "name": "miku_luka_earphone-persona"
+      },
+      "plot": {
+        "id": "ef997789-d301-42cf-a5a7-550f93015ba1",
+        "revision": 1,
+        "name": "ume_kotone_locker-scene-p46"
+      },
+      "work": {
+        "id": "03432a29-a92d-4946-bc03-200cd2c46278",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "grabbing breasts_anima_V1.1.safetensors",
+        "kind": "quality",
+        "strength_model": 0.75,
+        "strength_clip": 0.75,
+        "strengthSource": "hint",
+        "trigger": ""
+      },
+      {
+        "name": "Qtori_AnimaPreview2_byKonan.safetensors",
+        "kind": "style",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

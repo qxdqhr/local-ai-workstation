@@ -1,0 +1,192 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "今日は、お客さんがいます。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "客って、誰。",
+      "speaker": "kotone",
+      "tone": "惊讶+吐槽"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "いないけど。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "すぐ来るの。座ってて。",
+      "speaker": "saki",
+      "tone": "别扭+责怪"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "お客さん、聞こえますか。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "誰に言ってるの。",
+      "speaker": "kotone",
+      "tone": "惊讶+吐槽"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "一人で、修行に——",
+      "speaker": "saki",
+      "tone": "别扭+责怪"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "修行ねえ。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p09",
+      "index": 0,
+      "text": "今日は、どんな風に？",
+      "speaker": "saki",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p10",
+      "index": 0,
+      "text": "返事、ないよ。",
+      "speaker": "kotone",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p11",
+      "index": 0,
+      "text": "ここ、空っぽだよ。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p12",
+      "index": 0,
+      "text": "触らないで！",
+      "speaker": "saki",
+      "tone": "抓狂"
+    },
+    {
+      "panel": "p13",
+      "index": 0,
+      "text": "何これ、全部…",
+      "speaker": "kotone",
+      "tone": "惊讶+吐槽"
+    },
+    {
+      "panel": "p14",
+      "index": 0,
+      "text": "返して！",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p15",
+      "index": 0,
+      "text": "聞いてる？だって。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p17",
+      "index": 0,
+      "text": "これ、練習でしょ。",
+      "speaker": "kotone",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p19",
+      "index": 0,
+      "text": "一人だと、静かすぎて。",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p21",
+      "index": 0,
+      "text": "これ、消すから。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p22",
+      "index": 0,
+      "text": "え…",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p23",
+      "index": 0,
+      "text": "一回だけ。こっち見て。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p24",
+      "index": 0,
+      "text": "うん…",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p25",
+      "index": 0,
+      "text": "今日のお客さんは、隣にいます。",
+      "speaker": "saki",
+      "tone": "欣喜"
+    },
+    {
+      "panel": "p26",
+      "index": 0,
+      "text": "変なの。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p27",
+      "index": 0,
+      "text": "この椅子、取っておくね。",
+      "speaker": "saki",
+      "tone": "欣喜"
+    },
+    {
+      "panel": "p28",
+      "index": 0,
+      "text": "また来るとは言ってない。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p29",
+      "index": 0,
+      "text": "次は、これ使って。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p32",
+      "index": 0,
+      "text": "隣に、いてくれたらいい。",
+      "speaker": "saki",
+      "tone": "无特殊感情"
+    }
+  ],
+  "textLang": "ja"
+}

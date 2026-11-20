@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-120529-33pc",
+  "type": "image",
+  "createdAt": "2026-11-17T12:06:21.893Z",
+  "prompt": {
+    "positive": "hanami ume and fujita kotone, 2girls, gakuen idolmaster, blonde long hair and light blue short hair, green eyes and blue eyes, school idol uniforms, senpai and kouhai, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 1292098525
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima-mikkoani-v3.1.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "grabbing breasts_anima_V1.1.safetensors",
+      "kind": "quality",
+      "strength_model": 0.75,
+      "strength_clip": 0.75,
+      "strengthSource": "hint",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "a386e517-71d2-4e84-bbab-1ee7d4dff4ac",
+        "revision": 1,
+        "name": "ume_and_kotone"
+      },
+      "plot": {
+        "id": "d3b3cb6b-b258-4161-9b2d-ab044563d484",
+        "revision": 1,
+        "name": "miku_seeding_8p-scene-p06"
+      },
+      "work": {
+        "id": "06536e58-fb61-4ce6-ba33-9c102e1714bf",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima-mikkoani-v3.1.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "grabbing breasts_anima_V1.1.safetensors",
+        "kind": "quality",
+        "strength_model": 0.75,
+        "strength_clip": 0.75,
+        "strengthSource": "hint",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

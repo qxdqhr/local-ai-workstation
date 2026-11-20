@@ -1,0 +1,137 @@
+{
+ "theme": "咲季用锅盖当防差评头盔，被ことね掀开后才发现，真正挡住差评的不是盖子而是有人陪。",
+ "characterTags": [
+  "saki_and_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "锅盖防差评",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季顶着锅盖宣布差评落不到她头上。",
+   "plot": "咲季把锅盖扣在头上，对着手机屏幕宣告防差评；ことね从沙发抬眼，一脸不解。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, wearing a pot lid as a helmet, holding a smartphone with both hands, standing in a bright living room, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, sitting on sofa looking up, morning sunlight, comedic atmosphere",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "差評は届かないわ。",
+       "zh": "差评落不到我头上。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, tilting head slightly, deadpan expression, sofa in foreground, hanami_saki partially visible in background with pot lid, soft indoor light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "それ、鍋の蓋。",
+       "zh": "那是锅盖吧。",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：咲季把锅盖当结界，给手机贴符咒。",
+   "plot": "咲季认真解释锅盖能挡差评，还拿符咒贴手机屏幕；ことね伸手把手机抽走。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, pressing a paper talisman onto a smartphone screen, pot lid helmet slightly tilted, determined face, kitchen background, warm light, comedic timing",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "蓋とお札で完璧よ。",
+       "zh": "锅盖加符咒，完美。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "close-up, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, half-lidded eyes, reaching out to grab the smartphone, hanami_saki's hand visible in frame, soft focus background",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "貸して。",
+       "zh": "给我。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：ことね掀开锅盖，咲季暴露真表情。",
+   "plot": "ことね一把掀掉锅盖，咲季来不及躲，露出快哭的脸；ことね把锅盖扣回自己头上。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding the pot lid up with one hand, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes wide and wet, mouth open in surprise, living room background, afternoon light, dramatic beat"
+    },
+    {
+     "id": "p06",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, tears welling up, cheeks flushed, looking up helplessly, blurred background, tender lighting",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "……見ないで。",
+       "zh": "……别看。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：ことね把锅盖扣回咲季头上，说挡差评可以挡眼泪不行。",
+   "plot": "ことね把锅盖轻轻扣回咲季头上，递过抹布；咲季擦到一半发现锅盖内侧贴着差评截图，愣住。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, placing the pot lid back onto hanami_saki's head gently, looking down with a small smirk, hanami_saki in lower frame, dramatic low angle, warm indoor light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "差評は防げても、涙は無理。",
+       "zh": "差评能挡，眼泪挡不住。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding the pot lid and seeing a printed review screenshot taped inside, eyes wide in shock, small unwilling smile, soft rim light, comedic warmth",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "中に差評が貼ってある!",
+       "zh": "里面贴着差评！",
+       "tone": "抓狂"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "OpenAI新模型遭差评海啸",
+  "url": "https://search.bilibili.com/all?keyword=OpenAI%E6%96%B0%E6%A8%A1%E5%9E%8B%E9%81%AD%E5%B7%AE%E8%AF%84%E6%B5%B7%E5%95%B8",
+  "source": "bilibili-hot",
+  "hotId": "hot-4440a452b2",
+  "generatedAt": "2026-11-19T06:37:39.868Z"
+ }
+}

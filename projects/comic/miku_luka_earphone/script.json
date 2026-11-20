@@ -14,58 +14,114 @@
  },
  "pages": [
   {
-   "beat": "放学后的音乐教室，作曲稿刚发到",
-   "plot": "下午放学后，夕阳斜进音乐教室。初音坐在电脑前，master 刚把新的作曲稿发过来，她一边看波形一边小声哼。巡音推门进来，问她要不要一起听。",
+   "beat": "放学后的音乐教室，初音独自听新曲，巡音在门口招呼",
+   "plot": "放学后的音乐教室被夕阳照亮。初音独自坐在键盘前，听着 master 发来的新曲，谱纸散落在桌上。巡音抱着文件夹出现在门口，笑着问她怎么还没走。",
    "panels": [
     {
      "id": "p01",
-     "scene": "音乐教室一角, 初音未来一个人坐在键盘前, 显示器上是数字音频工作站波形, 脖子上挂着有线耳机, 夕阳从窗户照进来, 桌上散落乐谱"
+     "scene": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, black thighhighs, corner of a school music room, a girl with very long teal twintails sitting alone at a keyboard, DAW waveform on the monitor, wired earphones hanging around her neck, warm late-afternoon sunlight through the window, sheet music scattered on the desk, medium shot from the side, only the teal-haired girl is in frame, single girl composition"
     },
     {
      "id": "p02",
-     "scene": "巡音从门口探身进来打招呼, 手里抱着文件夹, 微笑看向初音, 背景是走廊和夕阳光"
+     "scene": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, a girl with long pink hair leaning in from the music room doorway and waving hello, holding a folder against her chest, gentle smile, corridor and golden sunset behind her, medium shot from inside the room, only the pink-haired girl is in frame, single girl composition"
     }
    ]
   },
   {
-   "beat": "教室里只剩一副耳机",
-   "plot": "巡音想听曲子，可教室里只剩初音那副有线耳机，没有分线器。初音没多想，把左耳那只耳机取下来递过去。",
+   "beat": "巡音走进教室，初音为她空出身旁的位置",
+   "plot": "巡音推门进入音乐教室，轻声说“打扰了”。初音向旁边挪出位置，邀请她坐下。两个人从门口的招呼变成并肩坐在同一张长凳上。",
+   "panels": [
+    {
+     "id": "n01",
+     "scene": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, walking into the music room holding a thin folder against her chest, pushing the door open with one hand, warm sunset light behind her in the corridor, medium-wide shot from inside the room, quiet gentle expression"
+    },
+    {
+     "id": "n02",
+     "scene": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, black thighhighs, sitting at the keyboard, turning her head back over her shoulder toward the door, one hand still resting on the keyboard, the other pulling the chair beside her slightly outward to leave space, late afternoon light, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "只剩一副耳机，初音邀请巡音一起听，两人因耳机线靠近",
+   "plot": "教室里只剩初音颈上的一副有线耳机。初音取下一边递给巡音，问她要不要一起听。耳机线不够长，两人自然地向彼此靠近。",
    "panels": [
     {
      "id": "p03",
-     "scene": "两人并排坐在长椅上, 初音把一只耳机递给巡音, 巡音伸手接, 表情有点意外, 教室背景虚化"
+     "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, two girls sitting side by side on a long bench in the music room, the teal-haired girl holding out one earbud toward the pink-haired girl, the pink-haired girl reaching to take it with a slightly surprised expression, classroom background softly out of focus, medium shot"
     },
     {
-     "id": "p04",
-     "scene": "手部特写, 两只手在同一只白色耳机上轻轻碰到, 夕阳光斑落在手背上"
+     "id": "n03",
+     "scene": "extreme close-up of a thin white earphone cable hanging in a gentle curve between two unseen people, dust motes floating in the warm sunlight, shallow depth of field, no faces, no hands, only the cable and blurred classroom background"
     }
    ]
   },
   {
-   "beat": "靠得太近，却都装作在听混音",
-   "plot": "分听一首曲子会不自觉靠近。两人的肩膀几乎贴上，谁都不敢先动，各自盯着屏幕假装很专业。",
+   "beat": "递耳机时指尖相碰，两人安静等待曲子的拍子",
+   "plot": "两人的手同时碰到白色耳机，指尖短暂相触，谁都没有开口。巡音戴好耳机，两人静静等着音乐的拍子，初音意识到这首曲子也正被她听见。",
+   "panels": [
+    {
+     "id": "p04",
+     "scene": "extreme close-up of two girls' hands lightly touching the same white wired earbud, clean short nails, warm sunset light spots on the backs of the hands, shallow depth of field, hands only, no faces in frame"
+    },
+    {
+     "id": "n04",
+     "scene": "close-up of a girl's fingers resting on her own knee just above a black thighhigh sock, fingertips lightly tapping an unheard rhythm, the hem of a navy pleated skirt above, one white earbud lying beside them, soft warm classroom light, hands only, no faces in frame"
+    }
+   ]
+  },
+  {
+   "beat": "肩头靠近，初音心跳加快，手停在琴键上",
+   "plot": "同一副耳机让两人的肩头几乎贴在一起。初音忍不住觉得距离好近，却仍望向屏幕。她的手停在琴键上，连该按下去的音都忘记了。",
    "panels": [
     {
      "id": "p05",
-     "scene": "两人上半身同框, 肩膀几乎相贴, 一条耳机线从初音耳朵垂到巡音耳朵, 两人都看着前方屏幕, 脸颊微红"
+     "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, waist-up shot of two girls sitting so close their shoulders almost touch, one shared earphone cable hanging from the teal-haired girl's ear to the pink-haired girl's ear, both staring straight ahead at the monitor, faint blush on both cheeks, classroom behind them"
     },
     {
-     "id": "p06",
-     "scene": "初音侧脸近景, 假装认真盯着显示器改稿, 余光偷偷看旁边, 嘴唇微抿, 耳朵泛红"
+     "id": "n05",
+     "scene": "close-up of a girl's hand hovering still above a black computer keyboard, fingers slightly curled and hesitating, monitor glow on the back of the hand, blurred desk and sheet music, hands only, no faces in frame"
     }
    ]
   },
   {
-   "beat": "巡音悄悄把音量调小",
-   "plot": "曲子放完，两人都没说话。巡音伸手把音量旋钮轻轻拧小，教室里的蝉鸣和呼吸声变得清楚，她小声说：再听一遍吧。",
+   "beat": "两人假装专心听混音，屏幕映出并肩的身影",
+   "plot": "初音低声提醒自己专心听混音，不要看向身边的人。两人都假装认真地盯着屏幕，而屏幕里却清楚映出她们并肩的身影。",
+   "panels": [
+    {
+     "id": "p06",
+     "scene": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, black thighhighs, close-up side profile of the teal-haired girl pretending to focus on editing the arrangement on the monitor, eyes glancing slightly to the side, lips pressed together, tips of her ears turning pink, only the teal-haired girl is in frame, single girl composition"
+    },
+    {
+     "id": "n06",
+     "scene": "close-up of a computer monitor showing a slowly scrolling audio waveform, the faint reflected silhouettes of two girls sitting side by side visible on the glass, they are megurine luka(vocaloid) and hatsune miku (vocaloid) in warm dark room, screen only, no clear faces in reflection，only two girls"
+    }
+   ]
+  },
+  {
+   "beat": "巡音把音量调小，夕阳渐渐沉下去",
+   "plot": "巡音伸手将音量旋钮轻轻调小，说声音再小一点点吧。太阳渐渐沉下，音乐教室只剩一层红色的余晖，两人的距离没有拉开。",
    "panels": [
     {
      "id": "p07",
-     "scene": "手部特写, 巡音的手指把音量旋钮往小拧, 桌上放着播放器, 背景虚化的两人腿和长椅"
+     "scene": "close-up of a girl's fingers gently turning a volume knob down on a small audio player lying on a wooden school desk in the music room, blurred wooden school desks and a blackboard in the background, warm dim classroom light, hands only, no faces in frame"
     },
     {
+     "id": "n07",
+     "scene": "empty music room with nobody inside, a school upright piano against the wall, a blackboard with erased chalk marks, rows of wooden school desks, music stands and scattered sheet music, a long wooden bench, the last red sunlight coming through the tall classroom window, long shadows on the floor, wide establishing shot, quiet melancholy, no people, no train, no corridor"
+    }
+   ]
+  },
+  {
+   "beat": "两人在安静中对视又移开目光，谁都没有先离开",
+   "plot": "音乐变轻，两个人在很近的距离里交换目光。巡音轻声说“这样，就只听得见你了”。她们随后各自移开视线，却都没有先站起来，耳机线仍连在两人之间。",
+   "panels": [
+    {
      "id": "p08",
-     "scene": "两人侧脸相对, 距离很近但不接触, 夕阳逆光, 耳机线在两人之间垂成一条弧"
+     "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, profile shot of the two girls facing each other at a very short distance without touching, backlit by low sunset light, the shared earphone cable hanging in a curve between them, the pink-haired girl speaking softly, the teal-haired girl's eyes wide open, intimate quiet mood"
+    },
+    {
+     "id": "n08",
+     "scene": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniform, white dress shirt, blue ribbon tie, navy blazer, navy pleated skirt, yuri subtext, sitting side by side on the long bench, both looking away from each other now, the teal-haired girl gazing out the window, the pink-haired girl looking down at her own hands, the shared earphone cable still hanging between them, faint blush, medium shot, quiet and restrained"
     }
    ]
   }

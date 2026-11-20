@@ -1,0 +1,141 @@
+{
+ "title": "锅盖防差评",
+ "character_tag": "saki_and_kotone",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, wearing a pot lid as a helmet, holding a smartphone with both hands, standing in a bright living room, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, sitting on sofa looking up, morning sunlight, comedic atmosphere"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, tilting head slightly, deadpan expression, sofa in foreground, hanami_saki partially visible in background with pot lid, soft indoor light"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, pressing a paper talisman onto a smartphone screen, pot lid helmet slightly tilted, determined face, kitchen background, warm light, comedic timing"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "close-up, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, half-lidded eyes, reaching out to grab the smartphone, hanami_saki's hand visible in frame, soft focus background"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding the pot lid up with one hand, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes wide and wet, mouth open in surprise, living room background, afternoon light, dramatic beat"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, tears welling up, cheeks flushed, looking up helplessly, blurred background, tender lighting"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, placing the pot lid back onto hanami_saki's head gently, looking down with a small smirk, hanami_saki in lower frame, dramatic low angle, warm indoor light"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding the pot lid and seeing a printed review screenshot taped inside, eyes wide in shock, small unwilling smile, soft rim light, comedic warmth"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "差評は届かないわ。",
+      "zh": "差评落不到我头上。"
+     }
+    ],
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "それ、鍋の蓋。",
+      "zh": "那是锅盖吧。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "蓋とお札で完璧よ。",
+      "zh": "锅盖加符咒，完美。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "貸して。",
+      "zh": "给我。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "……見ないで。",
+      "zh": "……别看。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "差評は防げても、涙は無理。",
+      "zh": "差评能挡，眼泪挡不住。"
+     }
+    ],
+    "p08": [
+     {
+      "kind": "speech",
+      "text": "中に差評が貼ってある!",
+      "zh": "里面贴着差评！"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 20260214
+}

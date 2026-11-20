@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-153431-utu8",
+  "type": "image",
+  "createdAt": "2026-11-17T15:40:16.684Z",
+  "prompt": {
+    "positive": "hanami saki and hanami ume, 2girls, gakuen_idolmaster, sisters, red hair older sister and brown hair younger sister, school idol uniforms, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 858849576
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "habeli_flat_style_v4.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "Hips-slider-AnimaV2_5cap1000-x2.safetensors",
+      "kind": "slider",
+      "strength_model": 0.7,
+      "strength_clip": 0.7,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "15bc659d-aff2-43fc-a450-a9a3a3c3716e",
+        "revision": 1,
+        "name": "ume_kotone_locker-persona"
+      },
+      "plot": {
+        "id": "371041c1-14c1-4b85-bf23-66125eda3444",
+        "revision": 1,
+        "name": "temari_diet_10p-scene-p01"
+      },
+      "work": {
+        "id": "06536e58-fb61-4ce6-ba33-9c102e1714bf",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "habeli_flat_style_v4.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "Hips-slider-AnimaV2_5cap1000-x2.safetensors",
+        "kind": "slider",
+        "strength_model": 0.7,
+        "strength_clip": 0.7,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

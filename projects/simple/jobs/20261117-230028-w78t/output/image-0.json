@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-230028-w78t",
+  "type": "image",
+  "createdAt": "2026-11-17T23:01:16.827Z",
+  "prompt": {
+    "positive": "hanami saki and hanami ume, 2girls, gakuen_idolmaster, sisters, school idol uniforms, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2637348225
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima-highres-aesthetic-boost.safetensors",
+      "kind": "quality",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    },
+    {
+      "name": "posing-dynamics-anima-base-800.safetensors",
+      "kind": "action",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "ed800e9c-66cb-44be-a3ac-89683cc17d73",
+        "revision": 3,
+        "name": "saki_and_ume"
+      },
+      "plot": {
+        "id": "cd3197b1-f1b7-47fc-8e43-c088e1b0c020",
+        "revision": 1,
+        "name": "miku_hatsuboshi_4p-scene-p02"
+      },
+      "work": {
+        "id": "06536e58-fb61-4ce6-ba33-9c102e1714bf",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima-highres-aesthetic-boost.safetensors",
+        "kind": "quality",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      },
+      {
+        "name": "posing-dynamics-anima-base-800.safetensors",
+        "kind": "action",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

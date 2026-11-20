@@ -1,5 +1,7 @@
 # 决策记录：Local_AI 工作站 DSH 插件化
 
+> 历史方案：默认运行入口已迁移为本地 Next.js，见 [迁移计划](../workstation/docs/NEXTJS-MIGRATION-PLAN.md)。插件暂留作回退。
+
 > 配套需求文档：`docs/工作站DSH插件化.md`
 > 规则：每定一条追加「结论 + 理由」；未定的放文末「待定」。
 

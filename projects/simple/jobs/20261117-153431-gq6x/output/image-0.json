@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-153431-gq6x",
+  "type": "image",
+  "createdAt": "2026-11-17T15:36:00.435Z",
+  "prompt": {
+    "positive": "si_(arknights), arknights:_endfield, 1girl, solo, green hair, black streaks, very long hair, blue eyes, pointy ears, dragon horns, dragon tail, white dress, detached sleeves, solid teal-blue eyes, pink blush, smiling, cute, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2875072122
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima_context_detailer_base10.safetensors",
+      "kind": "quality",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "nyl2ow_lora.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "f955ffbf-7f6d-4a03-8ae1-b57a13d7746c",
+        "revision": 1,
+        "name": "ktn_test-persona"
+      },
+      "plot": {
+        "id": "00c5cf2f-9031-4cb6-89e7-0fe89ec1f503",
+        "revision": 1,
+        "name": "temari_diet_10p-scene-p02"
+      },
+      "work": {
+        "id": "f36bd594-32c4-427b-92c2-16a92864ec3d",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima_context_detailer_base10.safetensors",
+        "kind": "quality",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "nyl2ow_lora.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

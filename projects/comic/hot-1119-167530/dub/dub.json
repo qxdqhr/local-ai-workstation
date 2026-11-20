@@ -1,0 +1,188 @@
+{
+  "lines": [
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "何その顔。",
+      "speaker": "kotone",
+      "tone": "惊讶+吐槽"
+    },
+    {
+      "panel": "p02",
+      "index": 1,
+      "text": "聴取の儀を始めるわ。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "儀って、ただの試聴。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "音楽は心の作法よ。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "これ聴くと願い叶う？",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "ただの音楽盒よ。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "まずは手を清めるわ。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p10",
+      "index": 0,
+      "text": "ことねちゃん、聴きたいの？",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p10",
+      "index": 1,
+      "text": "別に。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p11",
+      "index": 0,
+      "text": "もう聴いちゃお！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p12",
+      "index": 0,
+      "text": "こら、順番！",
+      "speaker": "saki",
+      "tone": "抓狂"
+    },
+    {
+      "panel": "p14",
+      "index": 0,
+      "text": "貸して。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p15",
+      "index": 0,
+      "text": "このノイズが味よ。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p16",
+      "index": 0,
+      "text": "ただの安物よ。",
+      "speaker": "kotone",
+      "tone": "惊讶+吐槽"
+    },
+    {
+      "panel": "p18",
+      "index": 0,
+      "text": "…値段、見た。",
+      "speaker": "kotone",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p19",
+      "index": 0,
+      "text": "中古で買ったの。",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p20",
+      "index": 0,
+      "text": "それも素敵だよ！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p21",
+      "index": 0,
+      "text": "なら、一緒に聴こう。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p22",
+      "index": 0,
+      "text": "え…いいの？",
+      "speaker": "saki",
+      "tone": "欣喜"
+    },
+    {
+      "panel": "p23",
+      "index": 0,
+      "text": "右耳貸すね！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p24",
+      "index": 0,
+      "text": "ど、どう…？",
+      "speaker": "saki",
+      "tone": "别扭+责怪"
+    },
+    {
+      "panel": "p26",
+      "index": 0,
+      "text": "でしょ！",
+      "speaker": "saki",
+      "tone": "欣喜"
+    },
+    {
+      "panel": "p27",
+      "index": 0,
+      "text": "では、続きを。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p28",
+      "index": 0,
+      "text": "まだやるの。",
+      "speaker": "kotone",
+      "tone": "敷衍"
+    },
+    {
+      "panel": "p29",
+      "index": 0,
+      "text": "また一緒に聴こうね！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p30",
+      "index": 0,
+      "text": "べ、別に…いいわよ。",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p32",
+      "index": 0,
+      "text": "儀、悪くない音ね。",
+      "speaker": "saki",
+      "tone": "欣喜"
+    }
+  ],
+  "textLang": "ja"
+}

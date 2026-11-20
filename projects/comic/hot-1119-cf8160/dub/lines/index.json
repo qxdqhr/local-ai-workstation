@@ -1,0 +1,82 @@
+{
+  "p01:0": {
+    "text": "ふふっ、この子かわいい…",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\欣喜\\お姉ちゃんのカッコいいところ、見せてあげるわ！.wav"
+  },
+  "p03:0": {
+    "text": "べ、別に何も見てないわよ！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p06:0": {
+    "text": "し、仕方ないでしょ…！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\害羞\\……なにその変なたとえ。もう……笑っちゃったじゃない。.wav"
+  },
+  "p07:0": {
+    "text": "はい、これ。一緒に見る？",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p02:0": {
+    "text": "お姉ちゃん、まだ起きてるの？",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海佑芽/参考音频/参考音频/无特殊感情/ぜーんぜん、いいのが思い浮かばないんです。.wav"
+  },
+  "p04:0": {
+    "text": "このお菓子、私の…",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海佑芽/参考音频/参考音频/无特殊感情/ぜーんぜん、いいのが思い浮かばないんです。.wav"
+  },
+  "p05:0": {
+    "text": "また鳴潮のPV見てたんでしょ？",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海佑芽/参考音频/参考音频/无特殊感情/ぜーんぜん、いいのが思い浮かばないんです。.wav"
+  },
+  "p08:0": {
+    "text": "うん！お姉ちゃんと見る！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\欣喜\\あたしにとっては、きっと……トップアイドルになるよりも大切です。.wav"
+  }
+}

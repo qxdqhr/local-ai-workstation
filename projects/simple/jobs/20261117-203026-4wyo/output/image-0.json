@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-203026-4wyo",
+  "type": "image",
+  "createdAt": "2026-11-17T20:31:11.678Z",
+  "prompt": {
+    "positive": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, sleeveless, necktie, black skirt, thighhighs, young adult woman, idol, white gardening apron, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 58686755
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "Hentai_Studio_Quality_Anima-step00001300.safetensors",
+      "kind": "quality",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "nyl2ow_lora.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "1eb68820-a254-4b6f-9a40-ba5ecaf4df49",
+        "revision": 1,
+        "name": "miku_sowing_4p-persona"
+      },
+      "plot": {
+        "id": "35ffea41-4741-4ed4-88df-16965bd19e32",
+        "revision": 1,
+        "name": "ume_kotone_locker-scene-p14"
+      },
+      "work": {
+        "id": "f36bd594-32c4-427b-92c2-16a92864ec3d",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "Hentai_Studio_Quality_Anima-step00001300.safetensors",
+        "kind": "quality",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "nyl2ow_lora.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

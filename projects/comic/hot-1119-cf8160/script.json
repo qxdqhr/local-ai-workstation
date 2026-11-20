@@ -1,0 +1,137 @@
+{
+ "theme": "姐姐偷偷提前看了新角色PV，却被妹妹撞见，尴尬又温馨的日常。",
+ "characterTags": [
+  "saki_and_ume"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "抢先看的代价",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：深夜，咲季戴着耳机对着屏幕嘴角上扬，被佑芽撞见。",
+   "plot": "佑芽半夜起来喝水，发现咲季房间亮着光，推门看见姐姐正盯着屏幕傻笑。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, sitting at desk in dark room, face lit by monitor glow, headphones on, smiling widely, hand covering mouth, guilty pleasure expression, night lighting",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ふふっ、この子かわいい…",
+       "zh": "呵呵，这孩子真可爱…",
+       "tone": "欣喜"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, standing at doorway holding glass of water, eyes wide in surprise, hallway light behind her, silhouette",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "お姉ちゃん、まだ起きてるの？",
+       "zh": "姐姐，还没睡吗？",
+       "tone": "疑惑"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：咲季慌忙关屏幕，假装在做家务；佑芽发现她藏了零食。",
+   "plot": "咲季手忙脚乱关掉PV，抓起抹布擦桌子；佑芽注意到抽屉里露出零食包装。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing with cloth wiping desk, forced smile, sweat drop, monitor turned off, messy desk, exaggerated pose",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "べ、別に何も見てないわよ！",
+       "zh": "我、我什么都没看哦！",
+       "tone": "焦急"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, looking down at slightly open drawer with snack wrappers, curious expression, finger on chin, dim light",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "このお菓子、私の…",
+       "zh": "这个零食，是我的…",
+       "tone": "弱气"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：佑芽看穿姐姐在偷偷追PV，咲季别扭地承认。",
+   "plot": "佑芽指出姐姐刚才在看鸣潮新角色PV，咲季脸红着承认，并说只是想提前了解。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, leaning forward pointing at screen, teasing smile, close-up on face, warm light",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "また鳴潮のPV見てたんでしょ？",
+       "zh": "又在看鸣潮的PV了吧？",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, blushing, looking away, arms crossed, embarrassed expression, monitor showing game logo, soft light",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "し、仕方ないでしょ…！",
+       "zh": "没、没办法嘛…！",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：咲季把零食分给佑芽，约定一起看PV，呼应开头。",
+   "plot": "咲季把藏起来的零食推给佑芽，邀请她一起看新角色PV，两人并肩坐在屏幕前。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, handing snack bag to ume, slight smile, blush, monitor back on, cozy atmosphere",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "はい、これ。一緒に見る？",
+       "zh": "给，这个。要一起看吗？",
+       "tone": "别扭"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "hanami_saki and hanami_ume, gakuen_idolmaster, 2girls, red hair double bun and brown hair long, sitting side by side in front of monitor, sharing snacks, smiling, warm light from screen, happy atmosphere",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "うん！お姉ちゃんと見る！",
+       "zh": "嗯！和姐姐一起看！",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

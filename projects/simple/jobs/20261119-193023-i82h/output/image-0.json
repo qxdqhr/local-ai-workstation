@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261119-193023-i82h",
+  "type": "image",
+  "createdAt": "2026-11-19T19:31:12.268Z",
+  "prompt": {
+    "positive": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, black hair ribbons, young adult woman, completely nude, medium breasts, nipples, bare shoulders, navel, pale skin, slim body, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2555493051
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "Yoneyama Mai_Anima.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "fellatio and masturbation.safetensors",
+      "kind": "action",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "55ffbb30-87e7-4ddd-9a35-2a7e410cbeba",
+        "revision": 1,
+        "name": "miku_seeding_8p-persona"
+      },
+      "plot": {
+        "id": "8d703d0d-4c70-4366-938c-2bb2f12a97df",
+        "revision": 1,
+        "name": "miku_seeding_8p-scene-p26"
+      },
+      "work": {
+        "id": "03432a29-a92d-4946-bc03-200cd2c46278",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "Yoneyama Mai_Anima.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "fellatio and masturbation.safetensors",
+        "kind": "action",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

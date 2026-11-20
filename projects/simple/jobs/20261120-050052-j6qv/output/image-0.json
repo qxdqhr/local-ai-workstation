@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261120-050052-j6qv",
+  "type": "image",
+  "createdAt": "2026-11-20T05:01:43.681Z",
+  "prompt": {
+    "positive": "si_(arknights), arknights:_endfield, 1girl, solo, green hair, black streaks, very long hair, blue eyes, pointy ears, dragon horns, dragon tail, white dress, detached sleeves, solid teal-blue eyes, pink blush, smiling, cute, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2660651070
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima-highres-aesthetic-boost.safetensors",
+      "kind": "quality",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    },
+    {
+      "name": "EquineCockAnimaV3.safetensors",
+      "kind": "scene",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "f955ffbf-7f6d-4a03-8ae1-b57a13d7746c",
+        "revision": 1,
+        "name": "ktn_test-persona"
+      },
+      "plot": {
+        "id": "112bf7d7-56f1-4685-af5f-4c06cabe2d9a",
+        "revision": 1,
+        "name": "ume_kotone_locker-scene-p59"
+      },
+      "work": {
+        "id": "25cdf037-88c5-4f55-8ada-619005081353",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima-highres-aesthetic-boost.safetensors",
+        "kind": "quality",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      },
+      {
+        "name": "EquineCockAnimaV3.safetensors",
+        "kind": "scene",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

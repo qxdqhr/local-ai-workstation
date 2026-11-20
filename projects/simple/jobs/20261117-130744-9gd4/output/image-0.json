@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-130744-9gd4",
+  "type": "image",
+  "createdAt": "2026-11-17T13:08:32.369Z",
+  "prompt": {
+    "positive": "hanami ume, gakuen idolmaster, 1girl, solo, blonde hair, green eyes, long hair, cheerful, little sister, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2852712844
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "shexyo2610_AnimaB_v01-000048.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "fucked_sensless_Anima_epoch_8.safetensors",
+      "kind": "action",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "14ccb6dc-925d-49cc-9c15-9971d3d20aeb",
+        "revision": 1,
+        "name": "hanami_ume"
+      },
+      "plot": {
+        "id": "e55a0474-d1bf-4919-a196-5c8f0adfd389",
+        "revision": 1,
+        "name": "miku_seeding_8p-scene-p29"
+      },
+      "work": {
+        "id": "06536e58-fb61-4ce6-ba33-9c102e1714bf",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "shexyo2610_AnimaB_v01-000048.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "fucked_sensless_Anima_epoch_8.safetensors",
+        "kind": "action",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

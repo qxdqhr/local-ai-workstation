@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-093542-phwi",
+  "type": "image",
+  "createdAt": "2026-11-17T09:35:59.608Z",
+  "prompt": {
+    "positive": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniforms, yuri subtext, vocaloid, @m8style",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2787890815
+  },
+  "model": {
+    "modelVersion": "anima-turbo-v1.1",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "鬼针草2.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": "@m8style"
+    },
+    {
+      "name": "age_slider000200.safetensors",
+      "kind": "slider",
+      "strength_model": 0.7,
+      "strength_clip": 0.7,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "7593201e-4e3e-4a38-9420-50666375babb",
+        "revision": 1,
+        "name": "miku_and_luka"
+      },
+      "plot": {
+        "id": "cd3197b1-f1b7-47fc-8e43-c088e1b0c020",
+        "revision": 1,
+        "name": "miku_hatsuboshi_4p-scene-p02"
+      },
+      "work": {
+        "id": "f36bd594-32c4-427b-92c2-16a92864ec3d",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "鬼针草2.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "age_slider000200.safetensors",
+        "kind": "slider",
+        "strength_model": 0.7,
+        "strength_clip": 0.7,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 8,
+    "cfg": 1,
+    "sampler_name": "euler",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

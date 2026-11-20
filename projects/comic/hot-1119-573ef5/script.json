@@ -1,0 +1,137 @@
+{
+ "theme": "要强的姐姐多出一张国创发布会门票，别扭地想让妹妹陪自己去，却被妹妹误以为是要施舍。",
+ "characterTags": [
+  "saki_and_ume"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "两张票的尊严",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季把一张门票甩到桌上，嘴上说“抽奖多出来的”，眼神却不敢看妹妹。",
+   "plot": "晚饭后的客厅，咲季把国创发布会门票拍在桌上，装出随手一丢的样子，说是抽奖多出来的票，不用就浪费了。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, sitting at a small living-room table at dusk, throwing a concert ticket onto the table with an exaggerated indifferent face, warm orange light from a floor lamp, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "このチケット、抽選で余ったのよ。",
+       "zh": "这张票，抽奖多出来的。",
+       "tone": "别扭"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, standing in a kitchen doorway holding a plate, eyes wide with surprise, soft indoor lighting, warm tones, medium close-up",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "え、国創発表会のチケット？",
+       "zh": "诶，国创发布会的票？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：佑芽以为姐姐在施舍，委屈地拒绝；咲季被戳中，慌得手抖。",
+   "plot": "佑芽低头说自己不配去，咲季原本装大方的脸一下子僵住，想解释又说不出口，只能干着急。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, looking down and clutching the plate to her chest, slightly teary eyes, evening indoor light casting soft shadows, close-up on upper body",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "お姉ちゃん、いいの？ 私なんか…",
+       "zh": "姐姐，真的好吗？我这种人……",
+       "tone": "弱气"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing up abruptly with a flustered face, hands slightly trembling and one hand reaching out towards the viewer, lamp light behind her creating rim light, dynamic medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ち、違うのよ！ 別にそういう意味じゃ…",
+       "zh": "不、不是啦！我不是那个意思……",
+       "tone": "焦急"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：咲季别过头，说“一个人去太显眼”，佑芽听出姐姐其实是想有人陪。",
+   "plot": "咲季红着脸承认一个人去会场有点不好意思，佑芽终于明白姐姐是怕孤单，忍不住笑了。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, turned sideways with a blush on cheeks, looking away with arms crossed, warm lamp light highlighting her profile, medium close-up",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ひとりじゃ、目立つでしょ…",
+       "zh": "一个人去，太显眼了吧……",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, smiling softly with eyes slightly moist, plate lowered to waist, evening warm light, close-up on face",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "お姉ちゃん、寂しかったんだ。",
+       "zh": "姐姐，是觉得寂寞了吧。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：咲季嘴硬说“只是顺便”，佑芽笑着拿起票，回扣第一格“抽奖剩下的”这个谎。",
+   "plot": "咲季抓狂否认，佑芽开心地拿起票说“那我去”，戳穿姐姐的借口，两人一起吃饭。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, flailing hands with a flustered expression and blushing cheeks, comical motion lines around head, bright indoor light, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "そ、そうじゃない！ ただのついでよ！",
+       "zh": "才、才不是！只是顺便而已！",
+       "tone": "抓狂"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, picking up the ticket from the table and smiling brightly, with hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, pouting beside her, warm dinner table setting, wide shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "うん、じゃあ一緒に行こ！",
+       "zh": "嗯，那一起去吧！",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261119-200024-abi0",
+  "type": "image",
+  "createdAt": "2026-11-19T20:01:13.649Z",
+  "prompt": {
+    "positive": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, sleeveless, necktie, black skirt, thighhighs, young adult woman, idol, white gardening apron, vocaloid, Hentai comic style. Multi-view with 3-5 or more panels displaying text, speech bubbles, focus lines, vibration lines, comic-style facial expressions, and sound effects",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2142541474
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "FComic1to1000_Anima_V1.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": "Hentai comic style. Multi-view with 3-5 or more panels displaying text, speech bubbles, focus lines, vibration lines, comic-style facial expressions, and sound effects"
+    },
+    {
+      "name": "anima-highres-aesthetic-boost.safetensors",
+      "kind": "quality",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "1eb68820-a254-4b6f-9a40-ba5ecaf4df49",
+        "revision": 1,
+        "name": "miku_sowing_4p-persona"
+      },
+      "plot": {
+        "id": "6a3302eb-c9e3-4c17-aa15-a9b6528897d3",
+        "revision": 1,
+        "name": "temari_diet_10p-scene-p14"
+      },
+      "work": {
+        "id": "03432a29-a92d-4946-bc03-200cd2c46278",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "FComic1to1000_Anima_V1.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "anima-highres-aesthetic-boost.safetensors",
+        "kind": "quality",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

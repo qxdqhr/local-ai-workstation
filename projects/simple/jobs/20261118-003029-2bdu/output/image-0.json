@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261118-003029-2bdu",
+  "type": "image",
+  "createdAt": "2026-11-18T00:31:21.099Z",
+  "prompt": {
+    "positive": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniforms, yuri subtext, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 1196749245
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima-highres-aesthetic-boost.safetensors",
+      "kind": "quality",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    },
+    {
+      "name": "HumanOnahole-Anima_epoch_9.safetensors",
+      "kind": "scene",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "7593201e-4e3e-4a38-9420-50666375babb",
+        "revision": 1,
+        "name": "miku_and_luka"
+      },
+      "plot": {
+        "id": "c0924575-76bc-46e1-aca2-80db09c68e5f",
+        "revision": 1,
+        "name": "temari_diet_10p-scene-p08"
+      },
+      "work": {
+        "id": "f36bd594-32c4-427b-92c2-16a92864ec3d",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima-highres-aesthetic-boost.safetensors",
+        "kind": "quality",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      },
+      {
+        "name": "HumanOnahole-Anima_epoch_9.safetensors",
+        "kind": "scene",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

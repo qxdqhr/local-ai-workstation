@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261118-013000-gl1f",
+  "type": "image",
+  "createdAt": "2026-11-18T01:30:51.186Z",
+  "prompt": {
+    "positive": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, black hair ribbons, young adult woman, completely nude, bare breasts, nipples, bare shoulders, navel, pale skin, slim body, Hentai comic style. Multi-view with 3-5 or more panels displaying text, speech bubbles, focus lines, vibration lines, comic-style facial expressions, and sound effects",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 3382200020
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima_context_detailer_base10.safetensors",
+      "kind": "quality",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "x micro bikini_anima_V1.0.safetensors",
+      "kind": "clothing",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "f3d8c3ad-cefc-46c5-8295-9fade1b27a54",
+        "revision": 1,
+        "name": "miku_seeding_4p-persona"
+      },
+      "plot": {
+        "id": "fbf5c6b2-178b-42ac-91d6-c59ad648722d",
+        "revision": 1,
+        "name": "ume_kotone_locker-scene-p15"
+      },
+      "work": {
+        "id": "f36bd594-32c4-427b-92c2-16a92864ec3d",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima_context_detailer_base10.safetensors",
+        "kind": "quality",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "x micro bikini_anima_V1.0.safetensors",
+        "kind": "clothing",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

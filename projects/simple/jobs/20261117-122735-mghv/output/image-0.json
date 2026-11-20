@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-122735-mghv",
+  "type": "image",
+  "createdAt": "2026-11-17T12:28:32.152Z",
+  "prompt": {
+    "positive": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, hair ornament, black sleeveless top, detached sleeves, black skirt, thighhighs, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 1957670237
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "Anima_detailer_by_Volnovik_v2.safetensors",
+      "kind": "quality",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "BAS 4.5 2.9b.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "6c5a8981-7865-4af5-9fbf-8d768e22965d",
+        "revision": 1,
+        "name": "megurine_luka"
+      },
+      "plot": {
+        "id": "506dba46-c30b-4312-a1f7-90c19ac4dffc",
+        "revision": 1,
+        "name": "miku_luka_earphone-scene-p03"
+      },
+      "work": {
+        "id": "f36bd594-32c4-427b-92c2-16a92864ec3d",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "Anima_detailer_by_Volnovik_v2.safetensors",
+        "kind": "quality",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "BAS 4.5 2.9b.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

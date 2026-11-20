@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261117-193025-oaqo",
+  "type": "image",
+  "createdAt": "2026-11-17T19:31:09.643Z",
+  "prompt": {
+    "positive": "1girl, solo, teenage girl, idol, medium close-up of the younger sister turning around with a too-perfect smile, both hands behind her back, green eyes not smiling, metal lockers behind her, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 3632207432
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima-rl-v0.1.safetensors",
+      "kind": "quality",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    },
+    {
+      "name": "deepseek_whale_girl_anima_maid_v1_1_epoch08.safetensors",
+      "kind": "character",
+      "strength_model": 0.9,
+      "strength_clip": 0.9,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "0a633aa6-b40f-4426-a3c8-fb7ee9a7e715",
+        "revision": 1,
+        "name": "temari_diet_10p-persona"
+      },
+      "plot": {
+        "id": "2e704949-5021-4a3f-a01f-ebbc8de396a8",
+        "revision": 1,
+        "name": "ume_kotone_locker-scene-p03"
+      },
+      "work": {
+        "id": "06536e58-fb61-4ce6-ba33-9c102e1714bf",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima-rl-v0.1.safetensors",
+        "kind": "quality",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      },
+      {
+        "name": "deepseek_whale_girl_anima_maid_v1_1_epoch08.safetensors",
+        "kind": "character",
+        "strength_model": 0.9,
+        "strength_clip": 0.9,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

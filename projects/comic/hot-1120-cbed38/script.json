@@ -1,0 +1,475 @@
+{
+ "theme": "台湾少女因新闻说全世界都在看深圳，怕自己不被看见，于是用地图、剪报和手机刷屏试图制造焦点，最终被学姐用旧报纸背面点醒：被看见不等于上全世界头条。",
+ "characterTags": [
+  "shizuku_sumika"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "只准看深圳",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场，起·第1段",
+   "plot": "广拉上所有窗帘，只留一盏台灯照地图上深圳一点，教室一片黑。门外莉波敲门问怎么回事。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, pulling curtains closed in a darkened classroom, only a desk lamp lighting a world map, dramatic shadows, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "今日からこの教室は、一箇所だけ見",
+       "zh": "今天起这教室只对准一个地方。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, standing at the classroom door knocking, holding a stack of printouts, puzzled look, hallway light behind her, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "どうしたの、真っ暗。",
+       "zh": "怎么了，这么黑。",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境，起·第2段",
+   "plot": "莉波进门看到台灯下一圈红点，广说深圳才是现在世界焦点，台湾被涂掉了。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, leaning over the map with a red marker, lamp light from below, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "今の焦点は、深セン。",
+       "zh": "现在的焦点是深圳。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, looking down at the map with the Taiwan label scribbled out, holding the printouts to her chest, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "それ、消したの？",
+       "zh": "那个你擦了？",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾，起·第3段",
+   "plot": "广说新闻讲全世界都在看深圳，莉波反问那我们这边呢，广别过头说不想被落下。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, shizuku_sumika and himezaki_rinami, gakuen_idolmaster, 2girls, short silver hair and long purple hair, green eyes, hatsuboshi gakuen school uniform, standing on opposite sides of the desk, lamp between them, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "ニュースで、全世界が見てるって。",
+       "zh": "新闻说全世界都在看。",
+       "tone": "认真"
+      },
+      {
+       "speaker": "himezaki_rinami",
+       "text": "じゃあ、ここは？",
+       "zh": "那我们这边呢？",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, turning her face away into the shadow, lamp light behind her, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "置いてかれたくない。",
+       "zh": "不想被落下。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调，起·第4段",
+   "plot": "莉波沉默，广说出具体恐惧：怕我们连被看的资格都没有。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, standing still with a soft concerned expression, lamp light on her face, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom"
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, gripping the edge of the map, eyes downcast, dim classroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "見られる資格すらない気がして。",
+       "zh": "感觉连被看的资格都没有。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪，承·第1段",
+   "plot": "午休，广独自刷手机看深圳新闻，手指停在台湾相关标题上，莉波端便当进来。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, sitting at desk scrolling on her phone, face lit by screen, noon light from window, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom"
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, entering with two lunch boxes, noticing the phone, warm noon light, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "ご飯にしよう。",
+       "zh": "吃饭吧。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级，承·第2段",
+   "plot": "广把便当摆成深圳在中心的阵型，莉波吐槽，广说这是焦点训练。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, arranging lunch boxes in a circle with one in the center, intent expression, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "真ん中が深セン。",
+       "zh": "中间是深圳。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, deadpan stare at the lunch boxes, soft light, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "食べ物でやらないで。",
+       "zh": "别拿食物搞这个。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔，承·第3段",
+   "plot": "莉波从包里拿出广的旧剪报夹，翻到背面，露出一小块豆腐干新闻：广小时候被本地小报报道过。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, holding an old newspaper clipping, flipping it over, gentle expression, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "これ、あなたでしょ。",
+       "zh": "这个是你吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, frozen with chopsticks in mid-air, eyes wide, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "…まだ持ってたの。",
+       "zh": "……你还留着。",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合，承·第4段",
+   "plot": "广嘴硬说那不算全世界，莉波吐槽全世界是谁，广一时语塞。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, crossing arms and looking away stubbornly, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "それは世界じゃない。",
+       "zh": "那不算全世界。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, tilting her head with a small smile, classroom background, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "世界って、誰？",
+       "zh": "全世界是谁？",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面，转·第1段",
+   "plot": "放学后，广发现莉波把那篇豆腐干新闻贴在了教室后面的公告板上，旁边写了一句「我看见了」。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, standing in front of a bulletin board staring at a small newspaper clipping, evening light, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom"
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, standing a few steps behind her, holding tape, soft smile, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "貼っておいた。",
+       "zh": "我贴上了。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近，转·第2段",
+   "plot": "广说这种小新闻不算被看见，莉波指着公告板说可它让你被记住了。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, looking up at the bulletin board with a conflicted expression, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "こんなの、焦点じゃない。",
+       "zh": "这种不算焦点。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, pointing at the clipping on the board, calm, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "でも、覚えてる人はいる。",
+       "zh": "但有人记得住。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮，转·第3段",
+   "plot": "广反驳说那只是小地方，莉波直接指地图上被涂掉的台湾说：你把它涂掉，它就不在了吗。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, pointing at the erased spot on the map, intense but gentle gaze, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "消したら、なくなる？",
+       "zh": "擦掉就没了？",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, staring at the erased spot, mouth slightly open, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom"
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满，转·第4段",
+   "plot": "广说不出话，莉波把手机递给她看深圳新闻下面的评论，有人说「台湾那边也在看」。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, taking the phone with trembling hands, eyes reflecting the screen, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "…え。",
+       "zh": "……诶。",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, standing calmly with arms folded, soft evening light, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "見られてるよ、ちゃんと。",
+       "zh": "有被看见啊，好好地被看着。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾，合·第1段",
+   "plot": "大翻面：广承认自己把「被看见」和「上全世界头条」搞混了。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, sitting on the desk edge, head lowered, dusk light, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "見られるのと、載るのは違う。",
+       "zh": "被看见和上新闻不同。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, sitting beside her, nodding, dusk, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "やっと分かったね。",
+       "zh": "你终于明白了。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子，合·第2段",
+   "plot": "广重新摊开地图，这次把红圈画在台湾和深圳之间，说焦点会移，但看的人记得住就行。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, drawing a red circle connecting two spots on the map, evening lamp light, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "焦点、ここにする。",
+       "zh": "焦点，改这里。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, leaning in to look, small smile, warm lamp, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "いいと思う。",
+       "zh": "我觉得不错。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点，合·第3段",
+   "plot": "两人收拾教室，莉波说明天也一起看地图吧，广轻声应下。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, shizuku_sumika and himezaki_rinami, gakuen_idolmaster, 2girls, short silver hair and long purple hair, green eyes, hatsuboshi gakuen school uniform, folding the map together at the desk, night classroom lamp, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "明日も見よう。",
+       "zh": "明天也看吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, nodding quietly by the window with night view, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "うん。",
+       "zh": "嗯。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：留白或余韵，合·第4段",
+   "plot": "关灯前，广对着黑掉的地图轻声说金句，回应开头的禁令。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform, standing at the door with hand on the light switch, dim room, map faintly visible, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom"
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, shizuku_sumika and himezaki_rinami, gakuen_idolmaster, 2girls, short silver hair and long purple hair, green eyes, hatsuboshi gakuen school uniform, leaving the darkened classroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame, keep headroom",
+     "dialogue": [
+      {
+       "speaker": "shizuku_sumika",
+       "text": "焦点は移る。でも、見た人は覚えて",
+       "zh": "焦点会移，但看的人记得住。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "台湾岛内震撼：全世界焦点都在深圳",
+  "url": "https://m.baidu.com/s?word=%E5%8F%B0%E6%B9%BE%E5%B2%9B%E5%86%85%E9%9C%87%E6%92%BC%EF%BC%9A%E5%85%A8%E4%B8%96%E7%95%8C%E7%84%A6%E7%82%B9%E9%83%BD%E5%9C%A8%E6%B7%B1%E5%9C%B3&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-d749cbed38",
+  "generatedAt": "2026-11-20T04:01:00.661Z",
+  "cast": [
+   "shizuku_sumika",
+   "himezaki_rinami"
+  ]
+ }
+}

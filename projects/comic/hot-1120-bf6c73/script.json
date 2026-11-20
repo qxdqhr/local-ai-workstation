@@ -1,0 +1,501 @@
+{
+ "theme": "翠为了借总统车队经过校门口的镜头让学校上电视，拉着千奈做欢迎牌，结果车队没停，她执拗地改牌等记者，千奈选择陪她。",
+ "characterTags": [
+  "hataya_misuzu"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "被看见的那天",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起·钩子与反常开场：翠攥着皱报纸反锁门，宣称今天要上电视。",
+   "plot": "叶山翠把教室门反锁，手里攥着一张皱巴巴的旧新闻剪报，严肃宣布今天总统车队会经过校门口，她们要上电视。仓本千奈一脸茫然。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing by classroom door with hand on lock, clutching a crumpled newspaper clipping, tense morning light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "今日で有名になる。",
+       "zh": "今天要出名了。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, sitting at desk looking confused, classroom background, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "何の話？",
+       "zh": "什么情况？",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·立住处境：翠解释总统车队经过，千奈吐槽概率为零。",
+   "plot": "翠摊开剪报，指着上面总统来访的新闻说车队一定会经过校门口，千奈冷静断言概率是零。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, pointing at a newspaper spread on the desk, excited, classroom front, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "この道を通るんだ。",
+       "zh": "会走这条路的。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, sitting with arms crossed, deadpan expression, classroom window light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "確率ゼロだよ。",
+       "zh": "概率是零哦。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·抛出核心矛盾：翠说被拍进去学校就上电视，千奈说车队不会停。",
+   "plot": "翠激动地说只要被拍进镜头学校就能上电视，千奈指出车队根本不会停下来看她们。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, gesturing at a TV screen in the classroom, passionate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "映れば学校が有名に。",
+       "zh": "上电视学校就出名。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, shaking head with a sigh, classroom desk, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "止まらないよ。",
+       "zh": "不会停的。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·情绪基调：翠坚持做欢迎牌，千奈无奈帮忙。",
+   "plot": "翠拿出纸板开始做欢迎牌，千奈虽然觉得荒唐还是拿起马克笔帮忙。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a large cardboard sign with determined look, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "看板を作るぞ。",
+       "zh": "做欢迎牌吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, holding a marker with a reluctant smile, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "ほどほどにね。",
+       "zh": "适可而止吧。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·日常铺垫露情绪：翠在走廊练口号，千奈嫌丢人。",
+   "plot": "翠在走廊对着窗户练习欢迎口号，千奈拉她袖子让她小声点。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing in hallway practicing a bow, corridor background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "ようこそ！",
+       "zh": "欢迎光临！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, pulling misuzu's sleeve with a worried face, corridor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "声が大きい。",
+       "zh": "声音太大了。",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·摩擦升级：翠要全校列队，千奈说会扰民。",
+   "plot": "翠提议全校列队欢迎，千奈吐槽会引发混乱。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, gesturing grandly with both arms, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "全校で並ぶぞ。",
+       "zh": "全校列队吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, face slightly annoyed, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "迷惑だよ。",
+       "zh": "会扰民的。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·埋小伏笔：翠把“记者”听成“总统”，千奈纠正。",
+   "plot": "翠兴奋地问记者是不是总统，千奈冷脸纠正“是记者，不是总统”。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, pointing at the TV with wide eyes, excited, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "大統領だ！",
+       "zh": "总统来了！",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, facepalming with a sigh, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "だから記者。",
+       "zh": "所以说是记者。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·笑点回合：千奈把手机怼到翠脸上，说行程改了。",
+   "plot": "千奈刷手机说“等等，新闻说他改行程了”，翠嘴硬“那也会路过”，千奈把屏幕怼到她脸上。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, holding up her phone with a serious face, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "ちょっと、行程が変わった。",
+       "zh": "等等，行程改了。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, leaning back with a stubborn face, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "それでも通る。",
+       "zh": "那也会路过。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·认知/关系翻面：车队真经过了，但没停、没人看牌子。",
+   "plot": "车队确实经过了校门口，但没人下车、没人在意她们举的牌子，翠的仪式被现实碾过去。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding the sign at the school gate, proud, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "来た！",
+       "zh": "来了！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, watching a black car pass without stopping, quiet expression, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "止まらないね。",
+       "zh": "没停呢。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·说破或靠近：翠愣住，千奈点破她真正想要的是被看见。",
+   "plot": "翠举着牌子愣在原地，千奈说“你只是想让学校被看见吧”，翠没有否认。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, standing beside misuzu, speaking gently, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "見せたかったんだね。",
+       "zh": "你想被看见吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, looking down sadly, holding the sign loosely, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "そうかも。",
+       "zh": "也许是吧。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·小高潮：翠突然振作，把牌子改成“欢迎记者”。",
+   "plot": "翠突然振作，用马克笔把牌子上的字改掉，千奈惊讶。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a marker and rewriting the sign, determined smile, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "記者歓迎に変える。",
+       "zh": "改成欢迎记者。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, looking surprised, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "それでいいの？",
+       "zh": "这样好吗？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·张力拉满：翠说“被看见的那天总会来”，千奈说她傻。",
+   "plot": "翠举着改好的牌子，倔强地说“被看见的那天总会来”，千奈叹气说她傻。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, posing with hands on hips, confident, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "いつか見られる。",
+       "zh": "总有一天被看见。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, sighing with a small smile, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "バカだね。",
+       "zh": "真傻。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·金句收尾：翠说“反正被看见的那天总会来”，千奈说“那我陪你等”。",
+   "plot": "翠认真地说出金句，千奈微笑回应“那我陪你等”。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, placing hand on chest, warm smile, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "見られる日は来る。",
+       "zh": "被看见的那天会来。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, nodding gently, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "じゃあ、一緒に待つ。",
+       "zh": "那我陪你等。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·兑现钩子：两人一起举起改好的牌子。",
+   "plot": "翠和千奈一起举起“欢迎记者”的牌子，相视而笑。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, lifting the sign with both hands, smiling, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "これで完璧！",
+       "zh": "这样完美！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, helping hold the sign, smiling softly, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "はいはい。",
+       "zh": "好啦好啦。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·情绪落点：放学的钟声响起，翠问记者什么时候来，千奈愣住。",
+   "plot": "钟声响起，翠突然好奇记者什么时候来，千奈愣住。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, tilting head curiously, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "記者はいつ来る？",
+       "zh": "记者什么时候来？",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, frozen with a blank face, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合·留白或余韵：千奈说“你连这个都没查”，翠不好意思地挠头。",
+   "plot": "千奈叹气说“你连这个都没查啊”，翠不好意思地挠头。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, crossing arms with a sigh, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "それも知らないの。",
+       "zh": "连这个都不知道。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, smiling awkwardly, school gate, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "見られる日は、来る。",
+       "zh": "被看见的那天，会来。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "特朗普抵达深圳",
+  "url": "https://m.baidu.com/s?word=%E7%89%B9%E6%9C%97%E6%99%AE%E6%8A%B5%E8%BE%BE%E6%B7%B1%E5%9C%B3&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-1863bf6c73",
+  "generatedAt": "2026-11-19T16:01:08.356Z",
+  "cast": [
+   "hataya_misuzu",
+   "kuramoto_china"
+  ]
+ }
+}

@@ -1,0 +1,461 @@
+{
+ "theme": "咲季把试听二手音乐盒搞成严肃仪式，被ことね发现价签后反而释怀，三人共享耳机听出真实的好。",
+ "characterTags": [
+  "saki_and_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "仪式不赖",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场，无声仪式。",
+   "plot": "咲季在耳机前合十闭眼深呼吸，佑芽看呆；ことね回头吐槽前，咲季才开口宣布仪式。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, kneeling formally before a small desk, headphones placed like a shrine offering, hands pressed together in prayer, eyes closed, deep breath, classroom afternoon light, solemn atmosphere"
+    },
+    {
+     "id": "p02",
+     "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, turning around from her desk with a raised eyebrow, deadpan expression, classroom window light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "何その顔。",
+       "zh": "你那什么表情。",
+       "tone": "惊讶+吐槽"
+      },
+      {
+       "speaker": "hanami_saki",
+       "text": "聴取の儀を始めるわ。",
+       "zh": "开始试听仪式。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境——ことね冷脸吐槽，咲季坚持礼节。",
+   "plot": "ことね说只是试听，咲季反驳音乐是心灵礼仪，佑芽在旁边跟着认真。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, arms crossed with a side glance, unimpressed, classroom background",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "儀って、ただの試聴。",
+       "zh": "仪式？不就试听。",
+       "tone": "敷衍"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes burning with determination, slight blush of pride, soft focus background",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "音楽は心の作法よ。",
+       "zh": "音乐是心灵礼仪。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：核心矛盾——佑芽以为音乐盒能许愿。",
+   "plot": "佑芽举手问听了能否实现愿望，ことね立刻戳破只是音乐盒。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, raising hand eagerly, sparkles in eyes, classroom setting",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "これ聴くと願い叶う？",
+       "zh": "听了能实现愿望？",
+       "tone": "活力"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, deadpan face, half-lidded eyes, small sweat drop",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "ただの音楽盒よ。",
+       "zh": "就一音乐盒啊。",
+       "tone": "敷衍"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——咲季坚持先净手，伏笔价签掉落。",
+   "plot": "咲季去洗手，口袋掉出二手店价签，她飞快踩住；ことね看在眼里。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, washing hands at classroom sink with solemn face, water droplets sparkling, warm light, a small price tag fluttering from her pocket",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "まずは手を清めるわ。",
+       "zh": "先把手洗净。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, one foot stomping on a small paper price tag, eyes darting sideways in panic, classroom floor"
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪——ことね犹豫要不要先听。",
+   "plot": "咲季去洗手期间，ことね偷偷碰耳机又缩手，被佑芽看见；ことね别扭掩饰。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "wide shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, reaching hand toward headphones on desk, hesitant expression, classroom empty background"
+    },
+    {
+     "id": "p10",
+     "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, tilting head watching fujita_kotone, curious innocent eyes",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "ことねちゃん、聴きたいの？",
+       "zh": "ことね想听？",
+       "tone": "活力"
+      },
+      {
+       "speaker": "fujita_kotone",
+       "text": "別に。",
+       "zh": "才没有。",
+       "tone": "敷衍"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——佑芽直接抢耳机。",
+   "plot": "佑芽忍不住戴上耳机，咲季回来抓狂。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, putting on headphones with big smile, hanami_saki reaching out in panic from the side, classroom",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "もう聴いちゃお！",
+       "zh": "我先听啦！",
+       "tone": "欣喜+激动"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes wide in panic, hands reaching toward headphones, flustered expression",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "こら、順番！",
+       "zh": "喂，按顺序！",
+       "tone": "抓狂"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔——佑芽无声察觉音质不对。",
+   "plot": "佑芽戴上后皱眉，默默摘下耳机放回桌上，音效字『ザ…』；ことね抢过自己听。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, headphones on, frowning in confusion, one ear cup lifted, sound effect text 'ザ…' in background, classroom"
+    },
+    {
+     "id": "p14",
+     "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, snatching the headphones and putting them on, serious expression, classroom background",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "貸して。",
+       "zh": "给我。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——咲季硬说杂音是复古韵味。",
+   "plot": "咲季听见杂音，硬拗成韵味，ことね冷脸戳破。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, arms spread theatrically, dramatic light from window, forced confident smile",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "このノイズが味よ。",
+       "zh": "这杂音才有味。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, flat expression, tiny sigh puff, holding headphone away",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "ただの安物よ。",
+       "zh": "就是便宜货。",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知翻面——ことね发现被踩住的价签。",
+   "plot": "ことね注意到咲季脚下的价签，弯腰捡起，咲季来不及阻止。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing frozen with one foot still on the floor, fujita_kotone bending down nearby, classroom"
+    },
+    {
+     "id": "p18",
+     "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding a small paper price tag between fingers, looking at it with calm realization",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "…値段、見た。",
+       "zh": "…看到价签了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近——咲季坦白二手中古。",
+   "plot": "咲季害羞承认是二手淘的，佑芽天真说那也很棒。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, sitting on floor hugging knees, shy embarrassed expression, classroom empty background",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "中古で買ったの。",
+       "zh": "二手买的。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "close-up, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, bright innocent smile, hands clasped together",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "それも素敵だよ！",
+       "zh": "那也很棒啊！",
+       "tone": "活力"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——ことね意外提议一起听。",
+   "plot": "ことね停顿片刻，别扭地提议一起试听；咲季惊讶。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, looking away slightly, offering one earbud toward the other two, faint blush",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "なら、一緒に聴こう。",
+       "zh": "那就一起听。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes wide in surprise, faint blush, mouth slightly open",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "え…いいの？",
+       "zh": "诶…可以吗？",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——三人挤着共享耳机。",
+   "plot": "三人挤在一起分耳机，佑芽让左右耳，咲季紧张等待音乐。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, hanami_saki, fujita_kotone, hanami_ume, gakuen_idolmaster, three girls, red hair double bun, light blue short hair, brown long hair, huddled together sharing earphones, warm classroom lighting",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "右耳貸すね！",
+       "zh": "右耳借你！",
+       "tone": "活力"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "close-up, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, clutching hands together nervously, earphone in one ear, waiting expression",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ど、どう…？",
+       "zh": "怎、怎么样…？",
+       "tone": "别扭+责怪"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——ことね把耳机推向咲季。",
+   "plot": "音乐响起，ことね不说话，只把耳机往咲季那边推了推；咲季松了口气。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "wide shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, silently pushing the earbud toward hanami_saki, sunset light, warm atmosphere"
+    },
+    {
+     "id": "p26",
+     "scene": "medium shot, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, beaming with relief, hand on chest, soft smile",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "でしょ！",
+       "zh": "对吧！",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——咲季重新主持仪式。",
+   "plot": "咲季再次宣布仪式继续，这次三人一起；ことね嘴上嫌弃。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "medium shot, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing with one hand raised like a conductor, three girls around her, classroom",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "では、続きを。",
+       "zh": "那么，继续吧。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, small smile, shaking head slightly",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "まだやるの。",
+       "zh": "还要来啊。",
+       "tone": "敷衍"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——佑芽说以后也要一起听。",
+   "plot": "佑芽握着咲季的手说下次也要一起，咲季害羞答应。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, holding hanami_saki's hand with both hands, bright smile, warm light",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "また一緒に聴こうね！",
+       "zh": "下次再一起听！",
+       "tone": "活力"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "close-up, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, flustered red face, looking down, shy smile",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "べ、別に…いいわよ。",
+       "zh": "也、也不是不行。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：留白余韵——安静听歌，金句回收仪式。",
+   "plot": "三人闭眼共享耳机，教室安静；咲季轻声重新定义仪式。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, hanami_saki, fujita_kotone, hanami_ume, gakuen_idolmaster, three girls, red hair double bun, light blue short hair, brown long hair, sitting in a circle sharing earphones, eyes closed, peaceful, classroom sunset"
+    },
+    {
+     "id": "p32",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, soft smile with eyes closed, earphone in ear, warm light",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "儀、悪くない音ね。",
+       "zh": "这仪式，音不赖。",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "CS2新音乐盒试听",
+  "url": "https://search.bilibili.com/all?keyword=CS2%E6%96%B0%E9%9F%B3%E4%B9%90%E7%9B%92%E8%AF%95%E5%90%AC",
+  "source": "bilibili-hot",
+  "hotId": "hot-e987167530",
+  "generatedAt": "2026-11-19T07:42:23.618Z"
+ }
+}

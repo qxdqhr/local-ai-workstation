@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261119-230027-ip0w",
+  "type": "image",
+  "createdAt": "2026-11-19T23:01:18.286Z",
+  "prompt": {
+    "positive": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, hanami ume, gakuen idolmaster, blonde hair, green eyes, long hair, cheerful, little sister, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 4087000001
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima-rl-v0.1.safetensors",
+      "kind": "quality",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    },
+    {
+      "name": "jiraikei_anima_V1.0.safetensors",
+      "kind": "clothing",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "25cdf037-88c5-4f55-8ada-619005081353",
+        "revision": 1,
+        "name": "hanami_training_8p-persona"
+      },
+      "plot": {
+        "id": "65d26121-dc0c-4911-8d53-171eb512e5fa",
+        "revision": 1,
+        "name": "miku_hatsuboshi_4p-scene-p08"
+      },
+      "work": {
+        "id": "25cdf037-88c5-4f55-8ada-619005081353",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima-rl-v0.1.safetensors",
+        "kind": "quality",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      },
+      {
+        "name": "jiraikei_anima_V1.0.safetensors",
+        "kind": "clothing",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

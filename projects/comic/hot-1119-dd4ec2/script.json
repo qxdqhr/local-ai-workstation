@@ -1,0 +1,137 @@
+{
+ "theme": "两个逞强的人用一颗难吃的糖丸练习表达爱。",
+ "characterTags": [
+  "saki_and_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "魔丸与糖",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季把一颗黑乎乎的丸子塞给ことね，说这是「爱」。",
+   "plot": "厨房里，咲季板着脸把一颗焦黑丸子递给ことね，声称是特制「魔丸」。ことね一脸嫌弃。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing in a bright kitchen, holding out a small charred black dumpling, serious expression, warm morning light, close-up on hands and face",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "これが愛の魔丸よ。食べなさい。",
+       "zh": "这就是爱的魔丸。吃吧。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, leaning back with a disgusted frown, looking at the black dumpling, kitchen background, soft light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "え、これ食べ物？",
+       "zh": "诶，这是吃的？",
+       "tone": "疑惑"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：ことね嘴上嫌弃，却偷偷查热量表，咲季抢走丸子掩饰。",
+   "plot": "ことね一边吐槽一边算成本，咲季慌张抢回丸子，说本来要做甜品。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding a smartphone, tapping screen with serious face, small notebook on table, kitchen counter, side view, natural light",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "カロリー、たぶんゼロね。",
+       "zh": "热量大概零吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, blushing and reaching out to snatch the dumpling back, flustered, kitchen background, dynamic angle",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "返して！これは練習用！",
+       "zh": "还给我！这是练习用的！",
+       "tone": "焦急"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：ことね一口吞下，说难吃但咽了；咲季愣住。",
+   "plot": "ことね趁咲季不备塞进嘴里，皱着眉吞下，说这是「笨蛋的爱」。咲季脸红。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, mouth full, cheeks puffed, eyes watery but determined, kitchen background, close-up",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "まずい。でも、食べた。",
+       "zh": "好难吃。但是，我吃了。",
+       "tone": "别扭"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes wide, mouth slightly open, surprised and blushing, kitchen background, soft focus",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "あ、あんた…",
+       "zh": "你、你这人……",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：ことね总结「魔丸就是爱」，咲季别过头笑。",
+   "plot": "ことね一边喝水一边说「魔丸＝爱，我懂了」，咲季背对她说下次会做好吃的。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, drinking water from a glass, smirking, kitchen window light, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "魔丸イコール愛。覚えた。",
+       "zh": "魔丸等于爱。我记下了。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, turned away, hiding a smile, sunset light through window, warm tone",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "次は、ちゃんと甘くするから。",
+       "zh": "下次，我会好好做成甜的。",
+       "tone": "弱气"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

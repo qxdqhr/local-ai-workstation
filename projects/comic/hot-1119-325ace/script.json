@@ -1,0 +1,143 @@
+{
+ "theme": "要强的咲季为欢迎宴会拼命准备，却被妹妹佑芽看穿逞强，用一张旧招待券化解心结。",
+ "characterTags": [
+  "saki_and_ume"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "宴会前的较量",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季对着一张旧招待券说“我不需要”，可她明明正在准备宴会。",
+   "plot": "咲季在厨房里做菜，看到桌上的一张欢迎宴会招待券，嘴硬说不需要。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing in a bright kitchen, holding a fancy invitation card, looking away with a proud expression, warm sunlight from window",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "こんな招待状、いらないわ。",
+       "zh": "这种招待券，我才不需要呢。",
+       "tone": "别扭"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, cooking at stove, steam rising, focused expression, kitchen background",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "でも料理は完璧にしないと。",
+       "zh": "不过菜必须做到完美。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：佑芽看到姐姐忙得团团转，想帮忙却被赶出厨房。",
+   "plot": "佑芽探头想帮忙，咲季说不用，佑芽察觉姐姐在勉强自己。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, peeking into kitchen from doorway, worried smile, hands behind back",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "お姉ちゃん、手伝おうか？",
+       "zh": "姐姐，要帮忙吗？",
+       "tone": "弱气"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, blocking doorway with arm out, flustered expression, kitchen behind her",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "いいから、あっち行ってて！",
+       "zh": "不用了，你去那边吧！",
+       "tone": "焦急"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：佑芽说“姐姐在勉强自己吧”，咲季被戳破后别扭承认。",
+   "plot": "佑芽直接点破，咲季先否认，后小声承认自己也想出席宴会。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, standing in kitchen, looking straight with gentle concerned eyes, soft light",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "お姉ちゃん、無理してるでしょ。",
+       "zh": "姐姐，你在勉强自己吧。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, sitting at table, looking down, hands on lap, small embarrassed expression, evening light",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "…別に。",
+       "zh": "……没什么。",
+       "tone": "害羞"
+      },
+      {
+       "speaker": "hanami_saki",
+       "text": "ちょっと、行きたいだけ。",
+       "zh": "只是有点想去而已。",
+       "tone": "弱气"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：咲季把招待券递给佑芽，说“一起去吧”，兑现第1页“不需要”。",
+   "plot": "咲季别扭地把招待券给佑芽，佑芽开心答应，两人一起去。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, handing invitation card to hanami ume, looking away, slight blush, kitchen table with dishes",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ほら、一緒に行くわよ。",
+       "zh": "给，一起去吧。",
+       "tone": "别扭"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, hugging invitation card, big smile, hanami_saki in background looking embarrassed",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "うん！お姉ちゃん、最高！",
+       "zh": "嗯！姐姐最棒了！",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

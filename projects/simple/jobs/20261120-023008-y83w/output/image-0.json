@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261120-023008-y83w",
+  "type": "image",
+  "createdAt": "2026-11-20T02:30:59.115Z",
+  "prompt": {
+    "positive": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, hanami ume, gakuen idolmaster, blonde hair, green eyes, long hair, cheerful, little sister, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 3643968282
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "lenovo_ultrareal_anima_base1.safetensors",
+      "kind": "quality",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "torn clothes_anima_V1.0.safetensors",
+      "kind": "clothing",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "25cdf037-88c5-4f55-8ada-619005081353",
+        "revision": 1,
+        "name": "hanami_training_8p-persona"
+      },
+      "plot": {
+        "id": "3ec5759d-161f-48e4-a651-e00744db85e6",
+        "revision": 1,
+        "name": "ume_kotone_locker-scene-p38"
+      },
+      "work": {
+        "id": "25cdf037-88c5-4f55-8ada-619005081353",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "lenovo_ultrareal_anima_base1.safetensors",
+        "kind": "quality",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "torn clothes_anima_V1.0.safetensors",
+        "kind": "clothing",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

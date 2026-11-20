@@ -1,0 +1,541 @@
+{
+ "title": "新图景在画布外",
+ "character_tag": "katsuragi_lilja",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, carrying a giant rolled canvas covered with colorful sticky notes, bursting through classroom door, morning light, dynamic composition, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, sitting at desk with coffee cup, calmly counting sticky notes on the canvas, classroom background, soft morning light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, unrolling the huge canvas, sticky notes fluttering, desks pushed aside, comedic angle, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, pressed against the wall, looking at the canvas covering the floor, deadpan, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, holding out a pen with both hands, determined expression, canvas with sticky notes behind her, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, crossing arms, raising one eyebrow, classroom with giant canvas, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, looking up at tall canvas, soft window light, earnest expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, leaning against desk, soft smile, looking at lilja, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "medium shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, arranging paint tubes into two piles, writing labels with a marker, focused expression, classroom art supplies, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, picking up a paint tube with her name written on it, slightly exasperated, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding a sticky note up to the light, skeptical expression, canvas behind, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, frozen with paintbrush in hand, mouth open, no words, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, shrugging while holding a paint tube, casual posture, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, writing in a small notebook, pages flipped showing dense old handwriting, camera angle showing the notebook but sena in background not looking, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, carefully sticking another label on the canvas corner, proud expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, facepalming, canvas covered with more sticky notes than paint, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p17",
+   "title": "第17格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding an open notebook, eyes widened in surprise, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p18",
+   "title": "第18格",
+   "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, blushing and reaching for the notebook, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p19",
+   "title": "第19格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, looking down at lilja with gentle curiosity, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p20",
+   "title": "第20格",
+   "scene": "wide angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, looking down, fiddling with a sticky note, blushing, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p21",
+   "title": "第21格",
+   "scene": "close-up, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, signing a sticky note with a pen, small smile, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p22",
+   "title": "第22格",
+   "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, standing beside juo_sena, both facing canvas, surprised happy expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p23",
+   "title": "第23格",
+   "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, and juo_sena, both holding paintbrushes over canvas, hands overlapping on the canvas, chaotic lines, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p24",
+   "title": "第24格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing while painting, hands still overlapping with lilja's, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p25",
+   "title": "第25格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing back from the messy painting, warm smile, holding the notebook, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p26",
+   "title": "第26格",
+   "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, tilting head, looking at the notebook then at sena, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p27",
+   "title": "第27格",
+   "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, touching a signed sticky note gently, soft expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p28",
+   "title": "第28格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, nodding while cleaning brushes, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p29",
+   "title": "第29格",
+   "scene": "medium shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, hugging notebook to chest, looking at sena with soft smile, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p30",
+   "title": "第30格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, waving hand dismissively but smiling, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p31",
+   "title": "第31格",
+   "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, and juo_sena walking out of the classroom side by side, sunset light through window, canvas left in the center, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p32",
+   "title": "第32格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, looking back at the canvas with a warm smile, then at lilja, sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "新しい図景、持ってきた！",
+      "zh": "我把新图景带来了！"
+     }
+    ],
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "付箋、多すぎ。",
+      "zh": "便签也太多了。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "一枚ずつ、願いなの。",
+      "zh": "每一张都是愿望。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "ここに、サインして。",
+      "zh": "在这里签名吧。"
+     }
+    ],
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "意味あるの、それ。",
+      "zh": "这有意义吗。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "一人じゃ、欠けるの。",
+      "zh": "一个人会缺一块。"
+     }
+    ],
+    "p08": [
+     {
+      "kind": "speech",
+      "text": "まあ、聞くけど。",
+      "zh": "好吧，我听着。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p09",
+    "p10"
+   ],
+   "dialogue": {
+    "p09": [
+     {
+      "kind": "speech",
+      "text": "これは、詩央と使う色。",
+      "zh": "这是和诗央一起用的颜色。"
+     }
+    ],
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "私の名前、書くな。",
+      "zh": "别写我名字。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p11",
+    "p12"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "これ、絵にできる？",
+      "zh": "这个能画出来？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p13",
+    "p14"
+   ],
+   "dialogue": {
+    "p13": [
+     {
+      "kind": "speech",
+      "text": "欲しい物は、来ないよ。",
+      "zh": "想要的东西不会自己来。"
+     }
+    ],
+    "p14": [
+     {
+      "kind": "speech",
+      "text": "メモ、メモ。",
+      "zh": "记下来，记下来。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p15",
+    "p16"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "これが機会その一。",
+      "zh": "这是机遇其一。"
+     }
+    ],
+    "p16": [
+     {
+      "kind": "speech",
+      "text": "絵より付箋が多い。",
+      "zh": "便签比画还多。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p17",
+    "p18"
+   ],
+   "dialogue": {
+    "p17": [
+     {
+      "kind": "speech",
+      "text": "これ、前から…",
+      "zh": "这上面，从以前就……"
+     }
+    ],
+    "p18": [
+     {
+      "kind": "speech",
+      "text": "返して！",
+      "zh": "还给我！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p19",
+    "p20"
+   ],
+   "dialogue": {
+    "p19": [
+     {
+      "kind": "speech",
+      "text": "なんで、私ばっかり。",
+      "zh": "为什么全是我。"
+     }
+    ],
+    "p20": [
+     {
+      "kind": "speech",
+      "text": "同じ図景、見たかったの。",
+      "zh": "我想看同样的图景。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p21",
+    "p22"
+   ],
+   "dialogue": {
+    "p21": [
+     {
+      "kind": "speech",
+      "text": "放学前、描ける分だけ。",
+      "zh": "放学前画得完的部分。"
+     }
+    ],
+    "p22": [
+     {
+      "kind": "speech",
+      "text": "はい！",
+      "zh": "好！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p23",
+    "p24"
+   ],
+   "dialogue": {
+    "p23": [
+     {
+      "kind": "speech",
+      "text": "線が、重なる！",
+      "zh": "线条重叠了！"
+     }
+    ],
+    "p24": [
+     {
+      "kind": "speech",
+      "text": "これでいいんだよ。",
+      "zh": "这样就好。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p25",
+    "p26"
+   ],
+   "dialogue": {
+    "p25": [
+     {
+      "kind": "speech",
+      "text": "図景は、画布の外にある。",
+      "zh": "图景在画布外面。"
+     }
+    ],
+    "p26": [
+     {
+      "kind": "speech",
+      "text": "画布の、外？",
+      "zh": "画布外面？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p27",
+    "p28"
+   ],
+   "dialogue": {
+    "p27": [
+     {
+      "kind": "speech",
+      "text": "全部、サインされた。",
+      "zh": "全都签上名了。"
+     }
+    ],
+    "p28": [
+     {
+      "kind": "speech",
+      "text": "次は、本物の図景を見に行こう。",
+      "zh": "下次去看真正的图景吧。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p29",
+    "p30"
+   ],
+   "dialogue": {
+    "p29": [
+     {
+      "kind": "speech",
+      "text": "今日が、新しい機会。",
+      "zh": "今天就是新机遇。"
+     }
+    ],
+    "p30": [
+     {
+      "kind": "speech",
+      "text": "大げさ。",
+      "zh": "太夸张了。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 16,
+   "caption": "第16页",
+   "panels": [
+    "p31",
+    "p32"
+   ],
+   "dialogue": {
+    "p32": [
+     {
+      "kind": "speech",
+      "text": "明日、この続きを描こう。",
+      "zh": "明天，画这个的后续吧。"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 20260214,
+ "canvas": {
+  "width": 864,
+  "height": 1536,
+  "note": "9:16 hot comic"
+ },
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw, extreme close-up, face filling the frame, cropped head, tight face shot"
+}

@@ -1,0 +1,517 @@
+{
+ "title": "仪式不赖",
+ "character_tag": "saki_and_kotone",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, kneeling formally before a small desk, headphones placed like a shrine offering, hands pressed together in prayer, eyes closed, deep breath, classroom afternoon light, solemn atmosphere"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, turning around from her desk with a raised eyebrow, deadpan expression, classroom window light"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, arms crossed with a side glance, unimpressed, classroom background"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes burning with determination, slight blush of pride, soft focus background"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, raising hand eagerly, sparkles in eyes, classroom setting"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, deadpan face, half-lidded eyes, small sweat drop"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, washing hands at classroom sink with solemn face, water droplets sparkling, warm light, a small price tag fluttering from her pocket"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, one foot stomping on a small paper price tag, eyes darting sideways in panic, classroom floor"
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "wide shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, reaching hand toward headphones on desk, hesitant expression, classroom empty background"
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, tilting head watching fujita_kotone, curious innocent eyes"
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, putting on headphones with big smile, hanami_saki reaching out in panic from the side, classroom"
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes wide in panic, hands reaching toward headphones, flustered expression"
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, headphones on, frowning in confusion, one ear cup lifted, sound effect text 'ザ…' in background, classroom"
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, snatching the headphones and putting them on, serious expression, classroom background"
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, arms spread theatrically, dramatic light from window, forced confident smile"
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, flat expression, tiny sigh puff, holding headphone away"
+  },
+  {
+   "id": "p17",
+   "title": "第17格",
+   "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing frozen with one foot still on the floor, fujita_kotone bending down nearby, classroom"
+  },
+  {
+   "id": "p18",
+   "title": "第18格",
+   "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding a small paper price tag between fingers, looking at it with calm realization"
+  },
+  {
+   "id": "p19",
+   "title": "第19格",
+   "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, sitting on floor hugging knees, shy embarrassed expression, classroom empty background"
+  },
+  {
+   "id": "p20",
+   "title": "第20格",
+   "scene": "close-up, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, bright innocent smile, hands clasped together"
+  },
+  {
+   "id": "p21",
+   "title": "第21格",
+   "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, looking away slightly, offering one earbud toward the other two, faint blush"
+  },
+  {
+   "id": "p22",
+   "title": "第22格",
+   "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, eyes wide in surprise, faint blush, mouth slightly open"
+  },
+  {
+   "id": "p23",
+   "title": "第23格",
+   "scene": "low angle, hanami_saki, fujita_kotone, hanami_ume, gakuen_idolmaster, three girls, red hair double bun, light blue short hair, brown long hair, huddled together sharing earphones, warm classroom lighting"
+  },
+  {
+   "id": "p24",
+   "title": "第24格",
+   "scene": "close-up, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, clutching hands together nervously, earphone in one ear, waiting expression"
+  },
+  {
+   "id": "p25",
+   "title": "第25格",
+   "scene": "wide shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, silently pushing the earbud toward hanami_saki, sunset light, warm atmosphere"
+  },
+  {
+   "id": "p26",
+   "title": "第26格",
+   "scene": "medium shot, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, beaming with relief, hand on chest, soft smile"
+  },
+  {
+   "id": "p27",
+   "title": "第27格",
+   "scene": "medium shot, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing with one hand raised like a conductor, three girls around her, classroom"
+  },
+  {
+   "id": "p28",
+   "title": "第28格",
+   "scene": "close-up, fujita_kotone, gakuen idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, small smile, shaking head slightly"
+  },
+  {
+   "id": "p29",
+   "title": "第29格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, holding hanami_saki's hand with both hands, bright smile, warm light"
+  },
+  {
+   "id": "p30",
+   "title": "第30格",
+   "scene": "close-up, hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, flustered red face, looking down, shy smile"
+  },
+  {
+   "id": "p31",
+   "title": "第31格",
+   "scene": "low angle, hanami_saki, fujita_kotone, hanami_ume, gakuen_idolmaster, three girls, red hair double bun, light blue short hair, brown long hair, sitting in a circle sharing earphones, eyes closed, peaceful, classroom sunset"
+  },
+  {
+   "id": "p32",
+   "title": "第32格",
+   "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, soft smile with eyes closed, earphone in ear, warm light"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "何その顔。",
+      "zh": "你那什么表情。"
+     },
+     {
+      "kind": "speech",
+      "text": "聴取の儀を始めるわ。",
+      "zh": "开始试听仪式。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "儀って、ただの試聴。",
+      "zh": "仪式？不就试听。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "音楽は心の作法よ。",
+      "zh": "音乐是心灵礼仪。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "これ聴くと願い叶う？",
+      "zh": "听了能实现愿望？"
+     }
+    ],
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "ただの音楽盒よ。",
+      "zh": "就一音乐盒啊。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "まずは手を清めるわ。",
+      "zh": "先把手洗净。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p09",
+    "p10"
+   ],
+   "dialogue": {
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "ことねちゃん、聴きたいの？",
+      "zh": "ことね想听？"
+     },
+     {
+      "kind": "speech",
+      "text": "別に。",
+      "zh": "才没有。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p11",
+    "p12"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "もう聴いちゃお！",
+      "zh": "我先听啦！"
+     }
+    ],
+    "p12": [
+     {
+      "kind": "speech",
+      "text": "こら、順番！",
+      "zh": "喂，按顺序！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p13",
+    "p14"
+   ],
+   "dialogue": {
+    "p14": [
+     {
+      "kind": "speech",
+      "text": "貸して。",
+      "zh": "给我。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p15",
+    "p16"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "このノイズが味よ。",
+      "zh": "这杂音才有味。"
+     }
+    ],
+    "p16": [
+     {
+      "kind": "speech",
+      "text": "ただの安物よ。",
+      "zh": "就是便宜货。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p17",
+    "p18"
+   ],
+   "dialogue": {
+    "p18": [
+     {
+      "kind": "speech",
+      "text": "…値段、見た。",
+      "zh": "…看到价签了。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p19",
+    "p20"
+   ],
+   "dialogue": {
+    "p19": [
+     {
+      "kind": "speech",
+      "text": "中古で買ったの。",
+      "zh": "二手买的。"
+     }
+    ],
+    "p20": [
+     {
+      "kind": "speech",
+      "text": "それも素敵だよ！",
+      "zh": "那也很棒啊！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p21",
+    "p22"
+   ],
+   "dialogue": {
+    "p21": [
+     {
+      "kind": "speech",
+      "text": "なら、一緒に聴こう。",
+      "zh": "那就一起听。"
+     }
+    ],
+    "p22": [
+     {
+      "kind": "speech",
+      "text": "え…いいの？",
+      "zh": "诶…可以吗？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p23",
+    "p24"
+   ],
+   "dialogue": {
+    "p23": [
+     {
+      "kind": "speech",
+      "text": "右耳貸すね！",
+      "zh": "右耳借你！"
+     }
+    ],
+    "p24": [
+     {
+      "kind": "speech",
+      "text": "ど、どう…？",
+      "zh": "怎、怎么样…？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p25",
+    "p26"
+   ],
+   "dialogue": {
+    "p26": [
+     {
+      "kind": "speech",
+      "text": "でしょ！",
+      "zh": "对吧！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p27",
+    "p28"
+   ],
+   "dialogue": {
+    "p27": [
+     {
+      "kind": "speech",
+      "text": "では、続きを。",
+      "zh": "那么，继续吧。"
+     }
+    ],
+    "p28": [
+     {
+      "kind": "speech",
+      "text": "まだやるの。",
+      "zh": "还要来啊。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p29",
+    "p30"
+   ],
+   "dialogue": {
+    "p29": [
+     {
+      "kind": "speech",
+      "text": "また一緒に聴こうね！",
+      "zh": "下次再一起听！"
+     }
+    ],
+    "p30": [
+     {
+      "kind": "speech",
+      "text": "べ、別に…いいわよ。",
+      "zh": "也、也不是不行。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 16,
+   "caption": "第16页",
+   "panels": [
+    "p31",
+    "p32"
+   ],
+   "dialogue": {
+    "p32": [
+     {
+      "kind": "speech",
+      "text": "儀、悪くない音ね。",
+      "zh": "这仪式，音不赖。"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 20260214
+}

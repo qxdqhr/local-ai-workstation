@@ -1,15 +1,16 @@
 {
   "name": "dsh-restart",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "一键重启 DeepSeek Harness 桌面应用：设置页一个按钮 + /restart 命令，点一下就干净地关掉再拉起来。",
+  "description": "一键重启 DeepSeek Harness 桌面应用，外加一个崩溃守护：DSH 自己崩了（弹「无法使用」窗口 / 后端 host 掉了）会由独立进程自动拉起。",
   "keywords": [
     "deepseek",
     "deepseek-harness",
     "dsh",
     "dsh-plugin",
     "restart",
+    "watchdog",
     "one-click"
   ],
   "license": "MIT",

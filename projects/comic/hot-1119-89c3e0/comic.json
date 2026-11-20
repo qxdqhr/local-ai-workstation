@@ -1,0 +1,148 @@
+{
+ "title": "V8的约定",
+ "character_tag": "saki_and_kotone",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing in a school hallway holding an old speaker, morning side light, confident expression, medium shot"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing in hallway looking at speaker with puzzled face, soft indoor light, medium close-up"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, sitting at classroom desk examining speaker with tilted head, warm window light, close-up"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, snatching speaker back with blushing cheeks, classroom background, warm light, medium shot"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing in after-school hallway with sunset light, looking gently at hanami_saki off-screen, soft smile, medium shot"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, hugging old speaker to chest, eyes downcast, sunset hallway lighting, close-up on face"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, handing two printed tickets to hanami_saki, classroom door background, warm evening light, medium shot"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding tickets with surprised then tsundere smile, old speaker under arm, sunset glow, medium close-up"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "このエンジン音、リズム練習に使うわ。",
+      "zh": "这引擎声，我要拿来练节奏。"
+     }
+    ],
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "は？何の話？",
+      "zh": "哈？你在说什么？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "これ、ただの古いレース音源でしょ。",
+      "zh": "这不就是旧的比赛录音吗。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "2030年に戻るんだから、予習よ！",
+      "zh": "2030年要回归的，我这是预习！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "本当は、見に行きたいんでしょ。",
+      "zh": "其实，你是想去看吧。"
+     }
+    ],
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "エンジン音って、正直でいいなって。",
+      "zh": "引擎声很诚实，挺好的。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "はい、先行予約。二枚だけど。",
+      "zh": "给，先行预约。只有两张。"
+     }
+    ],
+    "p08": [
+     {
+      "kind": "speech",
+      "text": "……2030年、一緒に行くわよ。",
+      "zh": "……2030年，一起去哦。"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 20260214
+}

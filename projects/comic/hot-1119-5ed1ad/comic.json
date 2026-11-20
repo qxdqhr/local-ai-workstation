@@ -1,0 +1,84 @@
+{
+ "title": "不许再扔了",
+ "character_tag": "saki_and_kotone",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "airport departure gate, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding a coin, sneaky pose, glancing around, bright fluorescent lighting, detailed background"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "airport departure gate, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pointing at hanami_saki, stern expression, hanami_saki in background looking startled, fluorescent lighting"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "airport departure gate, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, arms crossed, teasing smile, hanami_saki in background blushing, fluorescent lighting"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "airport departure gate, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, flustered, coin falling from hand into security tray, motion lines, bright lighting"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "airport security checkpoint, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pointing at coin stuck in security tray, serious expression, hanami_saki looking down embarrassed, fluorescent lighting"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "airport departure gate, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, blushing, looking down, hands clasped, soft lighting, fujita_kotone listening in background"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "airport departure gate, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, gentle smile, hand on hanami_saki's shoulder, warm lighting"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "airport departure gate, hanami_saki and fujita kotone walking side by side, hanami_saki smiling, fujita kotone smirking, warm backlight, detailed background"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ]
+  }
+ ],
+ "seed": 20260214
+}

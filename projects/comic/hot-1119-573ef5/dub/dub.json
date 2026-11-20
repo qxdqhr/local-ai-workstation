@@ -1,0 +1,57 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "このチケット、抽選で余ったのよ。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "え、国創発表会のチケット？",
+      "speaker": "ume",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "お姉ちゃん、いいの？ 私なんか…",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "ち、違うのよ！ 別にそういう意味じゃ…",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "ひとりじゃ、目立つでしょ…",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "お姉ちゃん、寂しかったんだ。",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "そ、そうじゃない！ ただのついでよ！",
+      "speaker": "saki",
+      "tone": "抓狂"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "うん、じゃあ一緒に行こ！",
+      "speaker": "ume",
+      "tone": "欣喜"
+    }
+  ],
+  "textLang": "ja"
+}

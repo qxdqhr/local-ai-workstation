@@ -1,0 +1,73 @@
+{
+ "theme": "要强的咲季在妹妹面前逞强，被ことね戳穿后，用一句双关金句化解尴尬。",
+ "characterTags": [
+  "saki_and_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "太空垃圾别乱丢",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季举着纸箱喊“别过来！这是宇宙暗器！”",
+   "plot": "咲季在客厅里举着一个装满旧物的纸箱，夸张地警告妹妹佑芽别靠近；ことね路过，一脸无语。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding a cardboard box above her head in a living room, dramatic pose, afternoon light from window, comedic expression, close-up on upper body"
+    },
+    {
+     "id": "p02",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing at the doorway with arms crossed, raising an eyebrow, slightly annoyed, kitchen background, soft indoor lighting, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：咲季嘴硬说箱子里的旧电池会变暗器，ことね吐槽她抠门。",
+   "plot": "咲季把箱子放下，嘴硬解释旧电池乱丢会变成‘宇宙暗器’；ことね冷冷指出她是舍不得扔。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, sitting on the floor next to the cardboard box, pointing at old batteries inside, serious but flustered face, living room floor, warm light, medium shot"
+    },
+    {
+     "id": "p04",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, leaning against the wall, half-lidded eyes, smirking, arms crossed, indoor lighting, upper body shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：ことね说破咲季怕被妹妹看到自己邋遢的一面，咲季脸红。",
+   "plot": "ことね靠近咲季，低声说她怕被佑芽看到房间乱；咲季脸涨红，无法反驳。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, crouching next to hanami_saki and whispering, one hand near mouth, teasing expression, close-up on two girls, soft light"
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, blushing deeply, looking away, hugging the cardboard box tightly, embarrassed expression, living room, warm light, medium close-up"
+    }
+   ]
+  },
+  {
+   "beat": "合：咲季改口说“宇宙暗器要好好回收”，ことね憋笑附和。",
+   "plot": "咲季清清嗓子，一本正经地宣布要好好回收‘宇宙暗器’；ことね憋着笑点头。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing up straight with the cardboard box, clearing throat, dignified but still blushing, living room, afternoon light, full shot"
+    },
+    {
+     "id": "p08",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, covering mouth to stifle laughter, nodding, eyes crinkled, standing beside hanami_saki, warm indoor light, medium shot"
+    }
+   ]
+  }
+ ]
+}

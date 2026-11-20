@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261119-053020-zz8e",
+  "type": "image",
+  "createdAt": "2026-11-19T05:31:07.254Z",
+  "prompt": {
+    "positive": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, hanami ume, gakuen idolmaster, blonde hair, green eyes, long hair, cheerful, little sister, idolmaster",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 3877213521
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "gpt-image-2_anima-base1_v1-1.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "cum_beam_anima.safetensors",
+      "kind": "scene",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "25cdf037-88c5-4f55-8ada-619005081353",
+        "revision": 1,
+        "name": "hanami_training_8p-persona"
+      },
+      "plot": {
+        "id": "4a4cbe48-2fb6-4eba-a122-8954b00be863",
+        "revision": 1,
+        "name": "ume_kotone_locker-scene-p34"
+      },
+      "work": {
+        "id": "06536e58-fb61-4ce6-ba33-9c102e1714bf",
+        "revision": 1,
+        "name": "idolmaster"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "gpt-image-2_anima-base1_v1-1.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "cum_beam_anima.safetensors",
+        "kind": "scene",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

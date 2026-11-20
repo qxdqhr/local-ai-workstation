@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261119-170021-e5bd",
+  "type": "image",
+  "createdAt": "2026-11-19T17:01:13.061Z",
+  "prompt": {
+    "positive": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, sleeveless, necktie, black skirt, thighhighs, young adult woman, idol, white gardening apron, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 4036333781
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "ba_nai_style_v1.safetensors",
+      "kind": "style",
+      "strength_model": 0.8,
+      "strength_clip": 0.8,
+      "strengthSource": "policy",
+      "trigger": ""
+    },
+    {
+      "name": "maid bikini_anima_V1.0.safetensors",
+      "kind": "clothing",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "1eb68820-a254-4b6f-9a40-ba5ecaf4df49",
+        "revision": 1,
+        "name": "miku_sowing_4p-persona"
+      },
+      "plot": {
+        "id": "b6c64dd3-4c50-474f-a1eb-84e92fd53427",
+        "revision": 1,
+        "name": "temari_diet_10p-scene-p06"
+      },
+      "work": {
+        "id": "03432a29-a92d-4946-bc03-200cd2c46278",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "ba_nai_style_v1.safetensors",
+        "kind": "style",
+        "strength_model": 0.8,
+        "strength_clip": 0.8,
+        "strengthSource": "policy",
+        "trigger": ""
+      },
+      {
+        "name": "maid bikini_anima_V1.0.safetensors",
+        "kind": "clothing",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

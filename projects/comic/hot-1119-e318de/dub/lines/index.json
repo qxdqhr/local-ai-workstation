@@ -1,0 +1,82 @@
+{
+  "p01:0": {
+    "text": "封は、わたしがする。",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p04:0": {
+    "text": "一人の方が早いから。",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p06:0": {
+    "text": "……べつに、覚えてないけど。",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p07:0": {
+    "text": "封、明日は新しいのにするから。",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\害羞\\……なにその変なたとえ。もう……笑っちゃったじゃない。.wav"
+  },
+  "p02:0": {
+    "text": "なにしてるの、お姉ちゃん。",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海佑芽/参考音频/参考音频/无特殊感情/ぜーんぜん、いいのが思い浮かばないんです。.wav"
+  },
+  "p03:0": {
+    "text": "わたしも手伝う！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海佑芽/参考音频/参考音频/无特殊感情/ぜーんぜん、いいのが思い浮かばないんです。.wav"
+  },
+  "p05:0": {
+    "text": "この卵焼き……先週食べたいって言っただけなのに。",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\惊讶\\ってうわぁぁっ！？ いったいどうしたんですかその顔！？.wav"
+  },
+  "p08:0": {
+    "text": "じゃあ毎日、兵器庫の点検だね！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\欣喜\\あたしにとっては、きっと……トップアイドルになるよりも大切です。.wav"
+  }
+}

@@ -1,0 +1,137 @@
+{
+ "theme": "要强的姐姐把引擎声比作约定，终于坦白自己也想被听见。",
+ "characterTags": [
+  "saki_and_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "V8的约定",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季把音乐教室的旧音箱搬到走廊，宣布要听V8声浪练节奏感。",
+   "plot": "课间走廊，咲季抱着旧音箱，认真地说要拿引擎声当节拍器。ことね路过，一脸疑惑。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing in a school hallway holding an old speaker, morning side light, confident expression, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "このエンジン音、リズム練習に使うわ。",
+       "zh": "这引擎声，我要拿来练节奏。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing in hallway looking at speaker with puzzled face, soft indoor light, medium close-up",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "は？何の話？",
+       "zh": "哈？你在说什么？",
+       "tone": "疑惑"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：ことね发现音箱里放的只是旧比赛录音，咲季嘴硬说是预习。",
+   "plot": "午休的教室，ことね拿起音箱看接口，发现连着手机放着F1旧录音。咲季抢回，嘴硬说2030年回归前要先熟悉。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, sitting at classroom desk examining speaker with tilted head, warm window light, close-up",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "これ、ただの古いレース音源でしょ。",
+       "zh": "这不就是旧的比赛录音吗。",
+       "tone": "别无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, snatching speaker back with blushing cheeks, classroom background, warm light, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "2030年に戻るんだから、予習よ！",
+       "zh": "2030年要回归的，我这是预习！",
+       "tone": "别扭"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：ことね说破咲季其实想去看比赛，咲季低头承认自己也想被听见。",
+   "plot": "放学后的走廊，ことね轻声说“你想去现场吧”，咲季抱紧音箱，小声说引擎声很诚实。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing in after-school hallway with sunset light, looking gently at hanami_saki off-screen, soft smile, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "本当は、見に行きたいんでしょ。",
+       "zh": "其实，你是想去看吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, hugging old speaker to chest, eyes downcast, sunset hallway lighting, close-up on face",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "エンジン音って、正直でいいなって。",
+       "zh": "引擎声很诚实，挺好的。",
+       "tone": "弱气"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：ことね递出入场券，咲季终于承认“2030年，一起去吧”。",
+   "plot": "教室门口，ことね把两张打印的观赛券塞给咲季，咲季愣住后别扭道谢。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, handing two printed tickets to hanami_saki, classroom door background, warm evening light, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "はい、先行予約。二枚だけど。",
+       "zh": "给，先行预约。只有两张。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding tickets with surprised then tsundere smile, old speaker under arm, sunset glow, medium close-up",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "……2030年、一緒に行くわよ。",
+       "zh": "……2030年，一起去哦。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

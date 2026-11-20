@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "jobId": "20261120-040000-1z2p",
+  "type": "image",
+  "createdAt": "2026-11-20T04:00:50.555Z",
+  "prompt": {
+    "positive": "1girl, solo, teenage girl, idol, wide shot of the inside of the giant flower bud, soft red and green petals forming a chamber, the nude girl pulled down into it by vines, glowing pollen floating in the air, dim light, vocaloid",
+    "negative": ""
+  },
+  "image": {
+    "file": "image-0.png",
+    "width": 896,
+    "height": 1152,
+    "seed": 2265327950
+  },
+  "model": {
+    "modelVersion": "anima-v1.0",
+    "mode": "t2i",
+    "denoise": null
+  },
+  "loras": [
+    {
+      "name": "anima-highres-aesthetic-boost.safetensors",
+      "kind": "quality",
+      "strength_model": 1,
+      "strength_clip": 1,
+      "strengthSource": "hint",
+      "trigger": ""
+    },
+    {
+      "name": "jiraikei_anima_V1.0.safetensors",
+      "kind": "clothing",
+      "strength_model": 1.05,
+      "strength_clip": 1.05,
+      "strengthSource": "policy",
+      "trigger": ""
+    }
+  ],
+  "random": {
+    "promptSources": {
+      "character": {
+        "id": "0a633aa6-b40f-4426-a3c8-fb7ee9a7e715",
+        "revision": 1,
+        "name": "temari_diet_10p-persona"
+      },
+      "plot": {
+        "id": "53d5a963-fa80-4e82-bb7c-b10febfd334b",
+        "revision": 1,
+        "name": "miku_seeding_8p-scene-p27"
+      },
+      "work": {
+        "id": "03432a29-a92d-4946-bc03-200cd2c46278",
+        "revision": 1,
+        "name": "vocaloid"
+      }
+    },
+    "loraSources": [
+      {
+        "name": "anima-highres-aesthetic-boost.safetensors",
+        "kind": "quality",
+        "strength_model": 1,
+        "strength_clip": 1,
+        "strengthSource": "hint",
+        "trigger": ""
+      },
+      {
+        "name": "jiraikei_anima_V1.0.safetensors",
+        "kind": "clothing",
+        "strength_model": 1.05,
+        "strength_clip": 1.05,
+        "strengthSource": "policy",
+        "trigger": ""
+      }
+    ]
+  },
+  "sources": {
+    "app": "local-ai-workstation",
+    "version": "1"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  }
+}

@@ -1,0 +1,137 @@
+{
+ "theme": "要强的咲季偷偷为妹妹做蜘蛛侠便当，被ことね看穿后终于承认自己想被妹妹夸奖。",
+ "characterTags": [
+  "saki_and_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "蛛丝与便当",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季对着厨房大喊自己是蜘蛛侠，反常得让人愣住。",
+   "plot": "午休时间的家庭科教室，咲季系着围裙、手里举着海苔，突然摆出英雄姿势喊出一句怪话。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, wearing apron in home economics classroom, holding a sheet of nori like a mask, dramatic pose in afternoon sunlight through window, comic high angle, clean bright colors",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "私は…スパイダーマンよ！",
+       "zh": "我……是蜘蛛侠哦！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, frozen with nori in hand, embarrassed blush, kitchen counter with bento boxes in soft daylight, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "…今の、聞いた？",
+       "zh": "……刚才那句，你听到了？",
+       "tone": "别扭"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：ことね撞见便当里的蜘蛛网图案，咲季嘴硬说只是练习。",
+   "plot": "ことね推门进来，看到便当里用海苔拼出的蛛网图案，咲季慌忙盖盖子，解释得断断续续。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing at classroom door with arms crossed, raising one eyebrow, warm afternoon light, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "それ、蜘蛛の巣？",
+       "zh": "那个，是蜘蛛网？",
+       "tone": "疑惑"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, hands covering bento box, blushing, seaweed pieces scattered on counter, slightly messy kitchen, close-up with soft light",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ち、違うわ。練習よ、練習。",
+       "zh": "不、不是啦。是练习，练习。",
+       "tone": "焦急"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：ことね直接说破——是想做给妹妹吧；咲季沉默后小声承认。",
+   "plot": "ことね拉过椅子坐下，语气不饶人却放软，说自己也想要有人为自己做便当。咲季别过头，终于低声认了。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, sitting on a chair leaning forward, faint gentle smile, warm light, medium close-up",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "妹に、見せたいんでしょ。",
+       "zh": "是想给妹妹看吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, looking away with reddened cheeks, hands clenched on apron, quiet kitchen background, side light, close-up",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "…うるさいわね。そうよ。",
+       "zh": "……真啰嗦。是啊。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：咲季重新摆出英雄姿势，说出真正的理由，扣回第一格的台词。",
+   "plot": "咲季深吸一口气，举起完成好的蛛网便当，承认自己想当妹妹的英雄；ことね憋笑别开脸。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding up a finished bento with seaweed web pattern, small proud smile, sunset light through window, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "妹の前では、ヒーローでいたいの。",
+       "zh": "在妹妹面前，我想当英雄。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, turning away hiding a smile with hand, hanami_saki partially visible in background, warm sunset classroom, two-shot depth, soft glow",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "なら、顔は笑顔でしょ。",
+       "zh": "那脸上就该是笑容吧。",
+       "tone": "别扭"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

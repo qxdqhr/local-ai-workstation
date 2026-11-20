@@ -1,0 +1,73 @@
+{
+ "theme": "从一张相似的照片开始，姐妹在日常摩擦中触及“被记住”的别扭与温柔。",
+ "characterTags": [
+  "saki_and_ume"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "谁的照片？",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：咲季盯着手机，突然说要把“那张照片”藏起来。",
+   "plot": "咲季看到手机上一条关于孩子不认识某历史人物的新闻，扭头严肃地对妹妹说要把家里的老照片收好。佑芽完全不明白姐姐在说什么。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing in a cozy living room, holding a smartphone with a serious frown, looking up from the screen, warm evening light, medium close-up"
+    },
+    {
+     "id": "p02",
+     "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, sitting on a sofa with a snack in hand, tilting head in confusion, bright indoor lighting, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：佑芽翻出相册，指着一张很像姐姐的照片，咲季慌神。",
+   "plot": "佑芽从书架翻出旧相册，指着里面一张人物肖像说像姐姐。咲季急忙抢过相册合上，表情别扭。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, kneeling on the floor with an old photo album open, pointing at a page, curious smile, soft afternoon light through window, medium shot"
+    },
+    {
+     "id": "p04",
+     "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, leaning over to snatch the album, flustered expression with blush, hand outstretched, dynamic angle, warm indoor lighting, close-up on upper body"
+    }
+   ]
+  },
+  {
+   "beat": "转：咲季小声承认，自己怕被忘记，佑芽认真说不会忘。",
+   "plot": "咲季抱着相册，别扭地解释自己只是担心有些事被忘记。佑芽握着姐姐的手，表情认真地说自己会一直记得。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding the photo album to her chest, looking down with a conflicted expression, soft blush, dim warm lighting, close-up"
+    },
+    {
+     "id": "p06",
+     "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, holding saki's hand with both hands, looking up with a determined gentle smile, warm light, close-up on hands and faces"
+    }
+   ]
+  },
+  {
+   "beat": "合：咲季笑着把照片放回原处，承认“想要被记住才要强”。",
+   "plot": "咲季被妹妹的话逗笑，把相册放回书架，自嘲地说原来自己这么要强是因为想被记住。画面定格在两人的笑容上，兑现第一格“把照片收起来”的钩子。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, putting the album back on the shelf with a soft smile, relaxed shoulders, warm room lighting, medium shot"
+    },
+    {
+     "id": "p08",
+     "scene": "hanami_saki and hanami ume, two girls, gakuen idolmaster, standing side by side in the living room, saki ruffling ume's hair, both smiling, warm sunset light filling the room, full shot"
+    }
+   ]
+  }
+ ]
+}

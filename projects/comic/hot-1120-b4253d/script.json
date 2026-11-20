@@ -1,0 +1,485 @@
+{
+ "theme": "リーリヤ用一本写满“和诗央一起做的事”的笔记本逼诗央承认：新图景不是画出来的，是一起走出来的。",
+ "characterTags": [
+  "katsuragi_lilja"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "新图景在画布外",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场，リーリヤ抱着巨型画布冲进教室，画布上贴满写字的便签。",
+   "plot": "リーリヤ扛着比自己还高的画布冲进教室，画布表面贴满彩色便签。诗央放下咖啡，第一反应是数便签。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, carrying a giant rolled canvas covered with colorful sticky notes, bursting through classroom door, morning light, dynamic composition, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "新しい図景、持ってきた！",
+       "zh": "我把新图景带来了！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, sitting at desk with coffee cup, calmly counting sticky notes on the canvas, classroom background, soft morning light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "付箋、多すぎ。",
+       "zh": "便签也太多了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境，画布展开占满教室，便签上全是想和诗央一起做的事。",
+   "plot": "画布展开后占满半个教室，リーリヤ指着便签说每一张都是“新图景”的碎片。诗央被挤到墙角。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, unrolling the huge canvas, sticky notes fluttering, desks pushed aside, comedic angle, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "一枚ずつ、願いなの。",
+       "zh": "每一张都是愿望。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, pressed against the wall, looking at the canvas covering the floor, deadpan, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾，リーリヤ要求诗央在每张便签上签名才算“共绘”。",
+   "plot": "リーリヤ递笔给诗央，说只有两人都签名的便签才能拼成图景。诗央嫌麻烦。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, holding out a pen with both hands, determined expression, canvas with sticky notes behind her, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "ここに、サインして。",
+       "zh": "在这里签名吧。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, crossing arms, raising one eyebrow, classroom with giant canvas, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "意味あるの、それ。",
+       "zh": "这有意义吗。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调，リーリヤ说一个人签名的图景不完整，诗央姑且听着。",
+   "plot": "リーリヤ解释一个人画的图景缺一块，诗央嘴上嫌弃却没走开。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, looking up at tall canvas, soft window light, earnest expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "一人じゃ、欠けるの。",
+       "zh": "一个人会缺一块。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, leaning against desk, soft smile, looking at lilja, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "まあ、聞くけど。",
+       "zh": "好吧，我听着。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪，リーリヤ调颜料并按“和诗央一起用”分类。",
+   "plot": "リーリヤ把颜料管按“和诗央一起用”分成两堆，詩央看着自己的名字被写在每管颜料上。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, arranging paint tubes into two piles, writing labels with a marker, focused expression, classroom art supplies, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "これは、詩央と使う色。",
+       "zh": "这是和诗央一起用的颜色。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, picking up a paint tube with her name written on it, slightly exasperated, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "私の名前、書くな。",
+       "zh": "别写我名字。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级，诗央指出便签上的事根本画不出来。",
+   "plot": "诗央随手翻看便签，上面写着“一起看夕阳”“一起迷路”，她质问这怎么画。リーリヤ语塞。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding a sticky note up to the light, skeptical expression, canvas behind, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "これ、絵にできる？",
+       "zh": "这个能画出来？",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, frozen with paintbrush in hand, mouth open, no words, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔，诗央随口说“想要的东西不会自己来”，リーリヤ当场记笔记，镜头拍到本子上已有旧字迹。",
+   "plot": "诗央边收拾边说想要的东西不会自己来，リーリヤ立刻掏出笔记本写，本子翻页时露出前面密密麻麻的旧字迹，诗央没注意。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, shrugging while holding a paint tube, casual posture, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "欲しい物は、来ないよ。",
+       "zh": "想要的东西不会自己来。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, writing in a small notebook, pages flipped showing dense old handwriting, camera angle showing the notebook but sena in background not looking, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "メモ、メモ。",
+       "zh": "记下来，记下来。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合，诗央发现リーリヤ把“新机遇”也分类贴了便签，吐槽便签比画多。",
+   "plot": "诗央看到画布角落贴满写着“机遇①”“机遇②”的便签，吐槽便签比画还多。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, carefully sticking another label on the canvas corner, proud expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "これが機会その一。",
+       "zh": "这是机遇其一。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, facepalming, canvas covered with more sticky notes than paint, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "絵より付箋が多い。",
+       "zh": "便签比画还多。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面，诗央捡起掉落的笔记本，发现上面全是“和诗央一起”的旧记录。",
+   "plot": "笔记本从桌上滑落，诗央捡起来，翻到前面发现写满了过去和诗央一起做过的小事，日期从几个月前开始。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding an open notebook, eyes widened in surprise, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "これ、前から…",
+       "zh": "这上面，从以前就……",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, blushing and reaching for the notebook, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "返して！",
+       "zh": "还给我！",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近，诗央问为什么全是她，リーリヤ说因为想一起看图景。",
+   "plot": "诗央直接问，リーリヤ小声承认所有便签和笔记都是为了能和诗央一起看同样的图景。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, looking down at lilja with gentle curiosity, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "なんで、私ばっかり。",
+       "zh": "为什么全是我。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, looking down, fiddling with a sticky note, blushing, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "同じ図景、見たかったの。",
+       "zh": "我想看同样的图景。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮，诗央拿起笔在便签上签名，说“放学前画得完的部分，画”。",
+   "plot": "诗央不再吐槽，拿起笔在便签上签下名字，同时回应当初“时间不够”的顾虑。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, signing a sticky note with a pen, small smile, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "放学前、描ける分だけ。",
+       "zh": "放学前画得完的部分。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, standing beside juo_sena, both facing canvas, surprised happy expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "はい！",
+       "zh": "好！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满，两人手在画布上交叠，谁也没松，线条歪扭却不停。",
+   "plot": "两人各握一支笔同时画，手在画布上交叠，谁也没松手，线条乱成一团但没人停下。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, and juo_sena, both holding paintbrushes over canvas, hands overlapping on the canvas, chaotic lines, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "線が、重なる！",
+       "zh": "线条重叠了！",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing while painting, hands still overlapping with lilja's, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "これでいいんだよ。",
+       "zh": "这样就好。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾，诗央说新图景不在画布上，在便签写的那些事里。",
+   "plot": "诗央放下笔，看着画布和笔记本，说新图景是画布外那些一起做的事。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing back from the messy painting, warm smile, holding the notebook, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "図景は、画布の外にある。",
+       "zh": "图景在画布外面。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, tilting head, looking at the notebook then at sena, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "画布の、外？",
+       "zh": "画布外面？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子，リーリヤ想起最初扛来的便签，现在每一张都被签了名。",
+   "plot": "リーリヤ一张张翻看便签，发现所有便签都有了两人的签名。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, touching a signed sticky note gently, soft expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "全部、サインされた。",
+       "zh": "全都签上名了。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, nodding while cleaning brushes, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "次は、本物の図景を見に行こう。",
+       "zh": "下次去看真正的图景吧。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点，リーリヤ说今天就是新机遇，诗央轻轻应了一声。",
+   "plot": "リーリヤ抱着笔记本说今天就是新机遇，诗央没有反驳。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, hugging notebook to chest, looking at sena with soft smile, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "katsuragi_lilja",
+       "text": "今日が、新しい機会。",
+       "zh": "今天就是新机遇。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, waving hand dismissively but smiling, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "大げさ。",
+       "zh": "太夸张了。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：留白或余韵，夕阳下巨布留在教室中央，两人背影出门，最后一句金句给诗央。",
+   "plot": "放学后，两人并肩走出教室，夕阳照在画布上，诗央留下最后一句话。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform, and juo_sena walking out of the classroom side by side, sunset light through window, canvas left in the center, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, looking back at the canvas with a warm smile, then at lilja, sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "明日、この続きを描こう。",
+       "zh": "明天，画这个的后续吧。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "共绘新图景 共话新机遇",
+  "url": "https://m.baidu.com/s?word=%E5%85%B1%E7%BB%98%E6%96%B0%E5%9B%BE%E6%99%AF+%E5%85%B1%E8%AF%9D%E6%96%B0%E6%9C%BA%E9%81%87&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-8a8cb4253d",
+  "generatedAt": "2026-11-19T22:01:15.358Z",
+  "cast": [
+   "katsuragi_lilja",
+   "juo_sena"
+  ]
+ }
+}

@@ -517,6 +517,13 @@ def cmd_export(args):
     spec_dir = os.path.dirname(spec_path)
     spec = json.load(open(spec_path, encoding="utf-8"))
     project = os.path.basename(spec_dir)
+    if spec.get("characterMode") == "cast-v1":
+        project_dir = os.path.dirname(os.path.dirname(spec_dir)) if os.path.basename(os.path.dirname(spec_dir)) == "runs" else spec_dir
+        registry_file = os.path.join(project_dir, "characters.json")
+        if os.path.isfile(registry_file):
+            registry = json.load(open(registry_file, encoding="utf-8"))
+            spec["characters"] = registry["characters"]
+            spec["characterRevision"] = registry["revision"]
     pages_dir = os.path.join(spec_dir, "pages")
 
     page_files = []
@@ -541,11 +548,11 @@ def cmd_export(args):
         "标题: %s" % spec.get("title", ""),
         "导出时间: %s" % datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "",
-        "角色 tag: %s" % spec.get("character_tag", ""),
+        ("项目角色: %s" % ", ".join(c["name"] for c in spec.get("characters", []))) if spec.get("characterMode") == "cast-v1" else ("角色 tag: %s" % spec.get("character_tag", "")),
         "风格 tag: %s" % spec.get("style_tag", ""),
         "负向 tag: %s" % spec.get("negative_tag", ""),
         "全篇种子: %s" % spec.get("seed", "（无，各格自带）"),
-        "人设段(全篇): %s" % (spec.get("persona") or "（用词库 _persona 默认）"),
+        ("公共补充: %s" % spec.get("commonPrompt", "")) if spec.get("characterMode") == "cast-v1" else ("人设段(全篇): %s" % (spec.get("persona") or "（用词库 _persona 默认）")),
         "负向(全篇): %s" % (spec.get("negative") or "（用词库默认）"),
         "",
         "成品页 %d 张：" % len(page_files),
@@ -556,6 +563,9 @@ def cmd_export(args):
     for panel in spec.get("panels", []):
         lines.append("  %s  seed=%s" % (panel.get("id"), panel.get("seed", "（继承全篇）")))
         lines.append("      剧情: %s" % panel.get("scene", ""))
+        if spec.get("characterMode") == "cast-v1":
+            by_id = {c["id"]: c["name"] for c in spec.get("characters", [])}
+            lines.append("      出场角色: %s" % ", ".join(by_id.get(cid, cid) for cid in panel.get("cast", [])))
         for bubble in panel.get("dialogue") or []:
             lines.append("      对白[%s]: %s" % (bubble.get("kind", "speech"), bubble.get("text", "")))
 
@@ -572,7 +582,10 @@ def cmd_export(args):
             for extra in ("comic.json", "layout.json", "fixes.json"):
                 src = os.path.join(spec_dir, extra)
                 if os.path.exists(src):
-                    zf.write(src, extra)
+                    if extra == "comic.json" and spec.get("characterMode") == "cast-v1":
+                        zf.writestr(extra, json.dumps(spec, ensure_ascii=False, indent=2))
+                    else:
+                        zf.write(src, extra)
         zf.writestr("manifest.txt", "\n".join(lines) + "\n")
 
     size = os.path.getsize(dest)

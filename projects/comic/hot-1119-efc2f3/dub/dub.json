@@ -1,0 +1,60 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "この切符、受け取って。",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "それ、私に言うの？",
+      "speaker": "kotone",
+      "tone": "惊讶+吐槽"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "『相手役、ことね』って。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "か、返して！",
+      "speaker": "saki",
+      "tone": "抓狂"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "無理に演らなくていい。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "笑ったら…許さないから。",
+      "speaker": "saki",
+      "tone": "别扭+责怪"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "台本書く暇あったら、直接誘えば？",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "……ばか。",
+      "speaker": "saki",
+      "tone": "害羞"
+    }
+  ],
+  "textLang": "ja"
+}

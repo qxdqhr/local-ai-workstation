@@ -1,0 +1,70 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "任せて！英語で交渉するわ！",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "その英語、合ってるの？",
+      "speaker": "kotone"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "えっと…ディスカウント…プリーズ？",
+      "speaker": "saki"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "もう、貸して。私がやる。",
+      "speaker": "kotone"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "この値段でどう？",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "ありがと…助かったわ。",
+      "speaker": "saki",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p06",
+      "index": 1,
+      "text": "無理しなくていいのに。",
+      "speaker": "kotone"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "英語は苦手なのよ…",
+      "speaker": "saki",
+      "tone": "弱气"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "次は教えてあげる。",
+      "speaker": "kotone",
+      "tone": "轻快"
+    },
+    {
+      "panel": "p08",
+      "index": 1,
+      "text": "期待してるわ！",
+      "speaker": "saki",
+      "tone": "欣喜"
+    }
+  ],
+  "textLang": "ja"
+}

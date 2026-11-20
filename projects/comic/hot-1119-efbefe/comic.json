@@ -1,0 +1,84 @@
+{
+ "title": "谁的照片？",
+ "character_tag": "saki_and_ume",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "hanami saki and hanami ume, 2girls, gakuen_idolmaster, red hair and brown long hair, sisters, school idol uniforms",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing in a cozy living room, holding a smartphone with a serious frown, looking up from the screen, warm evening light, medium close-up"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, sitting on a sofa with a snack in hand, tilting head in confusion, bright indoor lighting, medium shot"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, kneeling on the floor with an old photo album open, pointing at a page, curious smile, soft afternoon light through window, medium shot"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, leaning over to snatch the album, flustered expression with blush, hand outstretched, dynamic angle, warm indoor lighting, close-up on upper body"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding the photo album to her chest, looking down with a conflicted expression, soft blush, dim warm lighting, close-up"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, holding saki's hand with both hands, looking up with a determined gentle smile, warm light, close-up on hands and faces"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "hanami_saki, gakuen idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, putting the album back on the shelf with a soft smile, relaxed shoulders, warm room lighting, medium shot"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "hanami_saki and hanami ume, two girls, gakuen idolmaster, standing side by side in the living room, saki ruffling ume's hair, both smiling, warm sunset light filling the room, full shot"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ]
+  }
+ ],
+ "seed": 20260214
+}
