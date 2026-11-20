@@ -8,6 +8,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { localAiRoot } from "../config.ts";
+import { configuredFonts } from "../settings.ts";
 import { detectComfyPython, detectIndexPython } from "../env.ts";
 
 export { localAiRoot };
@@ -52,16 +53,46 @@ export const COMIC_PATHS: ComicPaths = new Proxy({} as ComicPaths, {
 });
 
 /**
- * 中文气泡字体候选。与 scripts/comic/comic.py 的 DEFAULT_FONTS 是同一份清单，
- * 由 render.ts 通过 --fonts 传给 Python，避免两边各维护一份。
+ * 中文气泡字体候选（2026-11-20 迁移解耦）。
+ *
+ * 以前只有 4 条 Windows 路径，换到 macOS/Linux 直接没字可用。
+ * 现在按优先级合并三处，谁先命中用谁：
+ * 1. `config.json` 的 `fonts`（数组，绝对路径）
+ * 2. 环境变量 `WS_FONTS`（`;` 或 `:` 分隔）
+ * 3. 按平台猜的默认清单
+ * 最终清单会通过 `--fonts` 传给 `scripts/comic/comic.py`，两边不用各维护一份。
  */
-export const FONT_CANDIDATES = [
-  "C:\\Windows\\Fonts\\msyhbd.ttc",
-  "C:\\Windows\\Fonts\\msyh.ttc",
-  "C:\\Windows\\Fonts\\simhei.ttf",
-  "C:\\Windows\\Fonts\\simsun.ttc",
-];
+function platformFontDefaults(): string[] {
+  if (process.platform === 'win32') {
+    return [
+      'C:\\Windows\\Fonts\\msyhbd.ttc',
+      'C:\\Windows\\Fonts\\msyh.ttc',
+      'C:\\Windows\\Fonts\\simhei.ttf',
+      'C:\\Windows\\Fonts\\simsun.ttc',
+    ];
+  }
+  if (process.platform === 'darwin') {
+    return [
+      '/System/Library/Fonts/PingFang.ttc',
+      '/System/Library/Fonts/STHeiti Medium.ttc',
+      '/Library/Fonts/Arial Unicode.ttf',
+    ];
+  }
+  return [
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',
+    '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+    '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
+    '/usr/share/fonts/truetype/arphic/uming.ttc',
+  ];
+}
 
+export const FONT_CANDIDATES: string[] = (() => {
+  const fromEnv = (process.env.WS_FONTS ?? '').trim();
+  const envList = fromEnv ? fromEnv.split(process.platform === 'win32' ? ';' : ':').map((s) => s.trim()).filter(Boolean) : [];
+  return [...configuredFonts(), ...envList, ...platformFontDefaults()];
+})();
+
+/** 优先返回「真的存在」的字体；一个都没有就把候选清单原样交出去（让 Python 报清晰错误）。 */
 export function firstExistingFont(): string[] {
   const found = FONT_CANDIDATES.filter((p) => fs.existsSync(p));
   return found.length ? found : FONT_CANDIDATES;

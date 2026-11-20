@@ -29,6 +29,18 @@ export interface LocalAiSettings {
   ui: {
     locale: string;
   };
+  /**
+   * 字体候选（按顺序取第一个存在的）。出图/字幕都用这份。
+   * 不填就用按平台猜的默认清单（Windows msyh/simhei、macOS PingFang、Linux Noto CJK）。
+   */
+  fonts?: string[];
+  /**
+   * conda 的 envs 根目录候选（`<envs>/<环境名>/python.exe`）。
+   * 迁移到新机器、conda 装在非常规位置时填这里，或设环境变量 `CONDA_ENVS_DIRS`。
+   */
+  condaEnvs?: string[];
+  /** 有声漫画用的 GPT-SoVITS api_v2（默认 9880）；端口被占时改这里。 */
+  dub?: { apiPort: number };
 }
 
 export interface SettingsIssue {
@@ -68,6 +80,12 @@ function defaultRoot(): string {
   if (env) return path.resolve(env);
   const cwd = process.cwd();
   return path.basename(cwd).toLowerCase() === "workstation" ? path.resolve(cwd, "..") : path.resolve(cwd);
+}
+
+function asStringList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const list = value.filter((item): item is string => typeof item === "string" && Boolean(item.trim()));
+  return list.length ? list.map((item) => item.trim()) : undefined;
 }
 
 function asString(value: unknown, fallback = ""): string {
@@ -145,6 +163,7 @@ export function loadSettings(bootstrap: SettingsBootstrap = {}): LoadedSettings 
   }
 
   const rawDownload = raw && typeof raw.download === "object" && raw.download ? (raw.download as Record<string, unknown>) : {};
+  const rawDub = raw && typeof raw.dub === "object" && raw.dub ? (raw.dub as Record<string, unknown>) : {};
   const rawUi = raw && typeof raw.ui === "object" && raw.ui ? (raw.ui as Record<string, unknown>) : {};
 
   const settings: LocalAiSettings = {
@@ -161,6 +180,9 @@ export function loadSettings(bootstrap: SettingsBootstrap = {}): LoadedSettings 
     ui: {
       locale: asString(rawUi.locale, "zh-CN"),
     },
+    fonts: asStringList(raw?.fonts),
+    condaEnvs: asStringList(raw?.condaEnvs),
+    dub: { apiPort: asPort(rawDub.apiPort, 9880) },
   };
 
   if (!exists) {
@@ -204,6 +226,17 @@ export function mergeSettings(current: LocalAiSettings, raw: unknown): { next: L
     ui: {
       locale: typeof bodyUi.locale === "string" ? bodyUi.locale : current.ui.locale,
     },
+    fonts: Array.isArray(body.fonts) ? body.fonts.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : current.fonts,
+    condaEnvs: Array.isArray(body.condaEnvs)
+      ? body.condaEnvs.filter((item): item is string => typeof item === "string" && Boolean(item.trim()))
+      : current.condaEnvs,
+    dub: {
+      apiPort: asPort(
+        (body.dub && typeof body.dub === "object" ? (body.dub as Record<string, unknown>).apiPort : undefined) ??
+          current.dub?.apiPort,
+        9880,
+      ),
+    },
   };
 
   const used = new Set<number>();
@@ -242,3 +275,50 @@ export function defaultSettings(): LocalAiSettings {
 }
 
 export { DEFAULT_SERVICES, SERVICE_IDS };
+
+/**
+ * 字体 / conda / dub 端口的便捷读取。
+ *
+ * 注意：这几个函数**不**走 config.ts 的缓存（那会形成 settings → config → settings 的循环），
+ * 直接用文件里的值，没有就回默认。渲染一帧才读一次，开销可以忽略。
+ */
+/**
+ * 这几项读取要跟着「调用方注入的 root」走（测试用 configureCore、插件用 bootstrap）。
+ * settings.ts 不能 import config.ts（那会循环），所以由 config.ts 把 bootstrap 推过来。
+ */
+let settingsBootstrap: SettingsBootstrap = {};
+
+export function setSettingsBootstrap(next: SettingsBootstrap): void {
+  settingsBootstrap = { ...next };
+}
+
+function readSettings(): LocalAiSettings {
+  try {
+    return loadSettings(settingsBootstrap).settings;
+  } catch {
+    return loadSettings({}).settings;
+  }
+}
+
+/** 字体候选（设置里没写就返回空数组，由 comic/paths.ts 决定平台默认值）。 */
+export function configuredFonts(): string[] {
+  const list = readSettings().fonts;
+  return Array.isArray(list) ? list.filter((item) => typeof item === 'string' && item.trim()) : [];
+}
+
+/** conda envs 根目录候选（设置优先，其次是环境变量 `CONDA_ENVS_DIRS`，最后是平台默认）。 */
+export function configuredCondaEnvs(): string[] {
+  const list = readSettings().condaEnvs;
+  const fromFile = Array.isArray(list) ? list.filter((item) => typeof item === 'string' && item.trim()) : [];
+  if (fromFile.length) return fromFile;
+  const env = (process.env.CONDA_ENVS_DIRS ?? '').trim();
+  return env ? env.split(path.delimiter).map((item) => item.trim()).filter(Boolean) : [];
+}
+
+/** 有声漫画 api_v2 端口（默认 9880，可用 `DUB_API_PORT` 覆盖）。 */
+export function configuredDubPort(): number {
+  const fromEnv = Number(process.env.DUB_API_PORT);
+  if (Number.isInteger(fromEnv) && fromEnv > 0 && fromEnv < 65536) return fromEnv;
+  const port = Number(readSettings().dub?.apiPort);
+  return Number.isInteger(port) && port > 0 && port < 65536 ? port : 9880;
+}

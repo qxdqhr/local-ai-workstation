@@ -70,10 +70,30 @@ npm run doctor
 6. 投稿页 `bili upload list` —— 验证 CLI
 7. 词格工具 tab —— 验证 3100 子进程
 
-## 七、还没解耦的地方（已知，按优先级）
+## 七、可配置项（2026-11-20 补齐）
 
-1. `scripts/comic/comic.py` 默认字体只有 Windows 路径（可用 `--fonts` 覆盖，但没有探 Linux 常见字体的默认候选）
-2. `packages/core/src/env.ts` 的 conda 探测目录：`D:\anaconda3\envs`、`~/anaconda3/envs`、`~/miniconda3/envs`、`C:\ProgramData\anaconda3\envs` —— 装在别处要靠环境变量
-3. `work/scripts/*` 一批一次性脚本仍写死 `D:\anaconda3\envs\GPTSoVits\python.exe`（`work/` 不入库，属临时脚本）
-4. GPT-SoVITS 的 dub 引擎端口 `9880` 是常量（`DUB_API_PORT`），改端口要改代码
-5. `tests`/`docs` 里还有少量旧机器示例路径（不影响运行）
+`config.json` 里这三段以前写死在代码里，现在都能配：
+
+| 配置 | 作用 | 默认 / 环境变量 |
+| --- | --- | --- |
+| `fonts: string[]` | 中文气泡字体候选（按顺序取第一个存在的），通过 `--fonts` 传给 `comic.py` | 空 → 按平台猜（Windows 微软雅黑、macOS 苹方、Linux Noto CJK）；环境变量 `WS_FONTS`（`;`/`:` 分隔）追加 |
+| `condaEnvs: string[]` | conda 的 `envs` 根目录候选（`<envs>/<环境名>/python.exe`） | 空 → `CONDA_ENVS_DIRS` → `CONDA_PREFIX` 反推 → 平台常见位置 |
+| `dub.apiPort: number` | 有声漫画用的 GPT-SoVITS `api_v2` 端口 | 9880；环境变量 `DUB_API_PORT` 优先 |
+
+例子：
+
+```json
+{
+  "fonts": ["D:\\fonts\\SourceHanSansSC-Bold.otf"],
+  "condaEnvs": ["E:\\conda\\envs"],
+  "dub": { "apiPort": 9880 }
+}
+```
+
+`scripts/comic/comic.py` 的 `DEFAULT_FONTS` 也补了 macOS / Linux 常见路径，单独手跑脚本不会「一个字体都找不到」。
+
+## 八、还没解耦的地方（已知）
+
+1. `work/scripts/*` 一批一次性脚本仍写死 `D:\anaconda3\envs\GPTSoVits\python.exe`（`work/` 不入库，属临时脚本，不影响工作站运行）
+2. `tests/`、`docs/` 里还有少量旧机器路径示例（不影响运行）
+3. 只支持 Windows：`explorer.exe`、`taskkill`、`netstat`、PowerShell 启动器都是 Windows 专有

@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { configuredCondaEnvs } from './settings.ts';
 
 const IS_WIN = process.platform === 'win32';
 const exe = (name: string) => (IS_WIN ? `${name}.exe` : name);
@@ -43,6 +44,13 @@ function envOverride(name: string): string {
   return (process.env[name] ?? '').trim();
 }
 
+/**
+ * conda 的 envs 根目录（2026-11-20 迁移解耦）。
+ *
+ * 优先级：`config.json` 的 `condaEnvs` → 环境变量 `CONDA_ENVS_DIRS` →
+ * `CONDA_PREFIX` 反推 → 各平台常见安装位置。
+ * 装到非常规目录（比如 `E:\conda\envs`）时，填配置或设环境变量即可，不用改代码。
+ */
 function condaEnvRoots(): string[] {
   const roots: string[] = [];
   const prefix = (process.env.CONDA_PREFIX ?? '').trim();
@@ -51,13 +59,17 @@ function condaEnvRoots(): string[] {
     const envsDir = path.dirname(prefix);
     if (path.basename(envsDir).toLowerCase() === 'envs') roots.push(envsDir);
   }
+  roots.push(...configuredCondaEnvs());
+  const home = os.homedir();
   roots.push(
+    path.join(home, 'anaconda3', 'envs'),
+    path.join(home, 'miniconda3', 'envs'),
+    path.join(home, 'miniforge3', 'envs'),
     'D:\\anaconda3\\envs',
-    path.join(os.homedir(), 'anaconda3', 'envs'),
-    path.join(os.homedir(), 'miniconda3', 'envs'),
     'C:\\ProgramData\\anaconda3\\envs',
+    '/opt/conda/envs',
   );
-  return roots;
+  return [...new Set(roots.filter(Boolean))];
 }
 
 /** 在 conda 的 envs 里按名字找 python。 */

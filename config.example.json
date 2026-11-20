@@ -36,5 +36,14 @@
   },
   "ui": {
     "locale": "zh-CN"
+  },
+  "fonts": [
+    "C:\\Windows\\Fonts\\msyhbd.ttc"
+  ],
+  "condaEnvs": [
+    "D:\\anaconda3\\envs"
+  ],
+  "dub": {
+    "apiPort": 9880
   }
 }

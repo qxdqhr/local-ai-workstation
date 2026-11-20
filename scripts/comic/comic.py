@@ -31,12 +31,23 @@ except ImportError:  # pragma: no cover
     print("需要 Pillow。用带 Pillow 的 python 跑本脚本。", file=sys.stderr)
     raise
 
-# 默认字体候选。Node 侧（lib/comic/paths.ts）是同一份清单，可用 --fonts 覆盖。
+# 默认字体候选（2026-11-20 迁移解耦）。
+# 平时由 Node 侧（packages/core/src/comic/paths.ts，读 config.json 的 fonts）通过 --fonts 传进来；
+# 这里保留一份跨平台兜底，方便单独手跑脚本：
+#   Windows → 微软雅黑 / 黑体 / 宋体
+#   macOS   → 苹方 / 华文黑体
+#   Linux   → Noto CJK / 文泉驿 / AR PL
 DEFAULT_FONTS = [
     r"C:\Windows\Fonts\msyhbd.ttc",
     r"C:\Windows\Fonts\msyh.ttc",
     r"C:\Windows\Fonts\simhei.ttf",
     r"C:\Windows\Fonts\simsun.ttc",
+    "/System/Library/Fonts/PingFang.ttc",
+    "/System/Library/Fonts/STHeiti Medium.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc",
+    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
+    "/usr/share/fonts/truetype/arphic/uming.ttc",
 ]
 
 

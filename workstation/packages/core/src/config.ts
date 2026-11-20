@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
+  setSettingsBootstrap,
   loadSettings,
   mergeSettings,
   saveSettings,
@@ -49,6 +50,7 @@ function bootstrapRoot(): string {
 /** 覆盖推导出的根目录。插件在 apply 里调用；可多次调用，后写的字段生效。 */
 export function configureCore(next: CoreConfig): void {
   override = { ...override, ...next };
+  setSettingsBootstrap(override);
   cached = null;
   cachedKey = '';
 }
@@ -56,6 +58,7 @@ export function configureCore(next: CoreConfig): void {
 /** 主要给测试/设置页用：恢复默认推导并清缓存。 */
 export function resetCoreConfig(): void {
   override = {};
+  setSettingsBootstrap({});
   cached = null;
   cachedKey = '';
 }
