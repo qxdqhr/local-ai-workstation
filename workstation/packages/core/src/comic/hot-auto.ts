@@ -11,6 +11,7 @@ import { localAiRoot } from "../config.ts";
 import type { ShotStyle } from "../schedule/types.ts";
 import { DEFAULT_LAYOUT, writeLayoutFile, writeSpecFile } from "./project.ts";
 import { loadPromptLib, loadSpec } from "./spec.ts";
+import { listLoras } from "./loras.ts";
 import { COMIC_PATHS, comicProjectDir } from "./paths.ts";
 import type { CanvasConfig, PromptLibrary } from "./types.ts";
 import { pickLoraPreset, type LoraChoice, type PickedLora } from "./lora-pick.ts";
@@ -832,7 +833,7 @@ export interface CreateHotComicResult {
   lora?: PickedLora;
 }
 
-function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: LoraChoice = 'random', seed = 0): PickedLora {
+function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: LoraChoice = 'random', seed = 0, hint = ''): PickedLora {
   const dir = comicProjectDir(name);
   const specPath = path.join(dir, "comic.json");
   const { spec } = loadSpec(name);
@@ -847,10 +848,21 @@ function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: Lor
    */
   const modelVersion = spec.modelVersion ?? lib.model?.version ?? "";
   const seedForLora = Number(seed) || Number(spec.seed) || Date.now();
-  const picked = pickLoraPreset({ choice: loraChoice, seed: seedForLora, modelVersion });
+  const picked = pickLoraPreset({ choice: loraChoice, seed: seedForLora, modelVersion, hint: `${hint} ${spec.title ?? ''}` });
+  /*
+   * 第 4 项优化（2026-11-21）：角色专用 LoRA。
+   * 词库 lora.characters[角色 key] 里登记了的，合进公共组合一起挂；
+   * 文件缺失/底模不兼容就跳过（不阻塞出图，但要留痕）。
+   */
+  const characterLoras = (lib.lora?.characters?.[spec.character_tag ?? ''] ?? []).filter((entry) => {
+    const asset = listLoras().find((item) => item.name === entry.name);
+    if (!asset || !asset.present) return false;
+    return !modelVersion || asset.compatibleWith(modelVersion);
+  });
   const nextSpec = { ...spec, canvas, negative } as typeof spec;
-  if (picked.loras.length) {
-    nextSpec.loras = picked.loras;
+  const allLoras = [...picked.loras, ...characterLoras];
+  if (allLoras.length) {
+    nextSpec.loras = allLoras;
     if (picked.preset) nextSpec.loraPreset = picked.preset;
   }
   writeSpecFile(specPath, nextSpec);
@@ -958,7 +970,7 @@ export async function createHotComic(
     current = confirmStep(name, step, current);
   }
 
-  const lora = applyHotProjectCanvas(name, lib, opts.loraPreset ?? 'random', castSeed);
+  const lora = applyHotProjectCanvas(name, lib, opts.loraPreset ?? 'random', castSeed, hot.title);
   markHotUsed(hot.id, opts.hotPoolFile);
 
   const scriptPath = path.join(COMIC_PATHS.projects, name, "script.json");

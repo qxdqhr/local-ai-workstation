@@ -37,7 +37,11 @@
           "trigger": "@m8style"
         }
       ],
-      "updatedAt": "2026-10-28T16:16:26.211Z"
+      "updatedAt": "2026-10-28T16:16:26.211Z",
+      "tags": [
+        "classroom",
+        "daily"
+      ]
     },
     {
       "id": "1c8ed535-ae8b-4c89-b515-516657630376",
@@ -99,7 +103,11 @@
           "trigger": "@asabu202"
         }
       ],
-      "updatedAt": "2026-10-28T16:27:21.449Z"
+      "updatedAt": "2026-10-28T16:27:21.449Z",
+      "tags": [
+        "night",
+        "dramatic"
+      ]
     }
   ]
 }

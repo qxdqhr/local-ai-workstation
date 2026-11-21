@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { localAiRoot } from '../config.ts';
 import { listLoras } from './loras.ts';
 import type { LoraSpec } from './types.ts';
-export interface LoraPreset { id:string; name:string; modelVersion:string; revision:number; note:string; loras:LoraSpec[]; updatedAt:string }
+export interface LoraPreset { id:string; name:string; modelVersion:string; revision:number; note:string; /** 适用场景标签（教室/夜景/动作…），挑组合时用于匹配 */ tags?:string[]; loras:LoraSpec[]; updatedAt:string }
 function file() { return path.join(localAiRoot(),'scripts','comic','lora-presets.json'); }
 export function listLoraPresets(): LoraPreset[] { return fs.existsSync(file()) ? JSON.parse(fs.readFileSync(file(),'utf8')).items : []; }
 export function presetIssues(preset:LoraPreset, modelVersion = preset.modelVersion): string[] {
@@ -31,7 +31,8 @@ function saveUnlocked(body:unknown):LoraPreset {
  if(b.id&&!items.find(p=>p.id===b.id))throw Error('来源组合已删除，请另存');
  if(!b.id&&byName&&!b.overwrite)throw new LoraPresetConflictError();
  if(previous&&b.revision!==undefined&&b.revision!==previous.revision)throw Error('组合已被修改，请刷新后重试');
- const next:LoraPreset={id:previous?.id??randomUUID(),name:presetName,modelVersion:b.modelVersion,revision:(previous?.revision??0)+1,note:typeof b.note==='string'?b.note:'',loras,updatedAt:new Date().toISOString()};
+ const tags=Array.isArray(b.tags)?b.tags.filter((t):t is string=>typeof t==='string'&&Boolean(t.trim())).map(t=>t.trim()):previous?.tags;
+ const next:LoraPreset={id:previous?.id??randomUUID(),name:presetName,modelVersion:b.modelVersion,revision:(previous?.revision??0)+1,note:typeof b.note==='string'?b.note:'',tags,loras,updatedAt:new Date().toISOString()};
  const all=previous?items.map(p=>p.id===next.id?next:p):[...items,next];fs.mkdirSync(path.dirname(file()),{recursive:true});fs.writeFileSync(file()+'.tmp',JSON.stringify({version:1,items:all},null,2));fs.renameSync(file()+'.tmp',file());return next;
 }
 

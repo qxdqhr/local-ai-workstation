@@ -111,7 +111,7 @@ function progressPrinter(): (event: PanelProgress) => void {
 
 async function cmdGen(args: Args): Promise<number> {
   const project = args.positionals[0];
-  if (!project) throw new Error("用法: cli.ts gen <项目> [--only p03] [--force] [--dry-run]");
+  if (!project) throw new Error("用法: cli.ts gen <项目> [--only p03] [--force] [--dry-run] [--drift-retry]");
   const only = flagStr(args, "only")
     ?.split(/[,，]/)
     .map((s) => s.trim())
@@ -154,6 +154,34 @@ async function cmdGen(args: Args): Promise<number> {
   }
   console.log("-".repeat(74));
   console.log(`完成 ${result.results.length} 格，新生成 ${result.generated} 格，失败 ${result.failed} 格（${result.seconds}s）`);
+
+  /*
+   * 第 5 项优化（2026-11-21）：跨格发色漂移自检。
+   * --drift-retry 打开后：算一次 drift，离群最远的几格换种子重跑，再拼页。
+   * 只在「整批跑完」时做（--only 局部重跑不重复体检）。
+   */
+  if (!dryRun && flagBool(args, 'drift-retry') && !only?.length && !result.failed) {
+    const { drift } = await import('./drift.ts');
+    const { planDriftRetries } = await import('./drift-retry.ts');
+    const plan = planDriftRetries(drift(specPath), { max: Number(flagStr(args, 'drift-max') ?? 3) || 3 });
+    console.log(`[drift] ${plan.reason}`);
+    if (plan.panels.length) {
+      console.log(`[drift] 重跑 ${plan.panels.join(', ')}（换种子）`);
+      const retry = await runComic({
+        project: specPath,
+        only: plan.panels,
+        force: true,
+        reshuffleSeed: true,
+        dryRun: false,
+        lib,
+        onProgress: progressPrinter(),
+      });
+      console.log(`[drift] 重跑完成 ${retry.generated} 格，失败 ${retry.failed} 格（${retry.seconds}s）`);
+      const after = drift(specPath);
+      console.log(`[drift] 复检：标准差 ${after.hairHueCircularSd?.toFixed(1) ?? '—'}° · ${after.verdict}`);
+      return retry.failed ? 1 : 0;
+    }
+  }
   return result.failed ? 1 : 0;
 }
 

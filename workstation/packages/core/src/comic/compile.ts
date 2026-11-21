@@ -206,7 +206,7 @@ export function compilePrompt(
   fix?: PanelFix,
   fallbackSeed?: () => number,
 ): CompiledPrompt {
-  const style = pick(lib.style, spec.style_tag, "style_tag");
+  const style = styleForSpec(lib, spec);
   /*
    * 剧情段的来源，从高到低：
    *   1. fix.scene            —— 界面上手动改过这一格，优先级最高
@@ -261,13 +261,46 @@ export function compilePrompt(
  * 反向：把拼好的串拆回三段。
  * validator 用它检查「拼装是否可逆」——段尾若含歧义的 ", " 就拆不回来。
  */
+/**
+ * 风格段与 LoRA 的联动（2026-11-21，第 3 项优化）。
+ *
+ * 词库的风格段是「一句话说清画风」，而 LoRA 自己会带画风。两边方向冲突时
+ * 提示词会互相稀释：挂了平涂画风 LoRA 又强调 `cel shading`，出来就是半吊子。
+ * 所以这里按挂载的 LoRA 名字做减法，只动可能打架的那几个词。
+ */
+const FLAT_LORA = /flat|habeli|鬼针草|asou|cyoroama|xinzoruo|kanna|m8style/i;
+const PAINTERLY_LORA = /rutkowski|painterly|oil|thick.?paint|impasto/i;
+
+/** 挂的 LoRA 里有平涂/厚涂画风时，把互相打架的风格词去掉。 */
+export function adjustStyleForLoras(style: string, loraNames: string[]): string {
+  const names = loraNames.join(' ');
+  const flat = FLAT_LORA.test(names);
+  const painterly = PAINTERLY_LORA.test(names);
+  if (!flat && !painterly) return style;
+  const drop = painterly
+    ? ['flat anime lineart', 'cel shading', 'clean bold outlines']
+    : ['cel shading'];
+  const kept = style
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part && !drop.some((word) => part.toLowerCase() === word));
+  return kept.join(', ');
+}
+
+/** 风格段（含 LoRA 联动）。compile 与 segmentsOf 必须用同一份，否则反解会失败。 */
+export function styleForSpec(lib: PromptLibrary, spec: ComicSpec): string {
+  const base = pick(lib.style, spec.style_tag, "style_tag");
+  const loras = spec.loras ?? lib.model?.lora ?? [];
+  return adjustStyleForLoras(base, loras.map((item) => item.name));
+}
+
 export function segmentsOf(
   positive: string,
   lib: PromptLibrary,
   spec: ComicSpec,
   persona: string,
 ): Record<SegmentName, string> | null {
-  const style = pick(lib.style, spec.style_tag, "style_tag");
+  const style = styleForSpec(lib, spec);
   const prefix = spec.characterMode === 'cast-v1' && !persona ? '' : `${persona}, `;
   const suffix = `, ${style}`;
   if (!positive.startsWith(prefix) || !positive.endsWith(suffix)) return null;

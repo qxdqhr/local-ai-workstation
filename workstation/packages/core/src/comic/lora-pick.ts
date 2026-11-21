@@ -22,6 +22,11 @@ export interface LoraPresetFile {
     modelVersion: string;
     revision?: number;
     note?: string;
+    /**
+     * 适用场景标签（2026-11-21）：classroom / night / action / flat / colorful …
+     * 挑组合时会拿它跟剧本标题做匹配，比纯随机更贴剧情。
+     */
+    tags?: string[];
     loras: LoraSpec[];
     updatedAt?: string;
   }>;
@@ -42,6 +47,35 @@ export type LoraChoice = 'random' | 'none' | string;
 
 function presetsFile(): string {
   return path.join(localAiRoot(), 'scripts', 'comic', 'lora-presets.json');
+}
+
+/**
+ * 标签同义词（2026-11-21）。
+ *
+ * 组合的 tags 用英文规范词（classroom / night / action / daily），
+ * 剧本标题是中文，所以匹配时按同义词表把这些中文线索也算命中。
+ * 没命中任何标签就退回「全部可用组合」，不会因为标签写不全而漏挂 LoRA。
+ */
+const TAG_SYNONYMS: Record<string, string[]> = {
+  classroom: ['教室', '学校', '学院', '校园', '课堂', '课桌', '同学', '社团'],
+  daily: ['日常', '早上', '午休', '放学', '家里', '宿舍', '便利店'],
+  night: ['夜', '晚上', '月', '深夜', '灯光'],
+  dramatic: ['戏剧', '冲突', '告白', '泪', '高潮', '转折'],
+  action: ['战斗', '奔跑', '打', '追', '逃'],
+  food: ['饭', '吃', '便当', '料理', '甜点'],
+};
+
+function tagHits(presetTags: string[] | undefined, hint: string): boolean {
+  if (!presetTags?.length || !hint) return false;
+  const text = hint.toLowerCase();
+  for (const tag of presetTags) {
+    const key = tag.trim().toLowerCase();
+    if (!key) continue;
+    if (text.includes(key)) return true;
+    const synonyms = TAG_SYNONYMS[key] ?? [];
+    if (synonyms.some((word) => text.includes(word))) return true;
+  }
+  return false;
 }
 
 export function loadLoraPresets(): LoraPresetFile['items'] {
@@ -104,6 +138,8 @@ export function pickLoraPreset(opts: {
   choice?: LoraChoice;
   seed?: number;
   modelVersion?: string;
+  /** 剧本标题/主题文本：用来跟组合的 tags 做关键词匹配（第 2 项优化） */
+  hint?: string;
 }): PickedLora {
   const choice = (opts.choice ?? 'random').trim();
   const modelVersion = opts.modelVersion ?? '';
@@ -152,12 +188,20 @@ export function pickLoraPreset(opts: {
   }
 
   const seed = opts.seed ?? Date.now();
-  const index = Math.abs(Math.trunc(seed)) % usable.length;
-  const hit = usable[index];
+  const hint = (opts.hint ?? '').toLowerCase();
+  /*
+   * 先按标签命中筛一遍：组合写了 tags 且出现在剧本标题里，就优先在命中组里挑。
+   * 一个都没命中（或者组合还没写 tags）就退回全部可用组合——不能让"没打标签"变成"没 LoRA"。
+   */
+  const tagged = hint ? usable.filter((preset) => tagHits(preset.tags, hint)) : [];
+  const pool = tagged.length ? tagged : usable;
+  const index = Math.abs(Math.trunc(seed)) % pool.length;
+  const hit = pool[index];
+  const why = tagged.length ? '命中场景标签' : '随机';
   return {
     preset: { id: hit.id, name: hit.name, revision: hit.revision ?? 1 },
     loras: hit.loras.map((item) => ({ ...item })),
-    label: `${hit.name}（${hit.loras.length} 条，按种子 ${index + 1}/${usable.length} 选中）`,
+    label: `${hit.name}（${hit.loras.length} 条，${why} ${index + 1}/${pool.length} 选中）`,
     skipped,
   };
 }

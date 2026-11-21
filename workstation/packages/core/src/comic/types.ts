@@ -62,6 +62,13 @@ export interface ResolvedLora {
 export interface LoraLibrary {
   _note?: string;
   available?: LoraOption[];
+  /**
+   * 角色专用 LoRA（2026-11-21，第 4 项优化）：
+   * 键是角色 key（hanami_saki / kuramoto_china…），值是这条 LoRA。
+   * 挂上之后，凡是用到这个角色的格都会带它，脸更像本人。
+   * 文件缺失或底模不兼容时自动跳过（不阻塞出图）。
+   */
+  characters?: Record<string, LoraSpec[]>;
 }
 
 /**

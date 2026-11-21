@@ -95,6 +95,7 @@
   "denoise": 0.55
  },
  "lora": {
-  "_note": "可选清单已迁到 scripts/comic/loras.json。载入时以该文件和 models/comfyui/loras/ 为准，不再读 available。实际生效的仍是 comic.json 的 loras。"
+  "_note": "可选清单已迁到 scripts/comic/loras.json。载入时以该文件和 models/comfyui/loras/ 为准，不再读 available。实际生效的仍是 comic.json 的 loras。",
+  "characters": {}
  }
 }
