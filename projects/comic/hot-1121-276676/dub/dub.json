@@ -1,0 +1,200 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "待って。最後の一枚の前に、ルール",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "何回確認するのよ。早く出しなさい",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "広ちゃん、また勝ちそうだね！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "私の負け数、多すぎでしょ……。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "残りの色は四色。確率で言えば……",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "ゲームに確率を持ち込むな！",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "えいっ！これでどうだ！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "色、合ってないわよ。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p09",
+      "index": 0,
+      "text": "ふん、私だってやればできるのよ。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p10",
+      "index": 0,
+      "text": "そのメモ、三枚前の情報が抜けてる",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p11",
+      "index": 0,
+      "text": "こ、これはわざとよ！戦術！",
+      "speaker": "china"
+    },
+    {
+      "panel": "p12",
+      "index": 0,
+      "text": "戦術で負けるのは、つらいね。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p13",
+      "index": 0,
+      "text": "このカード、いつ出そうかな！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p14",
+      "index": 0,
+      "text": "それは宣戦布告よ。覚悟して。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p15",
+      "index": 0,
+      "text": "じゃじゃーん！出しちゃった！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p17",
+      "index": 0,
+      "text": "色が違うでしょ！ルール違反！",
+      "speaker": "china"
+    },
+    {
+      "panel": "p18",
+      "index": 0,
+      "text": "この学校のUNO部、村規に色の指",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p19",
+      "index": 0,
+      "text": "あなた、ずるしてたのね！",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p20",
+      "index": 0,
+      "text": "ずるじゃない。ちゃんと読んだだけ",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p21",
+      "index": 0,
+      "text": "リバース。そっちの番。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p22",
+      "index": 0,
+      "text": "わーい！たくさん引けた！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p24",
+      "index": 0,
+      "text": "え、何でみんな黙ってるの？",
+      "speaker": "ume",
+      "tone": "慌张"
+    },
+    {
+      "panel": "p25",
+      "index": 0,
+      "text": "私の勝ちね！",
+      "speaker": "china"
+    },
+    {
+      "panel": "p26",
+      "index": 0,
+      "text": "同じ色。私の勝ち。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p27",
+      "index": 0,
+      "text": "もう、意味わかんない……。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p28",
+      "index": 0,
+      "text": "ルールを読むと、勝てるから。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p29",
+      "index": 0,
+      "text": "もう一回やろうよ！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p30",
+      "index": 0,
+      "text": "次は負けないわよ！",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p31",
+      "index": 0,
+      "text": "ふふ、楽しいね。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p32",
+      "index": 0,
+      "text": "またやろうね！",
+      "speaker": "ume"
+    }
+  ],
+  "textLang": "ja"
+}

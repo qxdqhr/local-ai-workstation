@@ -27,7 +27,7 @@
   },
   "bgm": {
     "mode": "file",
-    "file": "sud_music_general_bgm_general_tower-01.mp3",
+    "file": "sud_music_general_bgm_adv_serios-001.mp3",
     "volume": 0.25,
     "loop": true,
     "fadeIn": 1,
