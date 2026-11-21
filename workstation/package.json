@@ -67,7 +67,8 @@
     "format:check": "prettier --check \"packages/**/*.{ts,tsx,mjs}\" \"tests/**/*.{ts,mjs}\"",
     "doctor": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/doctor.mjs",
     "test:decoupling": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/config-decoupling.test.ts",
-    "test:hot-dub": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/hot-dub-mapping.test.ts"
+    "test:hot-dub": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/hot-dub-mapping.test.ts",
+    "test:lora": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/lora-pick.test.ts"
   },
   "dependencies": {
     "@tailwindcss/postcss": "4.3.3",

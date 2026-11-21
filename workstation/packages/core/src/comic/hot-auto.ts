@@ -13,6 +13,7 @@ import { DEFAULT_LAYOUT, writeLayoutFile, writeSpecFile } from "./project.ts";
 import { loadPromptLib, loadSpec } from "./spec.ts";
 import { COMIC_PATHS, comicProjectDir } from "./paths.ts";
 import type { CanvasConfig, PromptLibrary } from "./types.ts";
+import { pickLoraPreset, type LoraChoice, type PickedLora } from "./lora-pick.ts";
 import { confirmStep, createScript, saveDraft } from "../script/disk.ts";
 import type { ComicScript } from "../script/logic.ts";
 import { renumber, type ScriptStep } from "../script/logic.ts";
@@ -802,6 +803,12 @@ export interface CreateHotComicOpts {
   hot?: HotTopic;
   /** 指定角色 key（不抽签）。必须能在提示词库里找到外貌串，否则报错。 */
   castKeys?: string[];
+  /**
+   * 公用 LoRA 组合（2026-11-21）：'random'（默认，按种子从预设里随机挑一组）
+   * / 'none' / 具体组合 id 或名称。挑中的组合会写进 comic.json 的 loras，
+   * compile 时挂到每一格上。
+   */
+  loraPreset?: LoraChoice;
 }
 
 export interface CreateHotComicDryResult {
@@ -821,20 +828,37 @@ export interface CreateHotComicResult {
   specPath: string;
   castPicked: string[];
   shotStyle: ShotStyle;
+  /** 这部片子挂的公用 LoRA 组合（没挂时 loras 为空） */
+  lora?: PickedLora;
 }
 
-function applyHotProjectCanvas(name: string, lib: PromptLibrary): void {
+function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: LoraChoice = 'random', seed = 0): PickedLora {
   const dir = comicProjectDir(name);
   const specPath = path.join(dir, "comic.json");
   const { spec } = loadSpec(name);
   const canvas = HOT_CANVAS;
   const negBase = lib.negative[spec.negative_tag] ?? "";
   const negative = [negBase, SHOT_FRAMING_NEGATIVE].filter(Boolean).join(", ");
-  writeSpecFile(specPath, { ...spec, canvas, negative });
+  /*
+   * 2026-11-21：整片公用 LoRA 组合。
+   * 以前这里只写 canvas/negative，loras 一个字不写 → 出图跑的是裸底模（细节、风格都差一截）。
+   * 现在按种子从 scripts/comic/lora-presets.json 里挑一组，写进 spec.loras + spec.loraPreset，
+   * compile 会把它们挂到**每一格**上（含触发词），整部片风格一致。
+   */
+  const modelVersion = spec.modelVersion ?? lib.model?.version ?? "";
+  const seedForLora = Number(seed) || Number(spec.seed) || Date.now();
+  const picked = pickLoraPreset({ choice: loraChoice, seed: seedForLora, modelVersion });
+  const nextSpec = { ...spec, canvas, negative } as typeof spec;
+  if (picked.loras.length) {
+    nextSpec.loras = picked.loras;
+    if (picked.preset) nextSpec.loraPreset = picked.preset;
+  }
+  writeSpecFile(specPath, nextSpec);
   const layoutPath = path.join(dir, "layout.json");
   const w = Math.round(canvas.width / 1.6);
   const h = Math.round(canvas.height / 1.6);
   writeLayoutFile(layoutPath, { ...DEFAULT_LAYOUT, panel_size: [w, h] });
+  return picked;
 }
 
 /** 编辑批注：让第二个 AI 调用先挑毛病（2026-11-19 加，治「剧情意义不明」）。 */
@@ -934,10 +958,10 @@ export async function createHotComic(
     current = confirmStep(name, step, current);
   }
 
-  applyHotProjectCanvas(name, lib);
+  const lora = applyHotProjectCanvas(name, lib, opts.loraPreset ?? 'random', castSeed);
   markHotUsed(hot.id, opts.hotPoolFile);
 
   const scriptPath = path.join(COMIC_PATHS.projects, name, "script.json");
   const specPath = path.join(COMIC_PATHS.projects, name, "comic.json");
-  return { dryRun: false, name, scriptPath, specPath, castPicked, shotStyle };
+  return { dryRun: false, name, scriptPath, specPath, castPicked, shotStyle, lora };
 }
