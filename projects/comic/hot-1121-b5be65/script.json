@@ -1,0 +1,388 @@
+{
+ "theme": "把同学当妖怪的调查狂少女，最后发现真正的妖气来自自己口袋里的糖。",
+ "characterTags": [
+  "hataya_misuzu"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "小獬豸捉妖记",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场——翠用红绳把路人同学圈在调查台上贴妖便签",
+   "plot": "放学后教室，翠把一名路人同学按在椅子上，用红绳圈住他，往他额头贴写有“妖”的便签，表情严肃。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing over a seated classmate tied with red string, slapping a sticky note with a horned doodle on his forehead, classroom after school, low orange sunlight, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "動くな、妖め。",
+       "zh": "别动，妖怪。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a hand-drawn map with red string routes across the classroom, the tied classmate in the background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境——翠自封小獬豸，把教室当办案现场",
+   "plot": "翠把课桌拼成调查台，铺开手绘妖怪图鉴，笔记本上写“案件零零一”。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing with a paper-tube magnifier raised, other hand on a notebook, classroom desks pushed into a stakeout table, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "私は小獬豸。妖を捕まえる。",
+       "zh": "我是小獬豸，来捉妖。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, hand-drawn notebook page with horned creatures and arrows, her pen resting on it, desk surface, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾——翠闻到甜味，认定是妖气，追到走廊",
+   "plot": "翠在抽屉闻到甜味，立刻冲出门，把路过的同学挨个盯一遍。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, leaning over an open desk drawer sniffing, one hand on the handle, eyes narrowed, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "この甘い匂い…妖だ！",
+       "zh": "这甜味……是妖！",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, dashing out the classroom door, paper magnifier in hand, classmates turning their heads, corridor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——翠把布丁当证物编号，嘴上不认",
+   "plot": "翠从抽屉拿出布丁，停顿片刻，翻开笔记本写下“证物编号零零一”。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a pudding cup and a pen, writing a case number on a sticky note, lips pressed tight, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "…証物番号、零零一。",
+       "zh": "……证物编号零零一。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, putting the pudding into a clear evidence bag, glancing sideways at it, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪——翠把证物袋放进包里，咽口水",
+   "plot": "翠把布丁放进书包，拉链拉到一半停住，肚子轻轻叫了一声。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, zipping her school bag with the pudding inside, swallowing, eyes darting toward the bag, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "証拠品として没収する。",
+       "zh": "作为证物没收。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, patting the bag with a satisfied face, then pressing her stomach, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——翠在走廊把同学逼到墙角画妖气范围",
+   "plot": "翠用粉笔在地上画出大圈，把一名路人同学围在圈里，对方一脸无奈。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, drawing a chalk circle around a classmate in the hallway, the classmate backing against the wall, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "ここから出るな。妖気が濃い。",
+       "zh": "别出来，妖气很浓。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, violet eyes narrowed in suspicion, chalk dust on her fingers, blurred classmate behind, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔——翠的肚子又叫，包里的布丁晃了一下",
+   "plot": "翠蹲在走廊按住书包，布丁在袋子里轻轻滑动，她紧张地环顾四周。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, crouching with both hands pressing her bag, embarrassed face, corridor floor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "ぐぅ…鳴るな、腹よ。",
+       "zh": "咕……别叫，肚子。",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, peeking into her bag as the pudding cup slides slightly, suspicious eyes, corridor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——翠对证物袋说教，布丁自然不动",
+   "plot": "翠把证物袋放在桌上，双手叉腰命令布丁不许动，布丁完全静止。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing with hands on hips, lecturing the pudding in an evidence bag on a desk, dramatic light, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "動くな、妖！",
+       "zh": "不许动，妖！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, staring deadpan at the perfectly still pudding bag, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "…いい子だ。",
+       "zh": "……真乖。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面——老师当众说布丁不见了，翠手里正拿着它",
+   "plot": "老师走进教室说“我的布丁不见了”，所有人看向翠，翠手里还攥着证物袋。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding the evidence bag behind her back, forced smile, teacher silhouette at the door pointing, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "せ、先生！これは…！",
+       "zh": "老、老师！这是……！",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, frozen as the teacher and classmates all look at the bag in her hands, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近——翠承认自己拿了布丁，被当成小偷",
+   "plot": "翠低头把布丁递给老师，小声解释，同学在旁窃窃私语。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, bowing and holding out the pudding with both hands, blush, teacher reaching for it, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "妖かと思って…すみません。",
+       "zh": "以为是妖……对不起。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, teacher taking the pudding, classmates whispering behind hands, her eyes downcast, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——围观笑声变大，翠被贴上“布丁小偷”便签",
+   "plot": "同学把“妖”便签反过来贴回翠的额头，上面写着“布丁小偷”，翠僵住。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, a sticky note reading 'pudding thief' stuck on her forehead, ears red, classmates laughing blurred behind, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "見ないで…！",
+       "zh": "别看……！",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, shrinking down as classmates gather around pointing at the note, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——翠站上讲台宣布搜查结束，声音发抖",
+   "plot": "翠站上讲台，大声宣布调查结束，手却紧紧攥着调查表。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing at the podium with one hand raised, voice trembling, notebook clutched tight to her chest, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "捜査…終了！",
+       "zh": "搜查……结束！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, classmates clapping awkwardly, her face near tears, classroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——翠在调查表上写总结，把开头和结尾连起来",
+   "plot": "翠坐在空教室，在调查表上写“妖在教室里，也在我的口袋里”，表情平静。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, writing on a notebook page, calm expression, evening light, classroom empty, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "妖は…私のポケットにもいた。",
+       "zh": "妖……也在我的口袋里。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, notebook page showing the words and a small candy drawing, sunset through window, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——翠把纸筒放大镜收起来，闻到新甜味",
+   "plot": "翠把放大镜塞进包里，忽然转头，又闻到一股甜味，眼神一亮。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, stuffing the paper-tube magnifier into her bag, then turning toward a new smell, eyes sparkling, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "…また妖気？",
+       "zh": "……又有妖气？",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, following the smell toward her own pocket, cautious steps, corridor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——甜味来自自己的口袋，翠摸出一颗糖",
+   "plot": "翠从口袋里摸出一颗糖，半哭半笑，把糖纸剥开。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a wrapped candy from her pocket, half-laughing half-crying, corridor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "…私だ。",
+       "zh": "……是我。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, popping the candy into her mouth, resigned smile, corridor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：留白或余韵——翠把糖纸折成小角贴在额头，说出金句",
+   "plot": "翠把糖纸折成小角贴在额头，夕阳下走向走廊尽头，安静微笑。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, folding a candy wrapper into a small horn and sticking it on her forehead, peaceful smile, sunset corridor, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, walking down the sunset corridor with the paper horn on her forehead, back view, warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "小獬豸が捕まえた妖、名は翠。",
+       "zh": "小獬豸捉到的妖，名叫翠。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "小獬豸捉“妖”记",
+  "url": "https://m.baidu.com/s?word=%E5%B0%8F%E7%8D%AC%E8%B1%B8%E6%8D%89%E2%80%9C%E5%A6%96%E2%80%9D%E8%AE%B0&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-f6cab5be65",
+  "generatedAt": "2026-11-21T04:01:10.199Z",
+  "cast": [
+   "hataya_misuzu"
+  ]
+ }
+}

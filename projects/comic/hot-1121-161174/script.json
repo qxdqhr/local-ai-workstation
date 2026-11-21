@@ -1,0 +1,487 @@
+{
+ "theme": "一年二班用课桌玩自走棋，千奈从被摆布的材料变成夺权者，最后发现大家只是想一起玩。",
+ "characterTags": [
+  "shinosawa_hiro"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "课桌卫戍协议",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场——千奈进教室发现自己的课桌被摆成棋盘基地，当场炸毛。",
+   "plot": "早晨，千奈推开教室门，发现全班课桌被广摆成棋盘，自己桌上插着小旗写着「我方基地」。千奈质问，广冷静补刀说这是协议。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, standing frozen at classroom doorway, eyes wide, one hand on the door frame, classroom inside transformed into a board game with desks pushed together and small paper flags, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "私の机が基地になってる！",
+       "zh": "我的桌子变成基地了！",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, standing calmly at the front of the classroom, holding a handmade paper flag, morning light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "今日から衛戍協議。",
+       "zh": "今天开始卫戍协议。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境，千奈发现全班同学都被写成卡片按座位排好。",
+   "plot": "千奈走到自己座位，发现桌上摆着一叠手写卡片，每张写着同学名字，按座位排列。她拿起自己的卡。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, looking down at a desk covered with handwritten name cards arranged like a deck, one card held in her hand, classroom light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "これ、全部クラスメイトの名前。",
+       "zh": "这全是同学的名字。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, standing beside the desk, fingers tracing card positions, calm expression, classroom background with chalkboard, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "席順が初期配置。",
+       "zh": "座位顺序就是初始配置。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾——值日与月考像毒雾一样定时侵蚀，学园祭舞台才是目标。",
+   "plot": "广指着墙上的值日表和月考倒计时，说这是毒雾，学园祭舞台是核心协议。千奈吐槽学校被当游戏。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, pointing at a cleaning duty chart on the wall, serious face, classroom light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "日直と月考は毒霧。",
+       "zh": "值日和月考是毒雾。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, facepalming at her desk, classroom background with students whispering, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "学校をゲームにしないで。",
+       "zh": "别把学校当游戏。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——广说学园祭舞台只有通关才能上，千奈嘴上嫌弃却多看了一眼。",
+   "plot": "广拿出学园祭舞台海报，说这是核心协议，通关才能解锁。千奈嘴上说无聊，眼睛却盯着海报。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, holding a school festival poster with a stage drawn on it, eyes slightly sparkling, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "学園祭の舞台は核心協議。",
+       "zh": "学园祭舞台是核心协议。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, arms crossed, turning head away but eyes glancing at the poster, classroom background with afternoon light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "別に興味ないわ。",
+       "zh": "我才没兴趣。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪——午休时全班围过来，广用一句话带过毒雾规则，大家开始摆阵。",
+   "plot": "午休，同学们围到课桌旁，广一边摆卡片一边随口说毒雾会定时扣血，核心协议要过关。千奈看着大家兴奋的脸。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, placing cards on a chalk-drawn on a desk, classmates leaning in around, focused expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "毒霧は時間で減る。",
+       "zh": "毒雾会随时间扣血。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, sitting opposite, chin on hand, watching the board with a reluctant but curious look, lunch boxes on desks, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "みんなノリノリね。",
+       "zh": "大家都挺来劲的。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——广默默把两张千奈卡并排推过去，千奈拍桌抗议被当材料。",
+   "plot": "广把两张写着千奈名字的卡片并排推到千奈面前，千奈拍桌质问。广说合成精锐需要两张。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, silently sliding two identical name cards across the desk toward china, calm expression, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "千奈が二人いれば精鋭。",
+       "zh": "两个千奈就能合成精锐。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, slamming both hands on the desk, eyes wide in protest, classroom background blurred, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "私を材料にしないで！",
+       "zh": "别把我当材料！",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔——值日表前千奈盯着自己被圈的名字，广递过晋升调配特许。",
+   "plot": "放学后值日表前，千奈发现自己名字被红圈圈住，广递来一张手写特许说值日生可以调位置。千奈接过，若有所思。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, staring at a cleaning duty chart with her name circled in red, eyes narrowing, classroom background with evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "なんで私だけ丸されてるの。",
+       "zh": "为什么只有我被圈起来。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, handing a small handwritten paper slip to china, calm smile, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "昇進調配特許。日直の特権。",
+       "zh": "晋升调配特许，值日生特权。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——广宣布自动战斗，让值日生自己动，千奈吐槽那不就是打扫。",
+   "plot": "广张开双臂宣布进入自动战斗，所有人只能看值日生干活。千奈指着扫地的同学吐槽。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, standing with arms spread like a referee, classroom background with students sitting and watching, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "自動戦闘。あとは日直がやる。",
+       "zh": "自动战斗，剩下值日生做。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, pointing at a classmate sweeping with a broom, exasperated expression, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "それただの掃除でしょ。",
+       "zh": "那不就是打扫吗。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知翻面——千奈被当材料合成后抢过棋盘，反将广一军，立场从被摆布变成夺权。",
+   "plot": "模拟战里广把千奈卡合成，千奈却伸手按住棋盘，把合成后的卡推回广的基地前，说既然当材料那我就自己走到最后。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, grabbing the board game with one hand, pushing a card back toward the opponent side, fierce smile, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "材料なら、自分で最後まで行くわ。",
+       "zh": "既然当材料，我就自己走到最后",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, eyes widening slightly, hand frozen over the board, surprised expression, classroom background with afternoon sun, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "千奈、それ反則。",
+       "zh": "千奈，那是犯规。",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近——千奈坦白其实想站上学园祭舞台，广安静听着。",
+   "plot": "放学后窗边，千奈看着海报坦白想上舞台。广坐在旁边，没有说话，只是点头。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, standing by the window looking out, serious expression, soft evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "舞台、実は出たいの。",
+       "zh": "舞台，其实我想上。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, sitting quietly on a desk, nodding slightly, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——月考毒雾逼近，广在复习最紧时说其实想和大家一起玩，联手动机浮现。",
+   "plot": "月考前一天，两人在教室复习，桌上摊着卡片和课本。广突然说其实只是想和大家一起玩。千奈愣住。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, leaning over a desk with cards and textbooks, looking up with a shy smile, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "本当は、みんなで遊びたかった。",
+       "zh": "其实，是想和大家一起玩。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, pausing mid-page, looking at hiro with a complicated expression, textbooks open, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "だったら最初から言いなさいよ。",
+       "zh": "那就一开始说啊。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——学园祭前模拟战最后一手，两人互相把对方当王牌。",
+   "plot": "模拟战最后关头，广举起千奈卡，千奈也举起广卡，两人对峙，气氛紧张。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, holding a card high, intense gaze, classroom background with festival decorations, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "最後のカードは、千奈。",
+       "zh": "最后一张卡，是千奈。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, standing across the desk holding her own card up, confident smirk, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "上等よ。かかってきなさい。",
+       "zh": "正合我意，放马过来。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——广坦白卫戍协议只是借口，千奈回一句更狠的，把金句留到最后。",
+   "plot": "模拟战后，广抱着卡片说其实只是想让全班一起玩。千奈翻了个白眼，说下次别用协议当借口。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, holding cards to chest, soft smile, warm classroom light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "協議は、口実だったの。",
+       "zh": "协议只是借口。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, rolling her eyes with a small grin, arms crossed, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "次からは普通に誘いなさい。",
+       "zh": "下次直接邀请我就好。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——学园祭舞台成功解锁，全班欢呼，千奈被推上台。",
+   "plot": "模拟战胜利，学园祭舞台灯光亮起，同学们欢呼。千奈被推到舞台中央，回头看了一眼广。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, standing on a school festival stage under spotlight, looking back over her shoulder, classmates cheering in the blurred background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "しょうがないから、行くわよ。",
+       "zh": "没办法，我上咯。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, clapping in the audience with a proud smile, classroom background with festival posters, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——第二天课间，大家又自然地摆出卡片，千奈主动搬椅子加入。",
+   "plot": "第二天课间，广刚摆好卡片，千奈就搬着椅子过来坐下，说今天要赢。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, setting up cards on the desk again, calm smile, morning light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "今日も協議、やる？",
+       "zh": "今天也协议吗？",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, pulling up a chair and sitting down, confident grin, classroom background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "今日は負けないわよ。",
+       "zh": "今天可不会输。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：留白或余韵——放学后广对着满教室卡片轻声说金句，镜头留给千奈翻白眼的侧脸。",
+   "plot": "放学后教室只剩两人，广看着黑板上的涂鸦和满桌卡片，轻声说了一句。千奈侧过脸翻白眼，但嘴角上扬。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform, looking at a chalkboard covered with game doodles, sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "明日も、みんなで協議しよう。",
+       "zh": "明天也大家一起协议吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform, turning her face away with an exaggerated eye roll but a clear smile, sunset light, classroom background with cards spread on desks, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "如果卫戍协议在初星学院流行了起来 1年2班篇\n\n【设定补充】设定：《明日方舟》的「卫戍协议」（自走棋式协议演习）在初星学园 1 年 2 班流行成了课间游戏——用同学当干员卡、课桌当棋盘、教室后排当「补给驳船」，值日与月考像毒雾一样随时间加剧，学园祭舞台是只有通关前一档才能解锁的「核心协议」。班里的四位女生：篠澤広（体弱的天才、说话直）、倉本千奈（大小姐气、自信过剩又容易上头）、花海佑芽（元气妹妹、爱撒娇）、秦谷美鈴（安静但意外好胜）。梗来源：招募/合成精锐/晋升调配特许/自动战斗/毒雾/卫戍认证。要求：日常校园喜剧，别写成游戏攻略，也不要出现明日方舟的干员本人；把「自走棋术语」翻译成教室里的具体行为。\r\n",
+  "url": "",
+  "source": "custom",
+  "hotId": "custom-1795234161174",
+  "generatedAt": "2026-11-21T04:10:13.128Z",
+  "cast": [
+   "shinosawa_hiro",
+   "kuramoto_china",
+   "hanami_ume",
+   "hataya_misuzu"
+  ]
+ }
+}

@@ -1,0 +1,194 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "私の机が基地になってる！",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "今日から衛戍協議。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "これ、全部クラスメイトの名前。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "席順が初期配置。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "日直と月考は毒霧。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "学校をゲームにしないで。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "学園祭の舞台は核心協議。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "別に興味ないわ。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p09",
+      "index": 0,
+      "text": "毒霧は時間で減る。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p10",
+      "index": 0,
+      "text": "みんなノリノリね。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p11",
+      "index": 0,
+      "text": "千奈が二人いれば精鋭。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p12",
+      "index": 0,
+      "text": "私を材料にしないで！",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p13",
+      "index": 0,
+      "text": "なんで私だけ丸されてるの。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p14",
+      "index": 0,
+      "text": "昇進調配特許。日直の特権。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p15",
+      "index": 0,
+      "text": "自動戦闘。あとは日直がやる。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p16",
+      "index": 0,
+      "text": "それただの掃除でしょ。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p17",
+      "index": 0,
+      "text": "材料なら、自分で最後まで行くわ。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p18",
+      "index": 0,
+      "text": "千奈、それ反則。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p19",
+      "index": 0,
+      "text": "舞台、実は出たいの。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p21",
+      "index": 0,
+      "text": "本当は、みんなで遊びたかった。",
+      "speaker": "hiro",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p22",
+      "index": 0,
+      "text": "だったら最初から言いなさいよ。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p23",
+      "index": 0,
+      "text": "最後のカードは、千奈。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p24",
+      "index": 0,
+      "text": "上等よ。かかってきなさい。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p25",
+      "index": 0,
+      "text": "協議は、口実だったの。",
+      "speaker": "hiro",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p26",
+      "index": 0,
+      "text": "次からは普通に誘いなさい。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p27",
+      "index": 0,
+      "text": "しょうがないから、行くわよ。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p29",
+      "index": 0,
+      "text": "今日も協議、やる？",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p30",
+      "index": 0,
+      "text": "今日は負けないわよ。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p31",
+      "index": 0,
+      "text": "明日も、みんなで協議しよう。",
+      "speaker": "hiro"
+    }
+  ],
+  "textLang": "ja"
+}
