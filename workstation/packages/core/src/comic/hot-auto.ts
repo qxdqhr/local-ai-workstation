@@ -468,6 +468,7 @@ ${comedyRolesBlock(cast)}
 ${structureBlock}
 4. 中文写 \`beat\`（一句话节拍）、\`plot\`（这页发生什么）。
 5. 英文写 \`panels[].scene\`（给生图模型的画面描述；发色瞳色必须与上面「官方外貌串」一致，写清构图/光线，不要写文字内容）。
+   **禁止出现分格词**：grid / split screen / comic page / panel 1 / four panels / 2x2 —— 一格就是一张图，写进去模型会自己画格子。多人物同框请直接写两人的外貌串。
 6. 字段 \`cast\` 必须从白名单选 1~2 个角色 key：${whitelist}。
 7. **对白是「中字日音」**：每一句 \`dialogue\` 对象必须同时给
    - \`speaker\`：说话角色的 key（只能是 ${whitelist} 里的）
@@ -641,6 +642,24 @@ export function truncateDialogue(zh: string, text: string): { zh: string; text: 
   return { zh: outZh, text: outText, zhTrimmed, textTrimmed };
 }
 
+/**
+ * 去掉画面描述里的「分格词」（2026-11-21）。
+ *
+ * 模型偶尔会在 scene 里写 `[grid]`、`split screen`、`comic page` 这类词——
+ * 生图模型看到就会自己画分格，破坏「一格一图」。validate 会把它当错误挡下，
+ * 但整部片子因为几个方括号就失败太亏，所以在归一化阶段先清掉。
+ */
+const GRID_WORDS = [
+  /\[\s*(grid|panel\s*\d*|split\s*screen|comic\s*page)\s*\]/gi,
+  /\b(grid|split\s*screen|comic\s*page|four\s+panels|2x2)\b/gi,
+];
+
+export function stripGridWords(scene: string): string {
+  let out = scene;
+  for (const pattern of GRID_WORDS) out = out.replace(pattern, " ");
+  return out.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",").trim();
+}
+
 export function normalizeDraft(
   raw: Record<string, unknown>,
   hot: HotTopic,
@@ -667,7 +686,7 @@ export function normalizeDraft(
     }
     const panels = panelsRaw.map((panelRaw) => {
       const panel = asRecord(panelRaw);
-      const sceneRaw = String(panel.scene ?? "").trim();
+      const sceneRaw = stripGridWords(String(panel.scene ?? "").trim());
       if (!sceneRaw) throw new HotAutoError("有一格 scene 为空");
       const scene = prefixShotType(sceneRaw, globalPanelIndex, shotRotation);
       globalPanelIndex += 1;
@@ -775,6 +794,14 @@ export interface CreateHotComicOpts {
   credentialsPath?: string;
   promptLibPath?: string;
   fetchImpl?: typeof fetch;
+  /**
+   * 指定选题（2026-11-21 新增）：不读热点池，直接用这一条。
+   * 给「用户自己给主题」的场景用——主题当标题、来源标记 custom，
+   * 流程与热点出片完全一致（出图/拼页/配音/成片都不变）。
+   */
+  hot?: HotTopic;
+  /** 指定角色 key（不抽签）。必须能在提示词库里找到外貌串，否则报错。 */
+  castKeys?: string[];
 }
 
 export interface CreateHotComicDryResult {
@@ -866,8 +893,8 @@ ${JSON.stringify(critique)}
 export async function createHotComic(
   opts: CreateHotComicOpts = {},
 ): Promise<CreateHotComicDryResult | CreateHotComicResult> {
-  const pool = readHotPool(opts.hotPoolFile);
-  const hot = pickHotTopic(pool, { now: opts.now });
+  // 2026-11-21：允许直接给选题（自定义主题），不再必须从热点池里挑
+  const hot = opts.hot ?? pickHotTopic(readHotPool(opts.hotPoolFile), { now: opts.now });
   if (!hot) throw new HotAutoError("没有符合条件的待用热点");
 
   const key = readDeepSeekKey(opts.credentialsPath);
@@ -875,7 +902,7 @@ export async function createHotComic(
   const pages = opts.pages ?? 4;
   const shotStyle = opts.shotStyle ?? "balanced";
   const castSeed = opts.castSeed ?? Date.now();
-  const castPicked = pickCastPicked(castSeed);
+  const castPicked = opts.castKeys?.length ? [...opts.castKeys] : pickCastPicked(castSeed);
   const cast = loadHotCast(castPicked, lib);
   if (!cast.length) throw new HotAutoError("抽签角色在提示词库里没有外貌串");
 
