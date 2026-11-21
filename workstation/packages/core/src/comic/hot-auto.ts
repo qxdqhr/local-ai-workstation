@@ -15,6 +15,7 @@ import { listLoras } from "./loras.ts";
 import { COMIC_PATHS, comicProjectDir } from "./paths.ts";
 import type { CanvasConfig, PromptLibrary } from "./types.ts";
 import { pickLoraPreset, type LoraChoice, type PickedLora } from "./lora-pick.ts";
+import { LEGACY_FRAMING_TAIL as LEGACY_TAIL_FROM_COMPILE } from "./compile.ts";
 import { confirmStep, createScript, saveDraft } from "../script/disk.ts";
 import type { ComicScript } from "../script/logic.ts";
 import { renumber, type ScriptStep } from "../script/logic.ts";
@@ -107,25 +108,56 @@ export const TONE_WHITELIST: Record<string, readonly string[]> = {
   amaya_tsubame: [...DEFAULT_TONES],
 };
 
-/** closeup 风格 8 格固定景别轮换（英文关键词写进 scene 开头）。 */
+/**
+ * 8 格固定景别轮换（英文关键词写进 scene 开头）。
+ *
+ * 2026-11-21 改：原来的 `close-up` 会跟固定尾缀「no extreme close-up / 别贴脸」互相打架，
+ * 模型折中成「人物缩到很小 + 上半幅填一块纯色」。统一用 medium close-up，不再自相矛盾。
+ */
 export const SHOT_ROTATION = [
   "wide shot",
   "medium shot",
   "medium shot",
-  "close-up",
+  "medium close-up",
   "medium shot",
-  "close-up",
+  "medium close-up",
   "low angle",
-  "close-up",
+  "medium close-up",
 ] as const;
 
 export const HOT_CANVAS: CanvasConfig = { width: 864, height: 1536, note: "9:16 hot comic" };
 export const HOT_CANVAS_FALLBACK: CanvasConfig = { width: 832, height: 1472, note: "9:16 fallback" };
 
+/**
+ * 固定尾缀（2026-11-21 重写）。
+ *
+ * A/B 实测（同一格、同 seed、只改尾缀）：旧尾缀 `keep headroom, character occupies 40-70% of frame`
+ * 出来的图上半幅是一整块纯色（单色占比 69%），去掉后降到 8%。
+ * 原因：既要"别贴脸"又要"留头顶空间"，模型就把人物压小、用一个巨型物体（这里是放大的牌）填满空白。
+ *
+ * 新尾缀改成密度导向：**要求背景具体、人物占 60-80%**，不再提"留白"。
+ */
 export const SHOT_FRAMING_POSITIVE =
-  "no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame";
+  "detailed background fills the frame, character occupies 60-80% of frame, medium shot";
 
-export const SHOT_FRAMING_NEGATIVE = "extreme close-up, face filling the frame, cropped head, tight face shot";
+/** 旧尾缀（定义在 compile.ts，编译时会剥掉；这里 re-export 给测试与脚本用）。 */
+export { LEGACY_FRAMING_TAIL } from "./compile.ts";
+
+export const SHOT_FRAMING_NEGATIVE = [
+  "extreme close-up",
+  "face filling the frame",
+  "cropped head",
+  "tight face shot",
+  // 纯色/空白背景：正是「半张空」的元凶
+  "solid color background",
+  "blank background",
+  "empty background",
+  "plain backdrop",
+  "flat background",
+  "single color background",
+  "oversized object",
+  "giant card",
+].join(", ");
 
 const SHOT_KEYWORDS = /\b(wide shot|medium shot|close[- ]?up|low angle|wide angle)\b/i;
 
@@ -610,16 +642,23 @@ function asRecord(raw: unknown): Record<string, unknown> {
   return raw as Record<string, unknown>;
 }
 
-/** scene 开头补景别词（已有则跳过），末尾补少贴脸约束。 */
+/**
+ * scene 开头补景别词（已有则跳过），末尾补「密度导向」的构图约束。
+ *
+ * 老项目 scene 里写着旧尾缀（keep headroom / 40-70%）时先替换掉 ——
+ * 否则重跑出来的还是半张纯色背景。
+ */
 export function prefixShotType(
   scene: string,
   panelIndex: number,
   rotation: readonly string[] = SHOT_ROTATION,
 ): string {
   const shot = rotation[panelIndex] ?? rotation[0] ?? "medium shot";
-  let out = SHOT_KEYWORDS.test(scene) ? scene : `${shot}, ${scene}`;
-  if (!out.includes("40-70%")) out = `${out}, ${SHOT_FRAMING_POSITIVE}`;
-  return out;
+  let base = scene.replace(LEGACY_TAIL_FROM_COMPILE, '').replace(/,\s*(?=,|$)/g, ' ').trim();
+  base = base.replace(/,\s*$/, '').trim();
+  const out = SHOT_KEYWORDS.test(base) ? base : `${shot}, ${base}`;
+  if (out.includes('occupies 60-80%')) return out;
+  return `${out}, ${SHOT_FRAMING_POSITIVE}`;
 }
 
 /** 过滤 tone：白名单外清空。 */

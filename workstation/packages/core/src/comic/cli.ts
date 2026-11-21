@@ -28,7 +28,7 @@ import { listLoras } from "./loras.ts";
 import { checkModels, currentDefaultModelVersion, hasModelManifest, listModelManifests, readModelManifest } from "./models.ts";
 import { comfyAlive } from "./comfy.ts";
 import { drift, formatDrift } from "./drift.ts";
-import { COMIC_PATHS, resolveSpecPath, specDir } from "./paths.ts";
+import { COMIC_PATHS, panelFile, resolveSpecPath, specDir } from "./paths.ts";
 import { pythonStatus, resolvePython } from "./python.ts";
 import { composePages, contactSheet, fitDialogue } from "./render.ts";
 import { runComic } from "./runner.ts";
@@ -111,7 +111,7 @@ function progressPrinter(): (event: PanelProgress) => void {
 
 async function cmdGen(args: Args): Promise<number> {
   const project = args.positionals[0];
-  if (!project) throw new Error("用法: cli.ts gen <项目> [--only p03] [--force] [--dry-run] [--drift-retry]");
+  if (!project) throw new Error("用法: cli.ts gen <项目> [--only p03] [--force] [--dry-run] [--drift-retry] [--flat-retry]");
   const only = flagStr(args, "only")
     ?.split(/[,，]/)
     .map((s) => s.trim())
@@ -160,6 +160,36 @@ async function cmdGen(args: Args): Promise<number> {
    * --drift-retry 打开后：算一次 drift，离群最远的几格换种子重跑，再拼页。
    * 只在「整批跑完」时做（--only 局部重跑不重复体检）。
    */
+  /*
+   * 纯色背景自检（2026-11-21）：模型偶尔会画成「人物缩在角落 + 上半幅一整块纯色」，
+   * 成片里看着像卡帧。跑完立刻量单色占比，超阈值的格换种子重跑一次。
+   */
+  if (!dryRun && flagBool(args, 'flat-retry') && !result.failed) {
+    const { findFlatPanels, flatRatioOf } = await import('./flat-check.ts');
+    const targets = (only?.length ? only : spec.panels.map((p) => p.id)).map((id) => ({
+      panel: id,
+      file: panelFile(specPath, id),
+    }));
+    const hits = findFlatPanels(targets);
+    if (hits.length) {
+      console.log(`[flat] 纯色背景超阈值 ${hits.length} 格：${hits.map((h) => `${h.panel} ${(h.ratio * 100).toFixed(0)}%`).join('、')}`);
+      const retry = await runComic({
+        project: specPath,
+        only: hits.map((h) => h.panel),
+        force: true,
+        reshuffleSeed: true,
+        dryRun: false,
+        lib,
+        onProgress: progressPrinter(),
+      });
+      const after = findFlatPanels(targets);
+      console.log(`[flat] 重跑 ${retry.generated} 格，剩余超标 ${after.length} 格`);
+    } else {
+      const worst = Math.max(...targets.map((t) => flatRatioOf(t.file)?.ratio ?? 0));
+      console.log(`[flat] 全部通过（最高单色占比 ${(worst * 100).toFixed(0)}%）`);
+    }
+  }
+
   if (!dryRun && flagBool(args, 'drift-retry') && !only?.length && !result.failed) {
     const { drift } = await import('./drift.ts');
     const { planDriftRetries } = await import('./drift-retry.ts');

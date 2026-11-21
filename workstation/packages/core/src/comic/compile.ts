@@ -30,6 +30,28 @@ import type {
 } from "./types.ts";
 
 export const SEGMENT_ORDER = ["persona", "scene", "style"] as const;
+
+/**
+ * 旧版「留白导向」构图尾缀（2026-11-21 起废弃）。
+ *
+ * 它要求「别贴脸 + 留头顶空间 + 人物只占 40-70%」，模型于是把人物压小、
+ * 用一个巨型物体填满上半幅 —— 实测单色占比 69%，去掉后 8%。
+ * 老项目 scene 里已经写着这串，编译时统一剥掉，避免重跑还是半张纯色。
+ */
+export const LEGACY_FRAMING_TAIL =
+  "no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame";
+
+/** 剥掉旧尾缀（幂等，顺手清掉多余的逗号空格）。 */
+export function stripLegacyFraming(scene: string): string {
+  return scene
+    .split(LEGACY_FRAMING_TAIL)
+    .join(" ")
+    .replace(/\s*,\s*(?=,|$)/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s*,/g, ",")
+    .replace(/,\s*$/, "")
+    .trim();
+}
 export type SegmentName = (typeof SEGMENT_ORDER)[number];
 
 export class SpecError extends Error {}
@@ -217,7 +239,7 @@ export function compilePrompt(
   const place = sceneTag ? pick(lib.scene ?? {}, sceneTag, "scene_tag") : "";
   const action = (panel.scene ?? "").trim();
   const scene = [place, action].filter(Boolean).join(", ");
-  const sceneFinal = (fix?.scene ?? scene)?.trim();
+  const sceneFinal = stripLegacyFraming((fix?.scene ?? scene)?.trim() ?? '');
   if (!sceneFinal) throw new SpecError(`${panel.id} 缺 scene`);
 
   const { persona: personaRaw, personaSource } = resolvePersona(lib, spec, panel);
