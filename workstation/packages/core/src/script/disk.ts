@@ -209,7 +209,16 @@ function validateInTemp(spec: ComicSpec, fixes: Fixes): string[] {
 function handoff(name: string, script: ComicScript): void {
   const existing = handedOff(name) ? loadSpec(name).spec : null;
   const lib = loadPromptLib();
-  const persona = personaOf(script.characterTags, lib.character);
+  /*
+   * 2026-11-21：多人 cast 时**不能**把几个角色的外貌串拼成一段全篇人设。
+   * 拼起来等于「1girl 同时是金发和棕发」，模型只会满足其中一方，
+   * 结果每格都画成同一个人。多人时用词库的通用人设串（不含具体角色），
+   * 谁出场交给每格 scene —— 与 cast-v1 项目（temari_diet_10p）的既有约定一致。
+   */
+  const persona =
+    script.characterTags.length > 1
+      ? (lib._persona?.positive ?? '1girl, solo').trim()
+      : personaOf(script.characterTags, lib.character);
   const spec = buildHandoffSpec(script, existing, persona);
   const specPath = comicFile(name);
   const fixes = existing ? loadFixes(specPath) : {};

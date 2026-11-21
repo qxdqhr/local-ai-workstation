@@ -594,7 +594,13 @@ export function mapCastToCharacterTags(
   const duoKey = `${valid[0]}+${valid[1]}`;
   const duo = DUO_TAGS[duoKey];
   if (duo && lib.character[duo]) return [duo];
-  return [valid[0]];
+  /*
+   * 2026-11-21 修：没有预置双人串时，以前直接 `return [valid[0]]` —— 第二个角色被静默丢掉，
+   * 于是全篇人设锁成第一个人（金发），每格的另一个人也被画成她（「两个人长得一样」）。
+   * 现在把两人都记下来；人设段由 handoff 决定用通用串（见 script/disk.ts），
+   * 具体谁出场交给每格 scene（写稿时已按格只写一个角色）。
+   */
+  return [...new Set(valid)];
 }
 
 function asRecord(raw: unknown): Record<string, unknown> {
