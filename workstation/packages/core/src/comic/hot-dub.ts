@@ -53,11 +53,15 @@ export function mapCharacterKeyToSpeakerId(key: string): string | null {
   const mapped = EXPLICIT_MAP[trimmed];
   if (mapped) return mapped;
   if (SHORT_NAMES.has(trimmed)) return trimmed;
-  if (trimmed.startsWith("hanami_")) {
-    const suffix = trimmed.slice("hanami_".length);
-    if (suffix && SHORT_NAMES.has(suffix)) return suffix;
-  }
-  return null;
+  /*
+   * 2026-11-20 修：角色库扩到 33 个之后，key 是完整名字（himezaki_rinami、
+   * shizuku_sumika、kuramoto_china…），声线 id 却是短名（rinami/sumika/china）。
+   * 原来只认 `hanami_` 前缀，抽到「姬崎莉波」时 18 句台词全被跳过，出来是哑片。
+   * 规则：取最后一个下划线段当短名，命中声线库才算有效
+   * （`hiiwatari_kanae` → kanae 不在库里，正确返回 null）。
+   */
+  const tail = trimmed.split("_").pop() ?? "";
+  return SHORT_NAMES.has(tail) ? tail : null;
 }
 
 function scriptDialogueMap(project: string): Map<string, ScriptLine[]> {
