@@ -1,0 +1,242 @@
+{
+  "p01:0": {
+    "text": "これ、前回の分。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p03:0": {
+    "text": "払うまで入れない。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p04:0": {
+    "text": "前回のツケ、忘れた？",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\敷衍\\もっとやる気が出るようなこと言ってくださ～い。.wav"
+  },
+  "p05:0": {
+    "text": "物はいらない。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\无特殊感情\\気持ちはわかるけど、佑芽ちゃんも成長してるんだし、.wav"
+  },
+  "p06:0": {
+    "text": "まずはお金。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p07:0": {
+    "text": "見える所に貼っとくね。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p08:0": {
+    "text": "利子もつけるから。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\敷衍\\もっとやる気が出るようなこと言ってくださ～い。.wav"
+  },
+  "p09:0": {
+    "text": "こっちが私の分。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\敷衍\\もっとやる気が出るようなこと言ってくださ～い。.wav"
+  },
+  "p11:0": {
+    "text": "おかわり一回百円。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p12:0": {
+    "text": "また追加？",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶+吐槽\\イヤイヤ、手毬が喧嘩の仲裁する方が、よっぽど珍しくね～？.wav"
+  },
+  "p14:0": {
+    "text": "何見てるの？",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶+吐槽\\イヤイヤ、手毬が喧嘩の仲裁する方が、よっぽど珍しくね～？.wav"
+  },
+  "p15:0": {
+    "text": "合計、三千円。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p16:0": {
+    "text": "いいの？",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶+吐槽\\イヤイヤ、手毬が喧嘩の仲裁する方が、よっぽど珍しくね～？.wav"
+  },
+  "p17:0": {
+    "text": "この字……。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶+吐槽\\イヤイヤ、手毬が喧嘩の仲裁する方が、よっぽど珍しくね～？.wav"
+  },
+  "p19:0": {
+    "text": "バカじゃないの。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\撒娇\\オーディションで愛情を放出しすぎて、本番前なのに力がでませーん。.wav"
+  },
+  "p20:0": {
+    "text": "そんなの、言ってよ。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p21:0": {
+    "text": "今回だけ、ね。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p22:0": {
+    "text": "次からはちゃんと払って。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\敷衍\\もっとやる気が出るようなこと言ってくださ～い。.wav"
+  },
+  "p23:0": {
+    "text": "いらないってば。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶+吐槽\\イヤイヤ、手毬が喧嘩の仲裁する方が、よっぽど珍しくね～？.wav"
+  },
+  "p25:0": {
+    "text": "次は私が行く番か。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\撒娇\\オーディションで愛情を放出しすぎて、本番前なのに力がでませーん。.wav"
+  },
+  "p26:0": {
+    "text": "またね。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p27:0": {
+    "text": "これで、チャラね。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\无特殊感情\\気持ちはわかるけど、佑芽ちゃんも成長してるんだし、.wav"
+  },
+  "p29:0": {
+    "text": "お茶代くらいにはなる。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p32:0": {
+    "text": "次は、私が行く番か。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  }
+}

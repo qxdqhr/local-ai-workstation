@@ -1,0 +1,444 @@
+{
+ "theme": "ことね用欠条逼朋友认账，却发现朋友攒钱是为自己，傲娇的讨债者瞬间变成被记住的人。",
+ "characterTags": [
+  "fujita_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "第二次来访的欠条",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起·钩子与反常开场：ことね把一张写有朋友名字的欠条拍在桌上。",
+   "plot": "朋友刚进门，ことね就面无表情地把欠条推到对方面前。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing at apartment doorway pushing a handwritten IOU across a small table, late afternoon light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "これ、前回の分。",
+       "zh": "这是上次的份。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, friend's silhouette with suitcase in hallway, kotone blocking door, warm hallway light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "起·立住处境：ことね说这次不还清就不让进。",
+   "plot": "ことね堵在门口，手指点着欠条上的金额。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, finger tapping the IOU amount, friend's hand at edge, warm indoor light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "払うまで入れない。",
+       "zh": "不付钱不让进。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, blocking doorway with arms crossed, friend lowering head, evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "前回のツケ、忘れた？",
+       "zh": "上次的账忘了？",
+       "tone": "敷衍"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·抛出核心矛盾：朋友说这次带了礼物，ことね坚持先认账。",
+   "plot": "朋友从包里拿出礼物，ことね看都不看，把欠条再推近。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pushing the IOU forward, gift box at edge of frame, warm lamp glow, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "物はいらない。",
+       "zh": "东西我不要。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, crossing arms, friend holding gift awkwardly, room evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "まずはお金。",
+       "zh": "先谈钱。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·情绪基调：ことね收下欠条放在显眼处，开始算计。",
+   "plot": "ことね把欠条贴在冰箱上，转身拿出计算器。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, taping the IOU to the fridge, calculator in hand, kitchen warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "見える所に貼っとくね。",
+       "zh": "贴显眼处哦。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pressing calculator keys with serious face, friend laughing at edge, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "利子もつけるから。",
+       "zh": "还要算利息。",
+       "tone": "敷衍"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·日常铺垫露情绪：ことね做饭时偷偷多盛一碗。",
+   "plot": "ことね在厨房盛饭，自己碗里少，朋友碗里满。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, ladling rice into two bowls, one noticeably fuller, steam rising, warm kitchen light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "こっちが私の分。",
+       "zh": "这碗是我的。",
+       "tone": "敷衍"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, setting fuller bowl in front of friend's seat, glancing away, dining table, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承·摩擦升级：朋友夸饭好吃，ことね立刻记账。",
+   "plot": "朋友吃得开心，ことね掏出小本子记下加餐费。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, writing in tiny notebook, friend eating happily, clutter table, warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "おかわり一回百円。",
+       "zh": "加一碗一百日元。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, expression between smile and sigh, pen tapping notebook, friend's hand reaching for seconds, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "また追加？",
+       "zh": "又要加？",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·埋小伏笔：ことね发现朋友总盯着冰箱上的欠条看。",
+   "plot": "朋友洗碗时几次看向欠条，ことね觉得奇怪。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, noticing friend glancing at fridge IOU, kitchen sink background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pretending to wipe counter while watching friend, evening lamp light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "何見てるの？",
+       "zh": "看什么呢？",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·笑点回合：ことね宣布涨价，朋友点头说好。",
+   "plot": "ことね举着计算器报新价，朋友爽快答应，ことね反而愣住。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding calculator high proudly, friend nodding, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "合計、三千円。",
+       "zh": "总共三千日元。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, lowering calculator with puzzled face, friend smiling, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "いいの？",
+       "zh": "可以吗？",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·认知/关系翻面：ことね发现欠条背面写着“ことね的愿望清单”。",
+   "plot": "朋友去洗澡，ことね拿下欠条翻面，看到自己曾随口说想吃的东西被列成清单。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding IOU turned over, handwritten list visible, eyes widening, kitchen light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "この字……。",
+       "zh": "这字……",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, reading list with back to bathroom door, ears red, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转·说破或靠近：朋友出来，说攒钱是为了买清单上的东西。",
+   "plot": "朋友擦着头发说，硬币罐里的钱是为清单存的，不是还饭钱。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, turning away with pout, friend's hand on shoulder, warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "バカじゃないの。",
+       "zh": "你是笨蛋吗。",
+       "tone": "撒娇"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, holding list behind back, friend smiling, cozy room, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "そんなの、言ってよ。",
+       "zh": "那种事早说啊。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·小高潮：ことね撕掉欠条，宣布这次免单。",
+   "plot": "ことね把欠条撕碎扔进垃圾桶，表情别扭。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, tearing IOU with determined face, paper fibers, warm lamp, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "今回だけ、ね。",
+       "zh": "就这次哦。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, tossing paper ball to trash, friend clapping, evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "次からはちゃんと払って。",
+       "zh": "下次要好好付钱。",
+       "tone": "敷衍"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·张力拉满：朋友认真要付钱，ことね按住钱包说“不用”。",
+   "plot": "朋友掏出钱包，ことね按住她的手，两人僵持。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pressing hand on friend's wallet, serious face, tense warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "いらないってば。",
+       "zh": "说了不要啦。",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pulling back hand awkwardly, friend putting wallet away, both silent, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合·金句收尾：ことね说“下次我带着清单去找你”，嘴硬心软。",
+   "plot": "ことね站在门口送客，手里攥着清单，嘴上说着狠话。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing at door with slight smile, hand on doorframe, hallway light behind friend, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "次は私が行く番か。",
+       "zh": "下次轮到我去吗。",
+       "tone": "撒娇"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, watching friend down hallway, waving small hand, door half open, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "またね。",
+       "zh": "再见。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·兑现钩子：ことね把硬币罐摆到门口鞋柜上，罐身贴着“下次的茶钱已付”。",
+   "plot": "ことね把朋友留下的硬币罐放在鞋柜上，贴上新标签。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, kneeling placing coin jar on shoe cabinet, marker in hand, warm room light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "これで、チャラね。",
+       "zh": "这样，就两清了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, standing back to look at jar on cabinet, room tidy, evening lamp glow, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合·情绪落点：ことね数着罐里的硬币，轻声说“够下次的茶钱了”。",
+   "plot": "ことね坐在桌边数硬币，旁边是朋友送的礼物。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, counting coins on table, soft smile, gift box nearby, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "お茶代くらいにはなる。",
+       "zh": "够茶钱了。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, placing coin jar back on shelf next to gift, back to camera, quiet room, warm lamp, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合·留白或余韵：ことね关灯，门关上后镜头停在门口的硬币罐。",
+   "plot": "ことね走到门口关灯，门关上，走廊里只剩罐子静立。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, hand on light switch, room dimming, jar on cabinet in foreground, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, seen through closing door, warm lamplight narrowing, jar in foreground, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "次は、私が行く番か。",
+       "zh": "下次，轮到我去吗。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "特朗普年内第二次访华",
+  "url": "https://m.baidu.com/s?word=%E7%89%B9%E6%9C%97%E6%99%AE%E5%B9%B4%E5%86%85%E7%AC%AC%E4%BA%8C%E6%AC%A1%E8%AE%BF%E5%8D%8E&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-0a7353dcde",
+  "generatedAt": "2026-11-20T15:11:04.520Z",
+  "cast": [
+   "fujita_kotone"
+  ]
+ }
+}
