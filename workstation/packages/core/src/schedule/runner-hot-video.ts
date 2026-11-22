@@ -251,7 +251,7 @@ export async function runHotVideoOnce(
     }
 
     writeLog(`[hot-video] step1 createHotComic pages=${plan.pages}`);
-    const created = await create({ dryRun: false, pages: plan.pages, shotStyle: plan.shotStyle ?? 'balanced' });
+    const created = await create({ dryRun: false, pages: plan.pages, shotStyle: plan.shotStyle ?? 'balanced', maxPanels: plan.maxPanels ?? 4 });
     if (created.dryRun) throw new Error('createHotComic 未落盘');
     name = created.name;
     specPath = created.specPath;
@@ -420,6 +420,19 @@ export async function runHotVideoOnce(
       const lipsync = lipsyncStatus();
       writeLog(`[lipsync] ${lipsync.available ? lipsync.reason : `跳过：${lipsync.reason}`}`);
 
+      /*
+       * 换页翻页（2026-11-22）：算出「哪些格是新一页的第一格」，交给 animate。
+       * 页内硬切、页界滑页；滑页时长算进该格自己的 seconds，时间轴不变。
+       */
+      const panelOrder = spec.panels.map((panel) => panel.id);
+      const pageFirst = new Set<string>();
+      for (const page of spec.pages) if (page.panels.length) pageFirst.add(page.panels[0]);
+      const pageStarts = panelOrder.map((id) => pageFirst.has(id));
+      const flipSeconds = plan.flipSeconds ?? 0.35;
+      if (flipSeconds > 0) {
+        writeLog(`[flip] 页数 ${spec.pages.length}，每页首格翻页 ${flipSeconds}s（页内硬切）`);
+      }
+
       const animateBody: Record<string, unknown> = {
         type: 'animate',
         project: name,
@@ -435,6 +448,7 @@ export async function runHotVideoOnce(
         transition: shotPlan ? shotPlan.transition : 0,
         ...(shotPlan ? { panelOverrides: shotsToOverrides(shotPlan) } : {}),
         ...(Object.keys(imageOverrides).length ? { imageOverrides } : {}),
+        ...(flipSeconds > 0 ? { pageStarts, flipSeconds } : {}),
         width: dims.width,
         height: dims.height,
         // 白底画布：图铺满上部，底部留 band 高的白带放字幕（不叠在人脸上）

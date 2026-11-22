@@ -142,6 +142,9 @@ function createAnimate(body: Record<string, unknown>): Job {
     panelOverrides: overrides,
     // 表情差分：格 id → 替代图（P3）
     ...(body.imageOverrides && typeof body.imageOverrides === "object" ? { imageOverrides: body.imageOverrides } : {}),
+    // 换页翻页：哪些格是新一页的第一格 + 翻页时长
+    ...(Array.isArray(body.pageStarts) ? { pageStarts: body.pageStarts.map(Boolean) } : {}),
+    ...(body.flipSeconds !== undefined ? { flipSeconds: Number(body.flipSeconds) } : {}),
     audio: merged.audio,
     subtitle: merged.subtitle,
     interp: merged.interp,

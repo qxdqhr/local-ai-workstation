@@ -67,7 +67,7 @@ export interface HotVideoPlan {
   enabled: boolean;
   intervalHours: number;
   videoSize: HotVideoSize;
-  /** 漫画页数（每页 2 格） */
+  /** 漫画页数（每页 1~maxPanels 格） */
   pages: number;
   shotStyle?: ShotStyle;
   /**
@@ -75,6 +75,10 @@ export interface HotVideoPlan {
    * 导演失败会自动降级，不影响出片。
    */
   director?: boolean;
+  /** 单页分镜数上限（1~4，默认 4）。传 2 即回到每页固定 2 格。 */
+  maxPanels?: number;
+  /** 换页翻页时长（秒），0=不翻。默认 0.35。 */
+  flipSeconds?: number;
   lastRunAt?: string;
   nextDueAt?: string;
 }

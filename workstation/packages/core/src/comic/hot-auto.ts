@@ -450,8 +450,9 @@ function shotListForPanels(panelCount: number, shotStyle: ShotStyle): string {
   .join(" / ");
 }
 
-function pageStructureBlock(pages: number): string {
-  const panelCount = pages * 2;
+function pageStructureBlock(pages: number, maxPanels = 2): string {
+  const cap = Math.max(2, Math.min(4, Math.round(maxPanels) || 2));
+  const panelCount = pages * cap;
   const responsibilities = buildPageResponsibilities(pages);
   const perPage = responsibilities.map((line) => `   - ${line}`).join("\n");
   if (pages === 4) {
@@ -461,7 +462,7 @@ ${perPage}`;
   }
   const counts = distributeActPageCounts(pages);
   const actSummary = ACT_NAMES.map((act, i) => `${act}×${counts[i]}`).join(" → ");
-  let block = `3. ${pages} 页、每页 2 格（共 ${panelCount} 格）结构：四幕分配 ${actSummary}（各幕约 25%）。
+  let block = `3. ${pages} 页（每页 1~${cap} 格，上限 ${panelCount} 格）结构：四幕分配 ${actSummary}（各幕约 25%）。
    逐页职责（\`beat\` 须体现该页职责关键词）：
 ${perPage}`;
   if (pages > 8) {
@@ -477,15 +478,26 @@ export function buildDraftPrompt(
   cast: CastEntry[],
   pages = 4,
   shotStyle: ShotStyle = "balanced",
+  maxPanels = 2,
 ): string {
-  const panelCount = pages * 2;
+  const panelLimit = Math.max(2, Math.min(4, Math.round(maxPanels) || 2));
+  const panelCount = pages * panelLimit;
+  const perPageRule =
+    panelLimit > 2
+      ? `每页 ${1}~${panelLimit} 格（**格数由你按节奏决定**，不必每页一样）：
+   - 对话密、节奏快的页给 3~4 格；金句/情绪落点用 1 格满版；普通叙述 2 格
+   - 全片总格数控制在 ${pages * 2}~${pages * panelLimit} 之间
+   - 格 id 全片连续编号 p01、p02…，跨页不要重复`
+      : "每页 2 格（前后页合起来推进，共 " + panelCount + " 格）";
   const castBlock = cast
     .map((c) => `- ${c.key}（${c.persona}）\n  官方外貌串（scene 里必须沿用）：${c.appearance}`)
     .join("\n");
   const whitelist = cast.map((c) => c.key).join(" / ");
   const shotList = shotListForPanels(panelCount, shotStyle);
-  const structureBlock = pageStructureBlock(pages);
-  return `你是一名擅长四格短漫的编剧。请把下面这条真实热点，改写成一部 ${pages} 页、每页 2 格（共 ${panelCount} 格）的日常小漫画剧本。
+  const structureBlock = pageStructureBlock(pages, maxPanels);
+  return `你是一名擅长四格短漫的编剧。请把下面这条真实热点，改写成一部 ${pages} 页的日常小漫画剧本。
+
+${perPageRule}
 
 热点标题：${hot.title}
 热点来源：${hot.source}
@@ -717,6 +729,7 @@ export function normalizeDraft(
   expectedPages = 4,
   shotStyle: ShotStyle = "balanced",
   castPicked?: string[],
+  maxPanels = 2,
 ): HotComicScript {
   const warnings: string[] = [];
   let silentCount = 0;
@@ -725,14 +738,17 @@ export function normalizeDraft(
     throw new HotAutoError(`页数不是 ${expectedPages}（实际 ${Array.isArray(pagesRaw) ? pagesRaw.length : 0}）`);
   }
 
-  const panelCount = expectedPages * 2;
+  const panelLimit = Math.max(1, Math.min(4, Math.round(maxPanels) || 2));
+  const panelCount = expectedPages * panelLimit;
   const shotRotation = buildShotRotation(shotStyle, panelCount);
   let globalPanelIndex = 0;
   const scriptPages = pagesRaw.map((pageRaw, pageIndex) => {
     const page = asRecord(pageRaw);
     const panelsRaw = page.panels;
-    if (!Array.isArray(panelsRaw) || panelsRaw.length !== 2) {
-      throw new HotAutoError(`第 ${pageIndex + 1} 页格数不是 2（实际 ${Array.isArray(panelsRaw) ? panelsRaw.length : 0}）`);
+    const count = Array.isArray(panelsRaw) ? panelsRaw.length : 0;
+    // 2026-11-22：允许每页 1~panelLimit 格（多分镜）；仍不接受 0 格或超上限
+    if (!Array.isArray(panelsRaw) || count < 1 || count > panelLimit) {
+      throw new HotAutoError(`第 ${pageIndex + 1} 页格数是 ${count}，要求 1~${panelLimit}`);
     }
     const panels = panelsRaw.map((panelRaw) => {
       const panel = asRecord(panelRaw);
@@ -858,6 +874,14 @@ export interface CreateHotComicOpts {
    * compile 时挂到每一格上。
    */
   loraPreset?: LoraChoice;
+  /**
+   * 单页分镜数上限（2026-11-22）：1~4。LLM 逐页决定这一页几格，
+   * 版面由代码按格数套模板（1 满版 / 2 左右 / 3 上大下二 / 4 2×2）。
+   * 传 2 等于回到旧的「每页固定 2 格」。
+   */
+  maxPanels?: number;
+  /** 换页翻页时长（秒），0=不翻。默认 0.35。 */
+  flipSeconds?: number;
 }
 
 export interface CreateHotComicDryResult {
@@ -914,9 +938,13 @@ function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: Lor
     if (picked.preset) nextSpec.loraPreset = picked.preset;
   }
   writeSpecFile(specPath, nextSpec);
+  /*
+   * 2026-11-22：版面格子与出图画布同比例（9:16）。
+   * 之前格子是 3:4、出图是 9:16，拼页时上下留白条 —— 也是"多分镜"看起来糊的原因之一。
+   */
   const layoutPath = path.join(dir, "layout.json");
-  const w = Math.round(canvas.width / 1.6);
-  const h = Math.round(canvas.height / 1.6);
+  const w = Math.round(canvas.width * 0.625);
+  const h = Math.round(canvas.height * 0.625);
   writeLayoutFile(layoutPath, { ...DEFAULT_LAYOUT, panel_size: [w, h] });
   return picked;
 }
@@ -961,10 +989,11 @@ export function buildRevisePrompt(
   critique: Record<string, unknown>,
   pages = 4,
   shotStyle: ShotStyle = "balanced",
+  maxPanels = 2,
 ): string {
   const panelCount = pages * 2;
   const twistPage = distributeActPageCounts(pages).slice(0, 3).reduce((a, b) => a + b, 0) + 1;
-  const base = buildDraftPrompt(hot, cast, pages, shotStyle);
+  const base = buildDraftPrompt(hot, cast, pages, shotStyle, maxPanels);
   return `${base}
 
 ---
@@ -980,6 +1009,7 @@ ${JSON.stringify(critique)}
 - 致命问题必须全部消除；让「用一句话说清讲了什么」成立。
 - 第 ${twistPage} 页附近必须是真翻面；${pages} 页之间因果递进，抽掉任何一页故事就断。
 - 台词不解说画面，能删就删；最后一格必须是能单拎出来的金句。
+- 每页 1~${Math.max(2, maxPanels)} 格，格 id 全片连续（p01…）；不要为了凑格数注水。
 - **必须有趣**（2026-11-21 加）：全片至少 3 个笑点/反差，且笑点来自角色性格碰撞或「规则被认真执行到荒谬」，不靠谐音梗和热词；遮住名字也要能认出是谁在说话；至少一格是能截图转发的名场面。
 - 只输出新版 JSON，字段与格式与第一稿完全一致。`;
 }
@@ -995,6 +1025,7 @@ export async function createHotComic(
   const lib = loadPromptLib(opts.promptLibPath);
   const pages = opts.pages ?? 4;
   const shotStyle = opts.shotStyle ?? "balanced";
+  const maxPanels = Math.max(2, Math.min(4, Math.round(opts.maxPanels ?? 2)));
   const castSeed = opts.castSeed ?? Date.now();
   const castPicked = opts.castKeys?.length ? [...opts.castKeys] : pickCastPicked(castSeed);
   const cast = loadHotCast(castPicked, lib);
@@ -1002,10 +1033,10 @@ export async function createHotComic(
 
   // 两段式（2026-11-19）：先写一稿，再让「编辑」挑毛病，最后按批注重写。
   // 任何一段失败都退回上一稿，不阻塞出片。
-  let raw = await callDeepSeek(key, buildDraftPrompt(hot, cast, pages, shotStyle), { fetchImpl: opts.fetchImpl });
+  let raw = await callDeepSeek(key, buildDraftPrompt(hot, cast, pages, shotStyle, maxPanels), { fetchImpl: opts.fetchImpl });
   try {
     const critique = await callDeepSeek(key, buildCritiquePrompt(hot, raw, pages), { fetchImpl: opts.fetchImpl });
-    const revised = await callDeepSeek(key, buildRevisePrompt(hot, cast, raw, critique, pages, shotStyle), {
+    const revised = await callDeepSeek(key, buildRevisePrompt(hot, cast, raw, critique, pages, shotStyle, maxPanels), {
       fetchImpl: opts.fetchImpl,
     });
     if (revised && Array.isArray((revised as Record<string, unknown>).pages)) raw = revised;
@@ -1013,7 +1044,7 @@ export async function createHotComic(
     // 审稿链路挂了就用初稿
   }
 
-  const script = normalizeDraft(raw, hot, lib, pages, shotStyle, castPicked);
+  const script = normalizeDraft(raw, hot, lib, pages, shotStyle, castPicked, maxPanels);
   const name = projectName(hot, opts.now);
 
   if (opts.dryRun) {

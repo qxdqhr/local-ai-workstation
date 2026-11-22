@@ -36,6 +36,10 @@ const castKeys = arg('cast')
   .filter(Boolean);
 const shotStyle = arg('shotStyle', 'balanced');
 const loraPreset = arg('lora', 'random'); // random | none | 组合 id/名称
+const maxPanels = Math.max(2, Math.min(4, Number(arg('maxPanels', '4')) || 4));
+const flipArg = arg('flip', 'on');
+const flipSeconds = flipArg === 'off' ? 0 : Number(arg('flipSeconds', '0.35')) || 0.35;
+const layout = arg('layout', 'auto'); // auto=LLM 逐页定格数；fixed=每页 maxPanels
 
 // 把入口写成一个临时 TS 文件再用 esbuild 打包：这样能直接复用 core 里的模块与 tsconfig paths
 const entryFile = path.join(root, '.runtime', 'custom-video-entry.ts');
@@ -44,9 +48,15 @@ fs.writeFileSync(
   entryFile,
   `import { runHotVideoOnce } from '../packages/core/src/schedule/runner-hot-video.ts';
 import { createHotComic } from '../packages/core/src/comic/hot-auto.ts';
-export async function run(plan, hot, castKeys, loraPreset) {
+export async function run(plan, hot, castKeys, loraPreset, maxPanels, flipSeconds, layout) {
   return runHotVideoOnce(plan, {
-    createHotComic: (opts) => createHotComic({ ...opts, hot, castKeys, loraPreset }),
+    createHotComic: (opts) => createHotComic({
+      ...opts,
+      hot,
+      castKeys,
+      loraPreset,
+      maxPanels,
+    }),
   });
 }
 `,
@@ -77,7 +87,17 @@ const hot = {
   heat: 0,
 };
 
-const plan = { id: 'custom-video', kind: 'hot-video', enabled: true, intervalHours: 12, videoSize: 'vertical', pages, shotStyle };
+const plan = {
+  id: 'custom-video',
+  kind: 'hot-video',
+  enabled: true,
+  intervalHours: 12,
+  videoSize: 'vertical',
+  pages,
+  shotStyle,
+  maxPanels: layout === 'fixed' ? maxPanels : maxPanels,
+  flipSeconds,
+};
 
 console.log(`[custom] 主题：${title}`);
 console.log(`[custom] 角色：${castKeys.join(', ') || '(随机)'} | 页数：${pages} | 景别：${shotStyle} | LoRA 组合：${loraPreset}`);
@@ -86,7 +106,8 @@ if (note) console.log(`[custom] 设定：${note.slice(0, 120)}…`);
 // 设定作为「选题摘要」喂给模型：hot.title 是主题，note 追加到标题后面当补充说明
 if (note) hot.title = `${title}\n\n【设定补充】${note}`;
 
-const result = await run(plan, hot, castKeys, loraPreset);
+console.log(`[custom] 分镜：每页 1~${maxPanels} 格（${layout}）| 翻页 ${flipSeconds ? flipSeconds + 's' : '关'}`);
+const result = await run(plan, hot, castKeys, loraPreset, maxPanels, flipSeconds, layout);
 const summary = result.summary ?? {};
 console.log(JSON.stringify({ ok: result.ok, error: result.error, summary }, null, 2));
 if (summary.videoPath) console.log(`VIDEO=${summary.videoPath}`);

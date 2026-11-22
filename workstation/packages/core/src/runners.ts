@@ -381,6 +381,13 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
    * 表情差分（2026-11-22 P3）：某格可以用另一张图（同 seed 出的表情变体）来拍。
    * 存在性在下面逐个校验，缺图就退回原图，不让整片失败。
    */
+  /*
+   * 换页翻页（2026-11-22）：pageStarts[i] 表示第 i 格是新一页的第一格。
+   * 这一格的开头用「上一页滑出、本页滑入」做翻页；页内其余格硬切（concat 的 transition=0）。
+   * 翻页时长直接算进这一格自己的 seconds，所以字幕/配音时间轴不变，不用改任何时间计算。
+   */
+  const pageStartsRaw = Array.isArray(job.input.pageStarts) ? job.input.pageStarts.map(Boolean) : [];
+  const flipSeconds = Math.max(0, num(job.input.flipSeconds, 0.35));
   const imageOverrides =
     job.input.imageOverrides && typeof job.input.imageOverrides === "object"
       ? (job.input.imageOverrides as Record<string, string>)
@@ -424,11 +431,15 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
     const source = altImage && fs.existsSync(altImage) ? altImage : panelFile(specPath, id);
     if (!fs.existsSync(source)) throw new Error(`找不到分格图 ${id}.png`);
     const params = panelParams(id, { seconds, strength, zoom, motion, ease, dof, handheld }, overrides);
+    // 换页翻页：这一格是新一页的第一格 → 开头多出 flipSeconds 的滑页动画
+    const needsFlip = flipSeconds > 0 && index > 0 && pageStartsRaw[index] === true;
+    const flipFrom = needsFlip ? (imageOverrides[panelIds[index - 1]] ?? panelFile(specPath, panelIds[index - 1])) : null;
+    const thisSeconds = params.seconds + (needsFlip ? flipSeconds : 0);
     const clipName = `${id}.mp4`;
     const clipPath = path.join(clipsDir, clipName);
     appendLog(
       job.id,
-      `第 ${index + 1}/${panelIds.length} 格 ${id}（${params.seconds}s · ${params.motion}/${params.ease} · strength=${params.strength}）`,
+      `第 ${index + 1}/${panelIds.length} 格 ${id}（${thisSeconds}s${needsFlip ? ' 含翻页' : ''} · ${params.motion}/${params.ease} · strength=${params.strength}）`,
     );
     await runLogged(
       job.id,
@@ -438,7 +449,7 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
         source,
         clipPath,
         "--seconds",
-        String(params.seconds),
+        String(thisSeconds),
         "--fps",
         String(fps),
         "--strength",
@@ -460,13 +471,14 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
         // 画布（2026-11-19）：给了就按「图在上、底部留白字幕带」输出，
         // 字幕随后烧进那条白带，不再压在人脸上。
         ...(canvasW && canvasH ? ["--canvas", `${canvasW}x${canvasH}`, "--band", String(canvasBand)] : []),
+        ...(flipFrom ? ["--flip-from", flipFrom, "--flip-seconds", String(flipSeconds)] : []),
       ],
       { cwd: path.dirname(script), env: motionEnv() },
       signal,
     );
     if (!fs.existsSync(clipPath)) throw new Error(`${id} 没有生成片段`);
     clipFiles.push(clipPath);
-    clipSeconds.push(params.seconds);
+    clipSeconds.push(thisSeconds);
   }
 
   await throwIfAborted(signal);

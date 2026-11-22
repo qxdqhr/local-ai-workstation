@@ -64,6 +64,35 @@ def fit_panel(im, size):
     return out
 
 
+# ==================================================================== 版面模板
+# 2026-11-22：单页多分镜。模板按"格数"固定，保证确定性（LLM 只决定要几格）。
+# cells 用网格坐标 (x, y, w, h)，单位是"一格"，w/h > 1 表示跨格。
+PAGE_TEMPLATES = {
+    1: {"cols": 1, "rows": 1, "cells": [(0, 0, 1, 1)]},
+    2: {"cols": 2, "rows": 1, "cells": [(0, 0, 1, 1), (1, 0, 1, 1)]},
+    # 三格：竖排三连（手机阅读友好）。不用"上大下二"——大格会变成横图，
+    # 竖屏视频里横图缩得很小，反而更差。
+    3: {"cols": 1, "rows": 3, "cells": [(0, 0, 1, 1), (0, 1, 1, 1), (0, 2, 1, 1)]},
+    4: {"cols": 2, "rows": 2, "cells": [(0, 0, 1, 1), (1, 0, 1, 1), (0, 1, 1, 1), (1, 1, 1, 1)]},
+}
+
+
+def page_template(lay, count):
+    """取版面模板：优先 layout.json 的 templates（按格数键），否则用内置。"""
+    custom = (lay.get("templates") or {}).get(str(count))
+    if isinstance(custom, dict) and custom.get("cells"):
+        return custom
+    return PAGE_TEMPLATES.get(count) or PAGE_TEMPLATES[2]
+
+
+def template_size(lay, tpl):
+    """模板对应的页面内容尺寸（像素）。"""
+    pw, ph = lay["panel_size"]
+    gap = lay.get("gap", 16)
+    cols, rows = tpl["cols"], tpl["rows"]
+    return pw * cols + gap * (cols - 1), ph * rows + gap * (rows - 1)
+
+
 # ==================================================================== 气泡
 
 def wrap(text, font, max_w, draw):
@@ -453,57 +482,109 @@ def cmd_page(args):
 
     made = []
     clipped_n = 0
-    for page in spec["pages"]:
-        no, cells = page["page"], page["panels"]
-        page_img = Image.new("RGB", (cw, canvas_h), bg)
+    report_pages = []
+
+    def render_page(cells, tpl, font_scale):
+        """按模板重画一页，返回 (图像, 对话框数, 裁切条数, 裁切明细)。"""
+        content_w, content_h = template_size(lay, tpl)
+        cw_ = margin * 2 + content_w
+        ch_ = head + margin + content_h + margin
+        page_img = Image.new("RGB", (cw_, ch_), bg)
         layer = Image.new("RGBA", page_img.size, (0, 0, 0, 0))
 
         cap = page.get("caption")
         if cap:
             ImageDraw.Draw(layer).text(
-                (cw / 2, head * 0.56), cap, font=load_font(lay.get("caption_size", 30)),
+                (cw_ / 2, head * 0.56), cap, font=load_font(lay.get("caption_size", 30)),
                 fill=(40, 40, 40, 255), anchor="mm")
 
+        rects = []
+        for (gx, gy, gw_u, gh_u) in tpl["cells"]:
+            w = pw * gw_u + gap * (gw_u - 1)
+            h = ph * gh_u + gap * (gh_u - 1)
+            x = margin + gx * (pw + gap)
+            y = head + margin + gy * (ph + gap)
+            rects.append((x, y, w, h))
+
+        clipped_here = []
+        boxes = 0
         for ci, pid in enumerate(cells):
+            if ci >= len(rects):
+                break
             src = os.path.join(panels_dir, "%s.png" % pid)
             if not os.path.exists(src):
                 print("!! 缺 %s，跳过第%d页" % (src, no), file=sys.stderr)
                 continue
-            ox = margin + ci * (pw + gap)
-            oy = head + margin
-            page_img.paste(fit_panel(Image.open(src).convert("RGB"), (pw, ph)), (ox, oy))
+            ox, oy, cw_px, ch_px = rects[ci]
+            page_img.paste(fit_panel(Image.open(src).convert("RGB"), (int(cw_px), int(ch_px))), (int(ox), int(oy)))
 
             items = (by_id.get(pid, {}).get("dialogue") or []) + \
                     (page.get("dialogue") or {}).get(pid, [])
             for ii, it in enumerate(items):
+                boxes += 1
                 gx, gy = it.get("at", [0.06, 0.06])
                 gw, gh = it.get("size", [0.56, 0.24])
                 kind = it.get("kind", "speech")
-                font = load_font(sizes.get(kind, 30))
+                base_size = sizes.get(kind, 30)
+                font = load_font(max(22, int(round(base_size * font_scale))))
                 res = draw_bubble(
-                    layer, (ox + gx * pw, oy + gy * ph, gw * pw, gh * ph),
+                    layer, (ox + gx * cw_px, oy + gy * ch_px, gw * cw_px, gh * ch_px),
                     it.get("text") or "", font, line_gap, kind,
-                    abs_pt(it["tail"], ox, oy, pw, ph) if it.get("tail") else None,
-                    abs_pt(it["tail_from"], ox, oy, pw, ph) if it.get("tail_from") else None,
+                    abs_pt(it["tail"], ox, oy, cw_px, ch_px) if it.get("tail") else None,
+                    abs_pt(it["tail_from"], ox, oy, cw_px, ch_px) if it.get("tail_from") else None,
                     fill=not it.get("no_fill"), show_tail=not it.get("no_tail"),
-                    tail_width=it.get("tail_width") * pw if it.get("tail_width") else None)
+                    tail_width=it.get("tail_width") * cw_px if it.get("tail_width") else None)
                 need_h, clipped = res["need_h"], res["clipped"]
                 if clipped:
-                    clipped_n += 1
-                    # 提示走 stdout：作业日志只收集 stdout，写到 stderr 用户看不见
-                    clean = " ".join((it.get("text") or "").split())
-                    print("⚠ %s 第%d条（%s）：「%s」在 %.0f×%.0f px 的框里放不下 —— "
-                          "%d 号字要 %.0f px 高，超出部分已按框裁掉。"
-                          "把框拖高/拖宽一点，或缩短这条台词。"
-                          % (pid, ii + 1, kind, clean[:24], gw * pw, gh * ph,
-                             sizes.get(kind, 30), need_h))
+                    clipped_here.append((pid, ii, kind, it.get("text") or "", gw * cw_px, gh * ch_px, need_h))
+        return page_img, layer, boxes, clipped_here
+
+    for page in spec["pages"]:
+        no, cells = page["page"], page["panels"]
+        tpl = page_template(lay, len(cells))
+        # 三格以上先把字号压到 85%（小格里字更容易溢出），压了还放不下就回退 2 列版面
+        font_scale = 0.85 if len(cells) >= 3 else 1.0
+        page_img, layer, boxes, clipped_here = render_page(cells, tpl, font_scale)
+        fallback = False
+        if clipped_here and len(cells) > 2:
+            rows = (len(cells) + 1) // 2
+            tpl = {"cols": 2, "rows": rows, "cells": [(i % 2, i // 2, 1, 1) for i in range(len(cells))]}
+            page_img, layer, boxes, clipped_here = render_page(cells, tpl, 1.0)
+            fallback = True
+            print("⚠ 第%d页 %d 格的字放不下，已回退 2 列版面（%dx%d）"
+                  % (no, len(cells), tpl["cols"], tpl["rows"]))
+            print("FALLBACK page=%d from=%d to=2" % (no, len(cells)))
+
+        for (pid, ii, kind, text, boxw, boxh, need_h) in clipped_here:
+            clipped_n += 1
+            clean = " ".join(text.split())
+            print("⚠ %s 第%d条（%s）：「%s」在 %.0f×%.0f px 的框里放不下 —— "
+                  "%d 号字要 %.0f px 高，超出部分已按框裁掉。把框拖高/拖宽一点，或缩短这条台词。"
+                  % (pid, ii + 1, kind, clean[:24], boxw, boxh,
+                     max(22, int(round(sizes.get(kind, 30) * font_scale))), need_h))
 
         dst = os.path.join(out_dir, "page_%02d.png" % no)
         Image.alpha_composite(page_img.convert("RGBA"), layer).convert("RGB").save(dst, quality=95)
         made.append(dst)
-        n = sum(len((by_id.get(p, {}).get("dialogue") or []) +
-                    (page.get("dialogue") or {}).get(p, [])) for p in cells)
-        print("第%d页 -> %s  (%dx%d, %d 个对话框)" % (no, os.path.basename(dst), cw, canvas_h, n))
+        report_pages.append({
+            "page": no,
+            "panels": len(cells),
+            "fallback": fallback,
+            "clipped": len(clipped_here),
+            "boxes": boxes,
+        })
+        print("第%d页 -> %s  (%dx%d, %d 格, %d 个对话框%s)"
+              % (no, os.path.basename(dst), page_img.width, page_img.height, len(cells), boxes,
+                 "，已回退版面" if fallback else ""))
+
+    # 成片报告用：拼页阶段的结构化结果（Node 侧读了写进 report）
+    try:
+        with open(os.path.join(out_dir, "report.json"), "w", encoding="utf-8") as fh:
+            json.dump({"pages": report_pages, "clipped": clipped_n,
+                       "fallbackPages": [r["page"] for r in report_pages if r["fallback"]]},
+                      fh, ensure_ascii=False, indent=2)
+    except OSError as err:
+        print("!! 写 pages/report.json 失败：%s" % err, file=sys.stderr)
 
     print("-" * 60)
     if clipped_n:
