@@ -212,8 +212,12 @@ function pageShapeProblem(pages: ScriptPage[]): string | null {
   if (pages.length < 1) return "至少留一页";
   const total = panelCount(pages);
   if (total > 64) return "排进页的格最多 64";
+  /*
+   * 2026-11-22：单页多分镜 —— 每页 1~4 格。上限 4 是版面模板与字号可读性定的
+   * （1152 宽下 4 格每格 ~560px，再小字就看不清）。
+   */
   for (const page of pages) {
-    if (page.panels.length < 1 || page.panels.length > 2) return "每页只能有 1 格或 2 格";
+    if (page.panels.length < 1 || page.panels.length > 4) return "每页 1~4 格";
   }
   return null;
 }
@@ -396,7 +400,8 @@ export function outlineProblems(script: ComicScript): string[] {
   if (total < 1 || total > 64) errors.push("排进页的格要在 1 到 64 之间");
   script.pages.forEach((page, index) => {
     if (!page.beat.trim()) errors.push(`第 ${index + 1} 页的提要不能为空`);
-    if (page.panels.length < 1 || page.panels.length > 2) errors.push(`第 ${index + 1} 页只能有 1 格或 2 格`);
+    // 2026-11-22：单页多分镜，1~4 格（与 pageShapeProblem 保持一致）
+    if (page.panels.length < 1 || page.panels.length > 4) errors.push(`第 ${index + 1} 页要有 1~4 格`);
   });
   return errors;
 }

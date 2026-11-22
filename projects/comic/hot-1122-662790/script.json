@@ -1,0 +1,29 @@
+{
+ "theme": "",
+ "characterTags": [],
+ "styleTag": "",
+ "negativeTag": "panel",
+ "title": "",
+ "confirmed": {
+  "theme": false,
+  "outline": false,
+  "plot": false,
+  "prompts": false
+ },
+ "pages": [
+  {
+   "beat": "",
+   "plot": "",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": ""
+    },
+    {
+     "id": "p02",
+     "scene": ""
+    }
+   ]
+  }
+ ]
+}

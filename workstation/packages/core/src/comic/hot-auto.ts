@@ -733,13 +733,46 @@ export function normalizeDraft(
 ): HotComicScript {
   const warnings: string[] = [];
   let silentCount = 0;
-  const pagesRaw = raw.pages;
-  if (!Array.isArray(pagesRaw) || pagesRaw.length !== expectedPages) {
-    throw new HotAutoError(`页数不是 ${expectedPages}（实际 ${Array.isArray(pagesRaw) ? pagesRaw.length : 0}）`);
+  const rawPages = raw.pages;
+  if (!Array.isArray(rawPages) || rawPages.length === 0) {
+    throw new HotAutoError("没有分页（pages 为空）");
   }
-
   const panelLimit = Math.max(1, Math.min(4, Math.round(maxPanels) || 2));
   const panelCount = expectedPages * panelLimit;
+  /*
+   * 2026-11-22：允许页数浮动。多分镜之后模型偶尔多切一页（17 页 vs 要求 16 页），
+   * 以前直接抛错让整片失败。现在把多出来的格并进前面的页（受每页上限约束），
+   * 放不下的丢弃并告警；页数少于要求也照出（页数略少不影响成片）。
+   */
+  const pagesRaw = rawPages.slice(0, expectedPages);
+  if (rawPages.length > expectedPages) {
+    const spare = rawPages.slice(expectedPages).flatMap((page) => {
+      const row = page && typeof page === "object" ? (page as Record<string, unknown>) : null;
+      return row && Array.isArray(row.panels) ? (row.panels as unknown[]) : [];
+    });
+    if (spare.length) {
+      let merged = 0;
+      for (const page of pagesRaw) {
+        const row = page && typeof page === "object" ? (page as Record<string, unknown>) : null;
+        if (!row || !Array.isArray(row.panels)) continue;
+        const panels = row.panels as unknown[];
+        const room = Math.max(0, panelLimit - panels.length);
+        if (!room) continue;
+        const take = spare.splice(0, room);
+        if (take.length) {
+          row.panels = [...panels, ...take];
+          merged += take.length;
+        }
+      }
+      warnings.push(
+        merged
+          ? `页数 ${rawPages.length} 超过要求 ${expectedPages}，已把 ${merged} 格并进前面页`
+          : `页数 ${rawPages.length} 超过要求，多余 ${spare.length} 格已丢弃`,
+      );
+    }
+  } else if (rawPages.length < expectedPages) {
+    warnings.push(`页数 ${rawPages.length} 少于要求 ${expectedPages}，按实际页数出片`);
+  }
   const shotRotation = buildShotRotation(shotStyle, panelCount);
   let globalPanelIndex = 0;
   const scriptPages = pagesRaw.map((pageRaw, pageIndex) => {
