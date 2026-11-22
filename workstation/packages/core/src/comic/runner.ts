@@ -173,6 +173,12 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
       note: spec.canvas.note ?? lib.canvas.note,
     };
   }
+  /*
+   * 2026-11-22：逐格分辨率优先。
+   * 拼页几何会给每一格写 canvas（= 该格在页面上占的像素 × 超采样倍数），
+   * 这样 4 格页的每格也能按自己的比例出图，不会被压成细条。
+   */
+  const baseCanvas = { ...lib.canvas };
   if (spec.modelVersion) {
     if (!hasModelManifest(spec.modelVersion)) {
       throw new Error(`项目钉的模型版本 ${spec.modelVersion} 不存在`);
@@ -229,6 +235,12 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
   for (const panel of effective.panels) {
     if (only && !only.has(panel.id)) continue;
     index += 1;
+    // 逐格分辨率（拼页几何写入）：这一格在页面上占多大就出多大，×2 超采样
+    if (panel.canvas?.width && panel.canvas?.height) {
+      lib.canvas = { ...baseCanvas, width: panel.canvas.width, height: panel.canvas.height };
+    } else {
+      lib.canvas = baseCanvas;
+    }
 
     const dest = panelFile(specPath, panel.id);
     const compiled = compilePrompt(lib, effective, panel, fixes[panel.id], randomSeed);

@@ -287,6 +287,12 @@ export interface Panel {
   persona?: string;
   /** 只覆盖这一格的负向；留空统一走全篇/词库 */
   negative?: string;
+  /**
+   * 只覆盖这一格的出图分辨率（2026-11-22）。
+   * 由拼页几何反推：这一格在页面上占多大，就按那个比例 ×2 出图。
+   * 这样「每页一样大」和「多格页每格也清晰」同时成立。
+   */
+  canvas?: Partial<CanvasConfig>;
   dialogue?: Dialogue[];
 }
 
@@ -302,6 +308,10 @@ export interface ComicPage {
    * 逐格有 panel.reference_panel 时以逐格为准。
    */
   reference?: string;
+  /** 版式 id（见 comic/page-geometry.ts 的 PAGE_LAYOUTS），留空按格数取默认 */
+  layout?: string;
+  /** 版式计算出的格子像素矩形（由 planPages 写入，拼页直接用，不再二次推导） */
+  cells?: Array<{ x: number; y: number; w: number; h: number }>;
 }
 
 export interface ComicSpec {
@@ -381,6 +391,12 @@ export interface Layout {
   /** 顶部标题带高度，caption 画在带内，不会压到画面 */
   caption_band?: number;
   font_sizes?: Partial<Record<BubbleKind, number>>;
+  /** 统一页面尺寸（2026-11-22）：所有页都一样大，格子随格数变 */
+  page?: { width: number; height: number };
+  /** 每种格数的默认版式 id（见 comic/page-geometry.ts） */
+  defaults?: Record<string, string>;
+  /** 兼容旧字段：按格数直接给模板（老 layout.json 可能有） */
+  templates?: Record<string, unknown>;
 }
 
 // ---------------------------------------------------------------- 拼装结果

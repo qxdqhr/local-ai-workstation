@@ -1,0 +1,491 @@
+{
+ "theme": "手毬发现燕把华强北的游客潮偷偷变成免费导游现场。",
+ "characterTags": [
+  "amaya_tsubame"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "华强北导游",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起·钩子与反常开场：燕站上凳子挥手，手指却偷偷指向隔壁店面。",
+   "plot": "华强北人流中，燕站上小凳子朝外国游客挥手，另一只手悄悄往隔壁摊位方向指。手毬拎着袋子愣住。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, standing on a small stool in a crowded electronics market, waving one hand to foreign tourists while the other hand secretly points toward a shop next door, bright fluorescent light, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "みんな、こっち！",
+       "zh": "大家，这边！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, holding a plastic bag, staring at amaya_tsubame with confused expression, crowded market background, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "何やってんの。",
+       "zh": "你在干嘛。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·立住处境：手毬说明只是来买转换头，燕把拥挤解释成粉丝见面会。",
+   "plot": "手毬晃了晃手里的坏转换头说明来意，燕张开双臂把市场拥挤说成自己的粉丝见面会。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, holding up a broken adapter, looking down at camera, market ceiling lights, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "アダプター買うだけ。",
+       "zh": "只是买转换头。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, spreading arms wide, gesturing at foreign tourists around, bright market aisle, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "これはファンミーティング！",
+       "zh": "这是粉丝见面会！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·抛出核心矛盾：燕认定外国游客都是粉丝，手毬说他们只是来进货，燕又偷偷指路一次。",
+   "plot": "燕指着周围外国人说是海外粉丝，手毬冷静指出他们都在问价格，燕嘴里反驳手指却又偷偷朝隔壁店面指。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, pointing at a group of foreign tourists with one hand, the other hand secretly gesturing toward a small shop across the aisle, excited expression, market stalls with cables, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "ほら、海外のファン！",
+       "zh": "看，海外粉丝！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, crossing arms, pointing with chin at tourists haggling, deadpan, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "値段聞いてるだけ。",
+       "zh": "只是在问价。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起·情绪基调：燕摆出偶像招牌动作，手毬无语但没走。",
+   "plot": "燕在摊前摆造型，手毬叹气却没离开，奠定两人一个疯一个忍的基调。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, striking an idol pose with hand on hip, confident smile, market lights above, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "これが私の魅力！",
+       "zh": "这就是我的魅力！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, holding bag, sighing with half-lidded eyes, standing beside amaya_tsubame, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame"
+    }
+   ]
+  },
+  {
+   "beat": "承·日常铺垫露情绪：手毬嫌人挤，燕把拥挤说成大牌排场，被手毬一句戳破。",
+   "plot": "手毬被人群挤得皱眉抱怨，燕得意说人多才是大牌，手毬冷冷一句你现在根本没在表演。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, squeezed between tourists, frowning, holding bag close, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "人が多すぎ。",
+       "zh": "人太多了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, spreading arms in crowded aisle, smug expression, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "人多才是大牌！",
+       "zh": "人多才是大牌！",
+       "tone": "认真"
+      },
+      {
+       "speaker": "tsukimura_temari",
+       "text": "表演はどこ？",
+       "zh": "表演在哪儿？",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·摩擦升级：手毬催买配件，燕却要先去和游客合唱。",
+   "plot": "手毬指配件店，燕说先和外国游客合唱一首再买。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, pointing at an adapter shop front, serious face, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "早く買うよ。",
+       "zh": "快买啦。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, face lit with excitement, hands clutching microphone-like cable, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "合唱してから！",
+       "zh": "先合唱！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·埋小伏笔：手毬瞥见燕口袋里的登台用耳麦，燕慌张遮掩。",
+   "plot": "手毬看到燕口袋露出耳麦线，问那是什么，燕慌张塞回去说是秘密。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, squinting at amaya_tsubame's pocket where a headset wire peeks out, suspicious expression, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "それ、なに？",
+       "zh": "那是什么？",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, quickly stuffing the headset deeper into pocket, nervous smile, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "ひみつのお守り！",
+       "zh": "秘密护身符！",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承·笑点回合：燕假装国际巨星接受采访，手毬吐槽她日语和英语都乱。",
+   "plot": "燕对着空气采访自问自答，手毬一句戳破。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, holding a cable like a microphone, pretending to be interviewed, dramatic pose, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "ワールドツアーは…",
+       "zh": "世界巡演是……",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, facepalming, other hand on hip, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "インタビューされてない。",
+       "zh": "又没人采访你。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·认知翻面：手毬从背后看到燕偷偷给外国游客指路砍价，真正的帮忙露馅。",
+   "plot": "手毬站在摊位后，看见燕俯身对外国游客指隔壁店面、比划价格，恍然大悟。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, standing behind a stall, watching amaya_tsubame from a distance, eyes widening in realization, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame"
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, leaning toward a foreign tourist, pointing at a shop with a friendly grin, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "あっちが安いよ！",
+       "zh": "那边更便宜哦！",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·说破或靠近：手毬直接点破燕一直在偷偷帮忙，燕当场僵住。",
+   "plot": "手毬走到燕面前说刚才你都跟外国人说明了吧，燕僵住。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, looking up at amaya_tsubame, arms crossed, knowing look, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "さっき外人に説明してたよね。",
+       "zh": "刚才你在跟外国人说明吧。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, frozen mid-gesture, mouth slightly open, eyes darting away, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "……見てた？",
+       "zh": "……你看到了？",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转·小高潮：燕站上凳子小声宣布免费带路，周围游客鼓掌。",
+   "plot": "燕犹豫一瞬，站上凳子小声宣布免费带路，外国游客笑着鼓掌。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, standing on stool, fist half-raised, shy but determined expression, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "無料で案内するよ。",
+       "zh": "免费带路哦。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, standing among clapping tourists, slightly smiling despite herself, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame"
+    }
+   ]
+  },
+  {
+   "beat": "转·张力拉满：手毬拉住燕说先买我的转换头。",
+   "plot": "手毬一把抓住燕的手腕，冷脸提醒正事。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, grabbing amaya_tsubame's wrist, stern face, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "私の用事が先。",
+       "zh": "先办我的事。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, being pulled along, laughing awkwardly, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "わ、わかったって！",
+       "zh": "知、知道啦！",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·金句收尾：手毬淡淡一句总结，点出燕的导游比偶像还忙。",
+   "plot": "两人走向配件店，手毬淡淡一句总结。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, walking ahead, half-turned, small smirk, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "あんた、アイドルより案内人。",
+       "zh": "你更像导游，不是偶像。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, following behind, puffing cheeks, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "両方やるもん！",
+       "zh": "我两边都做！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·兑现钩子：手毬买好转换头，燕插上耳麦就唱，周围人笑。",
+   "plot": "手毬买好转换头，燕插上耳麦就唱，周围人笑。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, holding a newly bought adapter, deadpan, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "はい、買ったよ。",
+       "zh": "好了，买了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, holding adapter like microphone, singing with eyes closed, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "ラララ〜♪",
+       "zh": "啦啦啦～♪",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·情绪落点：手毬被气氛带动，小声跟唱一句。",
+   "plot": "手毬别过脸，嘴角微扬，轻轻哼了一句。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, looking away with slight blush, mouth slightly open as if humming, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "…ちょっとだけ。",
+       "zh": "……就一小句。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, turning to temari with huge grin, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "聞こえたよ！",
+       "zh": "我听到了！",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合·留白或余韵：人潮推着两人走，手毬抱着转换头淡淡一句，燕愣住后笑。",
+   "plot": "人潮涌来，手毬护着转换头被推着走，淡淡对燕说去带路吧，燕回头愣住，然后笑得灿烂。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, hugging the adapter to chest, being pushed by crowd, looking back over shoulder with calm expression, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "案内人、案内してあげて。",
+       "zh": "导游，去带路吧。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform, turning back to meet temari's gaze, momentarily stunned, then breaking into a warm smile, warm market light, keep headroom, character occupies 40-70% of frame, no extreme close-up, no face filling the frame",
+     "dialogue": [
+      {
+       "speaker": "amaya_tsubame",
+       "text": "任せて！",
+       "zh": "交给我！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "华强北挤满了外国人",
+  "url": "https://m.baidu.com/s?word=%E5%8D%8E%E5%BC%BA%E5%8C%97%E6%8C%A4%E6%BB%A1%E4%BA%86%E5%A4%96%E5%9B%BD%E4%BA%BA&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-6be7b8a70b",
+  "generatedAt": "2026-11-22T10:01:22.594Z",
+  "cast": [
+   "amaya_tsubame",
+   "tsukimura_temari"
+  ]
+ }
+}

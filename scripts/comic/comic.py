@@ -485,10 +485,33 @@ def cmd_page(args):
     report_pages = []
 
     def render_page(cells, tpl, font_scale):
-        """按模板重画一页，返回 (图像, 对话框数, 裁切条数, 裁切明细)。"""
-        content_w, content_h = template_size(lay, tpl)
-        cw_ = margin * 2 + content_w
-        ch_ = head + margin + content_h + margin
+        """按版面重画一页，返回 (图像, 对话框数, 裁切明细)。
+
+        2026-11-22 修订：优先用页面自带的 `cells`（像素矩形，由 Node 的
+        comic/page-geometry.ts 算好写进 comic.json）。这样「每页一样大」由页面尺寸
+        统一控制，格子大小随格数变化；只有老项目（没有 cells）才按 panel_size 网格推。
+        """
+        explicit = page.get("cells")
+        if isinstance(explicit, list) and len(explicit) >= len(cells):
+            rects = [
+                (float(c["x"]), float(c["y"]), float(c["w"]), float(c["h"]))
+                for c in explicit[: len(cells)]
+            ]
+            page_w = int(round(max(r[0] + r[2] for r in rects) + margin))
+            page_h = int(round(max(r[1] + r[3] for r in rects) + margin))
+            cw_, ch_ = page_w, page_h
+        else:
+            content_w, content_h = template_size(lay, tpl)
+            cw_ = margin * 2 + content_w
+            ch_ = head + margin + content_h + margin
+            rects = []
+            for (gx, gy, gw_u, gh_u) in tpl["cells"]:
+                w = pw * gw_u + gap * (gw_u - 1)
+                h = ph * gh_u + gap * (gh_u - 1)
+                x = margin + gx * (pw + gap)
+                y = head + margin + gy * (ph + gap)
+                rects.append((x, y, w, h))
+
         page_img = Image.new("RGB", (cw_, ch_), bg)
         layer = Image.new("RGBA", page_img.size, (0, 0, 0, 0))
 
@@ -497,14 +520,6 @@ def cmd_page(args):
             ImageDraw.Draw(layer).text(
                 (cw_ / 2, head * 0.56), cap, font=load_font(lay.get("caption_size", 30)),
                 fill=(40, 40, 40, 255), anchor="mm")
-
-        rects = []
-        for (gx, gy, gw_u, gh_u) in tpl["cells"]:
-            w = pw * gw_u + gap * (gw_u - 1)
-            h = ph * gh_u + gap * (gh_u - 1)
-            x = margin + gx * (pw + gap)
-            y = head + margin + gy * (ph + gap)
-            rects.append((x, y, w, h))
 
         clipped_here = []
         boxes = 0

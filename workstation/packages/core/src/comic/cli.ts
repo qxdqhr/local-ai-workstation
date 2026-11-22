@@ -32,7 +32,7 @@ import { COMIC_PATHS, panelFile, resolveSpecPath, specDir } from "./paths.ts";
 import { pythonStatus, resolvePython } from "./python.ts";
 import { composePages, contactSheet, fitDialogue } from "./render.ts";
 import { runComic } from "./runner.ts";
-import { loadFixes, loadPromptLib, loadSpec, writePromptLib } from "./spec.ts";
+import { loadFixes, loadLayout, loadPromptLib, loadSpec, writePromptLib } from "./spec.ts";
 import { formatReport, validate } from "./validate.ts";
 import type { PanelProgress } from "./types.ts";
 
@@ -114,6 +114,34 @@ function progressPrinter(): (event: PanelProgress) => void {
  * 表情差分（P3）：按 dub 语气，为情绪明确的格出一张同 seed 的表情变体。
  * 输出到 panels/.expr/<格>.<语气>.png，不动原图。
  */
+
+/**
+ * 按 layout.json 的页面尺寸重新规划版式：写 pages[].layout / cells 与 panels[].canvas。
+ * 改页面比例、或给老项目升级「每页一样大」时跑一次。
+ */
+async function cmdPlanPages(args: Args): Promise<number> {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts plan-pages <项目>");
+  const { spec, specPath } = loadSpec(project);
+  const layout = loadLayout(specPath);
+  const { planProjectPages } = await import("./page-geometry.ts");
+  const planned = planProjectPages(spec, layout);
+  fs.writeFileSync(specPath, `${JSON.stringify(planned, null, 1)}
+`, "utf8");
+  const byId = new Map(planned.panels.map((panel) => [panel.id, panel]));
+  for (const page of planned.pages) {
+    const cells = page.cells ?? [];
+    const sizes = cells.map((cell) => `${cell.w}x${cell.h}`);
+    const canvases = page.panels.map((id) => {
+      const canvas = byId.get(id)?.canvas;
+      return canvas ? `${canvas.width}x${canvas.height}` : "?";
+    });
+    console.log(`第${page.page}页 ${page.panels.length}格 版式=${page.layout ?? "-"} 格子=${sizes.join(",")} 出图=${canvases.join(",")}`);
+  }
+  console.log("版式已写入 comic.json（重出图后拼页即为统一页尺寸）");
+  return 0;
+}
+
 async function cmdExpressions(args: Args): Promise<number> {
   const project = args.positionals[0];
   if (!project) throw new Error("用法: cli.ts expressions <项目> [--only p01,p02]");
@@ -586,7 +614,9 @@ async function main(): Promise<number> {
       return cmdKit(args);
     case "models":
       return cmdModels(args);
-    case "expressions":
+    case "plan-pages":
+    return cmdPlanPages(args);
+  case "expressions":
     return cmdExpressions(args);
   case "loras":
       return cmdLoras(args);

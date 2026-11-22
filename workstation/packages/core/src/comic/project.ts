@@ -97,6 +97,14 @@ export const DEFAULT_LAYOUT: Layout = {
   caption_size: 30,
   caption_band: 52,
   font_sizes: { speech: 31, thought: 29, narration: 28 },
+  /*
+   * 2026-11-22：统一页面尺寸（"每页一样大"）。
+   * 页面固定后，格子的像素由版式决定，再反推出每格的出图分辨率（×2 超采样）。
+   * 想换纸张比例只改这里；三种常用比例：
+   *   A4  1240×1754（0.707）· 9:16 1080×1920（0.5625）· 3:4 1200×1600（0.75）
+   */
+  page: { width: 1240, height: 1754 },
+  defaults: { '1': '1', '2': '2-v', '3': '3-v', '4': '4' },
 };
 
 export interface CreateInput {
