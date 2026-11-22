@@ -1,0 +1,532 @@
+{
+ "title": "我的车队只有一辆",
+ "character_tag": "shinosawa_hiro",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, school gate in late afternoon, line of cars dropping off students, a girl in school uniform standing still in the middle of the flow, holding up her phone to take a picture, long blonde hair, orange eyes, hair ornament, sleepy eyes, warm orange sunlight, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "wide shot, same school gate, girl lowering her phone and looking at the screen with a puzzled frown, students walking past behind her, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "low angle, school corridor with long shadows, girl walking beside a classmate and gesturing with one hand while speaking, blonde hair swaying, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "wide angle, school courtyard with bicycles parked, girl standing with arms crossed and a thoughtful expression, classmate beside her listening, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, school courtyard bench area, classmate leaning forward with a teasing grin while the girl recoils slightly, eyes wide, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "wide shot, courtyard path with trees, girl standing frozen with both hands raised in front of her chest, classmate walking away waving, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, school flower bed edge, girl sitting alone looking down at her phone screen, long blonde hair falling forward, soft evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "wide angle, empty courtyard at dusk, girl standing up slowly and putting her phone in her pocket, head lowered, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "medium shot, school shoe lockers in morning light, girl holding a notebook open, looking down at a small slip of paper inside, long blonde hair, orange eyes, hair ornament, sleepy eyes, school uniform, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "wide shot, same locker area, girl reading the paper closely with a slight frown, other students changing shoes in background, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "low angle, school corridor with tall windows, girl standing still holding the notebook to her chest, eyes wide in realization, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, girl's face from shoulders up, biting her lip with a troubled expression, corridor blurred behind, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, classroom desk, girl carefully sliding the paper into her notebook, expression determined, morning light on desk, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "wide shot, classroom with students chatting, girl sitting at her desk looking out the window, notebook closed in front of her, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, corridor corner near stairs, girl practicing a small bow and speaking to herself, then suddenly covering her mouth, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "wide angle, corridor with students passing, girl crouching and holding her tongue with a pained face, a classmate looking back at her curiously, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p17",
+   "title": "第17格",
+   "scene": "medium shot, practice room door slightly open, girl standing outside with hand raised to knock but frozen, long blonde hair, orange eyes, hair ornament, sleepy eyes, school uniform, warm indoor light spilling out, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p18",
+   "title": "第18格",
+   "scene": "wide shot, corridor outside practice room, girl stepping back with both hands over her mouth, eyes wide, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p19",
+   "title": "第19格",
+   "scene": "low angle, inside practice room with mirrors, girl standing in doorway waving both hands frantically, senior off-screen, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p20",
+   "title": "第20格",
+   "scene": "wide angle, practice room with wooden floor, girl taking a step forward and bowing awkwardly, senior standing with arms crossed, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p21",
+   "title": "第21格",
+   "scene": "close-up, girl's face from shoulders up, eyes darting as she counts on her fingers, mouth slightly open, practice room mirror behind, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p22",
+   "title": "第22格",
+   "scene": "wide shot, practice room, girl lowering her hand and looking at the senior with a small embarrassed smile, senior laughing, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p23",
+   "title": "第23格",
+   "scene": "low angle, practice room corner, girl standing with head lowered and hands clasped tightly, senior seen from behind in foreground, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p24",
+   "title": "第24格",
+   "scene": "wide angle, practice room with evening light through window, girl still bowing, senior stepping closer with a gentle expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p25",
+   "title": "第25格",
+   "scene": "medium shot, practice room by the window, senior's hand on girl's shoulder, girl lifting her head with wide eyes, warm sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p26",
+   "title": "第26格",
+   "scene": "wide shot, practice room doorway, girl standing alone holding her notebook, senior walking out with a wave, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p27",
+   "title": "第27格",
+   "scene": "low angle, residential street at dusk, girl walking while pushing a bicycle, counting on her fingers with a small smile, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p28",
+   "title": "第28格",
+   "scene": "wide angle, street corner with vending machine glow, girl stopping to ring her bicycle bell twice, looking pleased, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p29",
+   "title": "第29格",
+   "scene": "medium shot, house entrance with porch light, girl sitting on step with notebook open, writing a small number in the corner, gentle expression, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p30",
+   "title": "第30格",
+   "scene": "wide shot, house door with warm light, girl standing up and reaching for the door handle, notebook under her arm, night sky above, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p31",
+   "title": "第31格",
+   "scene": "low angle, school gate morning, girl standing with one hand raised in a wave, bright daylight, students passing behind, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p32",
+   "title": "第32格",
+   "scene": "wide angle, school gate with line of cars in background, girl standing with her bicycle, ringing the bell once, looking proud, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "40台……いや、せんぱいは1台。",
+      "zh": "40辆……不对，前辈只有1辆"
+     }
+    ],
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "なんで数えてたんだろ。",
+      "zh": "我为什么要数啊。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "ニュースで車列40台って。",
+      "zh": "新闻说车队有40辆。"
+     },
+     {
+      "kind": "speech",
+      "text": "せんぱいと比べちゃって。",
+      "zh": "就忍不住拿来比了。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "なんか、かっこよくて。",
+      "zh": "总觉得，好帅。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "え、わたしが？",
+      "zh": "诶，我？"
+     }
+    ],
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "ち、ちがうってば。",
+      "zh": "不、不是啦。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "貼金って、ひどいな。",
+      "zh": "说贴金，好过分。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p09",
+    "p10"
+   ],
+   "dialogue": {
+    "p09": [
+     {
+      "kind": "speech",
+      "text": "これ、せんぱいの字だ。",
+      "zh": "这是前辈的字。"
+     }
+    ],
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "車列は記者の言い方、って。",
+      "zh": "说车队是记者的说法。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p11",
+    "p12"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "わたしが、勝手に盛ってた。",
+      "zh": "是我自己在瞎加排场。"
+     }
+    ],
+    "p12": [
+     {
+      "kind": "speech",
+      "text": "せんぱいに、失礼だ。",
+      "zh": "对前辈太失礼了。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p13",
+    "p14"
+   ],
+   "dialogue": {
+    "p13": [
+     {
+      "kind": "speech",
+      "text": "返して、謝らないと。",
+      "zh": "得还回去，好好道歉。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p15",
+    "p16"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "車列が、かっこ……あぐ。",
+      "zh": "车队很帅……啊呜。"
+     }
+    ],
+    "p16": [
+     {
+      "kind": "speech",
+      "text": "かみした……。",
+      "zh": "咬到了……"
+     }
+    ]
+   }
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p17",
+    "p18"
+   ],
+   "dialogue": {
+    "p17": [
+     {
+      "kind": "speech",
+      "text": "……諷刺？",
+      "zh": "……讽刺？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p19",
+    "p20"
+   ],
+   "dialogue": {
+    "p19": [
+     {
+      "kind": "speech",
+      "text": "ちがいます、40台は！",
+      "zh": "不是的，40辆是！"
+     }
+    ],
+    "p20": [
+     {
+      "kind": "speech",
+      "text": "かっこいいって、言いたかった。",
+      "zh": "我是想说，好帅。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p21",
+    "p22"
+   ],
+   "dialogue": {
+    "p21": [
+     {
+      "kind": "speech",
+      "text": "ひとり、ふたり、さん……。",
+      "zh": "一个、两个、三个……"
+     }
+    ],
+    "p22": [
+     {
+      "kind": "speech",
+      "text": "……少ないです。",
+      "zh": "……好少。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p23",
+    "p24"
+   ],
+   "dialogue": {
+    "p23": [
+     {
+      "kind": "speech",
+      "text": "わたし、勝手に盛ってました。",
+      "zh": "我擅自替您加排场了。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p25",
+    "p26"
+   ],
+   "dialogue": {
+    "p25": [
+     {
+      "kind": "speech",
+      "text": "わたしの、車列？",
+      "zh": "我的，车队？"
+     }
+    ],
+    "p26": [
+     {
+      "kind": "speech",
+      "text": "そんなの、ないです。",
+      "zh": "那种东西，没有啦。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p27",
+    "p28"
+   ],
+   "dialogue": {
+    "p27": [
+     {
+      "kind": "speech",
+      "text": "自転車、かばん、くつ。",
+      "zh": "自行车、书包、鞋子。"
+     }
+    ],
+    "p28": [
+     {
+      "kind": "speech",
+      "text": "べる、べる。",
+      "zh": "叮铃、叮铃。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p29",
+    "p30"
+   ],
+   "dialogue": {
+    "p29": [
+     {
+      "kind": "speech",
+      "text": "1台から、でいいか。",
+      "zh": "从1辆开始，也行吧。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 16,
+   "caption": "第16页",
+   "panels": [
+    "p31",
+    "p32"
+   ],
+   "dialogue": {
+    "p31": [
+     {
+      "kind": "speech",
+      "text": "せんぱい、おはよう。",
+      "zh": "前辈，早上好。"
+     }
+    ],
+    "p32": [
+     {
+      "kind": "speech",
+      "text": "わたしの車列は1台、でもベルは鳴",
+      "zh": "我的车队只有一辆，但车铃会响"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 20260214,
+ "canvas": {
+  "width": 864,
+  "height": 1536,
+  "note": "9:16 hot comic"
+ },
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw, extreme close-up, face filling the frame, cropped head, tight face shot"
+}

@@ -1,0 +1,541 @@
+{
+ "title": "成交量与布丁",
+ "character_tag": "tsukimura_temari",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, holding smartphone up dramatically, classroom background, afternoon sunlight, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "wide shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, looking confused at the phone, classroom background, soft lighting, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "low angle, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, crossing arms, looking down at camera, classroom ceiling visible, dramatic light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, tilting head, classroom background with desks, natural light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, pointing at herself proudly, classroom background, warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "wide shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, dropping jaw, classroom background, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, stretching arms up, classroom background, bright light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, leaning on desk with deadpan expression, classroom background, natural light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "medium shot, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, eating bento while staring at phone, classroom background, lunchtime light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "wide shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, sitting across, holding chopsticks, classroom background, warm lunch light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "low angle, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, holding a tiny octopus sausage with chopsticks, classroom background, overhead light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, face palm, classroom background, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, showing a notebook with graphs, classroom background, afternoon light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "wide shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, looking curious, classroom background, natural light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, proudly showing notebook, classroom background, bright light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, squinting at notebook, classroom background, natural light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p17",
+   "title": "第17格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, looking at temari with a mix of awe and amusement, classroom background, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p18",
+   "title": "第18格",
+   "scene": "wide shot, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, blushing slightly, classroom background, warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p19",
+   "title": "第19格",
+   "scene": "low angle, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, raising hand, classroom background, bright light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p20",
+   "title": "第20格",
+   "scene": "wide angle, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, eyes wide, classroom background, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p21",
+   "title": "第21格",
+   "scene": "close-up, tsukimura_temari and hanami_ume, gakuen idolmaster, 2girls, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, brown hair, green eyes, long hair, cheerful, little sister, doing jumping jacks together, classroom background, energetic light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p22",
+   "title": "第22格",
+   "scene": "wide shot, tsukimura_temari and hanami_ume, gakuen idolmaster, 2girls, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, brown hair, green eyes, long hair, cheerful, little sister, jumping in sync, other students watching in background, classroom, bright light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p23",
+   "title": "第23格",
+   "scene": "low angle, tsukimura_temari and hanami_ume, gakuen idolmaster, 2girls, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, brown hair, green eyes, long hair, cheerful, little sister, bumping into each other, falling, notebook flying, classroom background, motion blur, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p24",
+   "title": "第24格",
+   "scene": "wide shot, tsukimura_temari and hanami_ume, gakuen idolmaster, 2girls, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, brown hair, green eyes, long hair, cheerful, little sister, sitting on floor rubbing heads, notebook open on floor, classroom background, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p25",
+   "title": "第25格",
+   "scene": "medium shot, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, holding notebook and looking at it, expression soft, classroom background, warm light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p26",
+   "title": "第26格",
+   "scene": "wide shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, smiling, classroom background, soft light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p27",
+   "title": "第27格",
+   "scene": "low angle, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, putting phone in pocket, classroom background, bright light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p28",
+   "title": "第28格",
+   "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, nodding, classroom background, natural light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p29",
+   "title": "第29格",
+   "scene": "medium shot, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, drawing in notebook secretly, classroom background, sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p30",
+   "title": "第30格",
+   "scene": "wide shot, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, sweeping floor, glancing at temari, classroom background, sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p31",
+   "title": "第31格",
+   "scene": "low angle, tsukimura_temari, gakuen idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, closing notebook quickly, blushing, classroom background, sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  },
+  {
+   "id": "p32",
+   "title": "第32格",
+   "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister, smiling gently, classroom background, sunset light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "今日の取引量、1.37兆だって。",
+      "zh": "今天成交量才1.37万亿。"
+     }
+    ],
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "え、それがどうしたの？",
+      "zh": "诶，那又怎样？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "つまり、みんなやる気がないのよ。",
+      "zh": "就是说，大家都没干劲。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "それ、株の話でしょ？",
+      "zh": "那是股票的事吧？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "私が取引量になるわ！",
+      "zh": "我要成为成交量！"
+     }
+    ],
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "意味わかんない。",
+      "zh": "完全不懂。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "流动性を高めるのよ！",
+      "zh": "要提高流动性！"
+     }
+    ],
+    "p08": [
+     {
+      "kind": "speech",
+      "text": "ただのストレッチでしょ。",
+      "zh": "只是伸展操吧。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p09",
+    "p10"
+   ],
+   "dialogue": {
+    "p09": [
+     {
+      "kind": "speech",
+      "text": "まだ上がらないのね…。",
+      "zh": "还没涨上来呢…"
+     }
+    ],
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "ご飯中に株価見ないで。",
+      "zh": "吃饭时别看股价。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p11",
+    "p12"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "このタコさん、出来高が小さいわ。",
+      "zh": "这章鱼香肠，成交量太小。"
+     }
+    ],
+    "p12": [
+     {
+      "kind": "speech",
+      "text": "ただの小さいソーセージ。",
+      "zh": "只是小香肠而已。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p13",
+    "p14"
+   ],
+   "dialogue": {
+    "p13": [
+     {
+      "kind": "speech",
+      "text": "毎日、自分の取引量を記録してるの",
+      "zh": "我每天都记录自己的成交量。"
+     }
+    ],
+    "p14": [
+     {
+      "kind": "speech",
+      "text": "へえ、それって日記？",
+      "zh": "哦，那是日记吗？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p15",
+    "p16"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "見て、全部上向きよ！",
+      "zh": "看，全部朝上！"
+     }
+    ],
+    "p16": [
+     {
+      "kind": "speech",
+      "text": "それ、ただのやる気メモ。",
+      "zh": "那只是干劲笔记。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p17",
+    "p18"
+   ],
+   "dialogue": {
+    "p17": [
+     {
+      "kind": "speech",
+      "text": "なんか、すごいね…。",
+      "zh": "怎么说呢，挺厉害的…"
+     }
+    ],
+    "p18": [
+     {
+      "kind": "speech",
+      "text": "べ、別に褒められてないわ。",
+      "zh": "才、才不是被夸。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p19",
+    "p20"
+   ],
+   "dialogue": {
+    "p19": [
+     {
+      "kind": "speech",
+      "text": "私も取引量になるよ。",
+      "zh": "我也来当成交量。"
+     }
+    ],
+    "p20": [
+     {
+      "kind": "speech",
+      "text": "え、いいの？",
+      "zh": "诶，可以吗？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p21",
+    "p22"
+   ],
+   "dialogue": {
+    "p22": [
+     {
+      "kind": "speech",
+      "text": "ほら、もっと流動性を！",
+      "zh": "来，更多流动性！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p23",
+    "p24"
+   ],
+   "dialogue": {
+    "p24": [
+     {
+      "kind": "speech",
+      "text": "いたた…大丈夫？",
+      "zh": "好痛…没事吧？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p25",
+    "p26"
+   ],
+   "dialogue": {
+    "p25": [
+     {
+      "kind": "speech",
+      "text": "今日の取引量、二人分ね。",
+      "zh": "今天成交量，两人份。"
+     }
+    ],
+    "p26": [
+     {
+      "kind": "speech",
+      "text": "それ、いいね。",
+      "zh": "那不错嘛。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p27",
+    "p28"
+   ],
+   "dialogue": {
+    "p27": [
+     {
+      "kind": "speech",
+      "text": "もう株価は見ないわ。",
+      "zh": "我不看股价了。"
+     }
+    ],
+    "p28": [
+     {
+      "kind": "speech",
+      "text": "うん、その方がいい。",
+      "zh": "嗯，那样更好。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p29",
+    "p30"
+   ],
+   "dialogue": {
+    "p30": [
+     {
+      "kind": "speech",
+      "text": "何こっそり描いてるの？",
+      "zh": "偷偷画什么呢？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 16,
+   "caption": "第16页",
+   "panels": [
+    "p31",
+    "p32"
+   ],
+   "dialogue": {
+    "p31": [
+     {
+      "kind": "speech",
+      "text": "な、何でもないわ！",
+      "zh": "什、什么都没有！"
+     }
+    ],
+    "p32": [
+     {
+      "kind": "speech",
+      "text": "そっか。",
+      "zh": "这样啊。"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 20260214,
+ "canvas": {
+  "width": 864,
+  "height": 1536,
+  "note": "9:16 hot comic"
+ },
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw, extreme close-up, face filling the frame, cropped head, tight face shot"
+}

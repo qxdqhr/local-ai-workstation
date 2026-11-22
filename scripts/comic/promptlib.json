@@ -1,101 +1,101 @@
 {
- "_about": "漫画提示词库。参数取自 tools/ComfyUI/user/default/workflows/基本图片生成.json 与 output/ 里 210 张既有成图的元数据。工作流只替换正向/负向/种子，其余保持现值。",
- "_source": {
-  "workflow": "tools/ComfyUI/user/default/workflows/基本图片生成.json",
-  "prompt_evidence": "tools/ComfyUI/output/**/*.png 的 PNG tEXt prompt 字段（210 张）",
-  "resolution_stats": "896x1152 占 197/210；steps=30 占 199/210；cfg=5.0 占 208/210；sampler=er_sde 占 208/210"
- },
- "model": {
-  "version": "anima-v1.0",
-  "_note": "底模参数在 scripts/comic/models/<version>.json。本文件的 sampling / canvas 是这份词库的默认值；载入时若清单里有同名字段，以清单为准（换版本会连采样参数一起换）。"
- },
- "sampling": {
-  "steps": 30,
-  "cfg": 5,
-  "sampler_name": "er_sde",
-  "scheduler": "simple",
-  "denoise": 1
- },
- "canvas": {
-  "width": 896,
-  "height": 1152,
-  "note": "896x1152 是既有出图的主力尺寸。漫画单页内含四格，故沿用竖版整页；由 PIL 叠对话框，不让模型写字。"
- },
- "character": {
-  "hanami_saki": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic",
-  "fujita_kotone": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol",
-  "hanami_ume": "hanami ume, gakuen idolmaster, 1girl, solo, brown hair, green eyes, long hair, cheerful, little sister",
-  "kuramoto_china": "kuramoto_china, gakuen_idolmaster, 1girl, solo, long brown hair, orange eyes, hime cut, ojou-sama, hatsuboshi gakuen school uniform",
-  "himezaki_rinami": "himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform",
-  "shizuku_sumika": "shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform",
-  "tsukimura_temari": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform",
-  "arimura_mao": "arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform",
-  "katsuragi_lilja": "katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform",
-  "shinosawa_hiro": "shinosawa_hiro, gakuen_idolmaster, 1girl, solo, long blonde hair, orange eyes, hair ornament, sleepy eyes, hatsuboshi gakuen school uniform",
-  "juo_sena": "juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform",
-  "hataya_misuzu": "hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform",
-  "amaya_tsubame": "amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform",
-  "hiiwatari_kanae": "hiiwatari_kanae, gakuen_idolmaster, 1girl, solo, long white hair, red eyes, cool beauty, hatsuboshi gakuen school uniform",
-  "asari_sensei": "neo_asari, gakuen_idolmaster, 1girl, solo, short brown hair, violet eyes, striped shirt, glasses, teacher, adult woman",
-  "amiya": "amiya_(arknights), arknights, 1girl, solo, long brown hair, blue eyes, rabbit ears, black jacket, white shirt, black skirt",
-  "chen": "ch'en_(arknights), arknights, 1girl, solo, long blue hair, red eyes, dragon horns, dragon tail, black jacket, white shirt, yellow necktie",
-  "exusiai": "exusiai_(arknights), arknights, 1girl, solo, red hair, yellow eyes, traditional halo, detached wings, black jacket, white shirt",
-  "texas": "texas_(arknights), arknights, 1girl, solo, long black hair, orange eyes, wolf ears, wolf tail, black jacket, blue necktie, fingerless gloves",
-  "w_arknights": "w_(arknights), arknights, 1girl, solo, short grey hair, red eyes, demon horns, demon tail, black jacket, antenna hair",
-  "kaltsit": "kal'tsit_(arknights), arknights, 1girl, solo, long green hair, green eyes, cat ears, white dress, black jacket",
-  "nian": "nian_(arknights), arknights, 1girl, solo, long white hair, red eyes, pointy ears, dragon tail, black jacket",
-  "dusk": "dusk_(arknights), arknights, 1girl, solo, very long black hair, white streaks, red eyes, eastern dragon horns, eastern dragon tail, white shirt",
-  "silverash": "silverash_(arknights), arknights, 1boy, solo, long grey hair, grey eyes, snow leopard ears, snow leopard tail, black coat, white shirt",
-  "surtr": "surtr_(arknights), arknights, 1girl, solo, long red hair, violet eyes, black horns, black dress, black gloves",
-  "skadi_alter": "skadi_the_corrupting_heart_(arknights), arknights, 1girl, solo, very long grey hair, red eyes, red dress, aqua hat, black ascot",
-  "muelsyse": "muelsyse_(arknights), arknights, 1girl, solo, very long brown hair, yellow eyes, pointy ears, lab coat, black choker, black skirt",
-  "hatsune_miku": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, sleeveless, necktie, black skirt, thighhighs",
-  "megurine_luka": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, hair ornament, black sleeveless top, detached sleeves, black skirt, thighhighs",
-  "miku_and_luka": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniforms, yuri subtext",
-  "saki_and_kotone": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
-  "ume_and_kotone": "hanami ume and fujita kotone, 2girls, gakuen idolmaster, blonde long hair and light blue short hair, green eyes and blue eyes, school idol uniforms, senpai and kouhai",
-  "saki_and_ume": "hanami saki and hanami ume, 2girls, gakuen_idolmaster, red hair and brown long hair, sisters, school idol uniforms"
- },
- "style": {
-  "anime_cel": "masterpiece, best quality, score_9, clean anime lineart, cel shading, flat colors, crisp outlines, bright saturated palette, smooth digital illustration, no text, no speech bubble, no watermark",
-  "comic_bw": "masterpiece, best quality, score_9, manga style, black and white, screentone, bold ink linework, high contrast, dynamic panel composition, printed comic texture, no text, no speech bubble, no watermark",
-  "comic_color": "masterpiece, best quality, score_9, comic book style, bold flat colors, thick black outlines, high contrast, halftone pattern, screen print aesthetic, graphic poster, flat shading only, hard color edges, no gradients, no text, no speech bubble, no watermark",
-  "pop_art": "masterpiece, best quality, score_9, pop art, Andy Warhol style, Roy Lichtenstein style, bold flat colors, thick black outlines, ben day dots, halftone pattern, screen print aesthetic, comic book style, limited color palette, flat shading only, hard edges, no gradients, no text, no speech bubble, no watermark",
-  "screen_print": "masterpiece, best quality, score_9, screen print, silk screen, ink layering, flat spot colors, poster art, print texture, overprint effect, color separation, halftone dots, rough ink edges, limited ink colors, matte print finish, no text, no speech bubble, no watermark",
-  "op_art": "masterpiece, best quality, score_9, op art, optical illusion patterns, black and white geometry, repetitive lines, hypnotic graphic, concentric circles, stripe illusion, high contrast monochrome, abstract pattern background, flat geometric design, no text, no speech bubble, no watermark",
-  "comic_page": "masterpiece, best quality, score_9, flat anime lineart, cel shading, clean bold outlines, warm saturated palette, soft interior lighting, vertical comic page composition with four rectangular panels in a 2x2 grid, thick black panel borders, clear gutters between panels, each panel fully drawn, no text, no speech bubble, no lettering, no watermark, no signature",
-  "comic_panel": "masterpiece, best quality, score_9, flat anime lineart, cel shading, clean bold outlines, warm saturated palette, detailed background, clear single scene composition, cinematic framing, no panel border, no comic page layout, no text, no speech bubble, no lettering, no watermark, no signature"
- },
- "negative": {
-  "basic": "worst quality, low quality, score_1, score_2, score_3, artist name",
-  "full": "lowres, worst quality, low quality, bad quality, normal quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, cross-eyed, extra limbs, missing limbs, watermark, signature, username, barcode, multiple girls, 2girls, duplicate, cropped, out of frame",
-  "comic_page": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, speech bubble, caption, logo, gutters missing, single panel only, collage of photos, photorealistic, realistic photo, photograph, 3d render, cgi, multiple girls in one panel, duplicate, cropped, out of frame",
-  "panel": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, multiple girls, 2girls, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished",
-  "panel_duo": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw"
- },
- "_persona": {
-  "_note": "人设提示词的**通用模板**（不含具体角色）。界面在 spec.persona 留空时把这里的原文显示在输入框里供直接编辑；一改就变成 spec 覆盖（写进 comic.json），清空即回到这里。注意：质量词（masterpiece / best quality / score_9）**只放在 style 段**，这里不再重复 —— 放两处会让最终提示词里出现两遍同样的词。",
-  "_source": "tools/ComfyUI/user/default/workflows/基本图片生成.json 里两个 CLIPTextEncode 节点的原文",
-  "positive": "1girl, solo, looking at viewer",
-  "negative": "worst quality, low quality, score_1, score_2, score_3, artist name"
- },
- "page_template": {
-  "_note": "四格喜剧页的正向提示词骨架。{character} 与 {style} 由 gen_pages.py 拼接，scene 字段只需写四个分格的内容。",
-  "scene": "vertical comic page, four panels in a strict 2x2 grid, thick black panel borders, read order top-left, top-right, bottom-left, bottom-right. Panel 1: {p1}. Panel 2: {p2}. Panel 3: {p3}. Panel 4: {p4}. consistent character design and outfit across all four panels, clean white gutters"
- },
- "scene": {
-  "_note": "地点/场景预设。给格子的 scene_tag 填这里的键，那一格的剧情段前就会接上这段固定场景串 —— 同一页的格子用同一个键，背景才不会各画各的。填了 scene_tag 时，panel.scene 只写「这一格在做什么」。",
-  "concert_venue_day": "outdoor concert venue, daytime, crowd of fans, banner and stage scaffolding in the background, bright sunlight",
-  "concert_foyer": "concert hall foyer interior, blue flower baskets, glass doors, queue of fans, warm indoor lighting",
-  "concert_hall_seats": "concert hall auditorium, rows of seats, stage with bright spotlights, penlight glow sticks in the crowd, dark ambient with strong stage light"
- },
- "generation": {
-  "_note": "生成方式。「t2i」= 纯文生图（既有行为，默认）；「img2img」= 以上一版/指定的格为参考图重画，靠 denoise 决定「改多少」。逐格可用 panel.mode / panel.denoise 覆盖。",
-  "mode": "t2i",
-  "denoise": 0.55
- },
- "lora": {
-  "_note": "可选清单已迁到 scripts/comic/loras.json。载入时以该文件和 models/comfyui/loras/ 为准，不再读 available。实际生效的仍是 comic.json 的 loras。",
-  "characters": {}
- }
+  "_about": "漫画提示词库。参数取自 tools/ComfyUI/user/default/workflows/基本图片生成.json 与 output/ 里 210 张既有成图的元数据。工作流只替换正向/负向/种子，其余保持现值。",
+  "_source": {
+    "workflow": "tools/ComfyUI/user/default/workflows/基本图片生成.json",
+    "prompt_evidence": "tools/ComfyUI/output/**/*.png 的 PNG tEXt prompt 字段（210 张）",
+    "resolution_stats": "896x1152 占 197/210；steps=30 占 199/210；cfg=5.0 占 208/210；sampler=er_sde 占 208/210"
+  },
+  "model": {
+    "version": "anima-v1.0",
+    "_note": "底模参数在 scripts/comic/models/<version>.json。本文件的 sampling / canvas 是这份词库的默认值；载入时若清单里有同名字段，以清单为准（换版本会连采样参数一起换）。"
+  },
+  "sampling": {
+    "steps": 30,
+    "cfg": 5,
+    "sampler_name": "er_sde",
+    "scheduler": "simple",
+    "denoise": 1
+  },
+  "canvas": {
+    "width": 896,
+    "height": 1152,
+    "note": "896x1152 是既有出图的主力尺寸。漫画单页内含四格，故沿用竖版整页；由 PIL 叠对话框，不让模型写字。"
+  },
+  "character": {
+    "hanami_saki": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic",
+    "fujita_kotone": "fujita kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol",
+    "hanami_ume": "hanami ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform",
+    "kuramoto_china": "kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform",
+    "himezaki_rinami": "himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform",
+    "shizuku_sumika": "shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform",
+    "tsukimura_temari": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform",
+    "arimura_mao": "arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform",
+    "katsuragi_lilja": "katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform",
+    "shinosawa_hiro": "shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform",
+    "juo_sena": "juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform",
+    "hataya_misuzu": "hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform",
+    "amaya_tsubame": "amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform",
+    "hiiwatari_kanae": "hiiwatari_kanae, gakuen_idolmaster, 1girl, solo, long white hair, red eyes, cool beauty, hatsuboshi gakuen school uniform",
+    "asari_sensei": "neo_asari, gakuen_idolmaster, 1girl, solo, short brown hair, violet eyes, striped shirt, glasses, teacher, adult woman",
+    "amiya": "amiya_(arknights), arknights, 1girl, solo, long brown hair, blue eyes, rabbit ears, black jacket, white shirt, black skirt",
+    "chen": "ch'en_(arknights), arknights, 1girl, solo, long blue hair, red eyes, dragon horns, dragon tail, black jacket, white shirt, yellow necktie",
+    "exusiai": "exusiai_(arknights), arknights, 1girl, solo, red hair, yellow eyes, traditional halo, detached wings, black jacket, white shirt",
+    "texas": "texas_(arknights), arknights, 1girl, solo, long black hair, orange eyes, wolf ears, wolf tail, black jacket, blue necktie, fingerless gloves",
+    "w_arknights": "w_(arknights), arknights, 1girl, solo, short grey hair, red eyes, demon horns, demon tail, black jacket, antenna hair",
+    "kaltsit": "kal'tsit_(arknights), arknights, 1girl, solo, long green hair, green eyes, cat ears, white dress, black jacket",
+    "nian": "nian_(arknights), arknights, 1girl, solo, long white hair, red eyes, pointy ears, dragon tail, black jacket",
+    "dusk": "dusk_(arknights), arknights, 1girl, solo, very long black hair, white streaks, red eyes, eastern dragon horns, eastern dragon tail, white shirt",
+    "silverash": "silverash_(arknights), arknights, 1boy, solo, long grey hair, grey eyes, snow leopard ears, snow leopard tail, black coat, white shirt",
+    "surtr": "surtr_(arknights), arknights, 1girl, solo, long red hair, violet eyes, black horns, black dress, black gloves",
+    "skadi_alter": "skadi_the_corrupting_heart_(arknights), arknights, 1girl, solo, very long grey hair, red eyes, red dress, aqua hat, black ascot",
+    "muelsyse": "muelsyse_(arknights), arknights, 1girl, solo, very long brown hair, yellow eyes, pointy ears, lab coat, black choker, black skirt",
+    "hatsune_miku": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, sleeveless, necktie, black skirt, thighhighs",
+    "megurine_luka": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, hair ornament, black sleeveless top, detached sleeves, black skirt, thighhighs",
+    "miku_and_luka": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniforms, yuri subtext",
+    "saki_and_kotone": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
+    "ume_and_kotone": "hanami ume and fujita kotone, 2girls, gakuen idolmaster, blonde long hair and light blue short hair, green eyes and blue eyes, school idol uniforms, senpai and kouhai",
+    "saki_and_ume": "hanami saki and hanami ume, 2girls, gakuen_idolmaster, red hair and brown long hair, sisters, school idol uniforms"
+  },
+  "style": {
+    "anime_cel": "masterpiece, best quality, score_9, clean anime lineart, cel shading, flat colors, crisp outlines, bright saturated palette, smooth digital illustration, no text, no speech bubble, no watermark",
+    "comic_bw": "masterpiece, best quality, score_9, manga style, black and white, screentone, bold ink linework, high contrast, dynamic panel composition, printed comic texture, no text, no speech bubble, no watermark",
+    "comic_color": "masterpiece, best quality, score_9, comic book style, bold flat colors, thick black outlines, high contrast, halftone pattern, screen print aesthetic, graphic poster, flat shading only, hard color edges, no gradients, no text, no speech bubble, no watermark",
+    "pop_art": "masterpiece, best quality, score_9, pop art, Andy Warhol style, Roy Lichtenstein style, bold flat colors, thick black outlines, ben day dots, halftone pattern, screen print aesthetic, comic book style, limited color palette, flat shading only, hard edges, no gradients, no text, no speech bubble, no watermark",
+    "screen_print": "masterpiece, best quality, score_9, screen print, silk screen, ink layering, flat spot colors, poster art, print texture, overprint effect, color separation, halftone dots, rough ink edges, limited ink colors, matte print finish, no text, no speech bubble, no watermark",
+    "op_art": "masterpiece, best quality, score_9, op art, optical illusion patterns, black and white geometry, repetitive lines, hypnotic graphic, concentric circles, stripe illusion, high contrast monochrome, abstract pattern background, flat geometric design, no text, no speech bubble, no watermark",
+    "comic_page": "masterpiece, best quality, score_9, flat anime lineart, cel shading, clean bold outlines, warm saturated palette, soft interior lighting, vertical comic page composition with four rectangular panels in a 2x2 grid, thick black panel borders, clear gutters between panels, each panel fully drawn, no text, no speech bubble, no lettering, no watermark, no signature",
+    "comic_panel": "masterpiece, best quality, score_9, flat anime lineart, cel shading, clean bold outlines, warm saturated palette, detailed background, clear single scene composition, cinematic framing, no panel border, no comic page layout, no text, no speech bubble, no lettering, no watermark, no signature"
+  },
+  "negative": {
+    "basic": "worst quality, low quality, score_1, score_2, score_3, artist name",
+    "full": "lowres, worst quality, low quality, bad quality, normal quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, cross-eyed, extra limbs, missing limbs, watermark, signature, username, barcode, multiple girls, 2girls, duplicate, cropped, out of frame",
+    "comic_page": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, speech bubble, caption, logo, gutters missing, single panel only, collage of photos, photorealistic, realistic photo, photograph, 3d render, cgi, multiple girls in one panel, duplicate, cropped, out of frame",
+    "panel": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, multiple girls, 2girls, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished",
+    "panel_duo": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw"
+  },
+  "_persona": {
+    "_note": "人设提示词的**通用模板**（不含具体角色）。界面在 spec.persona 留空时把这里的原文显示在输入框里供直接编辑；一改就变成 spec 覆盖（写进 comic.json），清空即回到这里。注意：质量词（masterpiece / best quality / score_9）**只放在 style 段**，这里不再重复 —— 放两处会让最终提示词里出现两遍同样的词。",
+    "_source": "tools/ComfyUI/user/default/workflows/基本图片生成.json 里两个 CLIPTextEncode 节点的原文",
+    "positive": "1girl, solo, looking at viewer",
+    "negative": "worst quality, low quality, score_1, score_2, score_3, artist name"
+  },
+  "page_template": {
+    "_note": "四格喜剧页的正向提示词骨架。{character} 与 {style} 由 gen_pages.py 拼接，scene 字段只需写四个分格的内容。",
+    "scene": "vertical comic page, four panels in a strict 2x2 grid, thick black panel borders, read order top-left, top-right, bottom-left, bottom-right. Panel 1: {p1}. Panel 2: {p2}. Panel 3: {p3}. Panel 4: {p4}. consistent character design and outfit across all four panels, clean white gutters"
+  },
+  "scene": {
+    "_note": "地点/场景预设。给格子的 scene_tag 填这里的键，那一格的剧情段前就会接上这段固定场景串 —— 同一页的格子用同一个键，背景才不会各画各的。填了 scene_tag 时，panel.scene 只写「这一格在做什么」。",
+    "concert_venue_day": "outdoor concert venue, daytime, crowd of fans, banner and stage scaffolding in the background, bright sunlight",
+    "concert_foyer": "concert hall foyer interior, blue flower baskets, glass doors, queue of fans, warm indoor lighting",
+    "concert_hall_seats": "concert hall auditorium, rows of seats, stage with bright spotlights, penlight glow sticks in the crowd, dark ambient with strong stage light"
+  },
+  "generation": {
+    "_note": "生成方式。「t2i」= 纯文生图（既有行为，默认）；「img2img」= 以上一版/指定的格为参考图重画，靠 denoise 决定「改多少」。逐格可用 panel.mode / panel.denoise 覆盖。",
+    "mode": "t2i",
+    "denoise": 0.55
+  },
+  "lora": {
+    "_note": "可选清单已迁到 scripts/comic/loras.json。载入时以该文件和 models/comfyui/loras/ 为准，不再读 available。实际生效的仍是 comic.json 的 loras。",
+    "characters": {}
+  }
 }
