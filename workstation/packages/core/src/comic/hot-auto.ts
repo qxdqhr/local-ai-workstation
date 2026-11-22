@@ -10,7 +10,7 @@ import path from "node:path";
 import { localAiRoot } from "../config.ts";
 import type { ShotStyle } from "../schedule/types.ts";
 import { DEFAULT_LAYOUT, writeLayoutFile, writeSpecFile } from "./project.ts";
-import { loadPromptLib, loadSpec } from "./spec.ts";
+import { loadLayout, loadPromptLib, loadSpec } from "./spec.ts";
 import { listLoras } from "./loras.ts";
 import { COMIC_PATHS, comicProjectDir } from "./paths.ts";
 import type { CanvasConfig, PromptLibrary } from "./types.ts";
@@ -938,7 +938,7 @@ export interface CreateHotComicResult {
   lora?: PickedLora;
 }
 
-function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: LoraChoice = 'random', seed = 0, hint = ''): PickedLora {
+async function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: LoraChoice = 'random', seed = 0, hint = ''): Promise<PickedLora> {
   const dir = comicProjectDir(name);
   const specPath = path.join(dir, "comic.json");
   const { spec } = loadSpec(name);
@@ -970,7 +970,14 @@ function applyHotProjectCanvas(name: string, lib: PromptLibrary, loraChoice: Lor
     nextSpec.loras = allLoras;
     if (picked.preset) nextSpec.loraPreset = picked.preset;
   }
-  writeSpecFile(specPath, nextSpec);
+  /*
+   * 2026-11-22：写完 spec 后按 layout.json 的页面尺寸规划版式，
+   * 把 pages[].layout/cells 与 panels[].canvas 一起写进去 —— 一键流程出来的项目
+   * 也是「每页一样大 + 每格按版面出图」，不需要人工再跑 plan-pages。
+   */
+  const { planProjectPages } = await import("./page-geometry.ts");
+  const planned = planProjectPages(nextSpec, loadLayout(specPath));
+  writeSpecFile(specPath, planned);
   /*
    * 2026-11-22：版面格子与出图画布同比例（9:16）。
    * 之前格子是 3:4、出图是 9:16，拼页时上下留白条 —— 也是"多分镜"看起来糊的原因之一。
@@ -1092,7 +1099,7 @@ export async function createHotComic(
     current = confirmStep(name, step, current);
   }
 
-  const lora = applyHotProjectCanvas(name, lib, opts.loraPreset ?? 'random', castSeed, hot.title);
+  const lora = await applyHotProjectCanvas(name, lib, opts.loraPreset ?? 'random', castSeed, hot.title);
   markHotUsed(hot.id, opts.hotPoolFile);
 
   const scriptPath = path.join(COMIC_PATHS.projects, name, "script.json");
