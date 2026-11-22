@@ -1,0 +1,42 @@
+{
+  "seconds": 2.6,
+  "fps": 24,
+  "strength": 0,
+  "zoom": 1,
+  "transition": 0,
+  "motion": "still",
+  "ease": "linear",
+  "dof": 0,
+  "handheld": 0,
+  "panels": {},
+  "audio": {
+    "mode": "reuse",
+    "gapSeconds": 0.4,
+    "overflow": "extend"
+  },
+  "subtitle": {
+    "mode": "dub",
+    "showSpeaker": true,
+    "fontScale": 1,
+    "bottomMargin": 43,
+    "maxWidth": 0.88
+  },
+  "interp": {
+    "mode": "none",
+    "fps": 60
+  },
+  "bgm": {
+    "mode": "file",
+    "file": "sud_music_general_bgm_adv_audition-001.mp3",
+    "volume": 0.25,
+    "loop": true,
+    "fadeIn": 1,
+    "fadeOut": 2,
+    "duck": true
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "band": 360
+  }
+}

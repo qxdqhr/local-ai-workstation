@@ -1,0 +1,201 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "……何もしてない。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "今、何してたの？",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "今日は正式ルールでやるわ。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "了解！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "はい、これ！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "それ、+4よ！",
+      "speaker": "china"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "赤は三枚残り。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "そこまでやるの？",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p09",
+      "index": 0,
+      "text": "青、持ってないでしょ。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p10",
+      "index": 0,
+      "text": "あるわよ。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p11",
+      "index": 0,
+      "text": "データ更新。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p12",
+      "index": 0,
+      "text": "あら、残念。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p13",
+      "index": 0,
+      "text": "村ルールがあるよ！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p14",
+      "index": 0,
+      "text": "また変なこと…",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p15",
+      "index": 0,
+      "text": "+4は耳を触って名前を言う！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p16",
+      "index": 0,
+      "text": "は？",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p17",
+      "index": 0,
+      "text": "これ、広の字よ！",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p18",
+      "index": 0,
+      "text": "……役に立つから。",
+      "speaker": "hiro",
+      "tone": "害羞"
+    },
+    {
+      "panel": "p19",
+      "index": 0,
+      "text": "私だって、準備してるの。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p20",
+      "index": 0,
+      "text": "倉本家ルールって書いてある！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p21",
+      "index": 0,
+      "text": "倉本千奈、いきます。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p23",
+      "index": 0,
+      "text": "わたしは？",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p24",
+      "index": 0,
+      "text": "君は……計算外。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p25",
+      "index": 0,
+      "text": "千奈の牌も、傷つき。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p26",
+      "index": 0,
+      "text": "……見てたの？",
+      "speaker": "china"
+    },
+    {
+      "panel": "p27",
+      "index": 0,
+      "text": "だから、わかったの。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p28",
+      "index": 0,
+      "text": "もう、知らない。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p29",
+      "index": 0,
+      "text": "バカみたい。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p30",
+      "index": 0,
+      "text": "楽しいね！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p32",
+      "index": 0,
+      "text": "次は、みんなボロボロの牌でやろう",
+      "speaker": "ume"
+    }
+  ],
+  "textLang": "ja"
+}

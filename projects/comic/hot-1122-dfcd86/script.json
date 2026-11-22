@@ -1,0 +1,436 @@
+{
+ "theme": "嘴硬的舞台少女在便利店打工，因一句真心感谢被当成怪人，最终在常客的困扰中学会普通道谢的意义。",
+ "characterTags": [
+  "arimura_mao"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "感谢的代价",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：反常钩子——麻央对自动门鞠躬后等它回应，身后顾客一脸问号。",
+   "plot": "便利店入口，麻央对着自动门深深鞠躬，门没关，她保持姿势等回复。身后排队顾客困惑。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, bowing deeply toward automatic doors that stay open, holding the pose, a queue of customers behind her looking confused, bright fluorescent lighting, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "ありがとうございます！",
+       "zh": "谢谢光临！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, still bowing, automatic doors remain open, a customer behind her clearing throat awkwardly, convenience store entrance, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境——店长规定每单必须大声致谢，麻央嘴硬说“早就做到了”。",
+   "plot": "店长指着墙上的服务守则，麻央抱臂反驳。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, arms crossed, facing a middle-aged male store manager pointing at a service manual on the wall, convenience store backroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "やってるって。",
+       "zh": "我有在做啦。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing at the register, store manager gesturing toward the entrance with a tired expression, convenience store counter, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "感謝は得意分野。",
+       "zh": "感谢是我的强项。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾——麻央用舞台腔致谢，吓跑常客老爷爷。",
+   "plot": "麻央对常客老爷爷夸张鞠躬致谢，老爷爷吓得转身就走。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, striking a dramatic pose and bowing theatrically to an elderly male customer with a shopping basket, convenience store checkout, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "感謝いたします！",
+       "zh": "感谢您！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, looking at the elderly customer hurrying away through the automatic doors, leaving his basket behind, Mao’s mouth open in surprise, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "え、逃げた？",
+       "zh": "诶，跑了？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——麻央嘴硬说“是对方胆小”，但心里开始在意。",
+   "plot": "麻央把老爷爷落下的篮子放回原位，自言自语。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, holding the abandoned shopping basket, looking toward the door with a forced frown, convenience store aisle, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "相手が弱いだけ。",
+       "zh": "是对方太胆小了。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing alone at the register, looking down at the basket, expression slightly uneasy, store lighting, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪——麻央在玻璃门倒影里练习普通微笑，被小孩模仿。",
+   "plot": "麻央对着玻璃门倒影练习微笑，路过小孩学她的怪表情。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, practicing a stiff smile at her reflection in the glass door, a small child outside imitating her expression, evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "にっこり…？",
+       "zh": "微笑…？",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, turning away from the door with a frustrated pout, the child still mimicking her, store interior, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "違う、そうじゃない。",
+       "zh": "不对，不是这样。",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——店长指出她像在演话剧，麻央顶回去。",
+   "plot": "店长叹气说“你那样像在演话剧”，麻央反驳“舞台无处不在”。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, hands on hips, facing the store manager defiantly, manager holding a clipboard with a tired face, convenience store counter, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "舞台はどこでも！",
+       "zh": "哪里都是舞台！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, eyes widening as she notices the abandoned basket on the counter, mouth slightly open, store background soft focus, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "あ、でもあの人…",
+       "zh": "啊，但那个人…",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔——老爷爷的购物篮里有张手写便条，麻央捡起来看。",
+   "plot": "麻央发现篮子里有张便条，写着“今天想和人说说话”。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, holding a small handwritten note found in the basket, reading it with a puzzled expression, convenience store backroom, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "なにこれ…",
+       "zh": "这是什么…",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing alone in the aisle, looking at the note, then toward the door, store lighting, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——麻央把便条贴到收银台边，决定等老爷爷回来。",
+   "plot": "麻央把便条贴在收银台侧面，时不时看门口。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, taping the handwritten note to the side of the register, glancing at the entrance, convenience store counter, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "戻ってくるかも。",
+       "zh": "说不定会回来。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, leaning on the counter, chin in hand, watching the automatic doors, note visible on the register, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面——老爷爷回来了，对麻央说“谢谢你没笑我”。",
+   "plot": "老爷爷走进来，捡起篮子，对麻央笨拙道谢，说“今天只有你跟我说话”。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, looking surprised as the elderly customer returns, the old man holding his basket and bowing slightly, convenience store entrance, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "あ、戻った。",
+       "zh": "啊，回来了。",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, listening to the old man speaking, her expression softening, note on the register in background, warm store lighting, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "私に言ってる？",
+       "zh": "在跟我说吗？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近——麻央笨拙回应“不用谢”，老爷爷笑了。",
+   "plot": "麻央慌张地摆手说“不用谢”，老爷爷笑着离开。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, waving her hands awkwardly, flustered expression, old man smiling as he takes his basket, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "いや、あの、その…",
+       "zh": "不、那个、这个…",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing still as the old man leaves with a wave, Mao looking down at the note on the register, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——麻央撕下便条，换成自己写的“欢迎再来”。",
+   "plot": "麻央把便条收进口袋，写了新便条贴在收银台。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, carefully peeling the old note off the register, a determined expression, store background soft focus, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "これは、預かる。",
+       "zh": "这个，我收下了。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, taping a new handwritten note to the register, a small genuine smile, warm lighting, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——店长看到新便条，麻央嘴硬掩饰。",
+   "plot": "店长念出新便条上的字，麻央脸红抢走。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, blushing and reaching for the new note as the store manager reads it with a smirk, convenience store counter, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "読むなって！",
+       "zh": "别念了！",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, turning away from the manager, arms crossed, note held to her chest, manager giving a thumbs up, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "元からやるつもり。",
+       "zh": "本来就要做的。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——麻央对老爷爷的背影轻声说“今天也谢谢你”。",
+   "plot": "麻央对着自动门方向，轻声说出真心话。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, looking toward the entrance with a soft expression, hand on the new note, warm evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "今日も、ありがとう。",
+       "zh": "今天也，谢谢。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing behind the register, the new note visible, a customer entering the store, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——麻央再次对自动门鞠躬，这次门关上了，她笑了。",
+   "plot": "麻央对自动门鞠躬，门正常关闭，她露出笑容。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, bowing toward the automatic doors, which are closing normally this time, a genuine smile on her face, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "ありがとう。",
+       "zh": "谢谢。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing upright as the doors close, a customer walks past without confusion, normal store atmosphere, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——打烊后，麻央对着空店说“我也谢谢你”。",
+   "plot": "麻央独自在昏暗店里，对空收银台轻声说。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing in dim store, looking at the new note on the register, soft evening light, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "私も、ありがとう。",
+       "zh": "我也，谢谢。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, walking toward the light switch, store empty, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame"
+    }
+   ]
+  },
+  {
+   "beat": "合：留白余韵——关灯后，一句“明天也要说出口”。",
+   "plot": "麻央关灯，在黑暗中说出最后一句。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, hand on the light switch, store half dark, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "明日も、言おう。",
+       "zh": "明天也要说出口。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, silhouette walking out of the dark store into the night street, back view, no extreme close-up, no face filling the frame, keep headroom, character occupies 40-70% of frame",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "感謝は、届けるもの。",
+       "zh": "感谢是要传达的。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "普京：感谢中国",
+  "url": "https://m.baidu.com/s?word=%E6%99%AE%E4%BA%AC%EF%BC%9A%E6%84%9F%E8%B0%A2%E4%B8%AD%E5%9B%BD&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-45a3dfcd86",
+  "generatedAt": "2026-11-22T04:01:20.052Z",
+  "cast": [
+   "arimura_mao"
+  ]
+ }
+}

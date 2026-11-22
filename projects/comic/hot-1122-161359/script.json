@@ -1,0 +1,496 @@
+{
+ "theme": "三个女孩在UNO牌局中把规则执行到荒谬，最终发现真正的规则是“谁认真谁就输”的日常喜剧。",
+ "characterTags": [
+  "shinosawa_hiro",
+  "kuramoto_china",
+  "hanami_ume"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "规则之上",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场——广用放大镜检视牌背，千奈不耐烦地按下放大镜，命令开局。",
+   "plot": "放学教室，广举着放大镜端详UNO牌背，千奈伸手把放大镜按到桌上，只说“快点开始”。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, holding a magnifying glass over a UNO card, classroom after school, warm sunset light through windows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "このカード、裏に細工が……",
+       "zh": "这张牌背面有猫腻……",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, pressing down a magnifying glass on the desk with one hand, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "早く始めなさい。",
+       "zh": "快点开始吧。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境——千奈宣布输家当一周杂务，广平静接受，佑芽举手欢呼。",
+   "plot": "千奈站在课桌上宣布规则，广点头，佑芽举手欢呼。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, standing on a desk pointing down, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "負けたら一週間、雑用よ。",
+       "zh": "输了就当一周杂务。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, raising hand cheerfully, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "やったー！楽しそう！",
+       "zh": "好耶！好像很好玩！",
+       "tone": "活力"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾——广说已记住所有出牌，千奈不信，冷笑。",
+   "plot": "广把牌排成扇形说全部记住了，千奈嗤之以鼻。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, arranging cards in a fan shape, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "全部、記憶した。",
+       "zh": "全部记住了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, smirking with hand on hip, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "ふん、嘘でしょ。",
+       "zh": "哼，骗人的吧。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——佑芽无知地甩出+4，千奈瞪眼，广默默抽牌。",
+   "plot": "游戏开始，佑芽随手甩出+4，千奈震惊，广面无表情抽四张。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, slamming a +4 card onto the table with a big smile, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "これ、出す！",
+       "zh": "我出这张！",
+       "tone": "欣喜+激动"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, eyes wide open in shock, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "+4！",
+       "zh": "+4！",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪——广抽牌后说手牌变多了，千奈冷脸吐槽。",
+   "plot": "广抽了四张牌，看着手牌说变多了。千奈面无表情吐槽。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, holding a bunch of cards with a blank expression, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "手札が増えた。",
+       "zh": "手牌变多了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, facepalming, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "当たり前でしょ。",
+       "zh": "这不是当然的。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——佑芽问村规，千奈冷脸驳回，只准官方规则。",
+   "plot": "佑芽问能不能加村规，千奈冷冷说只按官方规则。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, tilting head with a confused smile, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "ねえ、ローカルルールは？",
+       "zh": "呐，村规呢？",
+       "tone": "活力"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, glaring with a cold stare, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "公式ルールのみ。",
+       "zh": "只按官方规则。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔——佑芽偷偷摸口袋里的牌，广瞥见但没说话。",
+   "plot": "佑芽手伸进口袋摸了一下，广视线扫过去，佑芽慌张藏好。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, one hand slipping into her cardigan pocket, glancing sideways, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "……なんでもない。",
+       "zh": "……没什么。",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, eyes following something off-screen, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——佑芽再打+4，并宣布老家规矩可以叠，千奈暴怒。",
+   "plot": "佑芽又打出+4，说“我们老家可以叠”，千奈拍桌说刚讲只按官方。佑芽无辜反问“这是官方吧？”",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, placing another +4 card with a proud grin, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "また+4！うちの実家、重ねれる！",
+       "zh": "又是+4！我家可以叠！",
+       "tone": "欣喜+激动"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, slamming both hands on the desk, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "公式だけって言ったでしょ！",
+       "zh": "说了只按官方！",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面——广预言千奈下张是红3，千奈抽到蓝7，广沉默后说“牌被换过”。",
+   "plot": "广淡定预言千奈下张红3，千奈抽到蓝7。广沉默三秒，说“牌被换过”，镜头切到佑芽口袋露出的半张牌。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, pointing at the deck with a serene face, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "次、千奈は赤の3。",
+       "zh": "下一个，千奈抽红3。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, holding a blue 7 card with a stunned face, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "青の7……？",
+       "zh": "蓝7……？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近——广沉默后说“牌被换过”，佑芽口袋露出半张牌，千奈发现被耍。",
+   "plot": "广沉默三秒，说“牌被换过”。佑芽口袋露出半张红3，千奈瞪她。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, eyes half-lidded in deep thought, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "……牌、換えられた。",
+       "zh": "……牌被换过。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, frozen with a card sticking out of her pocket, sweating, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "あ、これは……お守り！",
+       "zh": "啊，这是……护身符！",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——千奈也记牌反击，报广下一张是黄5，结果广打出红2，千奈报错。",
+   "plot": "千奈不服，开始记牌，自信报出广下一张是黄5，广却打出红2。千奈傻眼。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, pointing triumphantly, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "広の次は黄色の5！",
+       "zh": "广下张是黄5！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, laying down a red 2 card, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "赤の2。",
+       "zh": "红2。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——千奈崩溃捂头，广淡定解释“因为佑芽换牌，我也得重算”。",
+   "plot": "千奈捂头喊“为什么”，广说因为佑芽换牌所以重算了。佑芽委屈。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, holding her head with both hands, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "なんで当たらないのよ！",
+       "zh": "为什么不对啊！",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, pouting with arms crossed, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_ume",
+       "text": "広ちゃんのばか。",
+       "zh": "广是笨蛋。",
+       "tone": "委屈"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——千奈问广为什么这么认真，广答“因为千奈输了会很有趣”。",
+   "plot": "千奈问“为什么这么认真”，广说“因为千奈输了会很有趣”。千奈愣住。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, looking up with wide eyes, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "なんでこんなに本気なのよ。",
+       "zh": "为什么这么认真啊。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, small devilish smile, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "千奈が負けると、面白いから。",
+       "zh": "因为千奈输了很有趣。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——千奈要求再来一局，广拿出放大镜，千奈一把抢过说“这算你输”。",
+   "plot": "千奈说再来一局，广又掏出放大镜。千奈抢过放大镜说“这算你输”。广第一次慌张。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, standing up with fists clenched, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "もう一回！",
+       "zh": "再来一局！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, holding up the magnifying glass, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "カードの裏、確認する。",
+       "zh": "确认下牌背。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——千奈抢过放大镜说“这个，算你输”，广慌张伸手要回，佑芽爆笑。",
+   "plot": "千奈抢过放大镜高举，说“这个，算你输”。广慌张伸手“还给我”。佑芽大笑。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, holding the magnifying glass high with a triumphant grin, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "これ、あんたの負けね。",
+       "zh": "这个，算你输。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, reaching out with a flustered face, classroom after school, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "shinosawa_hiro",
+       "text": "……返して。",
+       "zh": "……还给我。",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：留白或余韵——三人一起笑场，夕阳下教室定格，千奈说“明天继续”。",
+   "plot": "三人笑成一团，夕阳洒进教室。千奈笑着说“明天继续”，画面定格。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, laughing with eyes closed, classroom after school, warm sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama, laughing with hand over mouth, classroom after school, warm sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "kuramoto_china",
+       "text": "明日もやるわよ。",
+       "zh": "明天也继续。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "一年二班 · UNO 大逃杀（人设校正 v2）\n\n【设定补充】设定：初星学园一年二班放学后，篠澤広（长灰金发、黑色发夹、总像没睡醒、说话直）、倉本千奈（很长很长的灰棕直发、侧分刘海、小侧辫配金色月桂发饰、深蓝西装外套配白衬衫和蓝缎带、大小姐、要面子输不起）、花海佑芽（短发微卷浅棕带呆毛、棕瞳、粉色开衫、元气、爱撒娇、规则记不住）三个人留在教室玩 UNO。笑点来自性格碰撞：广算牌把另外两人逼到崩溃、千奈把输赢当身份象征硬撑、佑芽把 +4 当普通牌打出、村规被认真执行到荒谬。一格只拍一个人（要同框就写 2girls 并把两人外貌串都写全）。要求：日常校园喜剧，台词遮住名字也能认出是谁，至少一格能截图转发；结局三个人一起笑场。",
+  "url": "",
+  "source": "custom",
+  "hotId": "custom-1795321161359",
+  "generatedAt": "2026-11-22T04:20:19.459Z",
+  "cast": [
+   "shinosawa_hiro",
+   "kuramoto_china",
+   "hanami_ume"
+  ]
+ }
+}

@@ -1,0 +1,204 @@
+{
+  "lines": [
+    {
+      "panel": "p01",
+      "index": 0,
+      "text": "このカード、裏に細工が……",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p02",
+      "index": 0,
+      "text": "早く始めなさい。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p03",
+      "index": 0,
+      "text": "負けたら一週間、雑用よ。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p04",
+      "index": 0,
+      "text": "やったー！楽しそう！",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p05",
+      "index": 0,
+      "text": "全部、記憶した。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p06",
+      "index": 0,
+      "text": "ふん、嘘でしょ。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p07",
+      "index": 0,
+      "text": "これ、出す！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p08",
+      "index": 0,
+      "text": "+4！",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p09",
+      "index": 0,
+      "text": "手札が増えた。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p10",
+      "index": 0,
+      "text": "当たり前でしょ。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p11",
+      "index": 0,
+      "text": "ねえ、ローカルルールは？",
+      "speaker": "ume",
+      "tone": "活力"
+    },
+    {
+      "panel": "p12",
+      "index": 0,
+      "text": "公式ルールのみ。",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p13",
+      "index": 0,
+      "text": "……なんでもない。",
+      "speaker": "ume",
+      "tone": "慌张"
+    },
+    {
+      "panel": "p15",
+      "index": 0,
+      "text": "また+4！うちの実家、重ねれる！",
+      "speaker": "ume"
+    },
+    {
+      "panel": "p16",
+      "index": 0,
+      "text": "公式だけって言ったでしょ！",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p17",
+      "index": 0,
+      "text": "次、千奈は赤の3。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p18",
+      "index": 0,
+      "text": "青の7……？",
+      "speaker": "china",
+      "tone": "惊讶"
+    },
+    {
+      "panel": "p19",
+      "index": 0,
+      "text": "……牌、換えられた。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p20",
+      "index": 0,
+      "text": "あ、これは……お守り！",
+      "speaker": "ume",
+      "tone": "慌张"
+    },
+    {
+      "panel": "p21",
+      "index": 0,
+      "text": "広の次は黄色の5！",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p22",
+      "index": 0,
+      "text": "赤の2。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p23",
+      "index": 0,
+      "text": "なんで当たらないのよ！",
+      "speaker": "china"
+    },
+    {
+      "panel": "p24",
+      "index": 0,
+      "text": "広ちゃんのばか。",
+      "speaker": "ume",
+      "tone": "委屈"
+    },
+    {
+      "panel": "p25",
+      "index": 0,
+      "text": "なんでこんなに本気なのよ。",
+      "speaker": "china",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p26",
+      "index": 0,
+      "text": "千奈が負けると、面白いから。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p27",
+      "index": 0,
+      "text": "もう一回！",
+      "speaker": "china",
+      "tone": "认真"
+    },
+    {
+      "panel": "p28",
+      "index": 0,
+      "text": "カードの裏、確認する。",
+      "speaker": "hiro",
+      "tone": "无特殊感情"
+    },
+    {
+      "panel": "p29",
+      "index": 0,
+      "text": "これ、あんたの負けね。",
+      "speaker": "china"
+    },
+    {
+      "panel": "p30",
+      "index": 0,
+      "text": "……返して。",
+      "speaker": "hiro"
+    },
+    {
+      "panel": "p32",
+      "index": 0,
+      "text": "明日もやるわよ。",
+      "speaker": "china"
+    }
+  ],
+  "textLang": "ja"
+}

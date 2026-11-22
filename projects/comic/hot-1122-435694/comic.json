@@ -1,0 +1,583 @@
+{
+ "title": "划痕暗号",
+ "character_tag": "shinosawa_hiro",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "1girl, solo, looking at viewer",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, holding a pencil over a UNO card with tiny marks on its back, surrounded by cards on a desk, warm sunset light through classroom windows, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, standing at the door with a raised eyebrow, hanami_ume beside her in pink cardigan, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "low angle, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, shuffling cards with a serious face, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "wide angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, sitting at desk with a big smile, holding cards, shinosawa_hiro sitting beside her, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, placing a +4 card on the table cheerfully, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, staring at the +4 card with wide eyes, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, writing in a small notebook with a calm face, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "wide angle, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, leaning over to look at the notebook with a frown, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "medium shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, pointing at her notebook with a confident look, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, holding up a blue card with a triumphant smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "low angle, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, closing her notebook expressionlessly, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, smirking while placing a card, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, pulling a crumpled paper from her pocket, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, sighing with a hand on her forehead, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, holding the paper up high and reading it aloud, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "wide angle, shinosawa_hiro and kuramoto_china, gakuen idolmaster, 2girls, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, both staring blankly, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p17",
+   "title": "第17格",
+   "scene": "medium shot, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, flipping the paper over with a shocked expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p18",
+   "title": "第18格",
+   "scene": "wide shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, turning her face away slightly, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p19",
+   "title": "第19格",
+   "scene": "low angle, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, holding a thick notebook labeled official rules, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p20",
+   "title": "第20格",
+   "scene": "wide shot, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, flipping to the last page of the notebook with a grin, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p21",
+   "title": "第21格",
+   "scene": "close-up, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, blushing and touching her ear with one hand, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p22",
+   "title": "第22格",
+   "scene": "wide shot, shinosawa_hiro and hanami_ume, gakuen idolmaster, 2girls, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, both covering their mouths trying not to laugh, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p23",
+   "title": "第23格",
+   "scene": "low angle, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, staring at her notebook in silence, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p24",
+   "title": "第24格",
+   "scene": "wide angle, shinosawa_hiro and hanami_ume, gakuen idolmaster, 2girls, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, hiro looking up calmly, ume frozen with a forced smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p25",
+   "title": "第25格",
+   "scene": "medium shot, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, pointing at the cards with a calm expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p26",
+   "title": "第26格",
+   "scene": "wide shot, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, frozen with a card in midair, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p27",
+   "title": "第27格",
+   "scene": "low angle, shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, putting away a magnifying glass, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p28",
+   "title": "第28格",
+   "scene": "wide angle, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, facepalming with a sigh, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p29",
+   "title": "第29格",
+   "scene": "medium shot, kuramoto_china, gakuen idolmaster, 1girl, solo, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, laughing with a hand over her mouth, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p30",
+   "title": "第30格",
+   "scene": "wide shot, shinosawa_hiro and hanami_ume, gakuen idolmaster, 2girls, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, hiro smiling faintly, ume laughing loudly, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p31",
+   "title": "第31格",
+   "scene": "low angle, hanami_ume, gakuen idolmaster, 1girl, solo, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, picking up scattered cards with a bright smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  },
+  {
+   "id": "p32",
+   "title": "第32格",
+   "scene": "wide angle, shinosawa_hiro, kuramoto_china, hanami_ume, gakuen idolmaster, 3girls, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform, long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, elegant, ojou-sama, hatsuboshi gakuen school uniform, short wavy light brown hair, ahoge, brown eyes, pink cardigan, energetic, cheerful, little sister, hatsuboshi gakuen school uniform, all smiling together with scattered marked cards, sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "……何もしてない。",
+      "zh": "……我什么都没做。"
+     }
+    ],
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "今、何してたの？",
+      "zh": "你刚才在干嘛？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "今日は正式ルールでやるわ。",
+      "zh": "今天按正式规则玩。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "了解！",
+      "zh": "明白！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "はい、これ！",
+      "zh": "给，这个！"
+     }
+    ],
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "それ、+4よ！",
+      "zh": "那是+4啊！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "赤は三枚残り。",
+      "zh": "红色还剩三张。"
+     }
+    ],
+    "p08": [
+     {
+      "kind": "speech",
+      "text": "そこまでやるの？",
+      "zh": "要做到这种地步？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p09",
+    "p10"
+   ],
+   "dialogue": {
+    "p09": [
+     {
+      "kind": "speech",
+      "text": "青、持ってないでしょ。",
+      "zh": "你没有蓝色吧。"
+     }
+    ],
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "あるわよ。",
+      "zh": "有啊。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p11",
+    "p12"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "データ更新。",
+      "zh": "数据更新。"
+     }
+    ],
+    "p12": [
+     {
+      "kind": "speech",
+      "text": "あら、残念。",
+      "zh": "哎呀，真可惜。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p13",
+    "p14"
+   ],
+   "dialogue": {
+    "p13": [
+     {
+      "kind": "speech",
+      "text": "村ルールがあるよ！",
+      "zh": "有村规哦！"
+     }
+    ],
+    "p14": [
+     {
+      "kind": "speech",
+      "text": "また変なこと…",
+      "zh": "又搞奇怪的东西…"
+     }
+    ]
+   }
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p15",
+    "p16"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "+4は耳を触って名前を言う！",
+      "zh": "打+4要摸耳朵报名字！"
+     }
+    ],
+    "p16": [
+     {
+      "kind": "speech",
+      "text": "は？",
+      "zh": "哈？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p17",
+    "p18"
+   ],
+   "dialogue": {
+    "p17": [
+     {
+      "kind": "speech",
+      "text": "これ、広の字よ！",
+      "zh": "这是广的字！"
+     }
+    ],
+    "p18": [
+     {
+      "kind": "speech",
+      "text": "……役に立つから。",
+      "zh": "……因为有用。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p19",
+    "p20"
+   ],
+   "dialogue": {
+    "p19": [
+     {
+      "kind": "speech",
+      "text": "私だって、準備してるの。",
+      "zh": "我也做了准备。"
+     }
+    ],
+    "p20": [
+     {
+      "kind": "speech",
+      "text": "倉本家ルールって書いてある！",
+      "zh": "上面写着仓本家规则！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p21",
+    "p22"
+   ],
+   "dialogue": {
+    "p21": [
+     {
+      "kind": "speech",
+      "text": "倉本千奈、いきます。",
+      "zh": "仓本千奈，出牌。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p23",
+    "p24"
+   ],
+   "dialogue": {
+    "p23": [
+     {
+      "kind": "speech",
+      "text": "わたしは？",
+      "zh": "我呢？"
+     }
+    ],
+    "p24": [
+     {
+      "kind": "speech",
+      "text": "君は……計算外。",
+      "zh": "你是……计算外。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p25",
+    "p26"
+   ],
+   "dialogue": {
+    "p25": [
+     {
+      "kind": "speech",
+      "text": "千奈の牌も、傷つき。",
+      "zh": "千奈的牌也有划痕。"
+     }
+    ],
+    "p26": [
+     {
+      "kind": "speech",
+      "text": "……見てたの？",
+      "zh": "……你看到了？"
+     }
+    ]
+   }
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p27",
+    "p28"
+   ],
+   "dialogue": {
+    "p27": [
+     {
+      "kind": "speech",
+      "text": "だから、わかったの。",
+      "zh": "所以我才看得出来。"
+     }
+    ],
+    "p28": [
+     {
+      "kind": "speech",
+      "text": "もう、知らない。",
+      "zh": "真是的，不管了。"
+     }
+    ]
+   }
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p29",
+    "p30"
+   ],
+   "dialogue": {
+    "p29": [
+     {
+      "kind": "speech",
+      "text": "バカみたい。",
+      "zh": "像笨蛋一样。"
+     }
+    ],
+    "p30": [
+     {
+      "kind": "speech",
+      "text": "楽しいね！",
+      "zh": "真开心！"
+     }
+    ]
+   }
+  },
+  {
+   "page": 16,
+   "caption": "第16页",
+   "panels": [
+    "p31",
+    "p32"
+   ],
+   "dialogue": {
+    "p32": [
+     {
+      "kind": "speech",
+      "text": "次は、みんなボロボロの牌でやろう",
+      "zh": "下次用大家的旧牌玩吧！"
+     }
+    ]
+   }
+  }
+ ],
+ "seed": 20260214,
+ "canvas": {
+  "width": 864,
+  "height": 1536,
+  "note": "9:16 hot comic"
+ },
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw, extreme close-up, face filling the frame, cropped head, tight face shot, solid color background, blank background, empty background, plain backdrop, flat background, single color background, oversized object, giant card",
+ "loras": [
+  {
+   "name": "anima-highres-aesthetic-boost.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": ""
+  },
+  {
+   "name": "anima-rl-v0.1.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": ""
+  },
+  {
+   "name": "habeli_flat_style_v4.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": ""
+  },
+  {
+   "name": "鬼针草2.safetensors",
+   "strength_model": 0.6,
+   "strength_clip": 0.6,
+   "enabled": true,
+   "trigger": "@m8style"
+  }
+ ],
+ "loraPreset": {
+  "id": "0280b6b4-0f5a-41c9-a130-8b7cfdb8159f",
+  "name": "鬼针草平涂高完成度RL",
+  "revision": 2
+ }
+}
