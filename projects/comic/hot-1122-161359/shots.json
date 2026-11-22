@@ -1,0 +1,335 @@
+{
+  "shots": [
+    {
+      "panelId": "p01",
+      "motion": "breathe",
+      "strength": 12,
+      "zoom": 1.02,
+      "dof": 0.3,
+      "handheld": 0.08,
+      "ease": "smooth",
+      "reason": "开场定场，广角展示环境，微微呼吸感让画面不死板"
+    },
+    {
+      "panelId": "p02",
+      "motion": "right",
+      "strength": 18,
+      "zoom": 1.03,
+      "dof": 0.4,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "引入第二个角色，向右平移与p01形成方向变化，带出人物关系"
+    },
+    {
+      "panelId": "p03",
+      "motion": "tilt-up",
+      "strength": 22,
+      "zoom": 1.05,
+      "dof": 0.5,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "低角度仰拍，镜头上移增强角色压迫感或气势"
+    },
+    {
+      "panelId": "p04",
+      "motion": "push",
+      "strength": 20,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.15,
+      "ease": "out",
+      "reason": "广角展示妹妹角色活泼感，轻推镜头接近，手持有助亲切感"
+    },
+    {
+      "panelId": "p05",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "中景角色对话格，呼吸感保持画面稳定，不干扰阅读"
+    },
+    {
+      "panelId": "p06",
+      "motion": "left",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "对话切换，向左平移形成节奏变化，保持平稳"
+    },
+    {
+      "panelId": "p07",
+      "motion": "tilt-down",
+      "strength": 18,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.12,
+      "ease": "smooth",
+      "reason": "仰拍妹妹，镜头下移聚焦表情，轻快感"
+    },
+    {
+      "panelId": "p08",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1.02,
+      "dof": 0.3,
+      "handheld": 0.08,
+      "ease": "smooth",
+      "reason": "广角角色格，轻微呼吸，保持稳定"
+    },
+    {
+      "panelId": "p09",
+      "motion": "push",
+      "strength": 28,
+      "zoom": 1.06,
+      "dof": 0.5,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "中景角色叙述关键，轻推镜头增加专注度"
+    },
+    {
+      "panelId": "p10",
+      "motion": "right",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "对话切换，向右平移"
+    },
+    {
+      "panelId": "p11",
+      "motion": "tilt-up",
+      "strength": 20,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.12,
+      "ease": "smooth",
+      "reason": "仰拍妹妹，上移强调活泼或突显表情"
+    },
+    {
+      "panelId": "p12",
+      "motion": "breathe",
+      "strength": 8,
+      "zoom": 1.01,
+      "dof": 0.6,
+      "handheld": 0.05,
+      "ease": "smooth",
+      "emphasis": true,
+      "reason": "特写中国角色，强调情感或台词，呼吸微动保留稳定"
+    },
+    {
+      "panelId": "p13",
+      "motion": "left",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.4,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "中景妹妹，向左平移形成节奏"
+    },
+    {
+      "panelId": "p14",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1.02,
+      "dof": 0.3,
+      "handheld": 0.08,
+      "ease": "smooth",
+      "reason": "广角角色，稳定呼吸"
+    },
+    {
+      "panelId": "p15",
+      "motion": "push",
+      "strength": 22,
+      "zoom": 1.05,
+      "dof": 0.4,
+      "handheld": 0.12,
+      "ease": "out",
+      "reason": "中景对话，轻推聚焦"
+    },
+    {
+      "panelId": "p16",
+      "motion": "right",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "切换角色，向右平移"
+    },
+    {
+      "panelId": "p17",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.08,
+      "ease": "smooth",
+      "reason": "中景对话，稳定"
+    },
+    {
+      "panelId": "p18",
+      "motion": "left",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "切换角色，向左平移"
+    },
+    {
+      "panelId": "p19",
+      "motion": "tilt-up",
+      "strength": 22,
+      "zoom": 1.05,
+      "dof": 0.5,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "emphasis": true,
+      "reason": "低角度仰拍白濑，上移增强其存在感，强调"
+    },
+    {
+      "panelId": "p20",
+      "motion": "push",
+      "strength": 20,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.15,
+      "ease": "out",
+      "reason": "广角妹妹，轻推接近"
+    },
+    {
+      "panelId": "p21",
+      "motion": "breathe",
+      "strength": 8,
+      "zoom": 1.01,
+      "dof": 0.6,
+      "handheld": 0.05,
+      "ease": "smooth",
+      "emphasis": true,
+      "reason": "特写中国角色，强调表情，呼吸微动"
+    },
+    {
+      "panelId": "p22",
+      "motion": "left",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "切换角色，向左平移"
+    },
+    {
+      "panelId": "p23",
+      "motion": "tilt-down",
+      "strength": 18,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "低角度中国角色，下移镜头"
+    },
+    {
+      "panelId": "p24",
+      "motion": "push",
+      "strength": 20,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.12,
+      "ease": "out",
+      "reason": "广角妹妹，轻推接近"
+    },
+    {
+      "panelId": "p25",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.08,
+      "ease": "smooth",
+      "reason": "中景对话，稳定"
+    },
+    {
+      "panelId": "p26",
+      "motion": "right",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "切换角色，向右平移"
+    },
+    {
+      "panelId": "p27",
+      "motion": "tilt-up",
+      "strength": 20,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "低角度中国角色，上移镜头"
+    },
+    {
+      "panelId": "p28",
+      "motion": "push",
+      "strength": 22,
+      "zoom": 1.05,
+      "dof": 0.5,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "广角白濑，轻推聚焦"
+    },
+    {
+      "panelId": "p29",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.08,
+      "ease": "smooth",
+      "reason": "中景对话，稳定"
+    },
+    {
+      "panelId": "p30",
+      "motion": "left",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "切换角色，向左平移"
+    },
+    {
+      "panelId": "p31",
+      "motion": "tilt-down",
+      "strength": 18,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.12,
+      "ease": "smooth",
+      "emphasis": true,
+      "reason": "低角度妹妹，下移镜头，强调活泼表情"
+    },
+    {
+      "panelId": "p32",
+      "motion": "push",
+      "strength": 20,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "广角中国角色，轻推收尾"
+    }
+  ],
+  "transition": 0.2,
+  "pageTransition": 0,
+  "source": "director",
+  "notes": [
+    "启发式 32 格：强调 5 格",
+    "导演镜头表生效 32 格（其余按启发式补）"
+  ]
+}

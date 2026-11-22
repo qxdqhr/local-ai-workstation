@@ -512,8 +512,14 @@ async function overlaySoundWords(
     const x = word.slot % 2 === 0 ? Math.round(probe.width * 0.58) : Math.round(probe.width * 0.08);
     const y = Math.round(probe.height * (0.06 + (word.slot % 3) * 0.06));
     const enable = `between(t\\,${word.at.toFixed(2)}\\,${word.end.toFixed(2)})`;
-    const alpha = `if(lt(t-${word.at.toFixed(2)}\\,0.18)\\,(t-${word.at.toFixed(2)})/0.18\\,1)`;
-    const fontPath = font.replace(/\\/g, '/');
+    /*
+     * alpha 用 clip() 而不是 if(lt(...))：filter 参数里 if 的逗号在部分 ffmpeg 构建上会被
+     * 判成 "Invalid argument"（body-words.mp4 打不开就是这个原因）。
+     */
+    const alpha = `clip((t-${word.at.toFixed(2)})/0.18\\,0\\,1)`;
+    // Windows 盘符里的冒号必须转义成单个反斜杠+冒号（`C\:`），
+    // 写成两个反斜杠 ffmpeg 会报 "No option name near '/Windows/...'"。
+    const fontPath = font.replace(/\\/g, '/').replace(/:/g, '\\:');
     return `drawtext=fontfile='${fontPath}':text='${word.text}':fontsize=${size}:fontcolor=white:borderw=${Math.max(4, Math.round(size * 0.09))}:bordercolor=black@0.85:x=${x}:y=${y}:alpha='${alpha}':enable='${enable}'`;
   });
   const out = path.join(workDir, "body-words.mp4");

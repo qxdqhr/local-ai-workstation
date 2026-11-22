@@ -1,12 +1,12 @@
 {
   "seconds": 2.6,
   "fps": 24,
-  "strength": 0,
-  "zoom": 1,
-  "transition": 0,
-  "motion": "still",
-  "ease": "linear",
-  "dof": 0,
+  "strength": 26,
+  "zoom": 1.055,
+  "transition": 0.2,
+  "motion": "push",
+  "ease": "smooth",
+  "dof": 0.35,
   "handheld": 0,
   "panels": {},
   "audio": {
@@ -27,7 +27,7 @@
   },
   "bgm": {
     "mode": "file",
-    "file": "sud_music_general_bgm_produce_lesson-01.mp3",
+    "file": "sud_music_general_bgm_general_gasha-02.mp3",
     "volume": 0.25,
     "loop": true,
     "fadeIn": 1,
