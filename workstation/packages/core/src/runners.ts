@@ -509,7 +509,10 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
   if (pageMode) {
     try {
       const { spec: pageSpec } = loadSpec(specPath);
-      const pagesDir = path.join(path.dirname(specPath), "pages");
+      // 视频用页优先取「无气泡版」（pages_video）；没有就退回带气泡的 pages
+      const projectDir = path.dirname(specPath);
+      const videoPagesDir = path.join(projectDir, "pages_video");
+      const pagesDir = fs.existsSync(path.join(videoPagesDir, "page_01.png")) ? videoPagesDir : path.join(projectDir, "pages");
       const secondsOf = new Map<string, number>();
       panelIds.forEach((id, i) => secondsOf.set(id, clipSeconds[i] ?? seconds));
       const groups = pageSpec.pages

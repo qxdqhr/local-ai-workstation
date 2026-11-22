@@ -2,334 +2,335 @@
   "shots": [
     {
       "panelId": "p01",
-      "motion": "push",
-      "strength": 25,
-      "zoom": 1.05,
-      "dof": 0.6,
+      "motion": "right",
+      "strength": 20,
+      "zoom": 1.03,
+      "dof": 0.3,
       "handheld": 0.1,
       "ease": "smooth",
-      "reason": "开场远景，缓慢推进建立场景与角色"
+      "reason": "开场广角，缓慢右移建立环境与千奈登场"
     },
     {
       "panelId": "p02",
       "motion": "breathe",
-      "strength": 10,
-      "zoom": 1,
-      "dof": 0.5,
-      "handheld": 0.1,
+      "strength": 15,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.12,
       "ease": "smooth",
-      "reason": "平稳呼吸感，保持轻松氛围"
+      "reason": "广志的静态广角，呼吸感突出其慵懒沉稳"
     },
     {
       "panelId": "p03",
       "motion": "tilt-up",
-      "strength": 20,
-      "zoom": 1.02,
-      "dof": 0.4,
-      "handheld": 0.15,
+      "strength": 25,
+      "zoom": 1.04,
+      "dof": 0.2,
+      "handheld": 0.08,
       "ease": "out",
-      "reason": "仰角抬升展示妹妹活泼登场"
+      "reason": "低角度仰拍梅，上摇强调妹妹活泼登场"
     },
     {
       "panelId": "p04",
       "motion": "left",
-      "strength": 15,
+      "strength": 20,
       "zoom": 1.03,
-      "dof": 0.5,
+      "dof": 0.3,
       "handheld": 0.1,
-      "ease": "linear",
-      "reason": "横向移动视线引导"
+      "ease": "smooth",
+      "reason": "广角左移带出千奈，与上格方向区分"
     },
     {
       "panelId": "p05",
       "motion": "breathe",
-      "strength": 10,
-      "zoom": 1,
-      "dof": 0.3,
-      "handheld": 0.1,
+      "strength": 12,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.13,
       "ease": "smooth",
-      "reason": "说话格，轻微呼吸避免晃动"
+      "reason": "中景说话格，轻微呼吸避免晃字"
     },
     {
       "panelId": "p06",
       "motion": "push",
-      "strength": 20,
-      "zoom": 1.04,
+      "strength": 35,
+      "zoom": 1.06,
       "dof": 0.5,
       "handheld": 0.1,
-      "ease": "smooth",
-      "reason": "缓慢拉近强调诗乃泽的冷静表情"
+      "ease": "out",
+      "reason": "广志广角略推近，用于气氛转换"
     },
     {
       "panelId": "p07",
-      "motion": "tilt-down",
-      "strength": 25,
-      "zoom": 1.02,
-      "dof": 0.4,
-      "handheld": 0.15,
+      "motion": "tilt-up",
+      "strength": 30,
+      "zoom": 1.05,
+      "dof": 0.3,
+      "handheld": 0.1,
       "ease": "out",
-      "reason": "俯拍下移增强千奈的压迫感"
+      "reason": "低角度千奈，上摇表现其强势姿态"
     },
     {
       "panelId": "p08",
-      "motion": "right",
-      "strength": 15,
-      "zoom": 1.03,
-      "dof": 0.5,
-      "handheld": 0.1,
-      "ease": "linear",
-      "reason": "右移镜头转换视角"
+      "motion": "breathe",
+      "strength": 12,
+      "zoom": 1.02,
+      "dof": 0.35,
+      "handheld": 0.12,
+      "ease": "smooth",
+      "reason": "广志广角说话格，呼吸感维持稳定"
     },
     {
       "panelId": "p09",
-      "motion": "breathe",
-      "strength": 10,
-      "zoom": 1,
-      "dof": 0.3,
-      "handheld": 0.1,
-      "ease": "smooth",
-      "reason": "说话格，保持稳定"
-    },
-    {
-      "panelId": "p10",
-      "motion": "push",
-      "strength": 25,
-      "zoom": 1.04,
-      "dof": 0.5,
-      "handheld": 0.1,
-      "ease": "smooth",
-      "reason": "远景缓慢推近，积蓄情绪"
-    },
-    {
-      "panelId": "p11",
-      "motion": "tilt-up",
-      "strength": 30,
-      "zoom": 1.03,
-      "dof": 0.4,
-      "handheld": 0.15,
-      "ease": "out",
-      "emphasis": true,
-      "soundWord": "咚",
-      "reason": "仰角强调千奈的决心，配心跳声"
-    },
-    {
-      "panelId": "p12",
-      "motion": "left",
-      "strength": 15,
-      "zoom": 1.02,
-      "dof": 0.5,
-      "handheld": 0.1,
-      "ease": "linear",
-      "reason": "横向移动展现诗乃泽的反应"
-    },
-    {
-      "panelId": "p13",
-      "motion": "breathe",
-      "strength": 10,
-      "zoom": 1,
-      "dof": 0.3,
-      "handheld": 0.15,
-      "ease": "smooth",
-      "soundWord": "啪",
-      "reason": "说话格，配轻拍手声"
-    },
-    {
-      "panelId": "p14",
       "motion": "push",
       "strength": 30,
       "zoom": 1.05,
       "dof": 0.5,
       "handheld": 0.1,
       "ease": "smooth",
-      "reason": "推近千奈，聚焦其注意力"
+      "reason": "中景广志，缓慢推近聚焦其平静表情"
+    },
+    {
+      "panelId": "p10",
+      "motion": "right",
+      "strength": 18,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "千奈广角右移，与上格运动方向不同"
+    },
+    {
+      "panelId": "p11",
+      "motion": "tilt-down",
+      "strength": 25,
+      "zoom": 1.04,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "低角度千奈，下摇带出气势压制"
+    },
+    {
+      "panelId": "p12",
+      "motion": "left",
+      "strength": 20,
+      "zoom": 1.03,
+      "dof": 0.35,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "广志广角左移，保持与格11运动差异"
+    },
+    {
+      "panelId": "p13",
+      "motion": "breathe",
+      "strength": 15,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.13,
+      "ease": "smooth",
+      "reason": "梅中景说话格，轻呼吸"
+    },
+    {
+      "panelId": "p14",
+      "motion": "push",
+      "strength": 40,
+      "zoom": 1.08,
+      "dof": 0.4,
+      "handheld": 0.1,
+      "ease": "out",
+      "emphasis": true,
+      "soundWord": "砰",
+      "reason": "千奈广角推近，表现拍牌冲击（强调）"
     },
     {
       "panelId": "p15",
-      "motion": "tilt-down",
-      "strength": 25,
-      "zoom": 1.02,
-      "dof": 0.4,
-      "handheld": 0.15,
+      "motion": "tilt-up",
+      "strength": 28,
+      "zoom": 1.05,
+      "dof": 0.3,
+      "handheld": 0.1,
       "ease": "out",
-      "reason": "俯视妹妹，展现俏皮感"
+      "reason": "低角度梅，上摇凸显其自信"
     },
     {
       "panelId": "p16",
       "motion": "right",
-      "strength": 15,
+      "strength": 18,
       "zoom": 1.03,
-      "dof": 0.5,
+      "dof": 0.3,
       "handheld": 0.1,
-      "ease": "linear",
-      "reason": "右移镜头，切换视线"
+      "ease": "smooth",
+      "reason": "千奈广角右移，节奏放缓"
     },
     {
       "panelId": "p17",
       "motion": "breathe",
-      "strength": 10,
-      "zoom": 1,
-      "dof": 0.3,
-      "handheld": 0.1,
+      "strength": 12,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.13,
       "ease": "smooth",
-      "reason": "说话格，平稳呼吸"
+      "reason": "广志中景说话格，保持呼吸感"
     },
     {
       "panelId": "p18",
-      "motion": "push",
+      "motion": "left",
       "strength": 20,
-      "zoom": 1.04,
-      "dof": 0.5,
+      "zoom": 1.03,
+      "dof": 0.3,
       "handheld": 0.1,
       "ease": "smooth",
-      "reason": "缓慢推近千奈"
+      "reason": "千奈广角左移，与上格区分"
     },
     {
       "panelId": "p19",
-      "motion": "still",
-      "strength": 0,
-      "zoom": 1,
-      "dof": 0.2,
-      "handheld": 0.05,
-      "ease": "smooth",
-      "reason": "静止镜头，突出表情细节"
+      "motion": "push",
+      "strength": 45,
+      "zoom": 1.1,
+      "dof": 0.4,
+      "handheld": 0.15,
+      "ease": "out",
+      "emphasis": true,
+      "soundWord": "啪",
+      "reason": "千奈中景猛推，强调出牌动作（强调）"
     },
     {
       "panelId": "p20",
-      "motion": "tilt-up",
-      "strength": 20,
-      "zoom": 1.02,
-      "dof": 0.5,
-      "handheld": 0.1,
-      "ease": "out",
-      "reason": "仰角展现诗乃泽的从容"
+      "motion": "still",
+      "strength": 10,
+      "zoom": 1,
+      "dof": 0.3,
+      "handheld": 0.05,
+      "ease": "smooth",
+      "reason": "广志广角静止，表现其冷静观察"
     },
     {
       "panelId": "p21",
-      "motion": "left",
+      "motion": "breathe",
       "strength": 15,
-      "zoom": 1.03,
+      "zoom": 1.02,
       "dof": 0.4,
-      "handheld": 0.15,
-      "ease": "linear",
-      "reason": "左移镜头，妹妹插话"
+      "handheld": 0.12,
+      "ease": "smooth",
+      "reason": "梅中景说话格，维持轻呼吸"
     },
     {
       "panelId": "p22",
       "motion": "push",
-      "strength": 35,
-      "zoom": 1.06,
-      "dof": 0.6,
+      "strength": 30,
+      "zoom": 1.05,
+      "dof": 0.45,
       "handheld": 0.1,
-      "ease": "out",
-      "emphasis": true,
-      "soundWord": "唰",
-      "reason": "快速推近诗乃泽，强调其关键动作"
+      "ease": "smooth",
+      "reason": "广志广角缓推，聚焦其眼神"
     },
     {
       "panelId": "p23",
-      "motion": "breathe",
-      "strength": 10,
-      "zoom": 1.02,
-      "dof": 0.2,
-      "handheld": 0.1,
-      "ease": "smooth",
-      "reason": "特写说话格，轻微呼吸"
-    },
-    {
-      "panelId": "p24",
-      "motion": "right",
-      "strength": 15,
-      "zoom": 1.03,
-      "dof": 0.5,
-      "handheld": 0.1,
-      "ease": "linear",
-      "reason": "右移镜头，切换场景"
-    },
-    {
-      "panelId": "p25",
       "motion": "push",
-      "strength": 25,
-      "zoom": 1.04,
-      "dof": 0.4,
-      "handheld": 0.1,
-      "ease": "smooth",
-      "reason": "推近千奈，聚焦表情"
-    },
-    {
-      "panelId": "p26",
-      "motion": "tilt-down",
-      "strength": 20,
-      "zoom": 1.02,
-      "dof": 0.5,
-      "handheld": 0.15,
-      "ease": "out",
-      "reason": "俯视妹妹，展现可爱"
-    },
-    {
-      "panelId": "p27",
-      "motion": "breathe",
-      "strength": 10,
-      "zoom": 1,
-      "dof": 0.3,
-      "handheld": 0.1,
-      "ease": "smooth",
-      "reason": "说话格，稳定呼吸"
-    },
-    {
-      "panelId": "p28",
-      "motion": "push",
-      "strength": 20,
-      "zoom": 1.04,
-      "dof": 0.5,
-      "handheld": 0.1,
-      "ease": "smooth",
-      "reason": "缓慢推近千奈"
-    },
-    {
-      "panelId": "p29",
-      "motion": "left",
-      "strength": 15,
-      "zoom": 1.03,
-      "dof": 0.4,
-      "handheld": 0.15,
-      "ease": "linear",
-      "reason": "左移镜头，妹妹说话"
-    },
-    {
-      "panelId": "p30",
-      "motion": "tilt-up",
-      "strength": 25,
-      "zoom": 1.02,
-      "dof": 0.5,
-      "handheld": 0.1,
-      "ease": "out",
-      "reason": "仰角展现诗乃泽的俯视感"
-    },
-    {
-      "panelId": "p31",
-      "motion": "push",
-      "strength": 40,
-      "zoom": 1.08,
+      "strength": 50,
+      "zoom": 1.12,
       "dof": 0.6,
-      "handheld": 0.15,
+      "handheld": 0.12,
       "ease": "out",
       "emphasis": true,
       "soundWord": "咚",
-      "reason": "冲击格，快速推近千奈，配重音"
+      "reason": "千奈特写推近，强调其惊讶反应（强调）"
+    },
+    {
+      "panelId": "p24",
+      "motion": "left",
+      "strength": 18,
+      "zoom": 1.03,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "梅广角左移，缓解紧张"
+    },
+    {
+      "panelId": "p25",
+      "motion": "breathe",
+      "strength": 12,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.13,
+      "ease": "smooth",
+      "reason": "千奈中景说话格，轻微呼吸"
+    },
+    {
+      "panelId": "p26",
+      "motion": "tilt-up",
+      "strength": 25,
+      "zoom": 1.04,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "低角度梅，上摇强调其得意"
+    },
+    {
+      "panelId": "p27",
+      "motion": "push",
+      "strength": 35,
+      "zoom": 1.06,
+      "dof": 0.5,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "广志中景缓推，气氛再收紧"
+    },
+    {
+      "panelId": "p28",
+      "motion": "still",
+      "strength": 10,
+      "zoom": 1,
+      "dof": 0.3,
+      "handheld": 0.05,
+      "ease": "smooth",
+      "reason": "千奈广角静止，承托下一个动作"
+    },
+    {
+      "panelId": "p29",
+      "motion": "breathe",
+      "strength": 15,
+      "zoom": 1.02,
+      "dof": 0.4,
+      "handheld": 0.12,
+      "ease": "smooth",
+      "reason": "梅中景说话格，轻呼吸"
+    },
+    {
+      "panelId": "p30",
+      "motion": "push",
+      "strength": 40,
+      "zoom": 1.08,
+      "dof": 0.5,
+      "handheld": 0.12,
+      "ease": "out",
+      "emphasis": true,
+      "soundWord": "啪嗒",
+      "reason": "广志广角推近，强调扔牌动作（强调）"
+    },
+    {
+      "panelId": "p31",
+      "motion": "tilt-up",
+      "strength": 30,
+      "zoom": 1.05,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "out",
+      "reason": "低角度千奈，上摇表现其决心"
     },
     {
       "panelId": "p32",
-      "motion": "breathe",
-      "strength": 10,
-      "zoom": 1,
-      "dof": 0.4,
-      "handheld": 0.1,
-      "ease": "smooth",
+      "motion": "push",
+      "strength": 45,
+      "zoom": 1.1,
+      "dof": 0.6,
+      "handheld": 0.12,
+      "ease": "out",
       "emphasis": true,
-      "reason": "结尾定格，呼吸感收尾，标记强调"
+      "reason": "广志广角推近，收束全片并强调（强调）"
     }
   ],
-  "transition": 0.3,
+  "transition": 0.2,
   "pageTransition": 0,
   "source": "director",
   "notes": [

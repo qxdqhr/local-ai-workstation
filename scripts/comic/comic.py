@@ -533,6 +533,9 @@ def cmd_page(args):
             ox, oy, cw_px, ch_px = rects[ci]
             page_img.paste(fit_panel(Image.open(src).convert("RGB"), (int(cw_px), int(ch_px))), (int(ox), int(oy)))
 
+            # 视频用页：只要画面，不画台词气泡（台词交给底部字幕，避免一页两处文字）
+            if getattr(args, "no_bubbles", False):
+                continue
             items = (by_id.get(pid, {}).get("dialogue") or []) + \
                     (page.get("dialogue") or {}).get(pid, [])
             for ii, it in enumerate(items):
@@ -1050,6 +1053,9 @@ def main():
         sp.add_argument("--layout", default="", help="落版参数 JSON，默认 <spec 目录>/layout.json")
         sp.add_argument("--out", default="", help="输出目录，默认 <spec 目录>/pages")
         sp.add_argument("--fonts", default="", help="字体候选，JSON 数组；默认用内置清单")
+        sp.add_argument(
+            "--no-bubbles", action="store_true",
+            help="只拼画面、不画台词气泡（给视频用：视频里的台词靠字幕，不该再压在图上）")
         sp.set_defaults(func=fn)
 
     pv = sub.add_parser("preview", help="单格对白预览（透明 PNG，给界面用）")

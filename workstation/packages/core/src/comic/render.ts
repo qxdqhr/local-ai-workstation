@@ -106,6 +106,30 @@ export function composePages(options: ComposeOptions): RenderResult {
   if (status !== 0) {
     throw new RenderError(`拼页失败（退出码 ${status}）: ${stderr.trim() || lines.join(" / ")}`);
   }
+
+  /*
+   * 2026-11-23：再拼一份「只有画面、没有台词气泡」的页，专门给视频用。
+   * 视频里的台词靠底部字幕；页面上再压一遍气泡等于一页两处文字，还挡脸。
+   * 漫画产物（pages/）仍然带气泡。这一版失败不影响拼页结果。
+   */
+  try {
+    runRenderer(
+      [
+        "page",
+        specPath,
+        "--layout",
+        options.layout ?? path.join(dir, "layout.json"),
+        "--fonts",
+        JSON.stringify(firstExistingFont()),
+        "--out",
+        path.join(dir, "pages_video"),
+        "--no-bubbles",
+      ],
+      dir,
+    );
+  } catch {
+    /* 视频版拼页失败就用带气泡那版兜底，不阻塞流程 */
+  }
   return { ok: true, lines, pages: collectPages(specPath), stderr };
 }
 
