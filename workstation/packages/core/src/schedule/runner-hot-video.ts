@@ -449,6 +449,8 @@ export async function runHotVideoOnce(
         ...(shotPlan ? { panelOverrides: shotsToOverrides(shotPlan) } : {}),
         ...(Object.keys(imageOverrides).length ? { imageOverrides } : {}),
         ...(flipSeconds > 0 ? { pageStarts, flipSeconds } : {}),
+        // 页模式：整页同屏（用户 2026-11-22 要求），关掉才回到逐格播放
+        pageMode: plan.pageMode !== false,
         width: dims.width,
         height: dims.height,
         // 白底画布：图铺满上部，底部留 band 高的白带放字幕（不叠在人脸上）

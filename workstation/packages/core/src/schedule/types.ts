@@ -79,6 +79,8 @@ export interface HotVideoPlan {
   maxPanels?: number;
   /** 换页翻页时长（秒），0=不翻。默认 0.35。 */
   flipSeconds?: number;
+  /** 页模式（默认 true）：视频按整页播，一页的几格同屏，镜头在页内推拉 */
+  pageMode?: boolean;
   lastRunAt?: string;
   nextDueAt?: string;
 }

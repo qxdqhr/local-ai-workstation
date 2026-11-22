@@ -144,6 +144,8 @@ function createAnimate(body: Record<string, unknown>): Job {
     ...(body.imageOverrides && typeof body.imageOverrides === "object" ? { imageOverrides: body.imageOverrides } : {}),
     // 换页翻页：哪些格是新一页的第一格 + 翻页时长
     ...(Array.isArray(body.pageStarts) ? { pageStarts: body.pageStarts.map(Boolean) } : {}),
+    // 页模式（2026-11-22）：视频按整页播，而不是一页拆成两个镜头
+    ...(body.pageMode !== undefined ? { pageMode: Boolean(body.pageMode) } : {}),
     ...(body.flipSeconds !== undefined ? { flipSeconds: Number(body.flipSeconds) } : {}),
     audio: merged.audio,
     subtitle: merged.subtitle,

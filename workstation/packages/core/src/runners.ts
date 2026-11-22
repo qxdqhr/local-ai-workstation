@@ -30,7 +30,7 @@ import { absoluteSubtitleCues } from "./comic/animate-audio.ts";
 import { panelFile, pythonCandidates } from "./comic/paths.ts";
 import { comfyDownload, comfyPrompt, comfyUploadImage, comfyWait, collectOutputs, modelPrompt } from "./comfy.ts";
 import { apiGraph, type GraphOptions } from "./comic/comfy.ts";
-import { loadPromptLib } from "./comic/spec.ts";
+import { loadPromptLib, loadSpec } from "./comic/spec.ts";
 import { jobWorkDir, localAiRoot, PATHS } from "./paths.ts";
 import { Cancelled, runLogged } from "./proc.ts";
 import { childEnvFor, ensureExclusive, ensureService, ffmpegExe } from "./services.ts";
@@ -496,8 +496,88 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
   await throwIfAborted(signal);
   const silentName = audioCfg.mode === "none" ? "animate.mp4" : "animate.silent.mp4";
   const silentPath = path.join(outDir, silentName);
-  appendLog(job.id, `拼接画面 ${prepared.videos.length} 段`);
-  await concatClips(job.id, prepared.videos, prepared.durations, transition, silentPath, signal);
+
+  /*
+   * 页模式（2026-11-22，用户要求）：视频按「页」播，而不是把一页的上/下半当成两个镜头。
+   * 做法：每页用 pages/page_XX.png 生成一个片段（时长 = 该页各格时长之和），
+   * 页界翻页、页内镜头在整页上推拉；音轨与字幕仍用逐格的时间轴 ——
+   * 因为页 = 连续几格，总时间轴完全一致，字幕绝对时间不用改。
+   */
+  let videoClips = prepared.videos;
+  let videoDurations = prepared.durations;
+  const pageMode = job.input.pageMode === true;
+  if (pageMode) {
+    try {
+      const { spec: pageSpec } = loadSpec(specPath);
+      const pagesDir = path.join(path.dirname(specPath), "pages");
+      const secondsOf = new Map<string, number>();
+      panelIds.forEach((id, i) => secondsOf.set(id, clipSeconds[i] ?? seconds));
+      const groups = pageSpec.pages
+        .map((page: { page: number; panels: string[] }) => {
+          const image = path.join(pagesDir, `page_${String(page.page).padStart(2, "0")}.png`);
+          const secs = page.panels.reduce((sum: number, id: string) => sum + (secondsOf.get(id) ?? 0), 0);
+          return { page: page.page, image, seconds: Number(secs.toFixed(3)) };
+        })
+        .filter((group: { page: number; image: string; seconds: number }) => group.seconds > 0 && fs.existsSync(group.image));
+      if (groups.length >= 1) {
+        const pageDir = path.join(clipsDir, "pages");
+        fs.mkdirSync(pageDir, { recursive: true });
+        const pageClips: string[] = [];
+        const pageDurs: number[] = [];
+        for (const [index, group] of groups.entries()) {
+          const clipPath = path.join(pageDir, `page_${String(group.page).padStart(2, "0")}.mp4`);
+          const prev = index > 0 ? groups[index - 1].image : null;
+          appendLog(job.id, `页模式 第${group.page}页 ${group.seconds}s${prev ? "（翻页）" : ""}`);
+          await runLogged(
+            job.id,
+            python,
+            [
+              script,
+              group.image,
+              clipPath,
+              "--seconds",
+              String(group.seconds),
+              "--fps",
+              String(fps),
+              "--strength",
+              "22",
+              "--zoom",
+              "1.05",
+              "--motion",
+              "push",
+              "--ease",
+              "smooth",
+              "--dof",
+              "0.25",
+              "--handheld",
+              "0.05",
+              "--seed",
+              String(Math.abs(hashCode(`page-${group.page}`)) % 1_000_000),
+              "--model-dir",
+              modelDir,
+              ...(canvasW && canvasH ? ["--canvas", `${canvasW}x${canvasH}`, "--band", String(canvasBand)] : []),
+              ...(prev ? ["--flip-from", prev, "--flip-seconds", String(Math.max(0.2, num(job.input.flipSeconds, 0.35)))] : []),
+            ],
+            { cwd: path.dirname(script), env: motionEnv() },
+            signal,
+          );
+          if (!fs.existsSync(clipPath)) throw new Error(`第${group.page}页没有生成片段`);
+          pageClips.push(clipPath);
+          pageDurs.push(group.seconds);
+        }
+        videoClips = pageClips;
+        videoDurations = pageDurs;
+        appendLog(job.id, `页模式：${pageClips.length} 页替代 ${prepared.videos.length} 格画面`);
+      } else {
+        appendLog(job.id, "WARN: 页图不全，退回按格播放");
+      }
+    } catch (pageErr) {
+      appendLog(job.id, `WARN: 页模式失败，退回按格播放：${pageErr instanceof Error ? pageErr.message : String(pageErr)}`);
+    }
+  }
+
+  appendLog(job.id, `拼接画面 ${videoClips.length} 段`);
+  await concatClips(job.id, videoClips, videoDurations, transition, silentPath, signal);
 
   const muxedPath = path.join(outDir, subtitleCfg.mode === "dub" ? "animate.nosub.mp4" : "animate.mp4");
   if (audioCfg.mode === "none") {

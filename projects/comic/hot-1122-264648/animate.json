@@ -3,7 +3,7 @@
   "fps": 24,
   "strength": 26,
   "zoom": 1.055,
-  "transition": 0.25,
+  "transition": 0.3,
   "motion": "push",
   "ease": "smooth",
   "dof": 0.35,
@@ -27,7 +27,7 @@
   },
   "bgm": {
     "mode": "file",
-    "file": "sud_music_general_bgm_adv_comical-001.mp3",
+    "file": "sud_music_general_bgm_general_home-01.mp3",
     "volume": 0.25,
     "loop": true,
     "fadeIn": 1,
