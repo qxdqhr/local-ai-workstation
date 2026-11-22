@@ -1,0 +1,302 @@
+{
+  "p01:0": {
+    "text": "このカード、裏に細工が……",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/筱泽广/参考音频/无特殊感情/トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p05:0": {
+    "text": "全部、記憶した。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\筱泽广\\参考音频\\无特殊感情\\トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p09:0": {
+    "text": "手札が増えた。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\筱泽广\\参考音频\\无特殊感情\\トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p17:0": {
+    "text": "次、千奈は赤の3。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/筱泽广/参考音频/无特殊感情/トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p19:0": {
+    "text": "……牌、換えられた。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/筱泽广/参考音频/无特殊感情/トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p22:0": {
+    "text": "赤の2。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\筱泽广\\参考音频\\无特殊感情\\トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p26:0": {
+    "text": "千奈が負けると、面白いから。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/筱泽广/参考音频/无特殊感情/トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p28:0": {
+    "text": "カードの裏、確認する。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\筱泽广\\参考音频\\无特殊感情\\トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p30:0": {
+    "text": "……返して。",
+    "textLang": "ja",
+    "speaker": "hiro",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\hiro.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\hiro.pth",
+    "gptMtimeMs": 1791729458396.6992,
+    "sovitsMtimeMs": 1791729802202.0544,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/筱泽广/参考音频/无特殊感情/トップアイドルを育てる夢より、わたしと一緒がいいんだって。.wav"
+  },
+  "p02:0": {
+    "text": "早く始めなさい。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\无特殊感情\\さすがのわたくしでも、夢じゃないって、わかりますわ。.wav"
+  },
+  "p03:0": {
+    "text": "負けたら一週間、雑用よ。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\认真\\学園の皆さまに、どんなステージを観ていただきましょう…….wav"
+  },
+  "p06:0": {
+    "text": "ふん、嘘でしょ。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/仓本千奈/参考音频/无特殊感情/さすがのわたくしでも、夢じゃないって、わかりますわ。.wav"
+  },
+  "p08:0": {
+    "text": "+4！",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\惊讶\\このデザインは……あら、はじめて見るものですわね。.wav"
+  },
+  "p10:0": {
+    "text": "当たり前でしょ。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\无特殊感情\\さすがのわたくしでも、夢じゃないって、わかりますわ。.wav"
+  },
+  "p12:0": {
+    "text": "公式ルールのみ。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\认真\\学園の皆さまに、どんなステージを観ていただきましょう…….wav"
+  },
+  "p16:0": {
+    "text": "公式だけって言ったでしょ！",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\认真\\学園の皆さまに、どんなステージを観ていただきましょう…….wav"
+  },
+  "p18:0": {
+    "text": "青の7……？",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\惊讶\\このデザインは……あら、はじめて見るものですわね。.wav"
+  },
+  "p21:0": {
+    "text": "広の次は黄色の5！",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\认真\\学園の皆さまに、どんなステージを観ていただきましょう…….wav"
+  },
+  "p23:0": {
+    "text": "なんで当たらないのよ！",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/仓本千奈/参考音频/无特殊感情/さすがのわたくしでも、夢じゃないって、わかりますわ。.wav"
+  },
+  "p25:0": {
+    "text": "なんでこんなに本気なのよ。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\无特殊感情\\さすがのわたくしでも、夢じゃないって、わかりますわ。.wav"
+  },
+  "p27:0": {
+    "text": "もう一回！",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\仓本千奈\\参考音频\\认真\\学園の皆さまに、どんなステージを観ていただきましょう…….wav"
+  },
+  "p29:0": {
+    "text": "これ、あんたの負けね。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/仓本千奈/参考音频/无特殊感情/さすがのわたくしでも、夢じゃないって、わかりますわ。.wav"
+  },
+  "p32:0": {
+    "text": "明日もやるわよ。",
+    "textLang": "ja",
+    "speaker": "china",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\china.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\china.pth",
+    "gptMtimeMs": 1791726766930.1992,
+    "sovitsMtimeMs": 1791726538171.0288,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/仓本千奈/参考音频/无特殊感情/さすがのわたくしでも、夢じゃないって、わかりますわ。.wav"
+  },
+  "p04:0": {
+    "text": "やったー！楽しそう！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\活力\\あたしはお姉ちゃんの背中を追って、アイドルになりました。.wav"
+  },
+  "p07:0": {
+    "text": "これ、出す！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海佑芽/参考音频/参考音频/无特殊感情/ぜーんぜん、いいのが思い浮かばないんです。.wav"
+  },
+  "p11:0": {
+    "text": "ねえ、ローカルルールは？",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\活力\\あたしはお姉ちゃんの背中を追って、アイドルになりました。.wav"
+  },
+  "p13:0": {
+    "text": "……なんでもない。",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\慌张\\あまりにも体力があり余ってて……そわそわしてきちゃって！.wav"
+  },
+  "p15:0": {
+    "text": "また+4！うちの実家、重ねれる！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海佑芽/参考音频/参考音频/无特殊感情/ぜーんぜん、いいのが思い浮かばないんです。.wav"
+  },
+  "p20:0": {
+    "text": "あ、これは……お守り！",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\慌张\\あまりにも体力があり余ってて……そわそわしてきちゃって！.wav"
+  },
+  "p24:0": {
+    "text": "広ちゃんのばか。",
+    "textLang": "ja",
+    "speaker": "ume",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\ume.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\ume.pth",
+    "gptMtimeMs": 1791727512938.8022,
+    "sovitsMtimeMs": 1791727847633.8738,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海佑芽\\参考音频\\参考音频\\委屈\\慰めはいりませーん！ うぅ～、星南先輩の担当アイドルの中で、.wav"
+  }
+}
