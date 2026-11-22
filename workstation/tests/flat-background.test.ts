@@ -12,6 +12,7 @@
  * 4. 纯色占比检测能把「半张空」的图挑出来
  */
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,17 +48,19 @@ test('prefixShotType 会把老尾缀替换成新尾缀', () => {
 });
 
 test('纯色占比检测：单色块会被判 flat', () => {
+  /*
+   * 用 ffmpeg 现场造一张纯色图当夹具。
+   * 早先这条测试拿真实项目面板当夹具 —— 面板一重画（从 69% 降到 12%）测试就红，
+   * 属于"夹具耦合可变数据"，改成自造夹具。
+   */
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flat-check-'));
   const solid = path.join(dir, 'solid.png');
-  // 用一张真实面板做对照；机器上没有面板就跳过
-  const sample = 'D:/Local_AI/projects/comic/hot-1121-276676/panels/p07.png';
-  if (!fs.existsSync(sample)) return;
-  const report = flatRatioOf(sample);
+  execFileSync('ffmpeg', ['-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=c=orange:s=96x160', '-frames:v', '1', solid], { windowsHide: true });
+  const report = flatRatioOf(solid);
   assert.ok(report, '应当能读出来');
-  assert.ok(report.ratio > 0 && report.ratio <= 1);
-  const fake = findFlatPanels([{ panel: 'p07', file: sample }], 0.2);
-  assert.equal(fake.length, 1, '阈值 0.2 时应当命中');
-  assert.equal(fake[0].panel, 'p07');
+  assert.ok(report.ratio > 0.9, `纯色图占比应 >90%，实际 ${(report!.ratio * 100).toFixed(0)}%`);
+  const hits = findFlatPanels([{ panel: 'pX', file: solid }], 0.45);
+  assert.equal(hits.length, 1, '阈值 0.45 时纯色图应当命中');
+  assert.equal(hits[0].panel, 'pX');
   fs.rmSync(dir, { recursive: true, force: true });
-  void solid;
 });

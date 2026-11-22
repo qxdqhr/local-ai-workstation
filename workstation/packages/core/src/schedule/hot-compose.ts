@@ -8,6 +8,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { localAiRoot } from "../config.ts";
 import { firstExistingFont } from "../comic/paths.ts";
+import { soundWordOf } from "../comic/shot-plan.ts";
 import { ffmpegExe } from "../services.ts";
 import type { HotTopicSource } from "../comic/hot-auto.ts";
 import type { ComicScript } from "../script/logic.ts";
@@ -91,9 +92,20 @@ export function resolveCastAccent(script: ComicScript): string {
 }
 
 /** 规划音效触发点（相对最终成片时间轴）。 */
+const ACTION_WORDS = /slap|slam|throw|run|jump|raise|shout|grab|拍|扔|跑|跳|举|抓|喊|摔/i;
+const SHOCK_WORDS = /shock|surprise|freeze|stare|!|！|惊|愣|瞪|呆/;
+
+/**
+ * 音效落点。
+ *
+ * 2026-11-22 P1：以前是固定下标（第 3/5/7 格给 whoosh），跟画面无关。
+ * 现在按语义：每翻一页给 page、动作格给 whoosh、冲击格给 boom、全片最后一格给 ding。
+ * 给了 `scenes` 才按语义，否则退回旧的固定下标（兼容老调用）。
+ */
 export function buildSfxCues(
   panelDurations: number[],
   transition = 0,
+  scenes?: string[],
 ): SfxCue[] {
   const cues: SfxCue[] = [];
   const intro = INTRO_SEC;
@@ -105,11 +117,26 @@ export function buildSfxCues(
   cues.push({ kind: "chime", at: 0 });
   cues.push({ kind: "chime", at: intro + mainDuration });
 
-  for (const idx of [2, 4, 6]) {
-    if (starts[idx] !== undefined) cues.push({ kind: "whoosh", at: intro + starts[idx] });
+  if (!scenes || scenes.length !== starts.length) {
+    for (const idx of [2, 4, 6]) {
+      if (starts[idx] !== undefined) cues.push({ kind: "whoosh", at: intro + starts[idx] });
+    }
+    if (starts[4] !== undefined) cues.push({ kind: "boom", at: intro + starts[4] });
+    if (starts[7] !== undefined) cues.push({ kind: "ding", at: intro + starts[7] });
+    cues.sort((a, b) => a.at - b.at);
+    return cues;
   }
-  if (starts[4] !== undefined) cues.push({ kind: "boom", at: intro + starts[4] });
-  if (starts[7] !== undefined) cues.push({ kind: "ding", at: intro + starts[7] });
+
+  scenes.forEach((scene, idx) => {
+    const at = starts[idx];
+    if (at === undefined) return;
+    const abs = intro + at;
+    // 每页第一格翻页声（每页 2 格）
+    if (idx > 0 && idx % 2 === 0) cues.push({ kind: "page", at: abs });
+    if (ACTION_WORDS.test(scene)) cues.push({ kind: "whoosh", at: abs + 0.06 });
+    if (SHOCK_WORDS.test(scene)) cues.push({ kind: "boom", at: abs + 0.04 });
+  });
+  if (starts.length) cues.push({ kind: "ding", at: intro + starts[starts.length - 1] });
 
   cues.sort((a, b) => a.at - b.at);
   return cues;
@@ -426,11 +453,80 @@ export async function composeHotVideo(input: HotComposeInput): Promise<string> {
   await renderOutroCard(outroPath, src, input.bgmFileName, log, probe);
 
   await concatVideos([introPath, input.mainVideo, outroPath], bodyPath, probe);
-
   const transition = input.transition ?? 0;
-  const cues = buildSfxCues(input.panelDurations, transition);
-  await mixSfx(bodyPath, input.outVideo, cues, log);
+
+  /*
+   * P2（2026-11-22）：画面内拟声字。
+   * 只给真正有声响的格贴（拍桌/扔牌/跑），位置按格序错开，避免每格都贴在同一处。
+   */
+  const worded = await overlaySoundWords(
+    bodyPath,
+    workDir,
+    input.script.pages.flatMap((page) => page.panels.map((panel) => panel.scene ?? '')),
+    input.panelDurations,
+    transition,
+    probe,
+    log,
+  );
+  const bodyForMix = worded ?? bodyPath;
+
+  const scenes = input.script.pages.flatMap((page) => page.panels.map((panel) => panel.scene ?? ''));
+  const cues = buildSfxCues(input.panelDurations, transition, scenes);
+  await mixSfx(bodyForMix, input.outVideo, cues, log);
 
   log(`成片 → ${input.outVideo}`);
   return input.outVideo;
+}
+/**
+ * 把拟声字画到画面上（漫画感的来源之一）。
+ * 用 drawtext 而不是 PIL：成片已经是 1080x1920，直接按比例写字更省事。
+ * 失败不阻塞成片（返回 null，调用方用原视频）。
+ */
+async function overlaySoundWords(
+  video: string,
+  workDir: string,
+  scenes: string[],
+  panelDurations: number[],
+  transition: number,
+  probe: { width: number; height: number },
+  log: (line: string) => void,
+): Promise<string | null> {
+  const starts = panelStarts(panelDurations, transition);
+  const words: { text: string; at: number; end: number; slot: number }[] = [];
+  scenes.forEach((scene, idx) => {
+    const word = soundWordOf(scene);
+    const at = starts[idx];
+    if (!word || at === undefined) return;
+    const duration = panelDurations[idx] ?? 3;
+    words.push({ text: word, at: INTRO_SEC + at + 0.1, end: INTRO_SEC + at + Math.min(1.2, duration * 0.5), slot: idx });
+  });
+  if (!words.length) return null;
+  const font = firstExistingFont()[0];
+  if (!font || !fs.existsSync(font)) {
+    log('[sfx] 没有可用字体，跳过拟声字');
+    return null;
+  }
+  const size = Math.round(probe.width * 0.19);
+  const filters = words.map((word) => {
+    // 位置：奇偶左右摆，纵向按格子错开
+    const x = word.slot % 2 === 0 ? Math.round(probe.width * 0.58) : Math.round(probe.width * 0.08);
+    const y = Math.round(probe.height * (0.06 + (word.slot % 3) * 0.06));
+    const enable = `between(t\\,${word.at.toFixed(2)}\\,${word.end.toFixed(2)})`;
+    const alpha = `if(lt(t-${word.at.toFixed(2)}\\,0.18)\\,(t-${word.at.toFixed(2)})/0.18\\,1)`;
+    const fontPath = font.replace(/\\/g, '/');
+    return `drawtext=fontfile='${fontPath}':text='${word.text}':fontsize=${size}:fontcolor=white:borderw=${Math.max(4, Math.round(size * 0.09))}:bordercolor=black@0.85:x=${x}:y=${y}:alpha='${alpha}':enable='${enable}'`;
+  });
+  const out = path.join(workDir, "body-words.mp4");
+  try {
+    await run(
+      ffmpegExe(),
+      ["-y", "-v", "error", "-i", video, "-vf", filters.join(","), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out],
+      { timeout: 600_000, windowsHide: true },
+    );
+    log(`拟声字 ${words.length} 处`);
+    return out;
+  } catch (err) {
+    log(`WARN: 拟声字叠加失败，跳过：${err instanceof Error ? err.message : String(err)}`);
+    return null;
+  }
 }

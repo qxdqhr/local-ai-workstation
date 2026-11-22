@@ -205,6 +205,7 @@ export async function burnAnimateSubtitles(options: {
   }
 
   // filter: [0:v][1:v]overlay=...:enable='between(t,s,e)'[v1];[v1][2:v]overlay=...
+  // 2026-11-22 P2：字幕改为「淡入 0.12s」——静态字幕硬出现太廉价，淡入几乎没有成本。
   const inputs = ["-i", videoPath, ...overlays.flatMap((o) => ["-i", o.png])];
   const filters: string[] = [];
   let last = "0:v";
@@ -212,7 +213,8 @@ export async function burnAnimateSubtitles(options: {
     const o = overlays[i];
     const outLabel = i === overlays.length - 1 ? "vout" : `v${i + 1}`;
     const enable = `between(t\\,${o.start.toFixed(3)}\\,${o.end.toFixed(3)})`;
-    filters.push(`[${last}][${i + 1}:v]overlay=0:0:enable='${enable}'[${outLabel}]`);
+    filters.push(`[${i + 1}:v]fade=t=in:st=0:d=0.12,format=rgba[sub${i}]`);
+    filters.push(`[${last}][sub${i}]overlay=0:0:enable='${enable}'[${outLabel}]`);
     last = outLabel;
   }
 

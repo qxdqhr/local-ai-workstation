@@ -10,6 +10,10 @@ import { startAnimateJob } from '../create-job.ts';
 import { getDubJob, startExport } from '../dub/jobs.ts';
 import { tryAcquireHotPipeline, releaseHotPipeline } from './hot-pipeline.ts';
 import { pickGlobalBgm, stageBgmForProject } from './hot-bgm.ts';
+import { planShots } from '../comic/director.ts';
+import { shotsToOverrides, type ShotPlan } from '../comic/shot-plan.ts';
+import { findExpression, pickExpressionPanels } from '../comic/expression.ts';
+import { lipsyncStatus } from '../comic/lipsync.ts';
 import { composeHotVideo, HOT_CANVAS } from './hot-compose.ts';
 import { loadScript } from '../script/disk.ts';
 import type { ComicScript } from '../script/logic.ts';
@@ -347,21 +351,90 @@ export async function runHotVideoOnce(
         writeLog('[hot-video] 无可用 BGM，继续出片');
       }
 
+      /*
+       * 镜头表（2026-11-22 P0/P5）：按剧本推每格怎么动。
+       * 之前是全局 still/strength 0 —— 每页静止 6 秒，所以"简陋"。
+       * 现在交给"演出导演"（LLM）出镜头表，失败退回启发式；结果落盘 shots.json 方便复盘。
+       */
+      let shotPlan: ShotPlan | null = null;
+      try {
+        const pageOf = new Map<string, number>();
+        spec.pages.forEach((page, index) => {
+          for (const id of page.panels) pageOf.set(id, index + 1);
+        });
+        const dialogueStats: Record<string, { lines: number; chars: number; text?: string }> = {};
+        for (const page of hotScript?.pages ?? []) {
+          for (const panel of page.panels) {
+            const lines = panel.dialogue ?? [];
+            if (!lines.length) continue;
+            const text = lines.map((line) => line.text ?? '').join(' ');
+            dialogueStats[panel.id] = { lines: lines.length, chars: text.length, text };
+          }
+        }
+        shotPlan = await planShots(
+          {
+            title: spec.title,
+            panels: spec.panels.map((panel) => ({
+              id: panel.id,
+              scene: panel.scene ?? '',
+              page: pageOf.get(panel.id) ?? 1,
+            })),
+            dialogue: dialogueStats,
+          },
+          { enabled: plan.director !== false },
+        );
+        for (const note of shotPlan.notes) writeLog(`[shots] ${note}`);
+        fs.writeFileSync(path.join(view.dir, 'shots.json'), `${JSON.stringify(shotPlan, null, 2)}
+`, 'utf8');
+      } catch (shotErr) {
+        writeLog(`WARN: 镜头表生成失败，退回默认静止：${shotErr instanceof Error ? shotErr.message : String(shotErr)}`);
+        shotPlan = null;
+      }
+
+      /*
+       * P3（2026-11-22）：表情差分。按每格的语气标记挑差分图，让"这一句该有的表情"上镜。
+       * 没有差分图的格自动用原图，不影响出片。
+       */
+      const imageOverrides: Record<string, string> = {};
+      try {
+        const toneRows = (hotScript?.pages ?? []).flatMap((page) =>
+          page.panels.flatMap((panel) =>
+            (panel.dialogue ?? []).map((line) => ({ panel: panel.id, tone: line.tone ?? '' })),
+          ),
+        );
+        const wanted = pickExpressionPanels(toneRows);
+        for (const [panelId, tone] of Object.entries(wanted)) {
+          const file = findExpression(view.specPath, panelId, tone);
+          if (file) imageOverrides[panelId] = file;
+        }
+        if (Object.keys(imageOverrides).length) {
+          writeLog(`[expr] 表情差分 ${Object.keys(imageOverrides).length} 格：${Object.keys(imageOverrides).join(', ')}`);
+        }
+      } catch (exprErr) {
+        writeLog(`WARN: 表情差分挑选失败（不影响出片）：${exprErr instanceof Error ? exprErr.message : String(exprErr)}`);
+      }
+
+      /*
+       * P4：口型。先探测能力 —— 没装就明确记一笔，绝不假装做了。
+       */
+      const lipsync = lipsyncStatus();
+      writeLog(`[lipsync] ${lipsync.available ? lipsync.reason : `跳过：${lipsync.reason}`}`);
+
       const animateBody: Record<string, unknown> = {
         type: 'animate',
         project: name,
         audio: { mode: audioMode, overflow: 'extend', gapSeconds: 0.4 },
         subtitle: { mode: 'dub', bottomMargin: Math.round(dims.band * 0.12), maxWidth: 0.88 },
-        // 2026-11-19：主人反馈「动效参数太大、人物撕裂」。这里退到静止稳态：
-        // motion=still + strength=0 + zoom=1.0，画面完全不动，只靠翻页与配音推进。
-        // 想要轻微动态再逐格调，但默认必须是干净的。
-        motion: 'still',
-        strength: 0,
-        zoom: 1.0,
-        dof: 0,
-        ease: 'linear',
-        // 硬切：交叉溶解会在两张脸之间糊成一片，看着像撕裂
-        transition: 0,
+        // 有镜头表就按表来；没有（生成失败）才退回静态，保证能出片。
+        motion: shotPlan ? 'push' : 'still',
+        strength: shotPlan ? 26 : 0,
+        zoom: shotPlan ? 1.055 : 1.0,
+        dof: shotPlan ? 0.35 : 0,
+        ease: 'smooth',
+        // 页内短溶解（0.18s）；之前是 0（硬切），观感跳
+        transition: shotPlan ? shotPlan.transition : 0,
+        ...(shotPlan ? { panelOverrides: shotsToOverrides(shotPlan) } : {}),
+        ...(Object.keys(imageOverrides).length ? { imageOverrides } : {}),
         width: dims.width,
         height: dims.height,
         // 白底画布：图铺满上部，底部留 band 高的白带放字幕（不叠在人脸上）

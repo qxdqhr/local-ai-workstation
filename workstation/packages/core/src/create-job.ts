@@ -140,6 +140,8 @@ function createAnimate(body: Record<string, unknown>): Job {
     dof: merged.dof,
     handheld: merged.handheld,
     panelOverrides: overrides,
+    // 表情差分：格 id → 替代图（P3）
+    ...(body.imageOverrides && typeof body.imageOverrides === "object" ? { imageOverrides: body.imageOverrides } : {}),
     audio: merged.audio,
     subtitle: merged.subtitle,
     interp: merged.interp,

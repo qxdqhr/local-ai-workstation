@@ -70,6 +70,11 @@ export interface HotVideoPlan {
   /** 漫画页数（每页 2 格） */
   pages: number;
   shotStyle?: ShotStyle;
+  /**
+   * 演出导演（2026-11-22）：默认开，用 LLM 出镜头表；关掉就只用启发式。
+   * 导演失败会自动降级，不影响出片。
+   */
+  director?: boolean;
   lastRunAt?: string;
   nextDueAt?: string;
 }

@@ -125,7 +125,11 @@ function filterGraph(config: BgmConfig, duration: number): string {
   const vol = config.volume.toFixed(3);
   const fadeIn = Math.min(config.fadeIn, Math.max(0, duration / 2));
   const fadeOut = Math.min(config.fadeOut, Math.max(0, duration / 2));
-  const parts = [`[1:a]volume=${vol}`];
+  /*
+   * 2026-11-22 P1：以前整条音轨是单声道（听感"扁"）。
+   * 现在人声居中（dup 成双声道），BGM 用 extrastereo 轻微加宽，输出统一 stereo。
+   */
+  const parts = [`[1:a]aformat=channel_layouts=stereo,extrastereo=m=1.3,volume=${vol}`];
   if (fadeIn > 0) parts.push(`afade=t=in:st=0:d=${fadeIn.toFixed(2)}`);
   if (fadeOut > 0 && duration > fadeOut) {
     parts.push(`afade=t=out:st=${Math.max(0, duration - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}`);
@@ -133,14 +137,14 @@ function filterGraph(config: BgmConfig, duration: number): string {
   const music = `${parts.join(",")}[bgm]`;
 
   if (!config.duck) {
-    return `${music};[0:a][bgm]amix=inputs=2:duration=first:normalize=0[aout]`;
+    return `${music};[0:a]aformat=channel_layouts=stereo[voice];[voice][bgm]amix=inputs=2:duration=first:normalize=0,aformat=channel_layouts=stereo[aout]`;
   }
   // 人声当侧链：有人说话时把音乐压下去。参数刻意温和——压太狠音乐会听不见。
   return [
     music,
-    `[0:a]asplit=2[voice][sc]`,
+    `[0:a]aformat=channel_layouts=stereo,asplit=2[voice][sc]`,
     `[bgm][sc]sidechaincompress=threshold=0.12:ratio=1.8:attack=35:release=600[ducked]`,
-    `[voice][ducked]amix=inputs=2:duration=first:normalize=0[aout]`,
+    `[voice][ducked]amix=inputs=2:duration=first:normalize=0,aformat=channel_layouts=stereo[aout]`,
   ].join(";");
 }
 

@@ -377,6 +377,14 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
     job.input.panelOverrides && typeof job.input.panelOverrides === "object"
       ? (job.input.panelOverrides as Record<string, AnimatePanelOverride>)
       : {};
+  /*
+   * 表情差分（2026-11-22 P3）：某格可以用另一张图（同 seed 出的表情变体）来拍。
+   * 存在性在下面逐个校验，缺图就退回原图，不让整片失败。
+   */
+  const imageOverrides =
+    job.input.imageOverrides && typeof job.input.imageOverrides === "object"
+      ? (job.input.imageOverrides as Record<string, string>)
+      : {};
   const audioCfg: AnimateAudioConfig = normalizeAudioConfig(
     (job.input.audio as AnimateAudioConfig | undefined) ?? DEFAULT_AUDIO,
   );
@@ -412,7 +420,8 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
 
   for (const [index, id] of panelIds.entries()) {
     await throwIfAborted(signal);
-    const source = panelFile(specPath, id);
+    const altImage = imageOverrides[id];
+    const source = altImage && fs.existsSync(altImage) ? altImage : panelFile(specPath, id);
     if (!fs.existsSync(source)) throw new Error(`找不到分格图 ${id}.png`);
     const params = panelParams(id, { seconds, strength, zoom, motion, ease, dof, handheld }, overrides);
     const clipName = `${id}.mp4`;

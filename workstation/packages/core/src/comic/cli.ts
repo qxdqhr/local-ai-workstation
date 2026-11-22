@@ -109,6 +109,69 @@ function progressPrinter(): (event: PanelProgress) => void {
 
 // ---------------------------------------------------------------- 各子命令
 
+
+/**
+ * 表情差分（P3）：按 dub 语气，为情绪明确的格出一张同 seed 的表情变体。
+ * 输出到 panels/.expr/<格>.<语气>.png，不动原图。
+ */
+async function cmdExpressions(args: Args): Promise<number> {
+  const project = args.positionals[0];
+  if (!project) throw new Error("用法: cli.ts expressions <项目> [--only p01,p02]");
+  const { spec, specPath } = loadSpec(project);
+  const lib = loadPromptLib();
+  const { loadScript } = await import("../script/disk.ts");
+  const { pickExpressionPanels, expressionWords, expressionPath } = await import("./expression.ts");
+  const script = loadScript(project).script;
+  const rows = script.pages.flatMap((page) =>
+    page.panels.flatMap((panel) => (panel.dialogue ?? []).map((line) => ({ panel: panel.id, tone: line.tone ?? "" }))),
+  );
+  let picked = pickExpressionPanels(rows);
+  const only = flagStr(args, "only")?.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
+  if (only?.length) picked = Object.fromEntries(Object.entries(picked).filter(([id]) => only.includes(id)));
+  const ids = Object.keys(picked);
+  if (!ids.length) {
+    console.log("没有需要做表情差分的格（语气都为空/无特殊感情）");
+    return 0;
+  }
+  console.log(`表情差分 ${ids.length} 格：${ids.map((id) => `${id}(${picked[id]})`).join("、")}`);
+
+  // 临时 spec：把这些格的 scene 追加上表情词，其余不动
+  const exprDir = path.join(path.dirname(specPath), "panels", ".expr");
+  fs.mkdirSync(exprDir, { recursive: true });
+  const tempSpecPath = path.join(exprDir, "spec.json");
+  const temp = {
+    ...spec,
+    panels: spec.panels.map((panel) => {
+      const tone = picked[panel.id];
+      if (!tone) return panel;
+      const words = expressionWords(tone);
+      return words ? { ...panel, scene: `${panel.scene ?? ""}, ${words}` } : panel;
+    }),
+  };
+  fs.writeFileSync(tempSpecPath, `${JSON.stringify(temp, null, 1)}
+`, "utf8");
+  const result = await runComic({
+    project: tempSpecPath,
+    only: ids,
+    force: true,
+    dryRun: false,
+    lib,
+    onProgress: progressPrinter(),
+  });
+  // 挪到正式位置
+  let moved = 0;
+  for (const id of ids) {
+    const produced = panelFile(tempSpecPath, id);
+    if (!fs.existsSync(produced)) continue;
+    fs.copyFileSync(produced, expressionPath(specPath, id, picked[id]));
+    moved += 1;
+  }
+  fs.rmSync(path.join(exprDir, "panels"), { recursive: true, force: true });
+  fs.rmSync(tempSpecPath, { force: true });
+  console.log(`完成 ${result.generated} 格，落盘 ${moved} 张表情差分`);
+  return result.failed ? 1 : 0;
+}
+
 async function cmdGen(args: Args): Promise<number> {
   const project = args.positionals[0];
   if (!project) throw new Error("用法: cli.ts gen <项目> [--only p03] [--force] [--dry-run] [--drift-retry] [--flat-retry]");
@@ -523,7 +586,9 @@ async function main(): Promise<number> {
       return cmdKit(args);
     case "models":
       return cmdModels(args);
-    case "loras":
+    case "expressions":
+    return cmdExpressions(args);
+  case "loras":
       return cmdLoras(args);
     case "doctor":
       return cmdDoctor();
