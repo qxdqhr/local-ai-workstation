@@ -8,321 +8,330 @@
       "dof": 0.3,
       "handheld": 0.08,
       "ease": "smooth",
-      "reason": "开场广角，轻推建立仓本千奈的登场并交代空间，低强度避免抢戏"
+      "reason": "开场远景缓推入场，建立少女与校园空间的关系。"
     },
     {
       "panelId": "p02",
       "motion": "breathe",
-      "strength": 10,
-      "zoom": 1.02,
-      "dof": 0.4,
+      "strength": 8,
+      "zoom": 1.01,
+      "dof": 0.45,
       "handheld": 0.1,
       "ease": "smooth",
-      "reason": "篠泽广慵懒沉静的登场，用呼吸式微动表现\"困倦\"，不晃眼"
+      "reason": "平静角色的呼吸感极缓，保留她慵懒气质的静止。"
     },
     {
       "panelId": "p03",
       "motion": "tilt-up",
-      "strength": 26,
-      "zoom": 1.05,
-      "dof": 0.25,
-      "handheld": 0.12,
+      "strength": 22,
+      "zoom": 1.04,
+      "dof": 0.3,
+      "handheld": 0.1,
       "ease": "out",
-      "reason": "低角度拍花海梅，镜头上摇强调妹妹活泼逼近的存在感"
+      "reason": "低角度顺着仰视上摇，带出妹妹活泼登场感。"
     },
     {
       "panelId": "p04",
       "motion": "left",
-      "strength": 22,
-      "zoom": 1.04,
-      "dof": 0.3,
-      "handheld": 0.08,
+      "strength": 16,
+      "zoom": 1.02,
+      "dof": 0.35,
+      "handheld": 0.06,
       "ease": "smooth",
-      "reason": "广角横移重新回到千奈，与前一格镜向变化区分，顺畅换幕"
+      "reason": "广角横移补上两人同场的空间关系。"
     },
     {
       "panelId": "p05",
       "motion": "breathe",
-      "strength": 12,
-      "zoom": 1.03,
+      "strength": 8,
+      "zoom": 1.02,
       "dof": 0.5,
-      "handheld": 0.1,
+      "handheld": 0.12,
       "ease": "smooth",
-      "reason": "中景台词格，保持稳定以看清表情和嘴型，只用呼吸微动"
+      "reason": "中景对话格，轻微呼吸避免晃动影响读字。"
     },
     {
       "panelId": "p06",
-      "motion": "push",
-      "strength": 15,
-      "zoom": 1.04,
+      "motion": "right",
+      "strength": 14,
+      "zoom": 1.02,
       "dof": 0.4,
-      "handheld": 0.06,
+      "handheld": 0.08,
       "ease": "smooth",
-      "reason": "广角回给篠泽，缓慢推近把焦点交到她的冷静反应上"
+      "reason": "反向横移切换到对方视角，形成对话节奏。"
     },
     {
       "panelId": "p07",
       "motion": "tilt-down",
-      "strength": 24,
-      "zoom": 1.05,
+      "strength": 20,
+      "zoom": 1.03,
       "dof": 0.3,
-      "handheld": 0.1,
+      "handheld": 0.08,
       "ease": "out",
-      "reason": "低角度千奈，镜头上端往下压，压出对峙的紧张感"
+      "reason": "低角度下压营造压迫感，暗示局势变化。"
     },
     {
       "panelId": "p08",
-      "motion": "right",
-      "strength": 20,
-      "zoom": 1.04,
-      "dof": 0.3,
-      "handheld": 0.08,
+      "motion": "push",
+      "strength": 28,
+      "zoom": 1.05,
+      "dof": 0.45,
+      "handheld": 0.1,
       "ease": "smooth",
-      "reason": "广角篠泽，反向横移形成对照，制造两人来回拉锯的节奏"
+      "emphasis": true,
+      "reason": "广角缓推聚焦对方表情，第一个情绪转折点。"
     },
     {
       "panelId": "p09",
       "motion": "breathe",
       "strength": 10,
-      "zoom": 1.03,
-      "dof": 0.5,
-      "handheld": 0.12,
+      "zoom": 1.02,
+      "dof": 0.55,
+      "handheld": 0.1,
       "ease": "smooth",
-      "reason": "中景近台词核心，稳住画面让观众读表情，不晃"
+      "reason": "反击台词的中景特写，稳住画面让表情说话。"
     },
     {
       "panelId": "p10",
-      "motion": "push",
-      "strength": 16,
-      "zoom": 1.05,
+      "motion": "left",
+      "strength": 12,
+      "zoom": 1.01,
       "dof": 0.35,
-      "handheld": 0.07,
+      "handheld": 0.06,
       "ease": "smooth",
-      "reason": "广角切回千奈，轻推把节拍抬向下一页的转折"
+      "reason": "切回全景横移，交代双方僵持的空间。"
     },
     {
       "panelId": "p11",
-      "motion": "push",
-      "strength": 40,
-      "zoom": 1.08,
-      "dof": 0.2,
-      "handheld": 0.18,
-      "ease": "in",
-      "emphasis": true,
-      "reason": "低角度加推镜加快节奏，强调千奈情绪的爆发点"
+      "motion": "tilt-up",
+      "strength": 24,
+      "zoom": 1.04,
+      "dof": 0.3,
+      "handheld": 0.12,
+      "ease": "out",
+      "reason": "低角度上摇再次加强压迫，累积紧张感。"
     },
     {
       "panelId": "p12",
-      "motion": "breathe",
-      "strength": 10,
+      "motion": "right",
+      "strength": 14,
       "zoom": 1.02,
-      "dof": 0.45,
-      "handheld": 0.1,
+      "dof": 0.4,
+      "handheld": 0.08,
       "ease": "smooth",
-      "reason": "广角篠泽保持静，用不动反衬上一格的冲击波"
+      "reason": "对手全景反向横移，形成你来我往的镜头对打。"
     },
     {
       "panelId": "p13",
-      "motion": "left",
-      "strength": 18,
-      "zoom": 1.03,
-      "dof": 0.35,
-      "handheld": 0.1,
+      "motion": "push",
+      "strength": 34,
+      "zoom": 1.06,
+      "dof": 0.5,
+      "handheld": 0.15,
       "ease": "smooth",
-      "reason": "中景花海梅横移入画，轻盈地带出调停气氛"
+      "soundWord": "啪",
+      "reason": "妹妹中景近推并带轻微手持，配合拍击声添加节奏。"
     },
     {
       "panelId": "p14",
       "motion": "breathe",
-      "strength": 12,
-      "zoom": 1.03,
-      "dof": 0.45,
+      "strength": 8,
+      "zoom": 1.01,
+      "dof": 0.35,
       "handheld": 0.08,
       "ease": "smooth",
-      "reason": "广角千奈台词格，稳定为主，让观众读她接下来说的话"
+      "reason": "反应全景稳定呼吸，避免与前一格运镜重复。"
     },
     {
       "panelId": "p15",
       "motion": "tilt-up",
-      "strength": 30,
-      "zoom": 1.06,
+      "strength": 26,
+      "zoom": 1.04,
       "dof": 0.3,
       "handheld": 0.15,
       "ease": "out",
-      "reason": "低角度花海梅，上摇放大小妹妹凑上来的动势"
+      "soundWord": "噔",
+      "reason": "仰拍妹妹加强气势，配合警示音效拉起张力。"
     },
     {
       "panelId": "p16",
-      "motion": "push",
-      "strength": 14,
-      "zoom": 1.03,
+      "motion": "left",
+      "strength": 16,
+      "zoom": 1.02,
       "dof": 0.4,
-      "handheld": 0.06,
+      "handheld": 0.08,
       "ease": "smooth",
-      "reason": "广角千奈，缓推收束两人的对话，为转场铺垫"
+      "reason": "全景横移切回主角，保持对话连线方向。"
     },
     {
       "panelId": "p17",
       "motion": "breathe",
       "strength": 10,
-      "zoom": 1.02,
-      "dof": 0.5,
-      "handheld": 0.12,
+      "zoom": 1.03,
+      "dof": 0.55,
+      "handheld": 0.1,
       "ease": "smooth",
-      "reason": "中景篠泽台词格，静稳呼吸体现她一贯的从容"
+      "reason": "关键台词的中景，极缓呼吸让文字可读。"
     },
     {
       "panelId": "p18",
       "motion": "right",
-      "strength": 15,
-      "zoom": 1.03,
+      "strength": 14,
+      "zoom": 1.02,
       "dof": 0.35,
-      "handheld": 0.07,
+      "handheld": 0.06,
       "ease": "smooth",
-      "reason": "广角千奈反向横移，与上一格镜向错开做节奏变化"
+      "emphasis": true,
+      "reason": "全景缓移揭示反应，标记第二次情绪峰值。"
     },
     {
       "panelId": "p19",
-      "motion": "breathe",
-      "strength": 12,
-      "zoom": 1.04,
+      "motion": "push",
+      "strength": 30,
+      "zoom": 1.05,
       "dof": 0.5,
       "handheld": 0.1,
       "ease": "smooth",
-      "reason": "中景千奈，稳住面部表情让情绪细节可读"
+      "soundWord": "啪嗒",
+      "reason": "中景推进强调落牌瞬间，配合纸牌落桌声。"
     },
     {
       "panelId": "p20",
-      "motion": "push",
-      "strength": 18,
-      "zoom": 1.05,
-      "dof": 0.35,
-      "handheld": 0.08,
-      "ease": "smooth",
-      "reason": "广角篠泽缓推，把焦点从千奈牵引回篠泽那边"
+      "motion": "still",
+      "strength": 0,
+      "zoom": 1,
+      "dof": 0.5,
+      "handheld": 0.05,
+      "ease": "linear",
+      "reason": "完全静止的沉默全景，制造对峙留白。"
     },
     {
       "panelId": "p21",
       "motion": "breathe",
-      "strength": 10,
-      "zoom": 1.03,
+      "strength": 8,
+      "zoom": 1.01,
       "dof": 0.45,
-      "handheld": 0.12,
+      "handheld": 0.1,
       "ease": "smooth",
-      "reason": "中景花海梅，轻呼吸维持第三者的旁观温度"
+      "reason": "妹妹插话中景，弱动保持轻松节奏。"
     },
     {
       "panelId": "p22",
-      "motion": "still",
-      "strength": 8,
-      "zoom": 1,
-      "dof": 0.4,
-      "handheld": 0.05,
-      "ease": "linear",
-      "reason": "广角篠泽定格一拍，用静止表现她的沉默与威压"
+      "motion": "push",
+      "strength": 36,
+      "zoom": 1.06,
+      "dof": 0.5,
+      "handheld": 0.12,
+      "ease": "smooth",
+      "emphasis": true,
+      "soundWord": "哗",
+      "reason": "近推对方全景抢回主导权，强调第三处张力。"
     },
     {
       "panelId": "p23",
-      "motion": "push",
-      "strength": 45,
-      "zoom": 1.1,
-      "dof": 0.15,
-      "handheld": 0.2,
-      "ease": "in",
-      "emphasis": true,
-      "reason": "全片首批特写之一，猛推入千奈的脸强烈强调她的决心/动摇"
+      "motion": "tilt-down",
+      "strength": 18,
+      "zoom": 1.03,
+      "dof": 0.6,
+      "handheld": 0.08,
+      "ease": "out",
+      "reason": "特写下压拉近情绪，落在主角表情上。"
     },
     {
       "panelId": "p24",
       "motion": "left",
-      "strength": 20,
-      "zoom": 1.04,
-      "dof": 0.3,
-      "handheld": 0.1,
+      "strength": 14,
+      "zoom": 1.01,
+      "dof": 0.35,
+      "handheld": 0.06,
       "ease": "smooth",
-      "reason": "广角花海梅横移，缓和上一格特写的压迫感"
+      "reason": "妹妹全景横移切换，回到活泼气氛。"
     },
     {
       "panelId": "p25",
       "motion": "breathe",
-      "strength": 12,
-      "zoom": 1.04,
+      "strength": 8,
+      "zoom": 1.02,
       "dof": 0.5,
       "handheld": 0.1,
       "ease": "smooth",
-      "reason": "中景千奈台词格，稳定以交代关键信息"
+      "reason": "主角中景台词，低调运镜避免抢戏。"
     },
     {
       "panelId": "p26",
       "motion": "tilt-up",
-      "strength": 28,
-      "zoom": 1.06,
+      "strength": 24,
+      "zoom": 1.04,
       "dof": 0.3,
-      "handheld": 0.15,
+      "handheld": 0.12,
       "ease": "out",
-      "reason": "低角度花海梅上摇，小妹妹再次插话的跳跃感"
+      "soundWord": "咚",
+      "reason": "低角度上摇塑造妹妹冲劲，配轻快撞击声。"
     },
     {
       "panelId": "p27",
       "motion": "breathe",
       "strength": 10,
-      "zoom": 1.02,
-      "dof": 0.5,
+      "zoom": 1.03,
+      "dof": 0.55,
       "handheld": 0.1,
       "ease": "smooth",
-      "reason": "中景篠泽，静稳的呼吸让她的台词落下如裁定"
+      "reason": "对方中景冷静台词，缓呼吸塑造压迫式沉默。"
     },
     {
       "panelId": "p28",
-      "motion": "push",
+      "motion": "left",
       "strength": 18,
-      "zoom": 1.04,
+      "zoom": 1.02,
       "dof": 0.35,
-      "handheld": 0.07,
+      "handheld": 0.08,
       "ease": "smooth",
-      "reason": "广角千奈轻推，进入收尾段落的引导运镜"
+      "reason": "全景横移进入终局对峙的布局。"
     },
     {
       "panelId": "p29",
       "motion": "breathe",
-      "strength": 10,
-      "zoom": 1.03,
+      "strength": 8,
+      "zoom": 1.02,
       "dof": 0.5,
-      "handheld": 0.12,
+      "handheld": 0.1,
       "ease": "smooth",
-      "reason": "中景花海梅台词格，小幅呼吸保持亲切感"
+      "reason": "妹妹中景缓和节奏，为高潮铺垫。"
     },
     {
       "panelId": "p30",
       "motion": "push",
-      "strength": 42,
-      "zoom": 1.09,
-      "dof": 0.18,
-      "handheld": 0.16,
-      "ease": "in",
+      "strength": 40,
+      "zoom": 1.08,
+      "dof": 0.55,
+      "handheld": 0.1,
+      "ease": "smooth",
       "emphasis": true,
-      "reason": "广角篠泽强推，强调她最后态度里\"亮牌\"般的决定性"
+      "soundWord": "啪",
+      "reason": "大幅度缓推压向对方，强调第四处决胜气势。"
     },
     {
       "panelId": "p31",
       "motion": "tilt-down",
-      "strength": 35,
-      "zoom": 1.07,
-      "dof": 0.25,
-      "handheld": 0.14,
+      "strength": 22,
+      "zoom": 1.04,
+      "dof": 0.4,
+      "handheld": 0.12,
       "ease": "out",
-      "emphasis": true,
-      "reason": "低角度千奈配合下压镜，把全篇情绪压到最低点留白"
+      "soundWord": "沙",
+      "reason": "低角度下压收束主角气场，配衣料摩擦声。"
     },
     {
       "panelId": "p32",
-      "motion": "still",
-      "strength": 6,
-      "zoom": 1,
-      "dof": 0.35,
-      "handheld": 0.04,
-      "ease": "linear",
-      "reason": "最后一格广角定格，静止收幕给观众回味空间"
+      "motion": "push",
+      "strength": 48,
+      "zoom": 1.1,
+      "dof": 0.6,
+      "handheld": 0.08,
+      "ease": "out",
+      "emphasis": true,
+      "soundWord": "啪",
+      "reason": "末格强力推近定格红牌命运，全片最后一处强调。"
     }
   ],
   "transition": 0.25,
