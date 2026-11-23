@@ -146,6 +146,11 @@ function createAnimate(body: Record<string, unknown>): Job {
     ...(Array.isArray(body.pageStarts) ? { pageStarts: body.pageStarts.map(Boolean) } : {}),
     // 页模式（2026-11-22）：视频按整页播，而不是一页拆成两个镜头
     ...(body.pageMode !== undefined ? { pageMode: Boolean(body.pageMode) } : {}),
+    /*
+     * 演出层（2026-11-23）：UI 与一键热点流程共用一套 staging。
+     * 传了 staging 就由 core 统一算镜头表 / 表情差分 / 页起始，UI 只要给开关。
+     */
+    ...(body.staging && typeof body.staging === "object" ? { staging: body.staging } : {}),
     ...(body.flipSeconds !== undefined ? { flipSeconds: Number(body.flipSeconds) } : {}),
     audio: merged.audio,
     subtitle: merged.subtitle,

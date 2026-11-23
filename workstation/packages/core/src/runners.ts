@@ -368,15 +368,51 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
   const fps = Math.max(1, Math.round(num(job.input.fps, 24)));
   const strength = num(job.input.strength, 30);
   const zoom = num(job.input.zoom, 1.055);
-  const transition = Math.max(0, num(job.input.transition, 0.5));
+  const baseTransition = Math.max(0, num(job.input.transition, 0.5));
   const motion = normalizeMotion(job.input.motion ?? DEFAULT_ANIMATE.motion);
   const ease = normalizeEase(job.input.ease ?? DEFAULT_ANIMATE.ease);
   const dof = Math.max(0, Math.min(1, num(job.input.dof, DEFAULT_ANIMATE.dof)));
   const handheld = Math.max(0, Math.min(1, num(job.input.handheld, DEFAULT_ANIMATE.handheld)));
-  const overrides =
+  const manualOverrides =
     job.input.panelOverrides && typeof job.input.panelOverrides === "object"
       ? (job.input.panelOverrides as Record<string, AnimatePanelOverride>)
       : {};
+  /*
+   * 演出设置（2026-11-23）：UI 与一键热点流程共用同一套 staging。
+   * 手填的逐格参数优先；没开 staging 时行为和以前一模一样。
+   */
+  let overrides = manualOverrides;
+  let transition = baseTransition;
+  let stagedImageOverrides: Record<string, string> = {};
+  let stagedPageStarts: boolean[] = [];
+  let stagedFlipSeconds = 0;
+  let stagedPageMode = false;
+  if (job.input.staging && typeof job.input.staging === "object") {
+    const { resolveStaging, mergeStaging } = await import("./comic/staging.ts");
+    const staging = job.input.staging as {
+      director?: boolean;
+      expressions?: boolean;
+      pageMode?: boolean;
+      flipSeconds?: number;
+    };
+    const resolved = await resolveStaging({
+      project,
+      specPath,
+      panelIds,
+      director: staging.director,
+      expressions: staging.expressions,
+      pageMode: staging.pageMode,
+      flipSeconds: staging.flipSeconds,
+    });
+    overrides = mergeStaging(resolved, manualOverrides);
+    // 导演给了页内转场就以它为准（用户手填的 transition 只在没开 staging 时生效）
+    transition = resolved.transition >= 0 ? resolved.transition : baseTransition;
+    stagedImageOverrides = resolved.imageOverrides;
+    stagedPageStarts = resolved.pageStarts;
+    stagedFlipSeconds = resolved.flipSeconds;
+    stagedPageMode = resolved.pageMode;
+    for (const note of resolved.notes) appendLog(job.id, `[staging] ${note}`);
+  }
   /*
    * 表情差分（2026-11-22 P3）：某格可以用另一张图（同 seed 出的表情变体）来拍。
    * 存在性在下面逐个校验，缺图就退回原图，不让整片失败。
@@ -386,12 +422,14 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
    * 这一格的开头用「上一页滑出、本页滑入」做翻页；页内其余格硬切（concat 的 transition=0）。
    * 翻页时长直接算进这一格自己的 seconds，所以字幕/配音时间轴不变，不用改任何时间计算。
    */
-  const pageStartsRaw = Array.isArray(job.input.pageStarts) ? job.input.pageStarts.map(Boolean) : [];
-  const flipSeconds = Math.max(0, num(job.input.flipSeconds, 0.35));
+  const pageStartsRaw = Array.isArray(job.input.pageStarts)
+    ? job.input.pageStarts.map(Boolean)
+    : stagedPageStarts;
+  const flipSeconds = Math.max(0, num(job.input.flipSeconds, stagedFlipSeconds || 0));
   const imageOverrides =
     job.input.imageOverrides && typeof job.input.imageOverrides === "object"
       ? (job.input.imageOverrides as Record<string, string>)
-      : {};
+      : stagedImageOverrides;
   const audioCfg: AnimateAudioConfig = normalizeAudioConfig(
     (job.input.audio as AnimateAudioConfig | undefined) ?? DEFAULT_AUDIO,
   );

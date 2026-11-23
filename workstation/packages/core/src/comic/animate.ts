@@ -99,9 +99,32 @@ export interface AnimateConfig {
   interp: AnimateInterpConfig;
   /** 背景音乐 */
   bgm: BgmConfig;
+  /**
+   * 演出层（2026-11-23）：镜头表 / 表情差分 / 页模式 / 翻页。
+   * 与一键热点流程共用 core 的 staging，UI 只存开关。
+   */
+  staging?: AnimateStagingConfig;
   /** 可选画布（热点成片等） */
   canvas?: AnimateCanvasConfig;
 }
+
+export interface AnimateStagingConfig {
+  /** 导演 LLM 出镜头表（关掉只用启发式） */
+  director: boolean;
+  /** 用表情差分图替代表情格 */
+  expressions: boolean;
+  /** 页模式：整页同屏 */
+  pageMode: boolean;
+  /** 页间翻页秒数，0 = 不翻 */
+  flipSeconds: number;
+}
+
+export const DEFAULT_STAGING: AnimateStagingConfig = {
+  director: true,
+  expressions: true,
+  pageMode: true,
+  flipSeconds: 0.35,
+};
 
 export const DEFAULT_AUDIO: AnimateAudioConfig = {
   mode: "reuse",
@@ -218,6 +241,17 @@ export function normalizeAnimateConfig(raw: Partial<AnimateConfig> | null | unde
     }
     if (Object.keys(item).length) panels[id] = item;
   }
+  let staging: AnimateStagingConfig | undefined;
+  const rawStaging = raw?.staging;
+  if (rawStaging && typeof rawStaging === "object") {
+    staging = {
+      director: Boolean((rawStaging as AnimateStagingConfig).director ?? DEFAULT_STAGING.director),
+      expressions: Boolean((rawStaging as AnimateStagingConfig).expressions ?? DEFAULT_STAGING.expressions),
+      pageMode: Boolean((rawStaging as AnimateStagingConfig).pageMode ?? DEFAULT_STAGING.pageMode),
+      flipSeconds: Math.max(0, finiteOr((rawStaging as AnimateStagingConfig).flipSeconds, DEFAULT_STAGING.flipSeconds)),
+    };
+  }
+
   let canvas: AnimateCanvasConfig | undefined;
   const rawCanvas = raw?.canvas;
   if (rawCanvas && typeof rawCanvas === "object") {
@@ -243,6 +277,7 @@ export function normalizeAnimateConfig(raw: Partial<AnimateConfig> | null | unde
     subtitle: normalizeSubtitleConfig(raw?.subtitle),
     interp: normalizeInterpConfig(raw?.interp),
     bgm: normalizeBgm(raw?.bgm),
+    ...(staging ? { staging } : {}),
     ...(canvas ? { canvas } : {}),
   };
 }

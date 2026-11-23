@@ -76,6 +76,22 @@ export interface AnimateConfig {
   subtitle: AnimateSubtitleConfig;
   interp: AnimateInterpConfig;
   bgm: AnimateBgmConfig;
+  /**
+   * 演出层（2026-11-23）：和「一键热点 → 动画」共用同一套 staging。
+   * 以前这些能力只有一键脚本有，UI 得手填每格参数，出片效果不一致。
+   */
+  staging?: AnimateStagingConfig;
+}
+
+export interface AnimateStagingConfig {
+  /** 导演 LLM 出镜头表（关掉只用启发式） */
+  director: boolean;
+  /** 用表情差分图替代表情格 */
+  expressions: boolean;
+  /** 页模式：整页同屏 */
+  pageMode: boolean;
+  /** 页间翻页秒数，0 = 不翻 */
+  flipSeconds: number;
 }
 
 export type AnimateBgmMode = "none" | "file";
@@ -195,6 +211,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
       maxWidth: 0.9,
     },
     interp: initial.config.interp ?? { mode: "none", fps: 60 },
+    // 演出默认全开：和一键流程一致
+    staging: initial.config.staging ?? { director: true, expressions: true, pageMode: true, flipSeconds: 0.35 },
     bgm: initial.config.bgm ?? {
       mode: "none",
       file: "",
@@ -330,6 +348,16 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
       ...current,
       interp: {
         ...(current.interp ?? { mode: "none", fps: 60 }),
+        [key]: value,
+      },
+    }));
+  }
+
+  function setStaging<K extends keyof AnimateStagingConfig>(key: K, value: AnimateStagingConfig[K]) {
+    setConfig((current) => ({
+      ...current,
+      staging: {
+        ...(current.staging ?? { director: true, expressions: true, pageMode: true, flipSeconds: 0.35 }),
         [key]: value,
       },
     }));
@@ -472,6 +500,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           interp: config.interp?.mode ?? "none",
           interpFps: config.interp?.fps ?? 60,
           bgm: config.bgm ?? { mode: "none" },
+          // 演出：镜头表 / 表情差分 / 页模式 / 翻页（core 统一算，和一键流程相同）
+          staging: config.staging ?? { director: true, expressions: true, pageMode: true, flipSeconds: 0.35 },
       });
       if (!body.job) throw new Error('提交失败');
       setJob(body.job);
@@ -556,7 +586,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           </Link>
         </p>
       </div>
-      <Tabs label="动画生成分区" value={tab} onChange={setTab} items={['分格','运镜参数','声音','字幕','补帧','背景音乐','完成'].map(key => ({key,label:key}))} />
+      <Tabs label="动画生成分区" value={tab} onChange={setTab} items={['分格','运镜参数','演出','声音','字幕','补帧','背景音乐','完成'].map(key => ({key,label:key}))} />
       <div hidden={tab !== '分格'} className="grid gap-2 border-t border-ws-border pt-4">
         <header className="flex flex-wrap items-center gap-2 justify-between">
           <h2 className="m-0 text-base font-semibold">分格</h2>
@@ -763,6 +793,54 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         )}
 
         </div></div>
+        <div hidden={tab !== '演出'}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
+          <h2 className="m-0">演出</h2>
+          <p className="text-ws-dim col-span-full">
+            和一键热点流程共用同一套演出逻辑：镜头表、表情差分、翻页、页模式都由 core 统一算，两条路不会再出现「效果不一样」。
+          </p>
+          <label className="flex flex-wrap items-center gap-2">
+            <input
+              className="size-3.5 accent-[var(--color-ws-brand)]"
+              type="checkbox"
+              checked={config.staging?.director ?? true}
+              onChange={(event) => setStaging('director', event.target.checked)}
+              disabled={busy}
+            />
+            镜头表由导演 LLM 决定（关掉只用启发式）
+          </label>
+          <label className="flex flex-wrap items-center gap-2">
+            <input
+              className="size-3.5 accent-[var(--color-ws-brand)]"
+              type="checkbox"
+              checked={config.staging?.expressions ?? true}
+              onChange={(event) => setStaging('expressions', event.target.checked)}
+              disabled={busy}
+            />
+            用表情差分图（按台词语气挑同 seed 的变体）
+          </label>
+          <label className="flex flex-wrap items-center gap-2">
+            <input
+              className="size-3.5 accent-[var(--color-ws-brand)]"
+              type="checkbox"
+              checked={config.staging?.pageMode ?? true}
+              onChange={(event) => setStaging('pageMode', event.target.checked)}
+              disabled={busy}
+            />
+            页模式（一页的几格同屏播放，而不是拆成多个镜头）
+          </label>
+          <label className="grid gap-1.5 text-ws-dim">
+            页间翻页时长（秒，0 = 不翻）
+            {numInput(
+              config.staging?.flipSeconds ?? 0.35,
+              (n) => setStaging('flipSeconds', Math.max(0, n)),
+              0.05,
+              0,
+              1.5,
+            )}
+          </label>
+        </div>
+
+        </div>
         <div hidden={tab !== '声音'}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
           <h2 className="m-0">声音</h2>
           <label className="grid gap-1.5 text-ws-dim">

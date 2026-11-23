@@ -433,6 +433,22 @@ export async function runHotVideoOnce(
         writeLog(`[flip] 页数 ${spec.pages.length}，每页首格翻页 ${flipSeconds}s（页内硬切）`);
       }
 
+      /*
+       * 2026-11-23：镜头表 / 表情差分 / 页起始 / 翻页 统一走 core 的 staging，
+       * 与 UI「脚本 → 生成动画」那条路同一个函数，两边效果一致。
+       */
+      const { resolveStaging } = await import('../comic/staging.ts');
+      const staging = await resolveStaging({
+        project: name,
+        specPath: view.specPath,
+        panelIds: spec.panels.map((panel) => panel.id),
+        director: plan.director !== false,
+        expressions: true,
+        pageMode: plan.pageMode !== false,
+        flipSeconds,
+      });
+      for (const note of staging.notes) writeLog(`[staging] ${note}`);
+
       const animateBody: Record<string, unknown> = {
         type: 'animate',
         project: name,
@@ -446,11 +462,11 @@ export async function runHotVideoOnce(
         ease: 'smooth',
         // 页内短溶解（0.18s）；之前是 0（硬切），观感跳
         transition: shotPlan ? shotPlan.transition : 0,
-        ...(shotPlan ? { panelOverrides: shotsToOverrides(shotPlan) } : {}),
-        ...(Object.keys(imageOverrides).length ? { imageOverrides } : {}),
-        ...(flipSeconds > 0 ? { pageStarts, flipSeconds } : {}),
+        ...(Object.keys(staging.panelOverrides).length ? { panelOverrides: staging.panelOverrides } : {}),
+        ...(Object.keys(staging.imageOverrides).length ? { imageOverrides: staging.imageOverrides } : {}),
+        ...(staging.flipSeconds > 0 ? { pageStarts: staging.pageStarts, flipSeconds: staging.flipSeconds } : {}),
         // 页模式：整页同屏（用户 2026-11-22 要求），关掉才回到逐格播放
-        pageMode: plan.pageMode !== false,
+        pageMode: staging.pageMode,
         width: dims.width,
         height: dims.height,
         // 白底画布：图铺满上部，底部留 band 高的白带放字幕（不叠在人脸上）
