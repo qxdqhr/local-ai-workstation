@@ -73,6 +73,22 @@ interface HotVideoPlan {
   videoSize: 'vertical' | 'horizontal';
   pages: number;
   shotStyle?: ShotStyle;
+  /** 单页分镜数上限（1~4，默认 4） */
+  maxPanels?: number;
+  /** 页间翻页秒数，0=不翻 */
+  flipSeconds?: number;
+  /** 页模式：整页同屏 */
+  pageMode?: boolean;
+  /**
+   * 自定义一条（2026-11-23）：填了题目就跳过热点池。
+   * 与热点出片走同一套管线，只是选题不从池子里抽。
+   */
+  custom?: {
+    title: string;
+    note?: string;
+    cast?: string[];
+    lora?: string;
+  };
   lastRunAt?: string;
   nextDueAt?: string;
 }
@@ -177,7 +193,16 @@ function validateHotVideoPlan(plan: HotVideoPlan): string | null {
   if (plan.videoSize !== 'vertical' && plan.videoSize !== 'horizontal') {
     return '画面比例须为竖版或横版';
   }
-  return validateHotPages(plan.pages);
+  const pagesIssue = validateHotPages(plan.pages);
+  if (pagesIssue) return pagesIssue;
+  // 自定义一条（2026-11-23）：填了标题就跳过热点池
+  if (plan.custom) {
+    const title = (plan.custom.title ?? '').trim();
+    if (!title) return '自定义题目不能为空；不想自定义就点「清除」回到热点池';
+    if (title.length > 120) return '自定义题目最多 120 字';
+    if ((plan.custom.note ?? '').length > 2000) return '设定说明最多 2000 字';
+  }
+  return null;
 }
 
 function toggleResearchSource(plan: ComicResearchPlan, sourceId: string, checked: boolean): ComicResearchPlan {
@@ -774,6 +799,91 @@ export default function SchedulePage() {
                   </span>
                   <span>流水线：选题 → 出图 → 拼页 → 配音 → 2.5D 成片</span>
                 </div>
+                {/*
+                  自定义一条（2026-11-23）：一键流程一直能指定题目/设定/角色/LoRA，
+                  但界面上只能从热点池抽题。这一段补的就是那个缺口，跑的还是同一个 plan。
+                */}
+                <details className="rounded border border-ws-border p-3">
+                  <summary className="cursor-pointer text-sm">
+                    {hotVideoPlan.custom?.title
+                      ? `自定义一条：${hotVideoPlan.custom.title.slice(0, 24)}`
+                      : '自定义一条（填了就不从热点池抽题）'}
+                  </summary>
+                  <div className="mt-3 grid gap-3">
+                    <FieldSlot label="题目" width="w-full">
+                      <Input
+                        value={hotVideoPlan.custom?.title ?? ''}
+                        placeholder="例：一年二班 · UNO 大逃杀"
+                        onChange={(e) =>
+                          setHotVideoPlan({
+                            ...hotVideoPlan,
+                            custom: { ...(hotVideoPlan.custom ?? { title: '' }), title: e.target.value },
+                          })
+                        }
+                      />
+                    </FieldSlot>
+                    <FieldSlot label="设定补充（可选）" width="w-full">
+                      <textarea
+                        className="min-h-[96px] w-full rounded border border-ws-border bg-ws-panel p-2 text-sm"
+                        value={hotVideoPlan.custom?.note ?? ''}
+                        placeholder="人物、场景、笑点、结局要求……会拼进选题摘要给写稿模型"
+                        onChange={(e) =>
+                          setHotVideoPlan({
+                            ...hotVideoPlan,
+                            custom: { ...(hotVideoPlan.custom ?? { title: '' }), note: e.target.value },
+                          })
+                        }
+                      />
+                    </FieldSlot>
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+                      <FieldSlot label="角色 key（逗号分隔，留空=抽签）" width="w-[320px]">
+                        <Input
+                          value={(hotVideoPlan.custom?.cast ?? []).join(',')}
+                          placeholder="shinosawa_hiro,kuramoto_china,hanami_ume"
+                          onChange={(e) =>
+                            setHotVideoPlan({
+                              ...hotVideoPlan,
+                              custom: {
+                                ...(hotVideoPlan.custom ?? { title: '' }),
+                                cast: e.target.value
+                                  .split(/[,，\s]+/)
+                                  .map((item) => item.trim())
+                                  .filter(Boolean),
+                              },
+                            })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="LoRA 策略" width="w-[180px]">
+                        <Select
+                          value={hotVideoPlan.custom?.lora ?? 'random'}
+                          onChange={(e) =>
+                            setHotVideoPlan({
+                              ...hotVideoPlan,
+                              custom: { ...(hotVideoPlan.custom ?? { title: '' }), lora: e.target.value },
+                            })
+                          }
+                        >
+                          <option value="random">随机组合</option>
+                          <option value="none">不挂 LoRA</option>
+                        </Select>
+                      </FieldSlot>
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          const next = { ...hotVideoPlan };
+                          delete next.custom;
+                          setHotVideoPlan(next);
+                        }}
+                      >
+                        清除自定义
+                      </Button>
+                    </div>
+                    <p className="text-xs text-ws-dim">
+                      填了题目就跳过热点池，其余配置（页数/镜头风格/分镜/翻页/页模式）照用。「立即生成一条」会用这份自定义跑完整片流程。
+                    </p>
+                  </div>
+                </details>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
                     busy={busy || hotVideoBusy}

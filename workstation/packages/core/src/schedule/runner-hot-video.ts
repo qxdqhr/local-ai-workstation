@@ -11,6 +11,7 @@ import { getDubJob, startExport } from '../dub/jobs.ts';
 import { tryAcquireHotPipeline, releaseHotPipeline } from './hot-pipeline.ts';
 import { pickGlobalBgm, stageBgmForProject } from './hot-bgm.ts';
 import { planShots } from '../comic/director.ts';
+import type { HotTopic } from '../comic/hot-auto.ts';
 import { shotsToOverrides, type ShotPlan } from '../comic/shot-plan.ts';
 import { findExpression, pickExpressionPanels } from '../comic/expression.ts';
 import { lipsyncStatus } from '../comic/lipsync.ts';
@@ -164,6 +165,29 @@ function resolveAnimateOutput(job: Job): string | null {
   return null;
 }
 
+/**
+ * 从计划的 `custom` 造一条「选题」（2026-11-23）。
+ * 没填标题就返回 null —— 调用方照旧走热点池。
+ * 设定补充按 CLI 的做法拼在标题后面，模型读到的就是这一段摘要。
+ */
+export function customTopicOf(plan: HotVideoPlan, now: Date = new Date()): HotTopic | null {
+  const title = (plan.custom?.title ?? '').trim();
+  if (!title) return null;
+  const note = (plan.custom?.note ?? '').trim();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return {
+    id: `custom-${date}-${title.slice(0, 12).replace(/\s+/g, '_')}`,
+    source: 'custom',
+    title: note ? `${title}
+
+【设定补充】${note}` : title,
+    url: '',
+    date,
+    state: 'pending',
+  };
+}
+
 export async function runHotVideoOnce(
   plan: HotVideoPlan,
   deps: {
@@ -250,8 +274,20 @@ export async function runHotVideoOnce(
       return { ok: false, summary: { skipped: 'comic-busy', logFile }, error: message, logFile };
     }
 
-    writeLog(`[hot-video] step1 createHotComic pages=${plan.pages}`);
-    const created = await create({ dryRun: false, pages: plan.pages, shotStyle: plan.shotStyle ?? 'balanced', maxPanels: plan.maxPanels ?? 4 });
+    const custom = customTopicOf(plan);
+    writeLog(
+      `[hot-video] step1 createHotComic pages=${plan.pages}${custom ? ` 自定义题目「${plan.custom?.title ?? ''}」` : ' 热点选题'}`,
+    );
+    const castKeys = plan.custom?.cast?.map((item) => item.trim()).filter(Boolean) ?? [];
+    const created = await create({
+      dryRun: false,
+      pages: plan.pages,
+      shotStyle: plan.shotStyle ?? 'balanced',
+      maxPanels: plan.maxPanels ?? 4,
+      ...(custom ? { hot: custom } : {}),
+      ...(castKeys.length ? { castKeys } : {}),
+      ...(plan.custom?.lora ? { loraPreset: plan.custom.lora } : {}),
+    });
     if (created.dryRun) throw new Error('createHotComic 未落盘');
     name = created.name;
     specPath = created.specPath;

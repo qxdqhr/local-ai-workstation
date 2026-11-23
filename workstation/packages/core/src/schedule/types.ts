@@ -81,6 +81,19 @@ export interface HotVideoPlan {
   flipSeconds?: number;
   /** 页模式（默认 true）：视频按整页播，一页的几格同屏，镜头在页内推拉 */
   pageMode?: boolean;
+  /**
+   * 自定义一条（2026-11-23）：填了标题就**跳过热点池**，直接用这份题目/设定/角色/LoRA。
+   * 与热点出片走完全相同的管线，只是选题不从池子里抽。
+   */
+  custom?: {
+    title: string;
+    /** 故事设定补充，会拼进选题摘要 */
+    note?: string;
+    /** 角色 key 列表；留空＝照旧抽签 */
+    cast?: string[];
+    /** LoRA 策略：random（默认）/ none / 组合 id 或名称 */
+    lora?: string;
+  };
   lastRunAt?: string;
   nextDueAt?: string;
 }

@@ -116,7 +116,15 @@ export function validateHotVideoSchedulePatch(patch: Partial<HotVideoPlan>): str
   }
   const shotIssue = validateShotStyle(patch.shotStyle);
   if (shotIssue) return shotIssue;
-  return null;
+    // 自定义一条：标题太长会被写稿模型截断，也说明用户没想清楚
+  if (patch.custom != null) {
+    const title = String(patch.custom.title ?? '').trim();
+    if (!title) return '自定义题目不能为空（清空后请删掉自定义，回到热点池）';
+    if (title.length > 120) return '自定义题目最多 120 字';
+    const note = String(patch.custom.note ?? '');
+    if (note.length > 2000) return '设定说明最多 2000 字';
+  }
+return null;
 }
 
 export function validateCharacterLibPatch(patch: Partial<CharacterLibPlan>): string | null {

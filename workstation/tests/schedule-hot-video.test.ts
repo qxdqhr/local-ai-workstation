@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { nextDueHotVideo } from '../packages/core/src/schedule/clock.ts';
-import { formatHotVideoLogName } from '../packages/core/src/schedule/runner-hot-video.ts';
+import { customTopicOf, formatHotVideoLogName } from '../packages/core/src/schedule/runner-hot-video.ts';
 import { buildSfxCues, extractGoldenQuote, panelStarts, HOT_CANVAS } from '../packages/core/src/schedule/hot-compose.ts';
 import { bgmMoodFromFileName, moodFromTheme, BGM_MOOD_TAGS } from '../packages/core/src/schedule/hot-bgm.ts';
 import { DEFAULT_HOT_VIDEO_PLAN, type HotVideoPlan } from '../packages/core/src/schedule/types.ts';
@@ -86,4 +86,27 @@ test('mapCharacterKeyToSpeakerId', () => {
   assert.equal(mapCharacterKeyToSpeakerId('fujita_kotone'), 'kotone');
   assert.equal(mapCharacterKeyToSpeakerId('temari'), 'temari');
   assert.equal(mapCharacterKeyToSpeakerId('unknown_x'), null);
+});
+
+test('customTopicOf：填了题目就跳过热点池，设定拼在标题后', () => {
+  const base: HotVideoPlan = { ...DEFAULT_HOT_VIDEO_PLAN, enabled: true };
+  assert.equal(customTopicOf(base), null, '没填自定义就该走热点池');
+
+  const plan: HotVideoPlan = {
+    ...base,
+    custom: { title: '一年二班 · UNO 大逃杀', note: '三个人玩 UNO', cast: ['a', 'b'], lora: 'random' },
+  };
+  const topic = customTopicOf(plan, new Date(2026, 10, 23, 9, 0, 0));
+  assert.ok(topic);
+  assert.equal(topic!.source, 'custom');
+  assert.match(topic!.title, /^一年二班 · UNO 大逃杀/);
+  assert.match(topic!.title, /【设定补充】三个人玩 UNO/);
+  assert.equal(topic!.date, '2026-11-23');
+  assert.equal(topic!.state, 'pending');
+});
+
+test('validateHotVideoSchedulePatch：自定义题目必填且有长度上限', () => {
+  assert.match(String(validateHotVideoSchedulePatch({ custom: { title: '  ' } })), /不能为空/);
+  assert.match(String(validateHotVideoSchedulePatch({ custom: { title: 'x'.repeat(121) } })), /120/);
+  assert.equal(validateHotVideoSchedulePatch({ custom: { title: 'UNO 大逃杀', note: '设定' } }), null);
 });
