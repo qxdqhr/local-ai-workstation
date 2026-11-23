@@ -124,7 +124,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
   /** 左右方向键在 tab 之间移动（ARIA APG 的 tabs 模式）。Home/End 跳到首尾。 */
   function onTabKeyDown(e: React.KeyboardEvent) {
-    const order: Tab[] = ["panels", "pages", "layout", "contact", "matrix"];
+    const order: Tab[] = ["layout", "panels", "pages", "contact", "matrix"];
     const i = order.indexOf(tab);
     let next: Tab | null = null;
     if (e.key === "ArrowRight") next = order[(i + 1) % order.length];
@@ -755,6 +755,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
   const paneCountClass = 'text-xs font-normal tabular-nums text-ws-dim';
   const TABS: { key: Tab; label: string; count: string; srCount: string }[] = [
     {
+      key: "layout",
+      label: "排版",
+      count: `${detail?.pages.length ?? 0} 页`,
+      srCount: `（${detail?.pages.length ?? 0} 页，可改每页格数与版式）`,
+    },
+    {
       key: "panels",
       label: "分格",
       count: String(draft?.panels.length ?? 0),
@@ -765,12 +771,6 @@ export default function ComicWorkspace({ project }: { project: string }) {
       label: "成品图",
       count: `${detail?.pages.filter((p) => p.image).length ?? 0}/${detail?.pages.length ?? 0}`,
       srCount: `（${detail?.pages.filter((p) => p.image).length ?? 0} / ${detail?.pages.length ?? 0} 页已拼）`,
-    },
-    {
-      key: "layout",
-      label: "排版",
-      count: `${detail?.pages.length ?? 0} 页`,
-      srCount: `（${detail?.pages.length ?? 0} 页，可改每页格数与版式）`,
     },
     {
       key: "contact",

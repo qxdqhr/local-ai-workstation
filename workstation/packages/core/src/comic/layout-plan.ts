@@ -125,3 +125,97 @@ export function describePages(specPath: string): { pages: Array<{ page: number; 
     layoutOptions: Object.keys(PAGE_LAYOUTS),
   };
 }
+
+export interface PageStructureInput {
+  /** 逐页的格 id 顺序（决定面板归属与顺序） */
+  pages: string[][];
+  /** 逐页版式（可选） */
+  layouts?: Array<string | null>;
+}
+
+/**
+ * 直接改页面结构（2026-11-23 B 档）：增删页、跨页移动面板都走这里。
+ *
+ * 与 applyPagePlanCounts 的区别：那个只按格数重新切片，这个是**显式给出每页装哪些格**，
+ * 所以能实现「把某格挪到上一页」「合并两页」这类操作。
+ * 校验很严：每个格必须出现且只出现一次，每页 1~4 格。
+ */
+export function applyPageStructure(specPath: string, input: PageStructureInput): PagePlanResult {
+  const { spec } = loadSpec(specPath);
+  const layout = loadLayout(specPath);
+  const allIds = spec.panels.map((panel) => panel.id);
+  const notes: string[] = [];
+
+  const seen = new Map<string, number>();
+  for (const page of input.pages) for (const id of page) seen.set(id, (seen.get(id) ?? 0) + 1);
+  const missing = allIds.filter((id) => !seen.has(id));
+  const duplicated = [...seen.entries()].filter(([, count]) => count > 1).map(([id]) => id);
+  const unknown = [...seen.keys()].filter((id) => !allIds.includes(id));
+  if (missing.length || duplicated.length || unknown.length) {
+    return {
+      ok: false,
+      pages: [],
+      needRegen: [],
+      notes: [
+        ...(missing.length ? [`少了这些格：${missing.join('、')}`] : []),
+        ...(duplicated.length ? [`重复出现的格：${duplicated.join('、')}`] : []),
+        ...(unknown.length ? [`不存在的格：${unknown.join('、')}`] : []),
+      ],
+    };
+  }
+  const badShape = input.pages.findIndex((page) => page.length < 1 || page.length > 4);
+  if (badShape >= 0) {
+    return {
+      ok: false,
+      pages: [],
+      needRegen: [],
+      notes: [`第 ${badShape + 1} 页有 ${input.pages[badShape].length} 格，要求 1~4 格`],
+    };
+  }
+
+  const oldAspect = new Map<string, number | null>();
+  for (const panel of spec.panels) oldAspect.set(panel.id, aspect(panel.canvas?.width, panel.canvas?.height));
+
+  const pages = input.pages.map((panels, index) => {
+    const count = panels.length;
+    const wanted = (input.layouts?.[index] ?? '').trim();
+    const candidates = layoutsForCount(count);
+    const chosen =
+      wanted && PAGE_LAYOUTS[wanted] && PAGE_LAYOUTS[wanted].cells.length === count
+        ? wanted
+        : (layout.defaults?.[String(count)] ?? candidates[0]);
+    if (wanted && chosen !== wanted) notes.push(`第 ${index + 1} 页：版式 ${wanted} 不适用 ${count} 格，改用 ${chosen}`);
+    const old = spec.pages[index];
+    return {
+      page: index + 1,
+      panels,
+      layout: chosen,
+      ...(old?.caption ? { caption: old.caption } : {}),
+      ...(old?.dialogue ? { dialogue: old.dialogue } : {}),
+      ...(old?.reference ? { reference: old.reference } : {}),
+    };
+  });
+
+  const rebuilt = { ...spec, pages } as ComicSpec;
+  const planned = planProjectPages(rebuilt, layout);
+  const byId = new Map(planned.panels.map((panel) => [panel.id, panel]));
+  const needRegen: string[] = [];
+  for (const [id, before] of oldAspect) {
+    const after = aspect(byId.get(id)?.canvas?.width, byId.get(id)?.canvas?.height);
+    if (before && after && Math.abs(before - after) / before > 0.02) needRegen.push(id);
+  }
+
+  fs.writeFileSync(specPath, `${JSON.stringify(planned, null, 1)}\n`, 'utf8');
+
+  return {
+    ok: true,
+    pages: planned.pages.map((page) => ({
+      page: page.page,
+      count: page.panels.length,
+      layout: page.layout ?? '',
+      panels: page.panels,
+    })),
+    needRegen,
+    notes,
+  };
+}

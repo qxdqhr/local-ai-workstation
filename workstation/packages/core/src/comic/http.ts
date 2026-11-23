@@ -5,7 +5,7 @@
  */
 
 import fs from "node:fs";
-import { applyPagePlanCounts, describePages } from './layout-plan.ts';
+import { applyPagePlanCounts, applyPageStructure, describePages } from './layout-plan.ts';
 import path from "node:path";
 import { Readable } from "node:stream";
 import { createLogger } from "../log.ts";
@@ -370,9 +370,21 @@ export async function comicLayoutPost(request: Request): Promise<Response> {
     const project = String(body.project ?? '');
     const run = body.run == null || body.run === '' ? null : String(body.run);
     const view = resolveView(project, run);
-    const counts = Array.isArray(body.counts) ? body.counts.map((n) => Number(n)) : [];
     const layouts = Array.isArray(body.layouts) ? body.layouts.map((item) => (item == null ? null : String(item))) : [];
-    const result = applyPagePlanCounts(view.specPath, { counts, layouts });
+    /*
+     * 两种入参（2026-11-23）：
+     * - pages: 显式页面结构（每页装哪些格）→ 支持增删页、跨页移动
+     * - counts: 只给每页格数 → 按顺序重新切片
+     */
+    const result = Array.isArray(body.pages)
+      ? applyPageStructure(view.specPath, {
+          pages: body.pages.map((page) => (Array.isArray(page) ? page.map((id) => String(id)) : [])),
+          layouts,
+        })
+      : applyPagePlanCounts(view.specPath, {
+          counts: Array.isArray(body.counts) ? body.counts.map((n) => Number(n)) : [],
+          layouts,
+        });
     return Response.json(result, { status: result.ok ? 200 : 400 });
   } catch (error) {
     return fail(error, 400);

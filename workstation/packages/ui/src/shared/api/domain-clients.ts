@@ -23,11 +23,15 @@ export const comicClient = {
       `/comic/layout?project=${encodeURIComponent(name)}${run ? `&run=${encodeURIComponent(run)}` : ''}`,
       { signal },
     ),
-  applyLayout: (name: string, run: string | null, counts: number[], layouts: Array<string | null>) =>
+  applyLayout: (
+    name: string,
+    run: string | null,
+    payload: { pages?: string[][]; counts?: number[]; layouts?: Array<string | null> },
+  ) =>
     mutate<{ ok: boolean; pages: Array<{ page: number; count: number; layout: string; panels: string[] }>; needRegen: string[]; notes: string[] }>(
       'comic',
       '/comic/layout',
-      { project: name, run, counts, layouts },
+      { project: name, run, ...payload },
       'POST',
       name,
     ),
