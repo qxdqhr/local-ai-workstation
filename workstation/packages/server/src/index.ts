@@ -667,6 +667,28 @@ async function route(req: WsReq, res: ServerResponse): Promise<void> {
     return;
   }
 
+  /** POST /bgm/auto?project= —— 按主题自动挑一首 BGM 并放进项目（与一键流程同一套挑法）。 */
+  if (req.method === 'POST' && path === '/bgm/auto') {
+    const project = url.searchParams.get('project') ?? '';
+    if (!project) {
+      sendJson(res, 400, { ok: false, error: '缺项目名' });
+      return;
+    }
+    try {
+      const { autoPickBgmForProject } = await import('@ws/core/comic/bgm');
+      const picked = await autoPickBgmForProject(project);
+      if (!picked) {
+        sendJson(res, 404, { ok: false, error: '曲库是空的，或项目不存在' });
+        return;
+      }
+      const projectDir = joinPath(localAiRoot(), 'projects', 'comic', project);
+      sendJson(res, 200, { ok: true, file: picked.file, staged: picked.staged, themeHint: picked.themeHint, files: listBgmFiles(projectDir) });
+    } catch (err) {
+      sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+    return;
+  }
+
   /** POST /bgm/reveal?project= —— 在资源管理器里打开项目的音乐目录。 */
   if (req.method === 'POST' && path === '/bgm/reveal') {
     const project = url.searchParams.get('project') ?? '';

@@ -15,6 +15,16 @@ export const bgmClient = {
     return result;
   },
   reveal: (project: string) => request(`/bgm/reveal?project=${encodeURIComponent(project)}`, { method: 'POST' }),
+  /** 按主题自动挑一首（与一键流程同一套挑法），挑完复制进项目 */
+  async autoPick(project: string) {
+    const result = await request<{ ok?: boolean; file?: string; files?: BgmFile[]; error?: string }>(
+      `/bgm/auto?project=${encodeURIComponent(project)}`,
+      { method: 'POST' },
+    );
+    if (result.ok === false) throw new Error(result.error || '没有挑到曲子');
+    invalidate('animate', project);
+    return result;
+  },
 };
 export function isBgm(value: unknown): value is BgmConfig {
   if (!value || typeof value !== 'object') return false;

@@ -43,10 +43,19 @@ try {
   const flipVisible = await page.getByText('页间翻页时长', { exact: false }).first().isVisible();
   assert(flipVisible, '缺少「页间翻页时长」');
 
+  // 背景音乐 tab：一键流程的「按主题自动挑」也要在
+  await page.getByRole('tablist', { name: '动画生成分区' }).getByRole('tab', { name: '背景音乐' }).click();
+  await page.waitForTimeout(300);
+  const autoPick = page.getByRole('button', { name: /按主题自动挑/ });
+  assert(await autoPick.isVisible(), '背景音乐面板缺少「按主题自动挑」按钮');
+  await page.screenshot({ path: `${dir}/bgm-tab.png`, fullPage: false });
+
+  await page.getByRole('tablist', { name: '动画生成分区' }).getByRole('tab', { name: '演出' }).click();
+  await page.waitForTimeout(300);
   await page.screenshot({ path: `${dir}/staging-tab.png`, fullPage: false });
-  report.push({ checkboxes, tab: '演出' });
+  report.push({ checkboxes, tab: '演出', autoPickBgm: true });
   assert.deepEqual(errors, []);
-  console.log('PASS 演出面板：tab 存在、3 个开关 + 翻页时长都在、控制台 0 错误');
+  console.log('PASS 演出面板 + BGM 自动挑：控件齐全、控制台 0 错误');
 } finally {
   writeFileSync(`${dir}/report.json`, JSON.stringify({ report, errors }, null, 2));
   await browser.close();

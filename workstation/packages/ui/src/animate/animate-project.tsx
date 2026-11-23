@@ -245,6 +245,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   const saveLock = useRef(false);
   const [cancelling, setCancelling] = useState(false);
   const [bgmFiles, setBgmFiles] = useState<{ name: string; bytes: number }[]>([]);
+  const [autoPicking, setAutoPicking] = useState(false);
   const [bgmError, setBgmError] = useState("");
 
   const busy = job?.status === "queued" || job?.status === "running";
@@ -404,6 +405,24 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
+    }
+  }
+
+  /** 按主题自动挑一首（与一键热点流程同一套挑法：主题词→情绪标签→避开最近 5 部）。 */
+  async function autoPickBgm() {
+    setAutoPicking(true);
+    setError("");
+    try {
+      const result = await bgmClient.autoPick(view.project);
+      if (!result.file) throw new Error('没挑到曲子');
+      setBgm('file', result.file);
+      setBgm('mode', 'file');
+      await loadBgm();
+      setNotice(`已挑中 ${result.file}`);
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : String(problem));
+    } finally {
+      setAutoPicking(false);
     }
   }
 
@@ -981,6 +1000,9 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
             </Select>
           </label>
           <div className="flex flex-wrap items-center gap-2" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <Button type="button" disabled={busy || autoPicking} onClick={() => void autoPickBgm()}>
+              {autoPicking ? "挑选中…" : "按主题自动挑"}
+            </Button>
             <Button type="button" disabled={busy || uploading} onClick={() => fileInputRef.current?.click()}>
               {uploading ? "导入中…" : "导入音乐"}
             </Button>

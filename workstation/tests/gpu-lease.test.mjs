@@ -55,7 +55,9 @@ const result = await build({
   plugins:[{name:'controlled-io',setup(build){
     build.onResolve({filter: /runners\.ts$/}, () => ({ path: 'runners', namespace: 'fixture' }));
     build.onResolve({filter: /\/runner\.ts$/}, (args) => {
-      if (args.importer.replaceAll('\\', '/').includes('/comic/jobs')) return { path: 'comic', namespace: 'fixture' };
+      // 2026-11-23：出图流水线抽到 gen-pipeline 后，那里的 runner 也要换成夹具，
+      // 否则会跑真 runner 去读夹具路径（租约断言会看到 null）
+      if (/\/comic\/(jobs|gen-pipeline)\.ts$/.test(args.importer.replaceAll('\\', '/'))) return { path: 'comic', namespace: 'fixture' };
     });
     build.onResolve({filter:/.*/},args=>{
       const importer=args.importer.replaceAll('\\','/');

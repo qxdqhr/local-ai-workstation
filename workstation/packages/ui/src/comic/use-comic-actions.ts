@@ -90,7 +90,17 @@ export function useComicActions({ project, currentRun, dirty, draft, detail, job
         }
       }
       setBusy(action);
-      const data = await comicClient.generate(project, currentRun, action, extra);
+      /*
+       * 出图自检（2026-11-23）：纯色背景 / 发色漂移 的自动重跑。
+       * 以前只有 CLI 的 --flat-retry / --drift-retry 有，UI 得手动重画。
+       * 开关存 localStorage，界面上的复选框与「排队跑多组」的自动提交都读同一份。
+       */
+      const withChecks: Record<string, unknown> = { ...extra };
+      if (action === "generate") {
+        if (window.localStorage.getItem("comic.gen.flat-retry") === "1") withChecks.flatRetry = true;
+        if (window.localStorage.getItem("comic.gen.drift-retry") === "1") withChecks.driftRetry = true;
+      }
+      const data = await comicClient.generate(project, currentRun, action, withChecks);
       if (action === "compose") setTab("pages");
       if (action === "contact") setTab("contact");
       if (data.job) setJob(data.job as Job);

@@ -382,6 +382,9 @@ export async function comicJobsPost(request: Request): Promise<Response> {
       only,
       force: Boolean(body.force),
       reshuffleSeed: Boolean(body.reshuffleSeed),
+      // 出图后自检（与 CLI --flat-retry / --drift-retry 同源）
+      flatRetry: Boolean(body.flatRetry),
+      driftRetry: Boolean(body.driftRetry),
     });
     return Response.json({ job });
   } catch (error) {

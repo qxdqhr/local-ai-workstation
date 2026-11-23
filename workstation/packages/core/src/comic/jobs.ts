@@ -52,6 +52,10 @@ export interface ComicJob {
   force: boolean;
   /** 生成时给各格换新随机种子并落盘 */
   reshuffleSeed: boolean;
+  /** 出图后自检：纯色背景超阈值重跑 */
+  flatRetry?: boolean;
+  /** 出图后自检：发色漂移离群重跑 */
+  driftRetry?: boolean;
   status: ComicJobStatus;
   prompts?: OwnedPrompt[];
   createdAt: string;
@@ -142,6 +146,10 @@ export interface StartJobInput {
   force?: boolean;
   /** 给参跑的每一格换新随机种子并落盘（见 runner.ts 的说明） */
   reshuffleSeed?: boolean;
+  /** 出图后自检：纯色背景超阈值就换种子重跑（与 CLI --flat-retry 同一实现） */
+  flatRetry?: boolean;
+  /** 出图后自检：发色漂移离群的格换种子重跑（与 CLI --drift-retry 同一实现） */
+  driftRetry?: boolean;
   /** 词库已加载好就传进来，省一次读盘 */
   lib?: unknown;
 }
@@ -174,6 +182,8 @@ export function startJob(input: StartJobInput): StartJobResult {
     project: input.project,
     specPath: input.specPath,
     action: input.action,
+    flatRetry: Boolean(input.flatRetry),
+    driftRetry: Boolean(input.driftRetry),
     only: input.only ?? [],
     force: Boolean(input.force),
     reshuffleSeed: Boolean(input.reshuffleSeed),
@@ -195,36 +205,50 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
   const reg = registry();
   try {
     if (job.action === "generate") {
-      const result = await withGpuLease({ owner: 'comic', task: job.id, phase: 'generate' }, () => observeComfy(signal, () => runComic({
-        project: job.specPath,
-        only: job.only.length ? job.only : undefined,
-        force: job.force,
-        reshuffleSeed: job.reshuffleSeed,
-        signal,
-        onProgress: (event) => {
-          job.prompts = ownedPrompts(signal);
-          job.progress = { done: event.index, total: event.total };
-          touch(job, {
-            at: nowIso(),
-            phase: event.phase,
-            panelId: event.panelId,
-            index: event.index,
-            total: event.total,
-            message: event.message,
-            seconds: event.seconds,
-            error: event.error,
-          });
-        },
-      })));
+      /*
+       * 注意：动态 import 必须放在 withGpuLease 的**回调里**。
+       * 放在外面会让租约晚一步拿到 —— 取消请求会在租约还没建立时就到达，
+       * 「取消期间租约保留到 runner 结束」这条不变量就破了（gpu-lease 测试盯着这）
+       */
+      const result = await withGpuLease({ owner: 'comic', task: job.id, phase: 'generate' }, () => observeComfy(signal, async () => {
+        const { runGenWithChecks } = await import("./gen-pipeline.ts");
+        return runGenWithChecks({
+          specPath: job.specPath,
+          only: job.only.length ? job.only : undefined,
+          force: job.force,
+          reshuffleSeed: job.reshuffleSeed,
+          flatRetry: job.flatRetry,
+          driftRetry: job.driftRetry,
+          signal,
+          log: (line) => touch(job, { at: nowIso(), phase: "log", message: line }),
+          onProgress: (event) => {
+            job.prompts = ownedPrompts(signal);
+            job.progress = { done: event.index, total: event.total };
+            touch(job, {
+              at: nowIso(),
+              phase: event.phase,
+              panelId: event.panelId,
+              index: event.index,
+              total: event.total,
+              message: event.message,
+              seconds: event.seconds,
+              error: event.error,
+            });
+          },
+        });
+      }));
+      const run = result.result;
       job.result = {
-        generated: result.generated,
-        failed: result.failed,
-        seconds: result.seconds,
+        generated: run.generated,
+        failed: run.failed,
+        seconds: run.seconds,
         // 失败的格单独列出来，界面要能一眼看到哪几格没出成
-        failedPanels: result.results.filter((r) => r.error).map((r) => ({ panel: r.panel, error: r.error })),
+        failedPanels: run.results.filter((r) => r.error).map((r) => ({ panel: r.panel, error: r.error })),
+        ...(result.flat ? { flat: result.flat } : {}),
+        ...(result.driftCheck ? { drift: result.driftCheck } : {}),
       };
-      job.status = result.failed ? "failed" : "succeeded";
-      if (result.failed) job.error = `${result.failed} 格生成失败`;
+      job.status = run.failed ? "failed" : "succeeded";
+      if (run.failed) job.error = `${run.failed} 格生成失败`;
     } else {
       // 其余三个动作都是纯 CPU、秒级，用同一套动态 import 避免顶层耦合
       const { composePages, contactSheet } = await import("./");

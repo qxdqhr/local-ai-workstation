@@ -214,3 +214,26 @@ export async function mixBgm(options: {
     return { ok: false, applied: false, message };
   }
 }
+
+/**
+ * 按主题自动挑一首 BGM 并放进项目（2026-11-23）。
+ *
+ * 一键热点流程一直有这个能力，UI 只能手选文件。现在 UI 也是点一下就挑：
+ * 主题词取自漫画/动画标题，挑完复制进 `<项目>/media/bgm`，界面的曲目列表立刻能看到。
+ */
+export async function autoPickBgmForProject(project: string): Promise<{ file: string; staged: boolean; themeHint: string } | null> {
+  const { pickGlobalBgm, stageBgmForProject } = await import("../schedule/hot-bgm.ts");
+  const projectDir = path.join(path.resolve(process.env.LOCAL_AI_HOME ?? path.resolve(process.cwd(), "..")), "projects", "comic", project);
+  if (!fs.existsSync(projectDir)) return null;
+  let themeHint = project;
+  try {
+    const spec = JSON.parse(fs.readFileSync(path.join(projectDir, "comic.json"), "utf8")) as { title?: string };
+    if (spec.title) themeHint = spec.title;
+  } catch {
+    /* 读不到标题就用项目名当主题词 */
+  }
+  const file = pickGlobalBgm(themeHint);
+  if (!file) return null;
+  const staged = stageBgmForProject(projectDir, file);
+  return { file, staged, themeHint };
+}

@@ -122,6 +122,9 @@ export default function ComicActions({
 }) {
   const [open, setOpen] = useState(true);
   const [reshuffle, setReshuffle] = useState(true);
+  const [showChecks, setShowChecks] = useState(false);
+  const [flatRetry, setFlatRetry] = useState(false);
+  const [driftRetry, setDriftRetry] = useState(false);
 
   const [showRerun, setShowRerun] = useState(true);
 
@@ -144,6 +147,8 @@ export default function ComicActions({
     if (stored !== null) setOpen(stored !== "1");
     // 默认打开「换新种子」：重跑却出一样的图是最常见的新手坑
     setReshuffle(window.localStorage.getItem("comic.rerun.reshuffle") !== "0");
+    setFlatRetry(window.localStorage.getItem("comic.gen.flat-retry") === "1");
+    setDriftRetry(window.localStorage.getItem("comic.gen.drift-retry") === "1");
   }, []);
 
   // 有校验错误就把诊断撑开 —— 错误会挡住出图，藏起来等于让人找不到原因
@@ -153,6 +158,12 @@ export default function ComicActions({
   function setOpenPersist(next: boolean) {
     setOpen(next);
     window.localStorage.setItem("comic.actions.collapsed", next ? "0" : "1");
+  }
+
+  function setCheck(key: string, next: boolean) {
+    window.localStorage.setItem(key, next ? "1" : "0");
+    if (key === "comic.gen.flat-retry") setFlatRetry(next);
+    if (key === "comic.gen.drift-retry") setDriftRetry(next);
   }
 
   function setReshufflePersist(next: boolean) {
@@ -376,6 +387,40 @@ export default function ComicActions({
               {state.selectedCount ? `重跑选中的 ${state.selectedCount} 格` : "全部重跑"}
               {reshuffle ? "（换种子）" : ""}
             </button>
+          </div>
+        ) : null}
+      </div>
+
+      {/* ---- 4) 出图自检（一键流程早就有的两个自动重跑） ---- */}
+      <div className="grid gap-[3px]">
+        <button
+          className="disclosure"
+          onClick={() => setShowChecks((v) => !v)}
+          aria-expanded={showChecks}
+        >
+          {showChecks ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronRight size={14} aria-hidden="true" />} 出图自检
+        </button>
+        {showChecks ? (
+          <div className="grid gap-2 py-3">
+            <label className="flex flex-wrap items-center gap-2">
+              <input
+                type="checkbox"
+                checked={flatRetry}
+                onChange={(e) => setCheck('comic.gen.flat-retry', e.target.checked)}
+              />
+              <span>纯色背景超阈值就换种子重跑</span>
+            </label>
+            <label className="flex flex-wrap items-center gap-2">
+              <input
+                type="checkbox"
+                checked={driftRetry}
+                onChange={(e) => setCheck('comic.gen.drift-retry', e.target.checked)}
+              />
+              <span>发色漂移离群就换种子重跑</span>
+            </label>
+            <p className="text-xs text-ws-dim">
+              和一键热点流程同一套自检（CLI 的 --flat-retry / --drift-retry）。跑完整批后触发，会多花几分钟。
+            </p>
           </div>
         ) : null}
       </div>
