@@ -176,8 +176,18 @@ export function customTopicOf(plan: HotVideoPlan, now: Date = new Date()): HotTo
   const note = (plan.custom?.note ?? '').trim();
   const pad = (value: number) => String(value).padStart(2, '0');
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  /*
+   * id 会被 `projectName()` 截尾 6 位当项目名，所以这里只能用「字母/数字/下划线/连字符/中文」。
+   * 教训：标题里带 `;`（Re;IRIS）会让项目名变成 `hot-1123-e;IRIS`，建项目直接报错。
+   */
+  const slug =
+    title
+      .replace(/[^\p{L}\p{N}_-]+/gu, '')
+      .replace(/^[-_]+|[-_]+$/g, '')
+      .slice(0, 14) || 'topic';
+  const token = Math.random().toString(36).slice(2, 6).padEnd(4, '0');
   return {
-    id: `custom-${date}-${title.slice(0, 12).replace(/\s+/g, '_')}`,
+    id: `custom-${date}-${slug}-${token}`,
     source: 'custom',
     title: note ? `${title}
 
@@ -186,6 +196,33 @@ export function customTopicOf(plan: HotVideoPlan, now: Date = new Date()): HotTo
     date,
     state: 'pending',
   };
+}
+
+
+/**
+ * 启动配音导出；如果 GPU 正被别的作业占着，就等一会儿再试（最多 10 分钟）。
+ * 返回 dub 作业。非 GPU 忙的错直接抛。
+ */
+async function startDubWithWait(
+  project: string,
+  start: (project: string, mode: 'subtitle') => { id: string },
+  log: (line: string) => void,
+  timeoutMs = 10 * 60 * 1000,
+): Promise<{ id: string }> {
+  const startedAt = Date.now();
+  let attempt = 0;
+  for (;;) {
+    attempt += 1;
+    try {
+      return start(project, 'subtitle');
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      const busy = /GPU\s*正由|占用|GpuLeaseBusy|正在.*(?:image|tts|generate)/i.test(message);
+      if (!busy || Date.now() - startedAt > timeoutMs) throw err;
+      log(`[hot-video] GPU 忙，等 60s 再试配音（第 ${attempt} 次）：${message}`);
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
+    }
+  }
 }
 
 export async function runHotVideoOnce(
@@ -359,7 +396,11 @@ export async function runHotVideoOnce(
       writeLog(`WARN: 停止 ComfyUI 失败（继续尝试配音）：${err instanceof Error ? err.message : String(err)}`);
     }
   try {
-      const dubJob = dubExport(name, 'subtitle');
+      /*
+       * 2026-11-23：定时生图抢到 GPU 时，dub 会立刻失败并降级成无声片（然后片头片尾拼接也崩）。
+       * 配音是整条流程的关键一步，先等显存空出来（最多 10 分钟），别一撞就让片变哑。
+       */
+      const dubJob = await startDubWithWait(name, dubExport, writeLog);
       dubJobId = dubJob.id;
       const finished = await waitDub(dubJob.id, { timeoutMs: DUB_TIMEOUT_MS });
       if (finished.status !== 'succeeded') {

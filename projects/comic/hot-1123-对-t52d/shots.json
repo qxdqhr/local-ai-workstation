@@ -1,0 +1,288 @@
+{
+  "shots": [
+    {
+      "panelId": "p01",
+      "motion": "push",
+      "strength": 25,
+      "zoom": 1.05,
+      "dof": 0.2,
+      "handheld": 0.2,
+      "ease": "smooth",
+      "reason": "开场用缓慢推镜靠近さき举牌动作，建立活力感。"
+    },
+    {
+      "panelId": "p02",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1,
+      "dof": 0.1,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "发牌静态动作，呼吸感保持画面稳定。"
+    },
+    {
+      "panelId": "p03",
+      "motion": "tilt-up",
+      "strength": 20,
+      "zoom": 1.02,
+      "dof": 0.3,
+      "handheld": 0.15,
+      "ease": "out",
+      "reason": "低角度仰拍琴音，轻微上摇突出其冷艳气场。"
+    },
+    {
+      "panelId": "p04",
+      "motion": "push",
+      "strength": 45,
+      "zoom": 1.08,
+      "dof": 0.1,
+      "handheld": 0.3,
+      "ease": "in",
+      "emphasis": true,
+      "reason": "さき挥拳喊叫，快速推镜强调情绪爆发。"
+    },
+    {
+      "panelId": "p05",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1,
+      "dof": 0.2,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "手鞠出牌瞬间，呼吸微动不干扰对话。"
+    },
+    {
+      "panelId": "p06",
+      "motion": "still",
+      "strength": 0,
+      "zoom": 1,
+      "dof": 0.1,
+      "handheld": 0.05,
+      "ease": "linear",
+      "reason": "琴音摆手轻描淡写，静止镜头表现从容。"
+    },
+    {
+      "panelId": "p07",
+      "motion": "tilt-up",
+      "strength": 15,
+      "zoom": 1.03,
+      "dof": 0.15,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "低角度展示さき挺胸姿态，缓摇增强自信感。"
+    },
+    {
+      "panelId": "p08",
+      "motion": "left",
+      "strength": 12,
+      "zoom": 1,
+      "dof": 0.1,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "手鞠指向对方，轻微左移跟随指向动作。"
+    },
+    {
+      "panelId": "p09",
+      "motion": "push",
+      "strength": 30,
+      "zoom": 1.04,
+      "dof": 0.2,
+      "handheld": 0.15,
+      "ease": "out",
+      "reason": "さき咬牙伸手摸牌，推镜突出不情愿的细节。"
+    },
+    {
+      "panelId": "p10",
+      "motion": "push",
+      "strength": 50,
+      "zoom": 1.1,
+      "dof": 0.1,
+      "handheld": 0.4,
+      "ease": "in",
+      "emphasis": true,
+      "soundWord": "咚",
+      "reason": "拍桌冲击动作，快速推镜加音效强调只剩一张牌。"
+    },
+    {
+      "panelId": "p11",
+      "motion": "tilt-down",
+      "strength": 18,
+      "zoom": 1.03,
+      "dof": 0.2,
+      "handheld": 0.12,
+      "ease": "smooth",
+      "reason": "手鞠摇手指说教，下摇镜头带出居高临下感。"
+    },
+    {
+      "panelId": "p12",
+      "motion": "right",
+      "strength": 15,
+      "zoom": 1.02,
+      "dof": 0.3,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "琴音偷偷藏牌，右移镜头暗示鬼祟动作。"
+    },
+    {
+      "panelId": "p13",
+      "motion": "push",
+      "strength": 40,
+      "zoom": 1.07,
+      "dof": 0.1,
+      "handheld": 0.2,
+      "ease": "in",
+      "emphasis": true,
+      "reason": "さき高举+4牌摆造型，推镜强调高光时刻。"
+    },
+    {
+      "panelId": "p14",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1,
+      "dof": 0.1,
+      "handheld": 0.08,
+      "ease": "smooth",
+      "reason": "手鞠抱臂等待，呼吸微动保持静态。"
+    },
+    {
+      "panelId": "p15",
+      "motion": "tilt-up",
+      "strength": 20,
+      "zoom": 1.02,
+      "dof": 0.2,
+      "handheld": 0.15,
+      "ease": "out",
+      "reason": "仰拍手鞠眼神斜瞥，上摇突出怀疑表情。"
+    },
+    {
+      "panelId": "p16",
+      "motion": "push",
+      "strength": 35,
+      "zoom": 1.06,
+      "dof": 0.3,
+      "handheld": 0.25,
+      "ease": "in",
+      "emphasis": true,
+      "reason": "琴音僵住牌半露，推镜强调被抓包的紧张。"
+    },
+    {
+      "panelId": "p17",
+      "motion": "push",
+      "strength": 25,
+      "zoom": 1.05,
+      "dof": 0.1,
+      "handheld": 0.15,
+      "ease": "smooth",
+      "reason": "さき双手撑桌前倾，推镜增强逼问感。"
+    },
+    {
+      "panelId": "p18",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1,
+      "dof": 0.2,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "琴音鼓脸嘟嘴，呼吸感带出可爱委屈。"
+    },
+    {
+      "panelId": "p19",
+      "motion": "tilt-down",
+      "strength": 15,
+      "zoom": 1.02,
+      "dof": 0.2,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "仰拍手鞠掰手指算牌，下摇配合计算动作。"
+    },
+    {
+      "panelId": "p20",
+      "motion": "push",
+      "strength": 45,
+      "zoom": 1.09,
+      "dof": 0.2,
+      "handheld": 0.35,
+      "ease": "in",
+      "soundWord": "啪",
+      "reason": "琴音摔出藏牌，推镜加音效制造反转冲击。"
+    },
+    {
+      "panelId": "p21",
+      "motion": "still",
+      "strength": 0,
+      "zoom": 1,
+      "dof": 0.1,
+      "handheld": 0.05,
+      "ease": "linear",
+      "reason": "手鞠瞪大眼，静止镜头定格吃惊瞬间。"
+    },
+    {
+      "panelId": "p22",
+      "motion": "push",
+      "strength": 20,
+      "zoom": 1.04,
+      "dof": 0.1,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "手鞠浮现浅笑，推镜靠近捕捉微妙表情。"
+    },
+    {
+      "panelId": "p23",
+      "motion": "tilt-up",
+      "strength": 20,
+      "zoom": 1.03,
+      "dof": 0.2,
+      "handheld": 0.15,
+      "ease": "smooth",
+      "reason": "仰拍さき潇洒放牌，上摇带出得意神情。"
+    },
+    {
+      "panelId": "p24",
+      "motion": "right",
+      "strength": 15,
+      "zoom": 1.02,
+      "dof": 0.1,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "手鞠抽四张牌，右移跟随抽牌动作。"
+    },
+    {
+      "panelId": "p25",
+      "motion": "breathe",
+      "strength": 10,
+      "zoom": 1,
+      "dof": 0.2,
+      "handheld": 0.1,
+      "ease": "smooth",
+      "reason": "琴音趴桌大笑，呼吸感表现笑到颤抖。"
+    },
+    {
+      "panelId": "p26",
+      "motion": "still",
+      "strength": 0,
+      "zoom": 1,
+      "dof": 0.1,
+      "handheld": 0.05,
+      "ease": "linear",
+      "reason": "手鞠脸红扭头，静止镜头保留傲娇余韵。"
+    },
+    {
+      "panelId": "p27",
+      "motion": "push",
+      "strength": 30,
+      "zoom": 1.06,
+      "dof": 0.1,
+      "handheld": 0.2,
+      "ease": "out",
+      "emphasis": true,
+      "reason": "さき举牌大笑收尾，推镜配合夕阳余晖强调胜利。"
+    }
+  ],
+  "transition": 0.25,
+  "pageTransition": 0,
+  "source": "director",
+  "notes": [
+    "启发式 27 格：强调 5 格",
+    "导演镜头表生效 27 格（其余按启发式补）"
+  ]
+}

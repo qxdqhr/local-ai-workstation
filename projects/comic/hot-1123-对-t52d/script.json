@@ -1,0 +1,444 @@
+{
+ "theme": "三人打UNO，手毬用概率碾压全场，咲季把+4当舞台，ことね偷牌反被算死，最后笑场收尾。",
+ "characterTags": [
+  "hanami_saki",
+  "tsukimura_temari",
+  "fujita_kotone"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "概率不会说谎",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场，咲季站上椅子把UNO牌举向夕阳。",
+   "plot": "空教室夕阳，咲季站椅子高举一张UNO牌，宣言命运之战。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, standing on chair holding one UNO card toward sunset, dramatic backlight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "この一手が運命よ！",
+       "zh": "这一手是命运！",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境，手毬发牌時冷冷报出牌堆剩余数。",
+   "plot": "手毬面无表情洗牌发牌，嘴里已经报出剩余张数。",
+   "panels": [
+    {
+     "id": "p02",
+     "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, dealing cards without looking, calm face, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "残り、五十二枚。",
+       "zh": "还剩五十二张。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p03",
+     "scene": "low angle, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, sitting cross-legged, raising an eyebrow, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "配る前から数えてる…",
+       "zh": "发牌前就在数……",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾，咲季要求开局仪式，手毬只催快开始。",
+   "plot": "咲季站椅子喊开场白，手毬已经翻开第一张牌。",
+   "panels": [
+    {
+     "id": "p04",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, one fist raised, mouth open shouting, sunset glow, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "開始の合図は私！",
+       "zh": "开始的信号我来！",
+       "tone": "欣喜"
+      }
+     ]
+    },
+    {
+     "id": "p05",
+     "scene": "medium shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, already flipping first card, deadpan, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "もう始まった。",
+       "zh": "已经开始了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调，ことね说随便玩玩，咲季宣告每一手都是舞台。",
+   "plot": "ことね摆手说别太投入，咲季拍胸宣言每回合都是演出。",
+   "panels": [
+    {
+     "id": "p06",
+     "scene": "wide shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, waving hand dismissively, relaxed smirk, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "適当でいいよね。",
+       "zh": "随便玩玩就行吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p07",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, hand on chest, proud stance, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "一戦一戦が舞台よ！",
+       "zh": "每一战都是舞台！",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪，手毬用概率指挥咲季出牌，咲季手不听使唤。",
+   "plot": "手毬报出咲季该出红牌的概率，咲季嘴上不服手却照做。",
+   "panels": [
+    {
+     "id": "p08",
+     "scene": "wide angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, pointing at cards with monotone precision, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "あなたは赤を出す。92パーセント",
+       "zh": "你出红牌。92%。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p09",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, gritting teeth but hand reaching for red card, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "なんで従ってるの私！",
+       "zh": "我为什么在照做！",
+       "tone": "抓狂"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级，咲季喊UNO被手毬秒拆穿喊过了。",
+   "plot": "咲季剩一张拍桌喊UNO，手毬说她上一轮就喊过。",
+   "panels": [
+    {
+     "id": "p10",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, slamming hand on table, one card left, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "UNO！",
+       "zh": "UNO！",
+       "tone": "欣喜"
+      }
+     ]
+    },
+    {
+     "id": "p11",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, index finger raised, unimpressed, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "三回目。",
+       "zh": "第三次了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔，ことね偷塞牌入手毬余光范围。",
+   "plot": "ことね趁乱把一张牌塞进袖口，手毬在画面边缘瞥到但没说。",
+   "panels": [
+    {
+     "id": "p12",
+     "scene": "wide angle, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, slipping a card into sleeve, eyes darting sideways, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合，咲季把+4当必杀技大声宣告，手毬说牌已被她洗回。",
+   "plot": "咲季高举+4喊必杀，手毬冷静说那张已回牌堆且概率操作完毕。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding +4 card high, spotlight pose, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "必殺、ワイルド＋4！",
+       "zh": "必杀，万能+4！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, arms crossed, slight tilt of head, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "その+4、山札に戻した。確率操作",
+       "zh": "那张+4，我洗回去了。概率已",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知翻面，ことね偷藏的牌被手毬一句话点破。",
+   "plot": "手毬不看ことね只说袖子看得见，ことね僵住。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, eyes slid toward off-screen, monotone, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "袖、見えてる。",
+       "zh": "袖子，看得见。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, frozen mid-motion, card half out of sleeve, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "え、これ、お守り。",
+       "zh": "诶，这是护身符。",
+       "tone": "惊讶+吐槽"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近，咲季气炸说作弊，ことね撒娇说想赢。",
+   "plot": "咲季拍桌骂作弊，ことね嘟嘴说因为想赢嘛。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, both hands on table, leaning forward, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ズルは許さないわ！",
+       "zh": "不许作弊！",
+       "tone": "别扭+责怪"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, pouting, cheeks puffed, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "だって勝ちたいんだもん。",
+       "zh": "因为我想赢嘛。",
+       "tone": "撒娇"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮，手毬报胜率0.3%，ことね拍出偷藏的+4反击。",
+   "plot": "手毬淡淡报出ことね胜率，ことね把藏牌拍桌上说这样百分百。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, counting on fingers, flat voice, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "勝率、0.3パーセント。",
+       "zh": "胜率，0.3%。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, slamming hidden +4 on table, triumphant grin, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "じゃあこれで百パー！",
+       "zh": "那这样就是百分百！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满，手毬首次表情崩坏说算外。",
+   "plot": "手毬眼睛睁大，第一次说不出完整句子。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "medium shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, eyes wide, mouth slightly open, rare crack in composure, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "……計算外。",
+       "zh": "……算漏了。",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾，手毬说概率不说谎也看穿你的谎。",
+   "plot": "手毬恢复冷静，说概率不说谎，你的谎也看穿。",
+   "panels": [
+    {
+     "id": "p22",
+     "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, faint smirk returning, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "確率は嘘をつかない。あなたの嘘も",
+       "zh": "概率不说谎，你的谎也看穿。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子，咲季真打出+4让手毬抽四张。",
+   "plot": "咲季从手里真打出+4，宣言我的回合是舞台，手毬抽牌记账。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, placing +4 card down with flourish, chin up, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "私のターンは、舞台よ！",
+       "zh": "我的回合是舞台！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, drawing four cards one by one, face blank, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "……四枚、覚えた。",
+       "zh": "……四张，记下了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点，ことね笑趴，手毬嘴角微扬。",
+   "plot": "ことね忍不住笑趴在桌上，手毬别过脸嘴角上扬。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, fujita_kotone, gakuen_idolmaster, 1girl, solo, light blue hair, blue eyes, short hair, hairclip, cool beauty, idol, laughing face down on table, shoulders shaking, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "fujita_kotone",
+       "text": "もう、めちゃくちゃ！",
+       "zh": "真是的，乱套了！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform, face turned away, small smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "tsukimura_temari",
+       "text": "……悪くない。",
+       "zh": "……不坏。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：留白余韵，咲季举牌大笑金句收尾。",
+   "plot": "咲季举着UNO牌大笑，夕阳洒满牌桌，牌散一地。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic, holding UNO card up laughing, sunset light through window, cards scattered on table, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "これが運命のUNOよ！",
+       "zh": "这就是命运的UNO！",
+       "tone": "欣喜"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "初星学园 Re;IRIS · UNO 对决\n\n【设定补充】设定：初星学园放学后的空教室，Re;IRIS 三个人留在教室里打 UNO。花海咲季（黑长发带红色调、热血、把每一手都当舞台，输赢都要喊出来）、月村手毬（银白发、冷静毒舌、算牌算到让人崩溃、说话很短）、藤田ことね（小个子、双马尾、爱吐槽、嘴上说不在乎其实很想赢）。笑点来自性格碰撞：手毬用概率把另外两人算到绝望、咲季把 +4 当必杀技大声宣告、ことね一边吐槽一边偷偷换牌被发现。一格只拍一个人，台词遮住名字也能认出是谁，至少一格能截图转发，结局三个人笑场。",
+  "url": "",
+  "source": "custom",
+  "hotId": "custom-2026-11-23-初星学园ReIRISUNO对-t52d",
+  "generatedAt": "2026-11-23T01:50:19.648Z",
+  "cast": [
+   "hanami_saki",
+   "tsukimura_temari",
+   "fujita_kotone"
+  ]
+ }
+}

@@ -164,6 +164,10 @@ export interface MediaProbe {
   height: number;
   sampleRate: number;
   channels: number;
+  /** 有没有音频流（2026-11-23：配音失败降级出的无声片就是没有） */
+  hasAudio?: boolean;
+  /** 时长（秒），拼静音兜底要用 */
+  duration?: number;
 }
 
 /**
@@ -192,6 +196,7 @@ export async function probeMedia(file: string): Promise<MediaProbe> {
       sample_rate?: string;
       channels?: number;
     }[];
+    format?: { duration?: string };
   };
   const v = (data.streams ?? []).find((s) => s.codec_type === "video");
   const a = (data.streams ?? []).find((s) => s.codec_type === "audio");
@@ -200,12 +205,15 @@ export async function probeMedia(file: string): Promise<MediaProbe> {
     const value = den ? num / den : num;
     return Number.isFinite(value) && value > 1 ? Math.round(value * 1000) / 1000 : 24;
   };
+  const format = data.format as { duration?: string } | undefined;
   return {
     fps: parseRate(v?.avg_frame_rate ?? v?.r_frame_rate),
     width: Number(v?.width ?? HOT_CANVAS.width),
     height: Number(v?.height ?? HOT_CANVAS.height),
     sampleRate: Number(a?.sample_rate ?? 44100),
     channels: Number(a?.channels ?? 2),
+    hasAudio: Boolean(a),
+    duration: Number(format?.duration ?? 0) || undefined,
   };
 }
 
@@ -312,8 +320,25 @@ async function concatVideos(parts: string[], out: string, probe: MediaProbe): Pr
   // 播放器在交界处闪、AAC 解码报错。这里改成滤镜拼接 + 统一重编码。
   const args: string[] = ["-y", "-v", "error"];
   for (const part of parts) args.push("-i", part);
+  /*
+   * 2026-11-23：配音降级时主片是**没有音轨**的，`[1:a]` 直接让整条拼接失败
+   * （成片保住但少了片头片尾）。没有音轨的输入补一条等长静音，拼接永远成立。
+   */
+  const audioLabels: string[] = [];
+  let nextInput = parts.length;
+  for (const [i, part] of parts.entries()) {
+    const info = await probeMedia(part);
+    if (info.hasAudio !== false) {
+      audioLabels.push(`[${i}:a]`);
+      continue;
+    }
+    const seconds = Math.max(0.2, info.duration ?? probe.duration ?? 1);
+    args.push("-f", "lavfi", "-i", `anullsrc=r=${probe.sampleRate}:cl=stereo:d=${seconds}`);
+    audioLabels.push(`[${nextInput}:a]`);
+    nextInput += 1;
+  }
   const vLabels = parts.map((_, i) => `[${i}:v]`).join("");
-  const aLabels = parts.map((_, i) => `[${i}:a]`).join("");
+  const aLabels = audioLabels.join("");
   const filters = [
     `${vLabels}concat=n=${parts.length}:v=1:a=0,scale=${HOT_CANVAS.width}:${HOT_CANVAS.height}:force_original_aspect_ratio=decrease,pad=${HOT_CANVAS.width}:${HOT_CANVAS.height}:(ow-iw)/2:(oh-ih)/2:color=white,fps=${probe.fps},format=yuv420p[vout]`,
     `${aLabels}concat=n=${parts.length}:v=0:a=1,aresample=${probe.sampleRate}[aout]`,

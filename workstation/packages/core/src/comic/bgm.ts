@@ -121,7 +121,7 @@ export interface BgmMixResult {
   fellBack?: boolean;
 }
 
-function filterGraph(config: BgmConfig, duration: number): string {
+function filterGraph(config: BgmConfig, duration: number, voiceLabel = "0:a"): string {
   const vol = config.volume.toFixed(3);
   const fadeIn = Math.min(config.fadeIn, Math.max(0, duration / 2));
   const fadeOut = Math.min(config.fadeOut, Math.max(0, duration / 2));
@@ -137,15 +137,27 @@ function filterGraph(config: BgmConfig, duration: number): string {
   const music = `${parts.join(",")}[bgm]`;
 
   if (!config.duck) {
-    return `${music};[0:a]aformat=channel_layouts=stereo[voice];[voice][bgm]amix=inputs=2:duration=first:normalize=0,aformat=channel_layouts=stereo[aout]`;
+    return `${music};[${voiceLabel}]aformat=channel_layouts=stereo[voice];[voice][bgm]amix=inputs=2:duration=first:normalize=0,aformat=channel_layouts=stereo[aout]`;
   }
   // 人声当侧链：有人说话时把音乐压下去。参数刻意温和——压太狠音乐会听不见。
   return [
     music,
-    `[0:a]aformat=channel_layouts=stereo,asplit=2[voice][sc]`,
+    `[${voiceLabel}]aformat=channel_layouts=stereo,asplit=2[voice][sc]`,
     `[bgm][sc]sidechaincompress=threshold=0.12:ratio=1.8:attack=35:release=600[ducked]`,
     `[voice][ducked]amix=inputs=2:duration=first:normalize=0,aformat=channel_layouts=stereo[aout]`,
   ].join(";");
+}
+
+/** 视频里有没有音频流（ffprobe）；探测失败按「有」处理，保持旧行为。 */
+async function videoHasAudio(file: string): Promise<boolean> {
+  try {
+    const probe = ffmpegExe().replace(/ffmpeg(\.exe)?$/i, "ffprobe$1");
+    const target = fs.existsSync(probe) ? probe : "ffprobe";
+    const out = await runCommand(target, ["-v", "error", "-select_streams", "a", "-show_entries", "stream=codec_type", "-of", "csv=p=0", file]);
+    return String(out ?? "").trim().length > 0;
+  } catch {
+    return true;
+  }
 }
 
 /**
@@ -172,11 +184,19 @@ export async function mixBgm(options: {
   const tmp = path.join(workDir, `bgm-${Date.now()}.mp4`);
   const duration = Math.max(0.1, durationSeconds);
 
+  /*
+   * 2026-11-23：配音降级会产出**没有音轨**的主片，`[0:a]` 直接让混音失败（成片没 BGM）。
+   * 没音轨就补一条等长静音当人声，BGM 照样能混进去。
+   */
+  const hasAudio = await videoHasAudio(video);
+  const voiceLabel = hasAudio ? "0:a" : "2:a";
   const attempt = async (duck: boolean) => {
     const cfg = { ...config, duck };
     const args = ["-y", "-i", video];
     if (config.loop) args.push("-stream_loop", "-1");
-    args.push("-i", music, "-filter_complex", filterGraph(cfg, duration), "-map", "0:v:0", "-map", "[aout]");
+    args.push("-i", music);
+    if (!hasAudio) args.push("-f", "lavfi", "-i", `anullsrc=r=44100:cl=stereo:d=${duration.toFixed(2)}`);
+    args.push("-filter_complex", filterGraph(cfg, duration, voiceLabel), "-map", "0:v:0", "-map", "[aout]");
     args.push("-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", tmp);
     await run(ffmpegExe(), args);
   };

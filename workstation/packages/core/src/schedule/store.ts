@@ -140,6 +140,29 @@ function normalizeHotVideoPlan(raw: unknown, base: HotVideoPlan): HotVideoPlan {
     out.intervalHours = Math.max(1, Math.min(24, Math.round(Number(row.intervalHours))));
   }
   if (row.videoSize === 'vertical' || row.videoSize === 'horizontal') out.videoSize = row.videoSize;
+  // 2026-11-23：演出与自定义一条也要落盘，否则界面填完一保存就丢掉
+  if (row.director === true || row.director === false) out.director = row.director;
+  if (Number.isFinite(row.maxPanels)) {
+    out.maxPanels = Math.max(2, Math.min(4, Math.round(Number(row.maxPanels))));
+  }
+  if (Number.isFinite(row.flipSeconds)) {
+    out.flipSeconds = Math.max(0, Math.min(2, Number(row.flipSeconds)));
+  }
+  if (row.pageMode === true || row.pageMode === false) out.pageMode = row.pageMode;
+  if (row.custom && typeof row.custom === 'object' && !Array.isArray(row.custom)) {
+    const custom = row.custom as Record<string, unknown>;
+    const title = typeof custom.title === 'string' ? custom.title.trim() : '';
+    if (title) {
+      out.custom = {
+        title,
+        ...(typeof custom.note === 'string' ? { note: custom.note } : {}),
+        ...(Array.isArray(custom.cast)
+          ? { cast: custom.cast.map((item) => String(item).trim()).filter(Boolean) }
+          : {}),
+        ...(typeof custom.lora === 'string' && custom.lora ? { lora: custom.lora } : {}),
+      };
+    }
+  }
   if (Number.isFinite(row.pages)) {
     const p = Math.round(Number(row.pages));
     if (p >= 2 && p <= 32 && p % 2 === 0) out.pages = p;

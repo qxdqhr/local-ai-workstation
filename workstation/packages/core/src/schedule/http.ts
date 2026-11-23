@@ -74,6 +74,36 @@ function mergeHotVideoPlan(current: HotVideoPlan, body: Record<string, unknown>)
   if (body.intervalHours != null) next.intervalHours = Math.round(Number(body.intervalHours));
   if (body.videoSize === 'vertical' || body.videoSize === 'horizontal') next.videoSize = body.videoSize;
   if (body.pages != null) next.pages = Math.round(Number(body.pages));
+  if (body.shotStyle === 'wide' || body.shotStyle === 'balanced' || body.shotStyle === 'closeup') {
+    next.shotStyle = body.shotStyle;
+  }
+  /*
+   * 2026-11-23：界面上的「自定义一条」和演出参数原来在这里被丢掉
+   * —— 保存成功但字段没进磁盘，等于填了白填。
+   */
+  if (body.director === true || body.director === false) next.director = body.director;
+  if (body.maxPanels != null) next.maxPanels = Math.max(2, Math.min(4, Math.round(Number(body.maxPanels))));
+  if (body.flipSeconds != null) next.flipSeconds = Math.max(0, Math.min(2, Number(body.flipSeconds)));
+  if (body.pageMode === true || body.pageMode === false) next.pageMode = body.pageMode;
+  if (body.custom === null) {
+    /*
+     * 用 undefined 而不是 delete：updatePlan 是 `{...current, ...patch}`，
+     * delete 掉的键会被 current 的值盖回来（所以「清除自定义」一直清不掉）。
+     * JSON.stringify 会丢掉 undefined，落盘效果一样。
+     */
+    next.custom = undefined;
+  } else if (body.custom && typeof body.custom === 'object' && !Array.isArray(body.custom)) {
+    const row = body.custom as Record<string, unknown>;
+    const title = typeof row.title === 'string' ? row.title.trim() : '';
+    if (title) {
+      next.custom = {
+        title,
+        ...(typeof row.note === 'string' ? { note: row.note } : {}),
+        ...(Array.isArray(row.cast) ? { cast: row.cast.map((item) => String(item).trim()).filter(Boolean) } : {}),
+        ...(typeof row.lora === 'string' && row.lora ? { lora: row.lora } : {}),
+      };
+    }
+  }
   return next;
 }
 

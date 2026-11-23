@@ -1,0 +1,262 @@
+{
+  "p01:0": {
+    "text": "この一手が運命よ！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p04:0": {
+    "text": "開始の合図は私！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\欣喜\\お姉ちゃんのカッコいいところ、見せてあげるわ！.wav"
+  },
+  "p07:0": {
+    "text": "一戦一戦が舞台よ！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p09:0": {
+    "text": "なんで従ってるの私！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\抓狂\\傷心のアイドルに対して、配慮が足りないんじゃないの？.wav"
+  },
+  "p10:0": {
+    "text": "UNO！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\欣喜\\お姉ちゃんのカッコいいところ、見せてあげるわ！.wav"
+  },
+  "p13:0": {
+    "text": "必殺、ワイルド＋4！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p17:0": {
+    "text": "ズルは許さないわ！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\别扭+责怪\\ヒントを出しすぎよ。もうすこし、あなたとクイズを楽しみたいわ。.wav"
+  },
+  "p23:0": {
+    "text": "私のターンは、舞台よ！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/花海咲季/参考音频/参考音频/无特殊感情/それにしたって、急すぎるわ。こっちにも予定があるんだから。.wav"
+  },
+  "p27:0": {
+    "text": "これが運命のUNOよ！",
+    "textLang": "ja",
+    "speaker": "saki",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\saki.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\saki.pth",
+    "gptMtimeMs": 1791727213020.6128,
+    "sovitsMtimeMs": 1791727621565.6797,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\花海咲季\\参考音频\\参考音频\\欣喜\\お姉ちゃんのカッコいいところ、見せてあげるわ！.wav"
+  },
+  "p02:0": {
+    "text": "残り、五十二枚。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p05:0": {
+    "text": "もう始まった。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p08:0": {
+    "text": "あなたは赤を出す。92パーセント",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/月村手毬/参考音频/无特殊感情/めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p11:0": {
+    "text": "三回目。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p14:0": {
+    "text": "その+4、山札に戻した。確率操作",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p15:0": {
+    "text": "袖、見えてる。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p19:0": {
+    "text": "勝率、0.3パーセント。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p21:0": {
+    "text": "……計算外。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/月村手毬/参考音频/无特殊感情/めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p22:0": {
+    "text": "確率は嘘をつかない。あなたの嘘も",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p24:0": {
+    "text": "……四枚、覚えた。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\月村手毬\\参考音频\\无特殊感情\\めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p26:0": {
+    "text": "……悪くない。",
+    "textLang": "ja",
+    "speaker": "temari",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\temari.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\temari.pth",
+    "gptMtimeMs": 1791730050855.8008,
+    "sovitsMtimeMs": 1791730778564.3547,
+    "refAudioPath": "D:/学马仕13小偶像GSV模型+参考音频/月村手毬/参考音频/无特殊感情/めちゃくちゃ打ってるとこ、ことねに見せたいでしょ？.wav"
+  },
+  "p03:0": {
+    "text": "配る前から数えてる…",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶+吐槽\\イヤイヤ、手毬が喧嘩の仲裁する方が、よっぽど珍しくね～？.wav"
+  },
+  "p06:0": {
+    "text": "適当でいいよね。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p16:0": {
+    "text": "え、これ、お守り。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\惊讶+吐槽\\イヤイヤ、手毬が喧嘩の仲裁する方が、よっぽど珍しくね～？.wav"
+  },
+  "p18:0": {
+    "text": "だって勝ちたいんだもん。",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\撒娇\\オーディションで愛情を放出しすぎて、本番前なのに力がでませーん。.wav"
+  },
+  "p20:0": {
+    "text": "じゃあこれで百パー！",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  },
+  "p25:0": {
+    "text": "もう、めちゃくちゃ！",
+    "textLang": "ja",
+    "speaker": "kotone",
+    "gpt": "D:\\Local_AI\\tools\\GPT-SoVITS\\GPT_weights_v2ProPlus\\kotone.ckpt",
+    "sovits": "D:\\Local_AI\\tools\\GPT-SoVITS\\SoVITS_weights_v2ProPlus\\kotone.pth",
+    "gptMtimeMs": 1791729469504.7058,
+    "sovitsMtimeMs": 1791729700698.4912,
+    "refAudioPath": "D:\\学马仕13小偶像GSV模型+参考音频\\藤田琴音\\参考音频\\轻快\\さっそく練習しよっか～。じゃ、リーリヤちゃんどーぞっ！.wav"
+  }
+}

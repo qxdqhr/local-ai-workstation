@@ -1,0 +1,407 @@
+{
+ "theme": "一句玩笑被当真后，诗央把错字事故演成招牌，在起哄与社死中找到自己的“出道”方式。",
+ "characterTags": [
+  "juo_sena"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "天然天才的出道",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：反常开场——诗央对着镜子宣布出道，却把宣言念成广播体操口令。",
+   "plot": "清晨教室，诗央对镜子摆出发布会架势，一开口却是体操口令，自己愣住。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing before a mirror in a sunlit classroom, one hand raised like a press conference, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "今日から私、芸能人になる！",
+       "zh": "今天起我就是艺人了！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, frozen mid-pose with mouth open, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境——同学起哄要她现场来一段，她拿反课本朗读“出道宣言”。",
+   "plot": "教室被围住，诗央自信地翻开课本，却拿反了，一本正经念出体操口令，同学憋笑。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding a textbook upside down at her desk, classmates' empty chairs around, afternoon light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "まあ、当然の流れね。",
+       "zh": "嘛，这是当然的走向。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, reading aloud with dramatic gesture, upside-down textbook, afternoon light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "みなさん、こんにちは！",
+       "zh": "大家好！"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：核心矛盾——她把“天然”写成“天才”，错字被老师当行为艺术印成节目单。",
+   "plot": "诗央在笔记上写自我介绍要点，把“天然”误写成“天才”，交给老师后，老师称赞并直接印成节目单。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, proudly handing a notebook to an unseen teacher, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "私は天才よ！",
+       "zh": "我是天才哦！"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing in the hallway with printed flyers on the wall behind, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——走廊贴满错字节目单，她这才发现自己社死。",
+   "plot": "诗央看到走廊公告栏贴满印着“天才”的节目单，同学窃笑，她僵住。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, staring at a bulletin board covered with flyers, cold light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "え、これ…配られたの？",
+       "zh": "诶，这个……发出去了？",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, shrinking back against the wall, flyers foreground, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫——同学起哄要她在走廊现场表演，她硬着头皮上。",
+   "plot": "课间走廊，同学围住诗央要求“天才来一段”，她清了清嗓子开始。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, surrounded by empty hallway, forced smile, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "まあ、見てなさい。",
+       "zh": "嘛，看着吧。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, striking a pose in the corridor, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "私は天才、天然天才！",
+       "zh": "我是天才，天然天才！"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——有人笑她跑调，她当场反击却越描越黑。",
+   "plot": "同学笑出声，诗央不服，强行解释“这是新流派”，结果更尴尬。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, pointing forward with narrowed eyes, corridor light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "笑ったな？ 覚えておきなさい！",
+       "zh": "笑了吧？给我记住！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, tight on her flustered face, side light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：埋伏笔——她偷听到同学说“她肯定出丑”，决定把出丑变压轴。",
+   "plot": "诗央在转角偷听到同学议论，反而露出笑容，掏出笔记本改写节目单。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, hiding around a corner, listening intently, dramatic side light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "…出丑、ね。いいわ。",
+       "zh": "……出丑啊。行啊。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, writing on a notebook with a sly grin, warm lamp light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——她把错字节目单原样交给老师，老师当成艺术直接印。",
+   "plot": "诗央把写有“天然天才”的台本交给老师，老师大赞并加印，她来不及阻止。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, handing a paper to an unseen teacher, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "これ、このままでお願いします。",
+       "zh": "这个，请原样使用。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, watching flyers being printed, stunned expression, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：认知翻面——她决定把错词当招牌，在后台越练越顺。",
+   "plot": "后台，诗央对着节目单反复念“天然天才”，越念越自信，舞台监督误以为这是正式节目。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, backstage, reading a program sheet with a determined smile, stage light leaking, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "天然天才、天然天才…",
+       "zh": "天然天才、天然天才……",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, being pushed toward the stage by an unseen hand, dramatic backlight, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：说破——上台后她干脆把错词解释成双关，重复三遍。",
+   "plot": "灯光下，诗央说出“我是天然天才”，全场愣住，她笑着解释“天然也是天才”，连说三遍。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, under bright stage lights, microphone in hand, confident grin, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "私は天然天才！",
+       "zh": "我是天然天才！"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, gesturing to the audience, colorful lights, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "天然も天才も、私よ！",
+       "zh": "天然和天才，都是我！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——全场爆笑，她把这句错词变成招牌口号。",
+   "plot": "观众大笑，诗央带领全场喊“天然天才”，气氛热烈。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing under spotlight, holding microphone out to audience, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "せーの、天然天才！",
+       "zh": "预备——天然天才！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, arms raised on stage, audience silhouettes cheering, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——台下同学举着错字节目单要她签名，她签在错字上。",
+   "plot": "演出结束，同学围上来递节目单，诗央在错字正中间签下名字。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, signing a flyer with a marker, backstage light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "サインはここね。",
+       "zh": "签名签这里哦。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding up a signed flyer with a proud smile, warm light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——她重新定义“出道”，说不是上舞台而是被记住。",
+   "plot": "诗央对同学说出金句，大家笑着点头。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing backstage with a calm smile, soft light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "デビューは、覚えられることよ。",
+       "zh": "出道，就是被记住。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, walking out of the backstage door, sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——第二天，她把错字节目单贴回镜子旁。",
+   "plot": "清晨，诗央对着镜子把节目单贴好，重新念同样的错词。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, taping a flyer next to the mirror, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "今日も、天然天才！",
+       "zh": "今天也是天然天才！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, adjusting her uniform in front of the mirror, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——同学提起昨天的失误，她得意承认。",
+   "plot": "走廊上，同学提起“天然天才”的梗，诗央得意地说那是招牌。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, walking in the hallway with a confident stride, backlit by windows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "あれは計算よ。",
+       "zh": "那是算好的。"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing while walking down the corridor, soft light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：留白余韵——她对着镜子念错词，自己先笑出来。",
+   "plot": "放学后，诗央独自在空教室对着镜子念“天然天才”，忍不住笑场，画面定格。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing before the mirror, sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "天然天才、天然天才…",
+       "zh": "天然天才、天然天才……",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing alone in front of the mirror, evening glow, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "juo_sena",
+       "text": "…やっぱり、最高ね。",
+       "zh": "……果然，最棒了。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "陆毅女儿贝儿出道了",
+  "url": "https://m.baidu.com/s?word=%E9%99%86%E6%AF%85%E5%A5%B3%E5%84%BF%E8%B4%9D%E5%84%BF%E5%87%BA%E9%81%93%E4%BA%86&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-8d18d9a342",
+  "generatedAt": "2026-11-23T04:01:00.394Z",
+  "cast": [
+   "juo_sena"
+  ]
+ }
+}

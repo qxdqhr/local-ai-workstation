@@ -1,0 +1,881 @@
+{
+ "title": "天然天才的出道",
+ "character_tag": "juo_sena",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing before a mirror in a sunlit classroom, one hand raised like a press conference, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, frozen mid-pose with mouth open, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding a textbook upside down at her desk, classmates' empty chairs around, afternoon light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, reading aloud with dramatic gesture, upside-down textbook, afternoon light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, proudly handing a notebook to an unseen teacher, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing in the hallway with printed flyers on the wall behind, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, staring at a bulletin board covered with flyers, cold light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, shrinking back against the wall, flyers foreground, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, surrounded by empty hallway, forced smile, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, striking a pose in the corridor, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, pointing forward with narrowed eyes, corridor light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, tight on her flustered face, side light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, hiding around a corner, listening intently, dramatic side light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, writing on a notebook with a sly grin, warm lamp light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, handing a paper to an unseen teacher, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, watching flyers being printed, stunned expression, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p17",
+   "title": "第17格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, backstage, reading a program sheet with a determined smile, stage light leaking, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p18",
+   "title": "第18格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, being pushed toward the stage by an unseen hand, dramatic backlight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p19",
+   "title": "第19格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, under bright stage lights, microphone in hand, confident grin, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p20",
+   "title": "第20格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, gesturing to the audience, colorful lights, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p21",
+   "title": "第21格",
+   "scene": "close-up, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing under spotlight, holding microphone out to audience, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p22",
+   "title": "第22格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, arms raised on stage, audience silhouettes cheering, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p23",
+   "title": "第23格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, signing a flyer with a marker, backstage light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p24",
+   "title": "第24格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding up a signed flyer with a proud smile, warm light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p25",
+   "title": "第25格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing backstage with a calm smile, soft light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p26",
+   "title": "第26格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, walking out of the backstage door, sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p27",
+   "title": "第27格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, taping a flyer next to the mirror, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p28",
+   "title": "第28格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, adjusting her uniform in front of the mirror, daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p29",
+   "title": "第29格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, walking in the hallway with a confident stride, backlit by windows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p30",
+   "title": "第30格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing while walking down the corridor, soft light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p31",
+   "title": "第31格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing before the mirror, sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p32",
+   "title": "第32格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, laughing alone in front of the mirror, evening glow, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "今日から私、芸能人になる！",
+      "zh": "今天起我就是艺人了！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "まあ、当然の流れね。",
+      "zh": "嘛，这是当然的走向。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "みなさん、こんにちは！",
+      "zh": "大家好！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "私は天才よ！",
+      "zh": "我是天才哦！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "え、これ…配られたの？",
+      "zh": "诶，这个……发出去了？"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p09",
+    "p10"
+   ],
+   "dialogue": {
+    "p09": [
+     {
+      "kind": "speech",
+      "text": "まあ、見てなさい。",
+      "zh": "嘛，看着吧。"
+     }
+    ],
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "私は天才、天然天才！",
+      "zh": "我是天才，天然天才！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p11",
+    "p12"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "笑ったな？ 覚えておきなさい！",
+      "zh": "笑了吧？给我记住！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p13",
+    "p14"
+   ],
+   "dialogue": {
+    "p13": [
+     {
+      "kind": "speech",
+      "text": "…出丑、ね。いいわ。",
+      "zh": "……出丑啊。行啊。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p15",
+    "p16"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "これ、このままでお願いします。",
+      "zh": "这个，请原样使用。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p17",
+    "p18"
+   ],
+   "dialogue": {
+    "p17": [
+     {
+      "kind": "speech",
+      "text": "天然天才、天然天才…",
+      "zh": "天然天才、天然天才……"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p19",
+    "p20"
+   ],
+   "dialogue": {
+    "p19": [
+     {
+      "kind": "speech",
+      "text": "私は天然天才！",
+      "zh": "我是天然天才！"
+     }
+    ],
+    "p20": [
+     {
+      "kind": "speech",
+      "text": "天然も天才も、私よ！",
+      "zh": "天然和天才，都是我！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p21",
+    "p22"
+   ],
+   "dialogue": {
+    "p21": [
+     {
+      "kind": "speech",
+      "text": "せーの、天然天才！",
+      "zh": "预备——天然天才！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p23",
+    "p24"
+   ],
+   "dialogue": {
+    "p23": [
+     {
+      "kind": "speech",
+      "text": "サインはここね。",
+      "zh": "签名签这里哦。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p25",
+    "p26"
+   ],
+   "dialogue": {
+    "p25": [
+     {
+      "kind": "speech",
+      "text": "デビューは、覚えられることよ。",
+      "zh": "出道，就是被记住。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p27",
+    "p28"
+   ],
+   "dialogue": {
+    "p27": [
+     {
+      "kind": "speech",
+      "text": "今日も、天然天才！",
+      "zh": "今天也是天然天才！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p29",
+    "p30"
+   ],
+   "dialogue": {
+    "p29": [
+     {
+      "kind": "speech",
+      "text": "あれは計算よ。",
+      "zh": "那是算好的。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 16,
+   "caption": "第16页",
+   "panels": [
+    "p31",
+    "p32"
+   ],
+   "dialogue": {
+    "p31": [
+     {
+      "kind": "speech",
+      "text": "天然天才、天然天才…",
+      "zh": "天然天才、天然天才……"
+     }
+    ],
+    "p32": [
+     {
+      "kind": "speech",
+      "text": "…やっぱり、最高ね。",
+      "zh": "……果然，最棒了。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  }
+ ],
+ "seed": 20260214,
+ "canvas": {
+  "width": 864,
+  "height": 1536,
+  "note": "9:16 hot comic"
+ },
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw, extreme close-up, face filling the frame, cropped head, tight face shot, solid color background, blank background, empty background, plain backdrop, flat background, single color background, oversized object, giant card",
+ "loras": [
+  {
+   "name": "anima-highres-aesthetic-boost.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": ""
+  },
+  {
+   "name": "anima-rl-v0.1.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": ""
+  },
+  {
+   "name": "habeli_flat_style_v4.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": ""
+  },
+  {
+   "name": "鬼针草2.safetensors",
+   "strength_model": 0.6,
+   "strength_clip": 0.6,
+   "enabled": true,
+   "trigger": "@m8style"
+  }
+ ],
+ "loraPreset": {
+  "id": "0280b6b4-0f5a-41c9-a130-8b7cfdb8159f",
+  "name": "鬼针草平涂高完成度RL",
+  "revision": 2
+ }
+}

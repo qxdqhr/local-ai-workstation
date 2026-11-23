@@ -103,6 +103,18 @@ test('customTopicOf：填了题目就跳过热点池，设定拼在标题后', (
   assert.match(topic!.title, /【设定补充】三个人玩 UNO/);
   assert.equal(topic!.date, '2026-11-23');
   assert.equal(topic!.state, 'pending');
+  /*
+   * id 的尾巴会被拿去当项目名（hot-MMDD-<id 尾 6 位>），
+   * 所以标题里的标点（Re;IRIS 的分号）必须被吃掉，否则建项目报「项目名不合法」。
+   */
+  const tail = topic!.id.slice(-6);
+  assert.match(tail, /^[A-Za-z0-9_一-龥-]+$/, `项目名片段不合法：${tail}`);
+
+  const punctuated = customTopicOf(
+    { ...base, custom: { title: '初星学园 Re;IRIS · UNO 对决' } },
+    new Date(2026, 10, 23, 9, 0, 0),
+  );
+  assert.doesNotMatch(punctuated!.id, /[;:·、。，\s]/, `id 里不该留标点：${punctuated!.id}`);
 });
 
 test('validateHotVideoSchedulePatch：自定义题目必填且有长度上限', () => {
