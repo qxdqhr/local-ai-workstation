@@ -30,6 +30,7 @@ import type { RunSummary } from "./comic-runs.tsx";
 import ProgressStrip from "./comic-progress.tsx";
 
 import ComicMatrix from './comic-matrix.tsx';
+import { ComicLayout } from './comic-layout.tsx';
 import ComicQueue from './comic-queue.tsx';
 import { ComicLeftTabs } from './comic-left-tabs';
 import { composeFingerprint } from './compose-fingerprint.ts';
@@ -41,7 +42,7 @@ import { sameView } from './view-match.ts';
  */
 // ---------------------------------------------------------------- 接口类型
 
-type Tab = "panels" | "pages" | "contact" | "matrix";
+type Tab = "panels" | "pages" | "contact" | "matrix" | "layout";
 /** 左栏内部分区。与右栏的 Tab 各自独立 */
 type LeftTab = "group" | "settings" | "lora" | "persona" | "actions";
 
@@ -123,7 +124,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
 
   /** 左右方向键在 tab 之间移动（ARIA APG 的 tabs 模式）。Home/End 跳到首尾。 */
   function onTabKeyDown(e: React.KeyboardEvent) {
-    const order: Tab[] = ["panels", "pages", "contact", "matrix"];
+    const order: Tab[] = ["panels", "pages", "layout", "contact", "matrix"];
     const i = order.indexOf(tab);
     let next: Tab | null = null;
     if (e.key === "ArrowRight") next = order[(i + 1) % order.length];
@@ -151,7 +152,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
     const params = new URLSearchParams(parseRoute(workspaceRoute).search);
     setCurrentRun(params.get('run') || null);
     const nextTab = params.get('tab');
-    setTabState(nextTab === 'pages' || nextTab === 'contact' || nextTab === 'matrix' ? nextTab : 'panels');
+    setTabState(nextTab === 'pages' || nextTab === 'layout' || nextTab === 'contact' || nextTab === 'matrix' ? nextTab : 'panels');
     const panel = params.get('panel');
     pendingDeepLink.current = panel;
     setOpenPanel(panel);
@@ -764,6 +765,12 @@ export default function ComicWorkspace({ project }: { project: string }) {
       label: "成品图",
       count: `${detail?.pages.filter((p) => p.image).length ?? 0}/${detail?.pages.length ?? 0}`,
       srCount: `（${detail?.pages.filter((p) => p.image).length ?? 0} / ${detail?.pages.length ?? 0} 页已拼）`,
+    },
+    {
+      key: "layout",
+      label: "排版",
+      count: `${detail?.pages.length ?? 0} 页`,
+      srCount: `（${detail?.pages.length ?? 0} 页，可改每页格数与版式）`,
     },
     {
       key: "contact",
@@ -1386,6 +1393,20 @@ export default function ComicWorkspace({ project }: { project: string }) {
                 onCompose={() => void run("compose")}
                 composeDisabled={running || !!busy || generatedCount < draft.panels.length}
               />
+            </div>
+
+            <div
+              className="min-h-[200px]"
+              role="tabpanel"
+              id="tabpanel-layout"
+              aria-labelledby="tab-layout"
+              hidden={tab !== "layout"}
+            >
+              {/*
+                排版（2026-11-23）：出图分辨率是按格子反推的，所以版式必须先定。
+                以前只能跑 CLI plan-pages，现在这里能改。
+              */}
+              <ComicLayout project={project} run={currentRun} onApplied={() => void loadDetail()} />
             </div>
 
             <div

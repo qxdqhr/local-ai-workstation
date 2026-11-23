@@ -14,6 +14,23 @@ export const comicClient = {
   save: (name: string, run: string | null, spec: ComicSpec) => mutate<{ ok: boolean }>('comic', namePath('comic', name) + runQuery(run), { spec }, 'PUT', name),
   generate: (name: string, run: string | null, action: string, extra: Record<string, unknown>) => mutate<{ job?: Job; validation?: Detail['validation']; drift?: DriftReport }>('comic', '/comic/jobs', { project: name, run, action, ...extra }, 'POST', name),
   cancel: (id: string) => mutate<void>('comic', `/comic/jobs/${encodeURIComponent(id)}`, undefined, 'DELETE'),
+  /**
+   * 排版（2026-11-23）：读每页格数/版式；改完让 core 重算 cells 与每格分辨率。
+   * 只写 comic.json，不动图片 —— 需要重出的格由返回值 needRegen 提示。
+   */
+  layout: (name: string, run: string | null, signal?: AbortSignal) =>
+    request<{ ok: boolean; pages: Array<{ page: number; panels: string[]; layout: string; options: string[] }>; layoutOptions: string[] }>(
+      `/comic/layout?project=${encodeURIComponent(name)}${run ? `&run=${encodeURIComponent(run)}` : ''}`,
+      { signal },
+    ),
+  applyLayout: (name: string, run: string | null, counts: number[], layouts: Array<string | null>) =>
+    mutate<{ ok: boolean; pages: Array<{ page: number; count: number; layout: string; panels: string[] }>; needRegen: string[]; notes: string[] }>(
+      'comic',
+      '/comic/layout',
+      { project: name, run, counts, layouts },
+      'POST',
+      name,
+    ),
 };
 export const scriptClient = {
   detail: (name: string, signal?: AbortSignal) => request<{ script: ComicScript; handedOff: boolean }>(namePath('script', name), { signal }),

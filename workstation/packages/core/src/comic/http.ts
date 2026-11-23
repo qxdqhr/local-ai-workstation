@@ -5,6 +5,7 @@
  */
 
 import fs from "node:fs";
+import { applyPagePlanCounts, describePages } from './layout-plan.ts';
 import path from "node:path";
 import { Readable } from "node:stream";
 import { createLogger } from "../log.ts";
@@ -348,6 +349,35 @@ export async function comicJobsGet(request: Request): Promise<Response> {
 }
 
 const ASYNC_ACTIONS: ComicJobAction[] = ["generate", "compose", "contact"];
+
+/** GET /comic/layout?project=&run= —— 当前每页格数/版式 + 可选版式 */
+export function comicLayoutGet(request: Request): Response {
+  try {
+    const url = new URL(request.url, 'http://127.0.0.1');
+    const project = url.searchParams.get('project') ?? '';
+    const run = url.searchParams.get('run') ?? '';
+    const view = resolveView(project, run === '' ? null : run);
+    return Response.json({ ok: true, ...describePages(view.specPath) });
+  } catch (error) {
+    return fail(error, 400);
+  }
+}
+
+/** POST /comic/layout —— 改每页格数/版式，重算 cells 与每格分辨率 */
+export async function comicLayoutPost(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    const project = String(body.project ?? '');
+    const run = body.run == null || body.run === '' ? null : String(body.run);
+    const view = resolveView(project, run);
+    const counts = Array.isArray(body.counts) ? body.counts.map((n) => Number(n)) : [];
+    const layouts = Array.isArray(body.layouts) ? body.layouts.map((item) => (item == null ? null : String(item))) : [];
+    const result = applyPagePlanCounts(view.specPath, { counts, layouts });
+    return Response.json(result, { status: result.ok ? 200 : 400 });
+  } catch (error) {
+    return fail(error, 400);
+  }
+}
 
 export async function comicJobsPost(request: Request): Promise<Response> {
   try {
