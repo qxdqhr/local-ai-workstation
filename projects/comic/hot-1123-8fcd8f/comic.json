@@ -1,0 +1,570 @@
+{
+ "title": "莉波涨价了",
+ "character_tag": "himezaki_rinami",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, standing at a classroom door holding a small blackboard with both hands, blocking the way, warm sunset light through windows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, writing detailed price items on a small blackboard with chalk, serious expression, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, holding out her palm with a few coins placed on it, looking down at the coins with a slightly frozen smile, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, slipping coins into a small coin purse, forced gentle smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, raising one finger with a businesslike smile, a textbook on the desk, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, staring at a calculator held out toward her, eyebrows slightly twitching, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, glancing sideways at a small notebook with a complicated expression, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, walking confidently down the hallway with one hand raised, mouth open as if speaking loudly, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "medium shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, holding her forehead after bumping into a door frame, notebook and papers scattered on the floor around her, comical pained expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, receiving a sheet of paper from off-screen, eyes wide in surprise, hallway background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, looking down at a single coin in her palm, fingers slowly closing around it, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, gently pushing coins back into an open hand, face slightly flushed, eyes lowered, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, holding a torn page and staring at its back side, eyes wide, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, folding a piece of paper and tucking it into her pocket, soft smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, handing an eraser forward with a warm smile, a small notebook held out toward her from off-screen, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, closing a small notebook and placing it on a desk, looking out the window at the sunset, long shadows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "今日から手数料百円よ。",
+      "zh": "今天起手续费一百日元哦。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p02"
+   ],
+   "dialogue": {
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "えんぴつ百円、教えるのは五百円。",
+      "zh": "铅笔一百，讲题五百。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p03"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "え、本当に払うの？",
+      "zh": "诶，真的付钱？"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p04"
+   ],
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p05"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "解くのは五百円、励ましは百円。",
+      "zh": "解题五百，鼓励一百。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p06"
+   ],
+   "dialogue": {
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "励まし、いらないの？",
+      "zh": "鼓励，不要吗？"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p07"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "ちょっと、それ何？",
+      "zh": "等等，那是什么？"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p08",
+    "p09"
+   ],
+   "dialogue": {
+    "p08": [
+     {
+      "kind": "speech",
+      "text": "私の株価は上がってるの！",
+      "zh": "我的股价在涨哦！"
+     }
+    ],
+    "p09": [
+     {
+      "kind": "speech",
+      "text": "いたた…。",
+      "zh": "好痛…。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p10"
+   ],
+   "dialogue": {
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "え…いいの？",
+      "zh": "诶…可以吗？"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p11"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "励まし…百円ね。",
+      "zh": "鼓励…一百日元。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p12"
+   ],
+   "dialogue": {
+    "p12": [
+     {
+      "kind": "speech",
+      "text": "これ、いらない。でも…また来て。",
+      "zh": "这个不用。但…再来哦。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p13"
+   ],
+   "dialogue": {
+    "p13": [
+     {
+      "kind": "speech",
+      "text": "こんなに…払ってたの。",
+      "zh": "居然…付了这么多。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p14"
+   ],
+   "dialogue": {
+    "p14": [
+     {
+      "kind": "speech",
+      "text": "値上げは、なし。ただし、甘えさせ",
+      "zh": "涨价取消。但是，让我撒个娇。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p15"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "昨日払ったから、今日はサービス。",
+      "zh": "昨天付过了，今天算赠送。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p16"
+   ],
+   "dialogue": {
+    "p16": [
+     {
+      "kind": "speech",
+      "text": "明日も、タダでいいや。",
+      "zh": "明天也免费好了。"
+     }
+    ]
+   },
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
+   ]
+  }
+ ],
+ "seed": 20260214,
+ "canvas": {
+  "width": 864,
+  "height": 1536,
+  "note": "9:16 hot comic"
+ },
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw, extreme close-up, face filling the frame, cropped head, tight face shot, solid color background, blank background, empty background, plain backdrop, flat background, single color background, oversized object, giant card",
+ "loras": [
+  {
+   "name": "Aesthetic compositionV0.8.safetensors",
+   "strength_model": 1,
+   "strength_clip": 1,
+   "enabled": true,
+   "trigger": "masterpiece, best quality, very aesthetic"
+  },
+  {
+   "name": "anima_0mut4ts_v1.0-epoch32.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": "@0mut4ts"
+  },
+  {
+   "name": "asou(asabu202)_style_lora.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": "@asabu202"
+  }
+ ],
+ "loraPreset": {
+  "id": "295728a6-b4d9-4cd2-b1ad-9d89db6908b5",
+  "name": "美学构图+0mut4ts 画风+麻生 / asabu202 画风",
+  "revision": 1
+ }
+}

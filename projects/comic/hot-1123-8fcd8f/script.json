@@ -1,0 +1,302 @@
+{
+ "theme": "温柔大姐姐莉波突然宣布“帮忙要收费”，却在被后辈认真执行规则后，自己先破了功。",
+ "characterTags": [
+  "himezaki_rinami"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "莉波涨价了",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场，莉波举着收费小黑板堵在门口。",
+   "plot": "放学后教室门口，莉波举着写有“本日より手数料100円〜”的小黑板，微笑着挡住后辈去路，后辈手里橡皮掉在地上。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, standing at a classroom door holding a small blackboard with both hands, blocking the way, warm sunset light through windows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "今日から手数料百円よ。",
+       "zh": "今天起手续费一百日元哦。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境，莉波把收费规则写在黑板上，后辈围观。",
+   "plot": "莉波在黑板上认真写“借橡皮100円、讲题500円”，表情像在发布重要公告。",
+   "panels": [
+    {
+     "id": "p02",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, writing detailed price items on a small blackboard with chalk, serious expression, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "えんぴつ百円、教えるのは五百円。",
+       "zh": "铅笔一百，讲题五百。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾，后辈真的掏出硬币要付钱。",
+   "plot": "后辈把硬币放在莉波手心，莉波笑容微微僵住。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, holding out her palm with a few coins placed on it, looking down at the coins with a slightly frozen smile, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "え、本当に払うの？",
+       "zh": "诶，真的付钱？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调，莉波收下硬币，勉强维持笑容。",
+   "plot": "莉波把硬币放进小钱包，笑容有点僵。",
+   "panels": [
+    {
+     "id": "p04",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, slipping coins into a small coin purse, forced gentle smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪，后辈来问数学题，莉波报价并附加鼓励费。",
+   "plot": "后辈拿着习题本过来，莉波竖起手指报价“解题五百，鼓励一百”。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, raising one finger with a businesslike smile, a textbook on the desk, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "解くのは五百円、励ましは百円。",
+       "zh": "解题五百，鼓励一百。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级，后辈掏出计算器认真还价“鼓励可以不要吗”。",
+   "plot": "后辈拿出计算器按数字，莉波看着计算器笑容裂开。",
+   "panels": [
+    {
+     "id": "p06",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, staring at a calculator held out toward her, eyebrows slightly twitching, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "励まし、いらないの？",
+       "zh": "鼓励，不要吗？",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔，后辈拿出记账本认真记录“莉波前辈债权”。",
+   "plot": "后辈摊开小本子记账，莉波瞄到“债权”二字，表情微妙。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, glancing sideways at a small notebook with a complicated expression, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "ちょっと、それ何？",
+       "zh": "等等，那是什么？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合，莉波在走廊大声练习“我的发行价上调了”，被全班听见并撞上门框。",
+   "plot": "莉波边走边大声练习台词，撞上门框，笔记本飞出去，价格表散一地，后辈捡起来念出声。",
+   "panels": [
+    {
+     "id": "p08",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, walking confidently down the hallway with one hand raised, mouth open as if speaking loudly, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "私の株価は上がってるの！",
+       "zh": "我的股价在涨哦！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p09",
+     "scene": "medium shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, holding her forehead after bumping into a door frame, notebook and papers scattered on the floor around her, comical pained expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "いたた…。",
+       "zh": "好痛…。",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面，后辈把捡到的价格表还给她，并说“我们会好好付钱的”。",
+   "plot": "后辈捡起价格表递给莉波，认真说“规则我们遵守”，莉波愣住。",
+   "panels": [
+    {
+     "id": "p10",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, receiving a sheet of paper from off-screen, eyes wide in surprise, hallway background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "え…いいの？",
+       "zh": "诶…可以吗？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近，后辈又递来一枚硬币说“这是今天的鼓励费”。",
+   "plot": "后辈把硬币放在莉波手心，说“请鼓励我”，莉波握紧硬币。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, looking down at a single coin in her palm, fingers slowly closing around it, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "励まし…百円ね。",
+       "zh": "鼓励…一百日元。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮，莉波把硬币一枚枚塞回后辈手里，只小声说“这个不用，但…再来”。",
+   "plot": "莉波低头把硬币塞回去，声音越来越小。",
+   "panels": [
+    {
+     "id": "p12",
+     "scene": "close-up, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, gently pushing coins back into an open hand, face slightly flushed, eyes lowered, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "これ、いらない。でも…また来て。",
+       "zh": "这个不用。但…再来哦。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满，莉波独自回到教室撕价格表，发现背面写满后辈的“已付款记录”，愣住苦笑。",
+   "plot": "莉波撕下价格表，翻过来看到背面密密麻麻的“已付”记录，愣住。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, holding a torn page and staring at its back side, eyes wide, classroom background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "こんなに…払ってたの。",
+       "zh": "居然…付了这么多。",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾，莉波把撕下的纸折好收进口袋，轻声说“涨价取消，但可以撒娇”。",
+   "plot": "莉波把纸折好放进口袋，露出温柔又有点不好意思的笑。",
+   "panels": [
+    {
+     "id": "p14",
+     "scene": "wide shot, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, folding a piece of paper and tucking it into her pocket, soft smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "値上げは、なし。ただし、甘えさせ",
+       "zh": "涨价取消。但是，让我撒个娇。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子，第二天后辈来借橡皮，莉波免费递过去，后辈递回记账本说“昨天已付”。",
+   "plot": "莉波把橡皮递给后辈，后辈翻开记账本指着一行字，莉波笑出声。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, handing an eraser forward with a warm smile, a small notebook held out toward her from off-screen, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "昨日払ったから、今日はサービス。",
+       "zh": "昨天付过了，今天算赠送。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点，莉波在空教室合上记账本，窗外夕阳。",
+   "plot": "莉波合上后辈的记账本，放在桌上，望向窗外。",
+   "panels": [
+    {
+     "id": "p16",
+     "scene": "wide angle, himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform, closing a small notebook and placing it on a desk, looking out the window at the sunset, long shadows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "himezaki_rinami",
+       "text": "明日も、タダでいいや。",
+       "zh": "明天也免费好了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "消息称Anthropic将上调发行价",
+  "url": "https://m.baidu.com/s?word=%E6%B6%88%E6%81%AF%E7%A7%B0Anthropic%E5%B0%86%E4%B8%8A%E8%B0%83%E5%8F%91%E8%A1%8C%E4%BB%B7&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-d9c28fcd8f",
+  "generatedAt": "2026-11-23T10:01:28.781Z",
+  "cast": [
+   "himezaki_rinami"
+  ]
+ }
+}
