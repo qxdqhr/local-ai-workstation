@@ -45,3 +45,29 @@
 
 方舟 13 人（amiya/chen/exusiai/texas/w/kaltsit/nian/dusk/silverash/surtr/skadi_alter/muelsyse）
 与 Vocaloid 3 人没有单一官方立绘页可比，本轮不核；要核需要另找官方立绘来源。
+
+
+---
+
+## 处理结果（2026-11-23，按「全部按官方修改」执行）
+
+改动 9 条，`promptlib.character` 与 `prompts.json` 两边同步（脚本校验逐条一致）：
+
+| key | 新串要点 |
+| --- | --- |
+| hanami_saki | auburn / reddish brown hair、double bun、blue eyes |
+| himezaki_rinami | long light brown hair、side braid、**violet eyes**（原 purple hair + green eyes 两处都错） |
+| shizuku_sumika | long light orange hair、green eyes（原 short silver 完全不符） |
+| tsukimura_temari | dark green hair、green eyes |
+| hanami_ume | **short** light brown wavy hair、ahoge、**amber eyes**、pink cardigan |
+| asari_sensei | 去掉 glasses，补 green skirt |
+| saki_and_kotone | auburn + blonde twin braids（不再有 light blue） |
+| ume_and_kotone | light brown **short** + blonde twin braids |
+| saki_and_ume | auburn + light brown **short** |
+
+验证：新串各出一张图（`out/ref/verify-fixed.png`、`asari-verify.png`），
+发色/瞳色/发型与官方立绘一致（rinami 浅棕长直+侧辫+紫瞳、sumika 橙金长发+绿瞳、
+ume 浅栗短卷+呆毛+琥珀瞳、saki 赤棕双丸子、temari 墨绿长发、asari 紫瞳无眼镜）。
+
+**注意**：这次只改了词库；历史项目里已出的图仍是旧外观，
+需要重出的得单独跑 `comic gen --only ...`。

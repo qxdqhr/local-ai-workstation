@@ -22,13 +22,13 @@
   "note": "896x1152 是既有出图的主力尺寸。漫画单页内含四格，故沿用竖版整页；由 PIL 叠对话框，不让模型写字。"
  },
  "character": {
-  "hanami_saki": "hanami_saki, gakuen_idolmaster, 1girl, solo, red hair, blue eyes, double bun, sidelocks, energetic",
+  "hanami_saki": "hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic",
   "fujita_kotone": "fujita kotone, gakuen_idolmaster, 1girl, solo, blonde hair, yellow hair, twin braids, black hair ribbons, bangs, amber eyes, hatsuboshi gakuen school uniform, idol",
-  "hanami_ume": "hanami ume, gakuen idolmaster, 1girl, solo, light brown hair, green eyes, long hair, ahoge, cheerful, little sister, pink cardigan, hatsuboshi gakuen school uniform",
+  "hanami_ume": "hanami_ume, gakuen_idolmaster, 1girl, solo, short light brown hair, wavy hair, ahoge, amber eyes, cheerful, little sister, pink cardigan, hatsuboshi gakuen school uniform",
   "kuramoto_china": "kuramoto_china, gakuen idolmaster, 1girl, solo, very long straight ash brown hair, hair past shoulders, side swept bangs, small side braid, gold laurel hair ornament, amber eyes, dark navy blazer, white blouse, blue ribbon, elegant, ojou-sama",
-  "himezaki_rinami": "himezaki_rinami, gakuen_idolmaster, 1girl, solo, long purple hair, green eyes, mature, gentle smile, hatsuboshi gakuen school uniform",
-  "shizuku_sumika": "shizuku_sumika, gakuen_idolmaster, 1girl, solo, short silver hair, green eyes, cool beauty, hatsuboshi gakuen school uniform",
-  "tsukimura_temari": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, long green hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform",
+  "himezaki_rinami": "himezaki_rinami, gakuen_idolmaster, 1girl, solo, long light brown hair, side braid, side bun, violet eyes, mature, gentle smile, hatsuboshi gakuen school uniform",
+  "shizuku_sumika": "shizuku_sumika, gakuen_idolmaster, 1girl, solo, long light orange hair, orange hair, green eyes, cool beauty, hatsuboshi gakuen school uniform",
+  "tsukimura_temari": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, tsundere, hatsuboshi gakuen school uniform",
   "arimura_mao": "arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform",
   "katsuragi_lilja": "katsuragi_lilja, gakuen_idolmaster, 1girl, solo, long grey hair, blue eyes, half up braid, hair ribbon, shy, hatsuboshi gakuen school uniform",
   "shinosawa_hiro": "shinosawa_hiro, gakuen idolmaster, 1girl, solo, long pale ash blonde hair, black hairpins, amber eyes, sleepy eyes, calm, hatsuboshi gakuen school uniform",
@@ -36,7 +36,7 @@
   "hataya_misuzu": "hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform",
   "amaya_tsubame": "amaya_tsubame, gakuen_idolmaster, 1girl, solo, very long black hair, high ponytail, blue eyes, necktie, arrogant, hatsuboshi gakuen school uniform",
   "hiiwatari_kanae": "hiiwatari_kanae, gakuen_idolmaster, 1girl, solo, long white hair, red eyes, cool beauty, hatsuboshi gakuen school uniform",
-  "asari_sensei": "neo_asari, gakuen_idolmaster, 1girl, solo, short brown hair, violet eyes, striped shirt, glasses, teacher, adult woman",
+  "asari_sensei": "neo_asari, gakuen_idolmaster, 1girl, solo, short brown hair, wavy hair, violet eyes, striped shirt, green skirt, teacher, adult woman",
   "amiya": "amiya_(arknights), arknights, 1girl, solo, long brown hair, blue eyes, rabbit ears, black jacket, white shirt, black skirt",
   "chen": "ch'en_(arknights), arknights, 1girl, solo, long blue hair, red eyes, dragon horns, dragon tail, black jacket, white shirt, yellow necktie",
   "exusiai": "exusiai_(arknights), arknights, 1girl, solo, red hair, yellow eyes, traditional halo, detached wings, black jacket, white shirt",
@@ -52,9 +52,9 @@
   "hatsune_miku": "hatsune miku(vocaloid), 1girl, solo, vocaloid, teal hair, very long twintails, aqua eyes, sleeveless, necktie, black skirt, thighhighs",
   "megurine_luka": "megurine luka, vocaloid, 1girl, solo, long pink hair, side ponytail, blue eyes, hair ornament, black sleeveless top, detached sleeves, black skirt, thighhighs",
   "miku_and_luka": "hatsune miku(vocaloid) and megurine luka, 2girls, vocaloid, teal twin-tails and long pink hair, aqua eyes and blue eyes, school uniforms, yuri subtext",
-  "saki_and_kotone": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, red hair and light blue short hair, blue eyes, school idol uniforms, rivals",
-  "ume_and_kotone": "hanami ume and fujita kotone, 2girls, gakuen idolmaster, blonde long hair and light blue short hair, green eyes and blue eyes, school idol uniforms, senpai and kouhai",
-  "saki_and_ume": "hanami saki and hanami ume, 2girls, gakuen_idolmaster, red hair and brown long hair, sisters, school idol uniforms"
+  "saki_and_kotone": "hanami saki and fujita kotone, 2girls, gakuen_idolmaster, auburn hair and blonde twin braids, blue eyes and amber eyes, school idol uniforms, rivals",
+  "ume_and_kotone": "hanami ume and fujita kotone, 2girls, gakuen_idolmaster, light brown short hair and blonde twin braids, school idol uniforms, sisters-like friends",
+  "saki_and_ume": "hanami saki and hanami ume, 2girls, gakuen_idolmaster, auburn hair and light brown short hair, sisters, school idol uniforms"
  },
  "style": {
   "anime_cel": "masterpiece, best quality, score_9, clean anime lineart, cel shading, flat colors, crisp outlines, bright saturated palette, smooth digital illustration, no text, no speech bubble, no watermark",
