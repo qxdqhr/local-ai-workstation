@@ -1,0 +1,299 @@
+{
+ "theme": "麻央认真执行“豹警官”人设，越执行越荒谬，最后把肚子认领成勋章。",
+ "characterTags": [
+  "arimura_mao"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "豹警官的勋章",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场——麻央戴警帽对镜敬礼，肚子崩开制服扣子，却先检查警徽歪没歪。",
+   "plot": "更衣室镜前，麻央一身豹警官cos，敬礼的瞬间扣子崩飞，她面不改色扶正警徽。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, wearing a police cap and belt over her uniform, saluting seriously in front of a full-length mirror, a button popped off her uniform and flying mid-air, belly slightly out, her other hand adjusting the badge, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "警徽が曲がってる。",
+       "zh": "警徽歪了。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境——同学笑她胖回原形，麻央嘴硬说这是“豹警官的威严”。",
+   "plot": "走廊上同学指着她肚子笑，麻央抱臂硬撑。",
+   "panels": [
+    {
+     "id": "p02",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing in a school hallway with arms crossed, chin up, forcing a cool expression while a classmate's blurry silhouette laughs in the background, natural daylight, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "これが豹警官の貫禄だ。",
+       "zh": "这是豹警官的威严。"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾——麻央宣布“减肥=削弱警力”，拒绝任何零食。",
+   "plot": "食堂前，麻央贴出自己手写的“警力维持计划”，把炸鸡列为违禁品。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing in front of a cafeteria notice board, slapping a handwritten poster onto it with a determined face, a tray of fried chicken visible at the edge of the frame, bright interior lighting, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "ダイエットは警力維持だ。",
+       "zh": "减肥就是维持警力。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——舞台排练，麻央摆酷pose肚子却咕咕叫，她硬说这是“警笛”。",
+   "plot": "舞台上麻央帅气定格，肚子响如警笛，她面不改色。",
+   "panels": [
+    {
+     "id": "p04",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, striking a dramatic pose on a small stage, one hand on her belly, eyes closed as if listening to something, stage lights glowing, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "サイレンだ、気にするな。",
+       "zh": "是警笛，别在意。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪——舞蹈练习因节食眩晕，麻央把眩晕解释成“酷帅的代价”。",
+   "plot": "练舞时麻央晃了一下，扶住把杆，嘴硬说这是酷帅的代价，下一秒栽进软垫。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, in a dance studio, holding onto a ballet barre with one hand, slightly swaying, sweat on forehead, forcing a cool smirk, mirror reflection behind, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "これが cool の代償…",
+       "zh": "这就是酷帅的代价……",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——麻央栽进软垫，同学以为她在练新动作纷纷模仿。",
+   "plot": "麻央脸朝下趴在软垫里，周围同学认真模仿她的“新动作”。",
+   "panels": [
+    {
+     "id": "p06",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, lying face-down on a gym mat with limbs sprawled, exhausted, while blurry classmates in the background copy her pose, bright studio light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔——麻央把炸鸡传单夹进“警力计划表”当反面教材，角落写满“只闻不吃”笔记。",
+   "plot": "麻央在计划表上贴传单，角落密密麻麻写满研究笔记，被自己撞见时慌张解释。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, sitting on a bench in the schoolyard, holding a flyer with fried chicken on it, writing tiny notes in the corner with a serious face, cherry blossom petals falling, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "これは敵の研究だ。",
+       "zh": "这是研究敌人。",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——麻央用警帽盖住便当，自称“扣押证物”，同学无语。",
+   "plot": "午休时麻央把警帽扣在别人的炸鸡便当上，严肃宣布扣押。",
+   "panels": [
+    {
+     "id": "p08",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, in a classroom, slamming her police cap over a lunch box on a desk, pointing at it with a stern face, a blurry classmate's shocked silhouette in the background, afternoon light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "証物は没収する。",
+       "zh": "证物没收。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面——梦中麻央以豹警官身份受勋，勋章是炸鸡，肚子把讲台顶翻。",
+   "plot": "麻央梦见自己在警局受勋，一排炸鸡鼓掌，敬礼时肚子顶翻讲台，惊醒。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing at a podium in a dreamlike police station, a giant fried chicken medal being placed around her neck, her belly pushing the podium over, a row of cartoon fried chickens clapping in the audience, surreal warm lighting, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "勲章が…揚げ物…？",
+       "zh": "勋章是……炸鸡？",
+       "tone": "惊讶"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近——麻央对朋友坦白怕被笑，朋友却递上炸鸡说“警官先补充警力”。",
+   "plot": "楼梯间麻央低头坦白，朋友递来一块炸鸡，她愣住。",
+   "panels": [
+    {
+     "id": "p10",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, sitting on a staircase with head lowered, a fried chicken piece being held out to her by a blurry hand from off-frame, soft afternoon light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "笑われるのが怖いだけだ。",
+       "zh": "我只是怕被笑。",
+       "tone": "害羞"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——炸鸡店麻央掏出卷尺量尺寸，认真算“一口=多少卡”，算到一半直接咬下去。",
+   "plot": "炸鸡店里，麻央用卷尺量炸鸡、按计算器，算到一半咬下，卷尺还举着。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, sitting in a booth at a fried chicken restaurant, holding a tape measure against a piece of fried chicken with one hand and a calculator with the other, brow furrowed in concentration, warm restaurant lighting, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "一口は…何キロカロリー…",
+       "zh": "一口是……多少卡……",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——麻央边嚼边用卷尺敲桌喊“再来一块”，全店侧目。",
+   "plot": "麻央嘴里塞满炸鸡，卷尺敲桌，大喊再来一块，朋友捂脸。",
+   "panels": [
+    {
+     "id": "p12",
+     "scene": "close-up, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, chewing a mouthful of fried chicken, using a tape measure to tap the table, cheeks puffed, confident grin, close-up on face, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "もう一枚！",
+       "zh": "再来一块！",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——麻央主动扣上警帽，宣布肚子是勋章不是罪证。",
+   "plot": "炸鸡店，麻央把警帽扣回头上，对朋友说出金句。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, sitting at the restaurant table, putting her police cap back on with a proud smile, empty plate in front of her, warm lighting, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "腹は勲章だ。",
+       "zh": "肚子是勋章。",
+       "tone": "认真"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——麻央回到同一面镜子前，警帽扣在肚子上，笑认“本警官的体型”。",
+   "plot": "更衣室镜前，麻央把警帽放在肚子上比对，露出释然的笑。",
+   "panels": [
+    {
+     "id": "p14",
+     "scene": "wide shot, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing in front of the same locker room mirror, placing her police cap on top of her belly, looking at the reflection with a relaxed smile, soft light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "これが本警官の体型だ。",
+       "zh": "这就是本警官的体型。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——舞台表演时肚子晃动，麻央把它编进动作，全场欢呼。",
+   "plot": "舞台上麻央跳舞，肚子自然晃动，她顺势加了个拍肚pose，观众沸腾。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, performing a dynamic dance move on stage, one hand patting her belly rhythmically, confident grin, stage lights shining, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：留白或余韵——麻央把传单折成警帽戴上，对镜头说下班，明天再减肥。",
+   "plot": "窗边麻央把炸鸡传单折成警帽戴在头上，微微一笑。",
+   "panels": [
+    {
+     "id": "p16",
+     "scene": "wide angle, arimura_mao, gakuen_idolmaster, 1girl, solo, short pink hair, purple eyes, athletic, tomboy, hatsuboshi gakuen school uniform, standing by an open window, wearing a paper police cap folded from a flyer on her head, gentle smile, wind blowing her short pink hair, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "arimura_mao",
+       "text": "本日は退勤、ダイエットは明日。",
+       "zh": "今天下班，明天再减肥。",
+       "tone": "轻快"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "网红“豹警官”胖回原形",
+  "url": "https://m.baidu.com/s?word=%E7%BD%91%E7%BA%A2%E2%80%9C%E8%B1%B9%E8%AD%A6%E5%AE%98%E2%80%9D%E8%83%96%E5%9B%9E%E5%8E%9F%E5%BD%A2&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-355f18b6ff",
+  "generatedAt": "2026-11-23T22:00:50.851Z",
+  "cast": [
+   "arimura_mao"
+  ]
+ }
+}
