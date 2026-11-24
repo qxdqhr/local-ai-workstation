@@ -219,27 +219,51 @@ async function cmdGen(args: Args): Promise<number> {
   console.log(`共 ${spec.panels.length} 格`);
   console.log("-".repeat(74));
 
-  if (!dryRun) {
-    const alive = await comfyAlive();
-    if (!alive) {
-      console.error("!! 连不上 ComfyUI (http://127.0.0.1:8188)。先跑 scripts\\start_comfyui_anima.ps1");
-      return 2;
-    }
-  }
-
   const { runGenWithChecks } = await import('./gen-pipeline.ts');
-  const checked = await runGenWithChecks({
-    specPath,
-    only,
-    force: flagBool(args, 'force'),
-    reshuffleSeed: flagBool(args, 'reshuffle'),
-    // dry-run 只看提示词，不做自检（自检会真的重跑格子）
-    flatRetry: !dryRun && flagBool(args, 'flat-retry'),
-    driftRetry: !dryRun && flagBool(args, 'drift-retry'),
-    driftMax: Number(flagStr(args, 'drift-max') ?? 3) || 3,
-    log: (line) => console.log(line),
-    onProgress: progressPrinter(),
-  });
+
+  /**
+   * 出图期间必须占住 GPU 租约（2026-11-24）。
+   *
+   * 之前 CLI 出图不拿租约，于是任何别的作业一结束都会触发 releaseIdle()，
+   * 把「服务管理器自己起的、没锁定的」ComfyUI 停掉 —— 30 分钟的批量出图跑到一半就断。
+   * 拿租约之后：releaseIdle 会直接让路，其它 GPU 作业也抢不进来。
+   */
+  const runOnce = async () => {
+    if (!dryRun) {
+      const alive = await comfyAlive();
+      if (!alive) {
+        // 自己把 ComfyUI 拉起来，不再要求用户先手动跑脚本
+        console.log("ComfyUI 没在听，先拉起服务…");
+        try {
+          const { ensureService } = await import('../services.ts');
+          await ensureService('comfyui');
+        } catch (err) {
+          console.error(`!! 拉起 ComfyUI 失败：${err instanceof Error ? err.message : String(err)}`);
+          throw err;
+        }
+      }
+    }
+    return runGenWithChecks({
+      specPath,
+      only,
+      force: flagBool(args, 'force'),
+      reshuffleSeed: flagBool(args, 'reshuffle'),
+      // dry-run 只看提示词，不做自检（自检会真的重跑格子）
+      flatRetry: !dryRun && flagBool(args, 'flat-retry'),
+      driftRetry: !dryRun && flagBool(args, 'drift-retry'),
+      driftMax: Number(flagStr(args, 'drift-max') ?? 3) || 3,
+      log: (line) => console.log(line),
+      onProgress: progressPrinter(),
+    });
+  };
+
+  let checked: Awaited<ReturnType<typeof runGenWithChecks>>;
+  if (dryRun) {
+    checked = await runOnce();
+  } else {
+    const { withGpuLease } = await import('../services.ts');
+    checked = await withGpuLease({ owner: 'comic', task: `cli:${project}`, phase: 'generate' }, runOnce);
+  }
   const result = checked.result;
 
   if (dryRun) {
