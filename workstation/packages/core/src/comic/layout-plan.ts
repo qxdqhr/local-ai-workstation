@@ -111,8 +111,26 @@ export function applyPagePlanCounts(specPath: string, input: PagePlanInput): Pag
   };
 }
 
-/** 给界面用：当前每页的格数/版式，以及该格数可选哪些版式。 */
-export function describePages(specPath: string): { pages: Array<{ page: number; panels: string[]; layout: string; options: string[] }>; layoutOptions: string[] } {
+/**
+ * 给界面用：当前每页的格数/版式、每页可选版式，以及**整份版式定义**。
+ *
+ * 版式定义直接下发（2026-11-24）：界面要画缩略图，但视图层只允许 import core 的类型、
+ * 不能 import 实现 —— 与其在 UI 里再抄一份表，不如让接口把数据带过去。
+ */
+export function describePages(specPath: string): {
+  pages: Array<{ page: number; panels: string[]; layout: string; options: string[] }>;
+  layoutOptions: string[];
+  layoutDefs: Array<{
+    id: string;
+    label: string;
+    cols: number;
+    rows: number;
+    cells: Array<[number, number, number, number]>;
+    colWeights?: number[];
+    rowWeights?: number[];
+    marginScale?: number;
+  }>;
+} {
   const { spec } = loadSpec(specPath);
   const layout: Layout = loadLayout(specPath);
   return {
@@ -123,6 +141,16 @@ export function describePages(specPath: string): { pages: Array<{ page: number; 
       options: layoutsForCount(page.panels.length),
     })),
     layoutOptions: Object.keys(PAGE_LAYOUTS),
+    layoutDefs: Object.values(PAGE_LAYOUTS).map((item) => ({
+      id: item.id,
+      label: item.label,
+      cols: item.cols,
+      rows: item.rows,
+      cells: item.cells,
+      ...(item.colWeights ? { colWeights: item.colWeights } : {}),
+      ...(item.rowWeights ? { rowWeights: item.rowWeights } : {}),
+      ...(item.marginScale != null ? { marginScale: item.marginScale } : {}),
+    })),
   };
 }
 

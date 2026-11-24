@@ -126,3 +126,7 @@ export { DEFAULT_INTERP, interpVideo } from "./animate-interp.ts";
 export type { AnimateInterpConfig, AnimateInterpMode } from "./animate-interp.ts";
 export { DEFAULT_BGM, bgmDir, listBgmFiles, mixBgm, normalizeBgm, resolveBgmFile } from "./bgm.ts";
 export type { BgmConfig, BgmFile, BgmMode } from "./bgm.ts";
+
+/** 拼页几何（2026-11-24）：版式表与格子计算，界面用来画版式缩略图。 */
+export { PAGE_LAYOUTS, layoutsForCount, computePageCells, panelCanvasFor } from './page-geometry.ts';
+export type { PageLayoutDef, PageCell } from './page-geometry.ts';

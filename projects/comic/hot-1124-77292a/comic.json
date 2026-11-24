@@ -1,0 +1,933 @@
+{
+ "title": "书包户口风波",
+ "character_tag": "juo_sena",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel_duo",
+ "persona": "1girl, solo, looking at viewer",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "第1格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, holding a school bag on her lap with a name sticker, marker in hand, soft afternoon light through classroom windows, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p02",
+   "title": "第2格",
+   "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing at the classroom door with a flat expression, holding a stack of printouts, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p03",
+   "title": "第3格",
+   "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a smartphone toward the viewer, stern look, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p04",
+   "title": "第4格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, writing excitedly in a notebook at her desk, sparkles in her eyes, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p05",
+   "title": "第5格",
+   "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, arms crossed, sharp gaze, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p06",
+   "title": "第6格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, tilting her head with a playful smile, finger on cheek, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p07",
+   "title": "第7格",
+   "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, pressing her temple with a tired sigh, eyes closed, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p08",
+   "title": "第8格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing on a chair holding up a notebook like a proclamation, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p09",
+   "title": "第9格",
+   "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, stacking flyers on a desk with a slightly annoyed look, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p10",
+   "title": "第10格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, drawing hearts on invitation cards with a sparkle pen, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p11",
+   "title": "第11格",
+   "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a card close to her face with wide eyes, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p12",
+   "title": "第12格",
+   "scene": "close-up, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, smiling brightly with a pen in hand, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p13",
+   "title": "第13格",
+   "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, looking at her phone with a subtle frown, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p14",
+   "title": "第14格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, raising a fist triumphantly with a grin, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p15",
+   "title": "第15格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, patting an invisible shoulder with a leader-like grin, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p16",
+   "title": "第16格",
+   "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, deadpan stare, holding a calculator, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p17",
+   "title": "第17格",
+   "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding phone out with a very serious expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p18",
+   "title": "第18格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, frozen mid-gesture with balloon in hand, eyes wide, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p19",
+   "title": "第19格",
+   "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, gesturing at the decorated classroom with a tense expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p20",
+   "title": "第20格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, looking down with a quiet expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p21",
+   "title": "第21格",
+   "scene": "close-up, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, tearing a card in half with a determined look, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p22",
+   "title": "第22格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, grabbing a hand reaching off-screen with a serious face, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p23",
+   "title": "第23格",
+   "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, looking at the viewer with a soft but serious gaze, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p24",
+   "title": "第24格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing alone in the corner letting air out of a balloon, face hidden, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p25",
+   "title": "第25格",
+   "scene": "medium shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, looking down with a gentle smile, holding a deflated balloon, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p26",
+   "title": "第26格",
+   "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, torn paper frozen in mid-air, eyes slightly widened, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p27",
+   "title": "第27格",
+   "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, writing a small note in the corner of the banner with a serious face, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p28",
+   "title": "第28格",
+   "scene": "wide angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, reading the banner corner with a surprised laugh, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p29",
+   "title": "第29格",
+   "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, glancing sideways with a calm expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p30",
+   "title": "第30格",
+   "scene": "wide shot, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, nodding with a bright, genuine smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p31",
+   "title": "第31格",
+   "scene": "low angle, juo_sena, gakuen_idolmaster, 1girl, solo, long blonde hair, pink streaks, yellow eyes, streaked hair, confident, hatsuboshi gakuen school uniform, standing alone by the window, looking out with a satisfied smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p32",
+   "title": "第32格",
+   "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, leaning against the doorframe with a faint smile, looking at the banner, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "caption": "第1页",
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "dialogue": {
+    "p01": [
+     {
+      "kind": "speech",
+      "text": "姓はどっちにする？",
+      "zh": "姓哪个好？"
+     }
+    ],
+    "p02": [
+     {
+      "kind": "speech",
+      "text": "カバンに戸籍はない。",
+      "zh": "书包没有户口。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 2,
+   "caption": "第2页",
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "dialogue": {
+    "p03": [
+     {
+      "kind": "speech",
+      "text": "この噂、もう広まってる。",
+      "zh": "这传闻已经传开了。"
+     }
+    ],
+    "p04": [
+     {
+      "kind": "speech",
+      "text": "ケーキは三段ね！",
+      "zh": "蛋糕要三层的！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 3,
+   "caption": "第3页",
+   "panels": [
+    "p05",
+    "p06"
+   ],
+   "dialogue": {
+    "p05": [
+     {
+      "kind": "speech",
+      "text": "問題は『未婚』のほう。",
+      "zh": "问题在“未婚”这头。"
+     }
+    ],
+    "p06": [
+     {
+      "kind": "speech",
+      "text": "翠、なに緊張してるの？",
+      "zh": "翠，你紧张什么？"
+     },
+     {
+      "kind": "speech",
+      "text": "あんたのじゃないでしょ。",
+      "zh": "又不是你的。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 4,
+   "caption": "第4页",
+   "panels": [
+    "p07",
+    "p08"
+   ],
+   "dialogue": {
+    "p07": [
+     {
+      "kind": "speech",
+      "text": "……話が通じない。",
+      "zh": "……跟你讲不通。"
+     }
+    ],
+    "p08": [
+     {
+      "kind": "speech",
+      "text": "『婚前パーティー』開催！",
+      "zh": "办“婚前派对”！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 5,
+   "caption": "第5页",
+   "panels": [
+    "p09",
+    "p10"
+   ],
+   "dialogue": {
+    "p09": [
+     {
+      "kind": "speech",
+      "text": "片付けまで私？",
+      "zh": "收拾也归我？"
+     }
+    ],
+    "p10": [
+     {
+      "kind": "speech",
+      "text": "招待状、百枚書いた！",
+      "zh": "邀请函写了一百张！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 6,
+   "caption": "第6页",
+   "panels": [
+    "p11",
+    "p12"
+   ],
+   "dialogue": {
+    "p11": [
+     {
+      "kind": "speech",
+      "text": "字が違う！『末婚』になってる！",
+      "zh": "字错了！“末婚”了！"
+     }
+    ],
+    "p12": [
+     {
+      "kind": "speech",
+      "text": "細かいことは気にしない！",
+      "zh": "细节别在意！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 7,
+   "caption": "第7页",
+   "panels": [
+    "p13",
+    "p14"
+   ],
+   "dialogue": {
+    "p13": [
+     {
+      "kind": "speech",
+      "text": "元記事、消えてる…",
+      "zh": "原帖删了……"
+     }
+    ],
+    "p14": [
+     {
+      "kind": "speech",
+      "text": "じゃあ私の勝ち！誰も否定できない",
+      "zh": "那我赢了！没人能辟谣！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 8,
+   "caption": "第8页",
+   "panels": [
+    "p15",
+    "p16"
+   ],
+   "dialogue": {
+    "p15": [
+     {
+      "kind": "speech",
+      "text": "翠は『本人代表』ね！",
+      "zh": "翠当“本人代表”！"
+     }
+    ],
+    "p16": [
+     {
+      "kind": "speech",
+      "text": "私、結婚もしてない。",
+      "zh": "我连婚都没结。"
+     },
+     {
+      "kind": "speech",
+      "text": "だから祝うのよ！",
+      "zh": "所以才要庆祝！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 9,
+   "caption": "第9页",
+   "panels": [
+    "p17",
+    "p18"
+   ],
+   "dialogue": {
+    "p17": [
+     {
+      "kind": "speech",
+      "text": "それ、本気で言ってる？",
+      "zh": "你是认真的？"
+     }
+    ],
+    "p18": [
+     {
+      "kind": "speech",
+      "text": "え……怒ってる？",
+      "zh": "诶……你生气了？"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 10,
+   "caption": "第10页",
+   "panels": [
+    "p19",
+    "p20"
+   ],
+   "dialogue": {
+    "p19": [
+     {
+      "kind": "speech",
+      "text": "このままじゃ、本当になる。",
+      "zh": "这样下去会成真的。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 11,
+   "caption": "第11页",
+   "panels": [
+    "p21",
+    "p22"
+   ],
+   "dialogue": {
+    "p21": [
+     {
+      "kind": "speech",
+      "text": "全部、止める。",
+      "zh": "全部停掉。"
+     }
+    ],
+    "p22": [
+     {
+      "kind": "speech",
+      "text": "待って。お願い。",
+      "zh": "等一下，拜托。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 12,
+   "caption": "第12页",
+   "panels": [
+    "p23",
+    "p24"
+   ],
+   "dialogue": {
+    "p23": [
+     {
+      "kind": "speech",
+      "text": "本当は気にしてる？",
+      "zh": "其实很在意吧？"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 13,
+   "caption": "第13页",
+   "panels": [
+    "p25",
+    "p26"
+   ],
+   "dialogue": {
+    "p25": [
+     {
+      "kind": "speech",
+      "text": "一人じゃ騒げないから、翠を巻き込",
+      "zh": "一个人闹不起来，才拉上你。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 14,
+   "caption": "第14页",
+   "panels": [
+    "p27",
+    "p28"
+   ],
+   "dialogue": {
+    "p28": [
+     {
+      "kind": "speech",
+      "text": "『次は直接言え』って……先に書か",
+      "zh": "“下次直接说”……被抢先了！"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 15,
+   "caption": "第15页",
+   "panels": [
+    "p29",
+    "p30"
+   ],
+   "dialogue": {
+    "p29": [
+     {
+      "kind": "speech",
+      "text": "次は回りくどいの禁止。",
+      "zh": "下次别拐弯抹角。"
+     }
+    ],
+    "p30": [
+     {
+      "kind": "speech",
+      "text": "うん、次は直に言う。",
+      "zh": "嗯，下次直接说。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  },
+  {
+   "page": 16,
+   "caption": "第16页",
+   "panels": [
+    "p31",
+    "p32"
+   ],
+   "dialogue": {
+    "p32": [
+     {
+      "kind": "speech",
+      "text": "次は直接言え。断らないから。",
+      "zh": "下次直接说，我不会拒绝。"
+     }
+    ]
+   },
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  }
+ ],
+ "seed": 20260214,
+ "canvas": {
+  "width": 864,
+  "height": 1536,
+  "note": "9:16 hot comic"
+ },
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished, kissing, embrace, nsfw, extreme close-up, face filling the frame, cropped head, tight face shot, solid color background, blank background, empty background, plain backdrop, flat background, single color background, oversized object, giant card",
+ "loras": [
+  {
+   "name": "Aesthetic compositionV0.8.safetensors",
+   "strength_model": 1,
+   "strength_clip": 1,
+   "enabled": true,
+   "trigger": "masterpiece, best quality, very aesthetic"
+  },
+  {
+   "name": "anima_0mut4ts_v1.0-epoch32.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": "@0mut4ts"
+  },
+  {
+   "name": "asou(asabu202)_style_lora.safetensors",
+   "strength_model": 0.8,
+   "strength_clip": 0.8,
+   "enabled": true,
+   "trigger": "@asabu202"
+  }
+ ],
+ "loraPreset": {
+  "id": "295728a6-b4d9-4cd2-b1ad-9d89db6908b5",
+  "name": "美学构图+0mut4ts 画风+麻生 / asabu202 画风",
+  "revision": 1
+ }
+}

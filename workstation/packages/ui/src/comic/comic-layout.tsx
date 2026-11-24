@@ -1,38 +1,86 @@
 'use client';
 
 /**
- * 排版 tab（2026-11-23，A+B 档）。
+ * 排版 tab（2026-11-24：A+B 档 + 版式画廊）。
  *
  * 为什么要有这一步：出图分辨率是「按格子像素反推」的，格子怎么切决定了每格出多大，
  * 所以版式必须在出图之前定下来。以前版式全自动（按写稿给的格数套默认模板），
  * 界面上没有入口 —— 想换「上下两格 ↔ 左右两格」只能去跑 CLI。
  *
- * 现在能做的：改每页格数、换版式、把某一格在页间前后移动、拆分/合并页面。
+ * 现在能做的：改每页格数、从**版式画廊**里挑分格（含大格压场、准出血、跨格），
+ * 把某一格在页间前后移动、拆分/合并页面。
  * 改完重算格子与每格分辨率，并把「因为比例变了需要重出」的格列出来，不自动烧 GPU。
+ *
+ * 版式定义由接口下发（`/comic/layout` 的 `layoutDefs`）—— 视图层只允许 import core 的**类型**，
+ * 不能 import 实现，所以缩略图的数据也走接口，界面里不再抄第二份版式表。
  */
 
-import { useCallback, useEffect, useState } from 'react';
-import { Button, Field, Select } from '../primitives';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Button, Select } from '../primitives';
 import { comicClient } from '../shared/api/domain-clients';
 
-interface PageRow {
-  page: number;
-  panels: string[];
-  layout: string;
-  options: string[];
+const MAX_PANELS = 4;
+
+interface LayoutDef {
+  id: string;
+  label: string;
+  cols: number;
+  rows: number;
+  cells: Array<[number, number, number, number]>;
+  colWeights?: number[];
+  rowWeights?: number[];
+  marginScale?: number;
 }
 
-const LAYOUT_LABEL: Record<string, string> = {
-  '1': '满版一格',
-  '2-v': '上下两格',
-  '2-h': '左右两格',
-  '3-v': '竖排三格',
-  '3-h': '横排三格',
-  '4': '田字四格',
-  'hero-top': '上大一格 + 下两格',
-};
+/** 按格数与 core 的规则给候选（顺序与 core 的 layoutsForCount 一致：默认在下发顺序里排前） */
+function optionsForCount(defs: LayoutDef[], count: number): string[] {
+  return defs.filter((item) => item.cells.length === count).map((item) => item.id);
+}
 
-const MAX_PANELS = 4;
+function LayoutThumb({
+  def,
+  active,
+  onClick,
+}: {
+  def: LayoutDef;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const cols = def.colWeights?.length === def.cols ? def.colWeights : Array(def.cols).fill(1);
+  const rows = def.rowWeights?.length === def.rows ? def.rowWeights : Array(def.rows).fill(1);
+  const colSum = cols.reduce((sum, value) => sum + value, 0);
+  const rowSum = rows.reduce((sum, value) => sum + value, 0);
+  const span = (list: number[], from: number, count: number) =>
+    list.slice(from, from + count).reduce((sum, value) => sum + value, 0);
+
+  return (
+    <button
+      type="button"
+      title={def.label}
+      aria-label={`版式 ${def.label}`}
+      aria-pressed={active}
+      onClick={onClick}
+      className={`relative h-[74px] w-[54px] rounded border p-[4px] ${
+        active ? 'border-ws-brand bg-ws-raised' : 'border-ws-border hover:border-ws-dim'
+      }`}
+    >
+      <div className="relative h-full w-full">
+        {def.cells.map(([gx, gy, gw, gh], index) => (
+          <div
+            key={index}
+            className="absolute rounded-[2px] bg-ws-dim/70 ring-1 ring-ws-surface"
+            style={{
+              left: `${(span(cols, 0, gx) / colSum) * 100}%`,
+              top: `${(span(rows, 0, gy) / rowSum) * 100}%`,
+              width: `${(span(cols, gx, gw) / colSum) * 100}%`,
+              height: `${(span(rows, gy, gh) / rowSum) * 100}%`,
+            }}
+          />
+        ))}
+      </div>
+    </button>
+  );
+}
 
 export function ComicLayout({
   project,
@@ -45,6 +93,7 @@ export function ComicLayout({
 }) {
   const [pages, setPages] = useState<string[][]>([]);
   const [layouts, setLayouts] = useState<string[]>([]);
+  const [defs, setDefs] = useState<LayoutDef[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -53,6 +102,7 @@ export function ComicLayout({
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const data = await comicClient.layout(project, run, signal);
+    setDefs(data.layoutDefs ?? []);
     setPages(data.pages.map((page) => [...page.panels]));
     setLayouts(data.pages.map((page) => page.layout || page.options[0] || '2-v'));
     setLoaded(true);
@@ -68,6 +118,8 @@ export function ComicLayout({
     return () => controller.abort();
   }, [load]);
 
+  const byId = useMemo(() => new Map(defs.map((item) => [item.id, item])), [defs]);
+
   function setPageLayout(index: number, layout: string) {
     setLayouts((prev) => {
       const next = [...prev];
@@ -76,22 +128,27 @@ export function ComicLayout({
     });
   }
 
-  /** 改格数：从全片顺序里重新切片（等价于"重排页面分段"）。 */
+  /** 改格数：从全片顺序里重新切片（等价于“重排页面分段”）。 */
   function setPageCount(index: number, count: number) {
     setPages((prev) => {
       const flat = prev.flat();
       const counts = prev.map((page, i) => (i === index ? count : page.length));
-      const total = counts.reduce((sum, n) => sum + n, 0);
+      const total = counts.reduce((sum, value) => sum + value, 0);
       if (total !== flat.length) {
-        // 格数变了就得从别处借/还：先按顺序整体重切，保证总数守恒
         const resegmented: string[][] = [];
         let cursor = 0;
-        for (const n of counts) {
-          resegmented.push(flat.slice(cursor, cursor + n));
-          cursor += n;
+        for (const size of counts) {
+          resegmented.push(flat.slice(cursor, cursor + size));
+          cursor += size;
         }
         if (resegmented.some((page) => page.length === 0)) return prev;
-        setLayouts((old) => old.map((value, i) => (resegmented[i].length === prev[i].length ? value : optionsForCount(resegmented[i].length)[0] ?? '2-v')));
+        setLayouts((old) =>
+          old.map((value, i) =>
+            resegmented[i].length === prev[i].length
+              ? value
+              : optionsForCount(defs, resegmented[i].length)[0] ?? '2-v',
+          ),
+        );
         return resegmented;
       }
       return prev;
@@ -129,7 +186,12 @@ export function ComicLayout({
       const half = Math.ceil(page.length / 2);
       const next = [...prev];
       next.splice(index, 1, page.slice(0, half), page.slice(half));
-      setLayouts((old) => [...old.slice(0, index), optionsForCount(half)[0] ?? '2-v', optionsForCount(page.length - half)[0] ?? '2-v', ...old.slice(index + 1)]);
+      setLayouts((old) => [
+        ...old.slice(0, index),
+        optionsForCount(defs, half)[0] ?? '2-v',
+        optionsForCount(defs, page.length - half)[0] ?? '2-v',
+        ...old.slice(index + 1),
+      ]);
       return next;
     });
   }
@@ -148,7 +210,11 @@ export function ComicLayout({
       }
       const next = [...prev];
       next.splice(index, 2, merged);
-      setLayouts((old) => [...old.slice(0, index), optionsForCount(merged.length)[0] ?? '2-v', ...old.slice(index + 2)]);
+      setLayouts((old) => [
+        ...old.slice(0, index),
+        optionsForCount(defs, merged.length)[0] ?? '2-v',
+        ...old.slice(index + 2),
+      ]);
       return next;
     });
   }
@@ -178,66 +244,86 @@ export function ComicLayout({
       <div className="grid gap-1">
         <h3 className="m-0 text-base font-semibold">排版</h3>
         <p className="m-0 text-sm text-ws-dim">
-          先定格数与版式，再按格子像素出图。格可以跨页挪、页可以拆合；改完点「应用排版」，
-          比例变了的格会被列出来（不自动重出）。
+          先定格数与版式，再按格子像素出图。缩略图就是真实分格（大格压场、准出血、跨格都在里面）；
+          格可以跨页挪、页可以拆合。改完点「应用排版」，比例变了的格会被列出来（不自动重出）。
         </p>
       </div>
 
       <div className="grid gap-2">
         {pages.map((panels, index) => {
-          const options = optionsForCount(panels.length);
+          const options = optionsForCount(defs, panels.length);
           const layout = options.includes(layouts[index]) ? layouts[index] : options[0];
           return (
-            <div key={index} className="grid grid-cols-[64px_96px_190px_1fr_auto] items-center gap-3 border-b border-ws-border pb-2 text-sm">
-              <span className="tabular-nums text-ws-dim">第 {index + 1} 页</span>
+            <div
+              key={index}
+              className="grid grid-cols-[64px_90px_1fr_auto] items-start gap-3 border-b border-ws-border pb-3 text-sm"
+            >
+              <span className="pt-1 tabular-nums text-ws-dim">第 {index + 1} 页</span>
               <Select
                 aria-label={`第 ${index + 1} 页格数`}
                 value={panels.length}
                 onChange={(event) => setPageCount(index, Number(event.target.value))}
               >
-                {[1, 2, 3, 4].map((n) => (
-                  <option key={n} value={n}>
-                    {n} 格
+                {[1, 2, 3, 4].map((size) => (
+                  <option key={size} value={size}>
+                    {size} 格
                   </option>
                 ))}
               </Select>
-              <Select aria-label={`第 ${index + 1} 页版式`} value={layout} onChange={(event) => setPageLayout(index, event.target.value)}>
-                {(options.length ? options : [layout]).map((id) => (
-                  <option key={id} value={id}>
-                    {LAYOUT_LABEL[id] ?? id}
-                  </option>
-                ))}
-              </Select>
-              <div className="flex flex-wrap items-center gap-1">
-                {panels.map((id, panelIndex) => (
-                  <span key={id} className="inline-flex items-center gap-1 rounded border border-ws-border px-1.5 py-0.5">
-                    <span className="tabular-nums">{id}</span>
-                    <button
-                      type="button"
-                      className="px-1 text-ws-dim hover:text-ws-text"
-                      aria-label={`把 ${id} 挪到上一页`}
-                      disabled={index === 0}
-                      onClick={() => movePanel(index, panelIndex, -1)}
-                    >
-                      ◀
-                    </button>
-                    <button
-                      type="button"
-                      className="px-1 text-ws-dim hover:text-ws-text"
-                      aria-label={`把 ${id} 挪到下一页`}
-                      disabled={index === pages.length - 1}
-                      onClick={() => movePanel(index, panelIndex, 1)}
-                    >
-                      ▶
-                    </button>
-                  </span>
-                ))}
+              <div className="grid gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(options.length ? options : [layout]).map((id) => {
+                    const def = byId.get(id);
+                    return def ? (
+                      <LayoutThumb
+                        key={id}
+                        def={def}
+                        active={id === layout}
+                        onClick={() => setPageLayout(index, id)}
+                      />
+                    ) : null;
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  {panels.map((id, panelIndex) => (
+                    <span key={id} className="inline-flex items-center gap-1 rounded border border-ws-border px-1.5 py-0.5">
+                      <span className="tabular-nums">{id}</span>
+                      <button
+                        type="button"
+                        className="px-1 text-ws-dim hover:text-ws-text"
+                        aria-label={`把 ${id} 挪到上一页`}
+                        disabled={index === 0}
+                        onClick={() => movePanel(index, panelIndex, -1)}
+                      >
+                        ◀
+                      </button>
+                      <button
+                        type="button"
+                        className="px-1 text-ws-dim hover:text-ws-text"
+                        aria-label={`把 ${id} 挪到下一页`}
+                        disabled={index === pages.length - 1}
+                        onClick={() => movePanel(index, panelIndex, 1)}
+                      >
+                        ▶
+                      </button>
+                    </span>
+                  ))}
+                </div>
               </div>
-              <div className="flex gap-1">
-                <button type="button" className="text-xs text-ws-dim hover:text-ws-text" onClick={() => splitPage(index)}>
+              <div className="flex flex-col items-end gap-1">
+                <span className="text-xs text-ws-dim">{byId.get(layout)?.label ?? layout}</span>
+                <button
+                  type="button"
+                  className="text-xs text-ws-dim hover:text-ws-text"
+                  onClick={() => splitPage(index)}
+                >
                   拆分
                 </button>
-                <button type="button" className="text-xs text-ws-dim hover:text-ws-text" onClick={() => mergeWithNext(index)}>
+                <button
+                  type="button"
+                  className="text-xs text-ws-dim hover:text-ws-text"
+                  onClick={() => mergeWithNext(index)}
+                >
                   并入下页
                 </button>
               </div>
@@ -264,13 +350,4 @@ export function ComicLayout({
       ) : null}
     </div>
   );
-}
-
-/** 与 core 的 layoutsForCount 保持一致的本地映射（只用于下拉候选）。 */
-function optionsForCount(count: number): string[] {
-  if (count === 1) return ['1'];
-  if (count === 2) return ['2-v', '2-h'];
-  if (count === 3) return ['3-v', '3-h'];
-  if (count === 4) return ['4', 'hero-top'];
-  return [];
 }

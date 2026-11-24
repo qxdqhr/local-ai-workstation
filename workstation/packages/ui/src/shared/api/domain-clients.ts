@@ -19,10 +19,22 @@ export const comicClient = {
    * 只写 comic.json，不动图片 —— 需要重出的格由返回值 needRegen 提示。
    */
   layout: (name: string, run: string | null, signal?: AbortSignal) =>
-    request<{ ok: boolean; pages: Array<{ page: number; panels: string[]; layout: string; options: string[] }>; layoutOptions: string[] }>(
-      `/comic/layout?project=${encodeURIComponent(name)}${run ? `&run=${encodeURIComponent(run)}` : ''}`,
-      { signal },
-    ),
+    request<{
+      ok: boolean;
+      pages: Array<{ page: number; panels: string[]; layout: string; options: string[] }>;
+      layoutOptions: string[];
+      /** 版式定义（界面用它画缩略图；视图层不 import core 实现） */
+      layoutDefs: Array<{
+        id: string;
+        label: string;
+        cols: number;
+        rows: number;
+        cells: Array<[number, number, number, number]>;
+        colWeights?: number[];
+        rowWeights?: number[];
+        marginScale?: number;
+      }>;
+    }>(`/comic/layout?project=${encodeURIComponent(name)}${run ? `&run=${encodeURIComponent(run)}` : ''}`, { signal }),
   applyLayout: (
     name: string,
     run: string | null,

@@ -29,23 +29,133 @@ export interface PageLayoutDef {
   rows: number;
   /** [gridX, gridY, spanW, spanH]，单位是格子 */
   cells: Array<[number, number, number, number]>;
+  /**
+   * 列/行权重（2026-11-24）：不给就等分。
+   * 真漫画的「大格压场」靠这个 —— 比如上格占 2/3 高度，下面两小格各半。
+   */
+  colWeights?: number[];
+  rowWeights?: number[];
+  /** 页边距缩放：0.35 约等于「准出血」，默认 1 */
+  marginScale?: number;
 }
 
 export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
   '1': { id: '1', label: '满版一格', cols: 1, rows: 1, cells: [[0, 0, 1, 1]] },
+  splash: { id: 'splash', label: '满版出血（窄边距）', cols: 1, rows: 1, cells: [[0, 0, 1, 1]], marginScale: 0.35 },
   '2-v': { id: '2-v', label: '上下两格', cols: 1, rows: 2, cells: [[0, 0, 1, 1], [0, 1, 1, 1]] },
   '2-h': { id: '2-h', label: '左右两格', cols: 2, rows: 1, cells: [[0, 0, 1, 1], [1, 0, 1, 1]] },
+  /** 上大下小：上格占 2/3 高度 */
+  '2-hero': {
+    id: '2-hero',
+    label: '上大下小',
+    cols: 1,
+    rows: 2,
+    rowWeights: [2, 1],
+    cells: [[0, 0, 1, 1], [0, 1, 1, 1]],
+  },
+  /** 上小下大：落点格在下（适合「最后一格金句」） */
+  '2-hero-down': {
+    id: '2-hero-down',
+    label: '上小下大',
+    cols: 1,
+    rows: 2,
+    rowWeights: [1, 2],
+    cells: [[0, 0, 1, 1], [0, 1, 1, 1]],
+  },
   '3-v': { id: '3-v', label: '竖排三格', cols: 1, rows: 3, cells: [[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1]] },
   '3-h': { id: '3-h', label: '横排三格', cols: 3, rows: 1, cells: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1]] },
+  '3-hero-top': {
+    id: '3-hero-top',
+    label: '上大格 + 下两格',
+    cols: 2,
+    rows: 2,
+    cells: [[0, 0, 2, 1], [0, 1, 1, 1], [1, 1, 1, 1]],
+  },
+  /** 左大竖条 + 右两格：动作页常用 */
+  '3-hero-left': {
+    id: '3-hero-left',
+    label: '左大条 + 右两格',
+    cols: 3,
+    rows: 1,
+    colWeights: [2, 1, 1],
+    cells: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1]],
+  },
+  '3-hero-right': {
+    id: '3-hero-right',
+    label: '右大条 + 左两格',
+    cols: 3,
+    rows: 1,
+    colWeights: [1, 1, 2],
+    cells: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1]],
+  },
+  '3-big-middle': {
+    id: '3-big-middle',
+    label: '中间大格（上下切）',
+    cols: 1,
+    rows: 3,
+    rowWeights: [1, 2, 1],
+    cells: [[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1]],
+  },
   '4': { id: '4', label: '田字四格', cols: 2, rows: 2, cells: [[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 1, 1], [1, 1, 1, 1]] },
-  'hero-top': { id: 'hero-top', label: '上大一格 + 下两格', cols: 2, rows: 2, cells: [[0, 0, 2, 1], [0, 1, 1, 1], [1, 1, 1, 1]] },
+  /** 上排两格扁、下排两格高 */
+  '4-top-flat': {
+    id: '4-top-flat',
+    label: '上扁下高四格',
+    cols: 2,
+    rows: 2,
+    rowWeights: [1, 1.6],
+    cells: [[0, 0, 1, 1], [1, 0, 1, 1], [0, 1, 1, 1], [1, 1, 1, 1]],
+  },
+  '4-hero-top': {
+    id: '4-hero-top',
+    label: '上宽一格 + 下三格',
+    cols: 3,
+    rows: 2,
+    cells: [[0, 0, 3, 1], [0, 1, 1, 1], [1, 1, 1, 1], [2, 1, 1, 1]],
+  },
+  hero4: {
+    id: 'hero4',
+    label: '大格 + 三小格（田字变体）',
+    cols: 2,
+    rows: 2,
+    rowWeights: [1.5, 1],
+    cells: [[0, 0, 2, 1], [0, 1, 1, 1], [1, 1, 1, 1]],
+  },
+  '6': {
+    id: '6',
+    label: '六格（三列两行）',
+    cols: 3,
+    rows: 2,
+    cells: [
+      [0, 0, 1, 1],
+      [1, 0, 1, 1],
+      [2, 0, 1, 1],
+      [0, 1, 1, 1],
+      [1, 1, 1, 1],
+      [2, 1, 1, 1],
+    ],
+  },
+  '5': {
+    id: '5',
+    label: '五格（上三 + 下跨二）',
+    cols: 3,
+    rows: 2,
+    cells: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1], [0, 1, 1, 1], [1, 1, 2, 1]],
+  },
 };
 
 /** 某种格数下可用的版式（顺序即默认优先级）。 */
 export function layoutsForCount(count: number): string[] {
   const ids = Object.keys(PAGE_LAYOUTS).filter((id) => PAGE_LAYOUTS[id].cells.length === count);
   // 默认优先：2 格上下（竖屏视频里横图更好看），3 格竖排，4 格田字
-  const preferred: Record<number, string[]> = { 2: ['2-v', '2-h'], 3: ['3-v', '3-h'], 4: ['4', 'hero-top'] };
+  const preferred: Record<number, string[]> = {
+    1: ['1', 'splash'],
+    2: ['2-v', '2-h', '2-hero', '2-hero-down'],
+    3: ['3-v', '3-h', '3-hero-top', '3-hero-left', '3-hero-right', '3-big-middle'],
+    4: ['4', '4-top-flat', '4-hero-top', 'hero4'],
+    5: ['5'],
+    6: ['6'],
+  };
   const order = preferred[count] ?? [];
   return [...order.filter((id) => ids.includes(id)), ...ids.filter((id) => !order.includes(id))];
 }
@@ -79,16 +189,34 @@ function even(value: number): number {
 export function computePageCells(config: PageGeometryConfig, layoutId: string): PageCell[] {
   const layout = PAGE_LAYOUTS[layoutId];
   if (!layout) throw new Error(`未知版式 ${layoutId}`);
-  const areaW = config.pageW - config.margin * 2;
-  const areaH = config.pageH - config.band - config.margin * 2;
-  const cellW = (areaW - config.gap * (layout.cols - 1)) / layout.cols;
-  const cellH = (areaH - config.gap * (layout.rows - 1)) / layout.rows;
-  return layout.cells.map(([gx, gy, gw, gh]) => ({
-    x: Math.round(config.margin + gx * (cellW + config.gap)),
-    y: Math.round(config.band + config.margin + gy * (cellH + config.gap)),
-    w: Math.round(cellW * gw + config.gap * (gw - 1)),
-    h: Math.round(cellH * gh + config.gap * (gh - 1)),
-  }));
+
+  // 2026-11-24：支持列/行权重（大格压场）与「准出血」边距
+  const margin = Math.max(0, Math.round(config.margin * (layout.marginScale ?? 1)));
+  const areaW = config.pageW - margin * 2;
+  const areaH = config.pageH - config.band - margin * 2;
+
+  const sized = (total: number, count: number, weights?: number[]) => {
+    const usable = total - config.gap * (count - 1);
+    const list = weights && weights.length === count ? weights : Array(count).fill(1);
+    const sum = list.reduce((acc, value) => acc + value, 0) || count;
+    return list.map((weight) => (usable * weight) / sum);
+  };
+
+  const cols = sized(areaW, layout.cols, layout.colWeights);
+  const rows = sized(areaH, layout.rows, layout.rowWeights);
+  const colOffsets = cols.map((_, index) => cols.slice(0, index).reduce((acc, w) => acc + w, 0) + config.gap * index);
+  const rowOffsets = rows.map((_, index) => rows.slice(0, index).reduce((acc, h) => acc + h, 0) + config.gap * index);
+
+  return layout.cells.map(([gx, gy, gw, gh]) => {
+    const w = cols.slice(gx, gx + gw).reduce((acc, value) => acc + value, 0) + config.gap * (gw - 1);
+    const h = rows.slice(gy, gy + gh).reduce((acc, value) => acc + value, 0) + config.gap * (gh - 1);
+    return {
+      x: Math.round(margin + colOffsets[gx]),
+      y: Math.round(config.band + margin + rowOffsets[gy]),
+      w: Math.round(w),
+      h: Math.round(h),
+    };
+  });
 }
 
 /**
