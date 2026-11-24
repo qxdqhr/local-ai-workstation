@@ -10,7 +10,7 @@
   {
    "id": "p01",
    "title": "上秤",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, barefoot, standing on a white bathroom scale and looking down at the dial, eyes wide with shock, bright morning bathroom, white tiles, a mirror at the edge of the frame",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, barefoot, standing on a white bathroom scale and looking down at the dial, eyes wide with shock, bright morning bathroom, white tiles, a mirror at the edge of the frame",
    "dialogue": [
     {
      "kind": "speech",
@@ -33,12 +33,16 @@
    "seed": 120433345342915,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p02",
    "title": "怪秤",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, barefoot, pointing down at a white bathroom scale, furrowed brows, indignant open mouth, one hand on her hip, same bright morning bathroom, white tiles",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, barefoot, pointing down at a white bathroom scale, furrowed brows, indignant open mouth, one hand on her hip, same bright morning bathroom, white tiles",
    "dialogue": [
     {
      "kind": "speech",
@@ -61,12 +65,16 @@
    "seed": 41327066004051,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p03",
    "title": "门边",
-   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, leaning on a bathroom door frame, calm half-smile, morning hallway behind her, warm wood and white tile",
+   "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, blonde hair, yellow hair, twin braids, black hair ribbons, bangs, amber eyes, light blue hoodie, leaning on a bathroom door frame, calm half-smile, morning hallway behind her, warm wood and white tile",
    "dialogue": [
     {
      "kind": "speech",
@@ -89,12 +97,16 @@
    "seed": 113294666770935,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p04",
    "title": "不承认",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, arms crossed, chin raised, refusing to agree, pout, same morning bathroom, white tiles,full background",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, arms crossed, chin raised, refusing to agree, pout, same morning bathroom, white tiles,full background",
    "dialogue": [
     {
      "kind": "speech",
@@ -118,12 +130,16 @@
    "unfilled": false,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p05",
    "title": "清单",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, holding up a blank sheet of paper, determined serious expression, dorm living room, morning sunlight",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, holding up a blank sheet of paper, determined serious expression, dorm living room, morning sunlight",
    "dialogue": [
     {
      "kind": "speech",
@@ -146,7 +162,11 @@
    "seed": 206509368977671,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p06",
@@ -174,7 +194,11 @@
    "seed": 6405227617153,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p07",
@@ -202,12 +226,16 @@
    "seed": 33208271921841,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p08",
    "title": "不能喝",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, leaning away from a glass of glowing rainbow liquid on the dining table, pinching her nose, disgusted expression, morning light",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, leaning away from a glass of glowing rainbow liquid on the dining table, pinching her nose, disgusted expression, morning light",
    "dialogue": [
     {
      "kind": "speech",
@@ -230,12 +258,16 @@
    "seed": 137560870222266,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p09",
    "title": "没有炸衣",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, staring at a plate of tonkatsu with the crispy crust peeled away leaving pale pork, shredded cabbage beside it, furious eyebrows, dorm dining table, morning",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, staring at a plate of tonkatsu with the crispy crust peeled away leaving pale pork, shredded cabbage beside it, furious eyebrows, dorm dining table, morning",
    "dialogue": [
     {
      "kind": "speech",
@@ -258,7 +290,11 @@
    "seed": 64757314065809,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p10",
@@ -286,12 +322,16 @@
    "seed": 14791407375794,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p11",
    "title": "我的也没了",
-   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, looking down at a plate of plain pale pork slices, every piece of crispy fried coating removed, no breading left, shredded cabbage on the side, blank deadpan expression, dorm dining table, morning light",
+   "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, blonde hair, yellow hair, twin braids, black hair ribbons, bangs, amber eyes, light blue hoodie, looking down at a plate of plain pale pork slices, every piece of crispy fried coating removed, no breading left, shredded cabbage on the side, blank deadpan expression, dorm dining table, morning light",
    "dialogue": [
     {
      "kind": "speech",
@@ -314,12 +354,16 @@
    "seed": 155899082881325,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p12",
    "title": "只剩一份",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, pushing her plate away, annoyed, one intact breaded tonkatsu sitting on a far plate at the edge of the dorm dining table, morning light, no other person",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, pushing her plate away, annoyed, one intact breaded tonkatsu sitting on a far plate at the edge of the dorm dining table, morning light, no other person",
    "dialogue": [
     {
      "kind": "speech",
@@ -342,7 +386,11 @@
    "seed": 28135713300181,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p13",
@@ -370,12 +418,16 @@
    "seed": 232170774784505,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p14",
    "title": "喘不上",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, white t-shirt, navy shorts, running shoes, running on the same riverside path, river on the left, trees on the right, panting with an open mouth, sweat on her forehead, late morning light",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, white t-shirt, navy shorts, running shoes, running on the same riverside path, river on the left, trees on the right, panting with an open mouth, sweat on her forehead, late morning light",
    "dialogue": [
     {
      "kind": "speech",
@@ -398,12 +450,16 @@
    "seed": 259676579898585,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p15",
    "title": "放平",
-   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, crouching beside a white bathroom scale set flat on the tile, pointing at the dial, calm expression, bright bathroom",
+   "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, blonde hair, yellow hair, twin braids, black hair ribbons, bangs, amber eyes, light blue hoodie, crouching beside a white bathroom scale set flat on the tile, pointing at the dial, calm expression, bright bathroom",
    "dialogue": [
     {
      "kind": "speech",
@@ -426,7 +482,11 @@
    "seed": 87521079933623,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p16",
@@ -454,12 +514,16 @@
    "seed": 6029806005977,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p17",
    "title": "解散",
-   "scene": "fujita kotone, gakuen idolmaster, light blue hair, blue eyes, short hair, hairclip, cool beauty, light blue hoodie, standing in the dorm dining room at evening, warm indoor lamp light, asking with a small smile",
+   "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, blonde hair, yellow hair, twin braids, black hair ribbons, bangs, amber eyes, light blue hoodie, standing in the dorm dining room at evening, warm indoor lamp light, asking with a small smile",
    "dialogue": [
     {
      "kind": "speech",
@@ -482,12 +546,16 @@
    "seed": 168384774290900,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p18",
    "title": "去",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, dark shorts, standing in the same dorm dining room at evening, warm lamp light, eyes lowered, quiet hesitant expression, about to answer",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, standing in the same dorm dining room at evening, warm lamp light, eyes lowered, quiet hesitant expression, about to answer",
    "dialogue": [
     {
      "kind": "speech",
@@ -511,12 +579,16 @@
    "seed": 188917734121133,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
   },
   {
    "id": "p19",
    "title": "来电",
-   "scene": "tsukimura temari, gakuen idolmaster, long hair, light brown hair, yellow eyes, bangs, sidelocks, loose white shirt, close-up, holding a phone to her ear, eyes wide, the phone screen glowing without any readable letters, evening indoor lamp light",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, close-up, holding a phone to her ear, eyes wide, the phone screen glowing without any readable letters, evening indoor lamp light",
    "dialogue": [
     {
      "kind": "speech",
@@ -556,7 +628,11 @@
    "seed": 25825878152135,
    "cast": [
     "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
-   ]
+   ],
+   "canvas": {
+    "width": 1104,
+    "height": 1536
+   }
   }
  ],
  "pages": [
@@ -566,6 +642,21 @@
    "panels": [
     "p01",
     "p02"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -574,6 +665,21 @@
    "panels": [
     "p03",
     "p04"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -582,6 +688,21 @@
    "panels": [
     "p05",
     "p06"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -590,6 +711,21 @@
    "panels": [
     "p07",
     "p08"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -598,6 +734,21 @@
    "panels": [
     "p09",
     "p10"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -606,6 +757,21 @@
    "panels": [
     "p11",
     "p12"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -614,6 +780,21 @@
    "panels": [
     "p13",
     "p14"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -622,6 +803,21 @@
    "panels": [
     "p15",
     "p16"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -630,6 +826,21 @@
    "panels": [
     "p17",
     "p18"
+   ],
+   "layout": "2-v",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
    ]
   },
   {
@@ -637,6 +848,15 @@
    "caption": "⑩ 来电",
    "panels": [
     "p19"
+   ],
+   "layout": "1",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1646
+    }
    ]
   }
  ],
