@@ -337,7 +337,25 @@ export async function runHotVideoOnce(
     writeLog(`[hot-video] bound=${binding.bound} skipped=${binding.skipped}`);
 
     writeLog('[hot-video] step3 generate');
-    const gen = launch({ project: name, specPath, action: 'generate' });
+    /*
+     * 出图自检（2026-11-24）：开关与重出上限都从计划来。
+     * 定时任务批量跑时，自检最多重出 maxRetry 格，防一部片被拖到 1.5 小时。
+     */
+    const genChecks = plan.genChecks ?? {};
+    const flatRetry = genChecks.flat !== false;
+    const driftRetry = genChecks.drift === true;
+    const maxRetry = Math.max(0, Math.min(32, genChecks.maxRetry ?? 3));
+    if (flatRetry || driftRetry) {
+      writeLog(`[gen] 自检：纯色 ${flatRetry ? '开' : '关'} · 漂移 ${driftRetry ? '开' : '关'} · 最多重出 ${maxRetry} 格`);
+    }
+    const gen = launch({
+      project: name,
+      specPath,
+      action: 'generate',
+      flatRetry,
+      driftRetry,
+      genMaxRetry: maxRetry,
+    });
     genJobId = gen.job.id;
     const genJob = await waitComic(gen.job.id, { timeoutMs: GENERATE_TIMEOUT_MS }) as ComicJob;
     if (genJob.status !== 'succeeded') {
@@ -415,7 +433,20 @@ export async function runHotVideoOnce(
       if (!dubOk) writeLog('DEGRADE: TTS/Dub 失败，animate audio=none');
 
       const themeHint = `${hotScript?.theme ?? ''} ${spec.title}`;
-      const bgmPick = pickGlobalBgm(themeHint);
+      /*
+       * BGM（2026-11-24）：计划里锁定具体曲目就优先用它；
+       * 那个文件不在了（删曲/换机器）就回退自动挑，并记一条日志。
+       */
+      const locked = plan.bgm?.mode === 'file' ? (plan.bgm.file ?? '').trim() : '';
+      if (locked) {
+        if (stageBgmForProject(view.dir, locked)) {
+          bgmFile = locked;
+          writeLog(`[hot-video] bgm=锁定 ${locked}`);
+        } else {
+          writeLog(`WARN: 锁定的 BGM 不在曲库（${locked}），回退按主题自动挑`);
+        }
+      }
+      const bgmPick = bgmFile ? null : pickGlobalBgm(themeHint);
       if (bgmPick) {
         bgmFile = bgmPick;
         if (stageBgmForProject(view.dir, bgmPick)) {
@@ -529,8 +560,15 @@ export async function runHotVideoOnce(
       const animateBody: Record<string, unknown> = {
         type: 'animate',
         project: name,
-        audio: { mode: audioMode, overflow: 'extend', gapSeconds: 0.4 },
-        subtitle: { mode: 'dub', bottomMargin: Math.round(dims.band * 0.12), maxWidth: 0.88 },
+        audio: { mode: audioMode, overflow: 'extend', gapSeconds: plan.dub?.gapSeconds ?? 0.4 },
+        subtitle: {
+          mode: 'dub',
+          // 边距存的是「占画布高度的比例」，换横竖版不跑位
+          bottomMargin: Math.round(dims.band * (plan.subtitle?.bottomMarginRatio ?? 0.12)),
+          maxWidth: 0.88,
+          showSpeaker: plan.subtitle?.showSpeaker !== false,
+        },
+        fps: plan.fps ?? 24,
         // 有镜头表就按表来；没有（生成失败）才退回静态，保证能出片。
         motion: shotPlan ? 'push' : 'still',
         strength: shotPlan ? 26 : 0,
@@ -548,7 +586,15 @@ export async function runHotVideoOnce(
         height: dims.height,
         // 白底画布：图铺满上部，底部留 band 高的白带放字幕（不叠在人脸上）
         canvas: { width: dims.width, height: dims.height, band: dims.band },
-        bgm: bgmFile ? { mode: 'file', file: bgmFile } : 'none',
+        bgm: bgmFile
+          ? {
+              mode: 'file',
+              file: bgmFile,
+              volume: plan.bgm?.volume ?? 0.25,
+              loop: plan.bgm?.loop !== false,
+              duck: plan.bgm?.duck !== false,
+            }
+          : 'none',
       };
       const animJob = startAnim(animateBody);
       animJobId = animJob.id;
@@ -596,6 +642,8 @@ export async function runHotVideoOnce(
             panelDurations,
             transition: 0,
             bgmFileName: bgmFile,
+            words: plan.words ?? {},
+            sfx: plan.sfx?.on !== false,
             log: writeLog,
           });
           videoPath = composeOut;
@@ -623,7 +671,15 @@ export async function runHotVideoOnce(
         motion: 'push',
         width: dims.width,
         height: dims.height,
-        bgm: bgmFile ? { mode: 'file', file: bgmFile } : 'none',
+        bgm: bgmFile
+          ? {
+              mode: 'file',
+              file: bgmFile,
+              volume: plan.bgm?.volume ?? 0.25,
+              loop: plan.bgm?.loop !== false,
+              duck: plan.bgm?.duck !== false,
+            }
+          : 'none',
       });
       animJobId = animJob.id;
       const animFinished = await waitStore(animJob.id, { timeoutMs: ANIMATE_TIMEOUT_MS });

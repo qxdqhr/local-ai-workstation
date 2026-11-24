@@ -73,6 +73,8 @@ interface HotVideoPlan {
   videoSize: 'vertical' | 'horizontal';
   pages: number;
   shotStyle?: ShotStyle;
+  /** 镜头表由导演 LLM 决定 */
+  director?: boolean;
   /** 单页分镜数上限（1~4，默认 4） */
   maxPanels?: number;
   /** 页间翻页秒数，0=不翻 */
@@ -89,6 +91,23 @@ interface HotVideoPlan {
     cast?: string[];
     lora?: string;
   };
+  bgm?: { mode?: 'auto' | 'file'; file?: string; volume?: number; duck?: boolean; loop?: boolean };
+  subtitle?: { scaleRatio?: number; bottomMarginRatio?: number; showSpeaker?: boolean };
+  words?: {
+    on?: boolean;
+    position?: 'auto' | 'tl' | 'tr' | 'bl' | 'br' | 'center';
+    scaleRatio?: number;
+    color?: string;
+    outline?: string;
+    outlineWidth?: number;
+    rotate?: number;
+    holdSeconds?: number;
+    enter?: 'fade' | 'pop' | 'none';
+  };
+  sfx?: { on?: boolean };
+  genChecks?: { flat?: boolean; drift?: boolean; maxRetry?: number };
+  dub?: { gapSeconds?: number };
+  fps?: number;
   lastRunAt?: string;
   nextDueAt?: string;
 }
@@ -273,6 +292,8 @@ export default function SchedulePage() {
   const [researchPlan, setResearchPlan] = useState<ComicResearchPlan | null>(null);
   const [hotComicPlan, setHotComicPlan] = useState<HotComicPlan | null>(null);
   const [hotVideoPlan, setHotVideoPlan] = useState<HotVideoPlan | null>(null);
+  /** 分步配置（2026-11-24）：1=选题排期 … 5=演出成片 */
+  const [hotStep, setHotStep] = useState(1);
   const [characterPlan, setCharacterPlan] = useState<{
     id: string;
     kind: 'character-lib';
@@ -726,186 +747,539 @@ export default function SchedulePage() {
         {tab === 'hot-video' ? (
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex flex-col gap-4">
+              {/*
+                分步配置（2026-11-24）：①选题排期 ②写稿分镜 ③出图 ④配音 ⑤演出成片。
+                点「下一步」自动保存这一步 —— 字段多，靠一次统一点保存必然有人漏存。
+              */}
               <section className="flex flex-col gap-3 border-b border-ws-border pb-4">
-                <label className="inline-flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={hotVideoPlan.enabled}
-                    onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, enabled: e.target.checked })}
-                  />
-                  启用热点有声成片
-                </label>
-                <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                  <FieldSlot label="间隔（小时）" width="w-[112px]">
-                    <Input
-                      type="number"
-                      min={1}
-                      max={24}
-                      value={hotVideoPlan.intervalHours}
-                      onChange={(e) =>
-                        setHotVideoPlan({ ...hotVideoPlan, intervalHours: Math.round(Number(e.target.value)) })
-                      }
-                    />
-                  </FieldSlot>
-                  <FieldSlot label="画面比例" width="w-[140px]">
-                    <Select
-                      value={hotVideoPlan.videoSize}
-                      onChange={(e) =>
-                        setHotVideoPlan({
-                          ...hotVideoPlan,
-                          videoSize: e.target.value === 'horizontal' ? 'horizontal' : 'vertical',
-                        })
-                      }
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    [1, '选题排期'],
+                    [2, '写稿分镜'],
+                    [3, '出图'],
+                    [4, '配音'],
+                    [5, '演出成片'],
+                  ].map(([step, label]) => (
+                    <button
+                      key={step}
+                      type="button"
+                      aria-current={hotStep === step ? 'step' : undefined}
+                      className={`rounded border px-2 py-1 text-xs ${
+                        hotStep === step ? 'border-ws-brand bg-ws-raised text-ws-text' : 'border-ws-border text-ws-dim'
+                      }`}
+                      onClick={() => setHotStep(step as number)}
                     >
-                      <option value="vertical">竖版 1080×1440</option>
-                      <option value="horizontal">横版 1920×1080</option>
-                    </Select>
-                  </FieldSlot>
-                  <FieldSlot label="页数" width="w-[104px]">
-                    <Input
-                      type="number"
-                      min={2}
-                      max={32}
-                      step={2}
-                      value={hotVideoPlan.pages}
-                      onChange={(e) =>
-                        setHotVideoPlan({ ...hotVideoPlan, pages: normalizeHotPages(Number(e.target.value)) })
-                      }
-                    />
-                  </FieldSlot>
-                  <FieldSlot label="镜头风格" width="w-[140px]">
-                    <Select
-                      value={hotVideoPlan.shotStyle ?? 'balanced'}
-                      onChange={(e) =>
-                        setHotVideoPlan({
-                          ...hotVideoPlan,
-                          shotStyle: e.target.value === 'wide' || e.target.value === 'closeup' ? e.target.value : 'balanced',
-                        })
-                      }
-                    >
-                      <option value="balanced">均衡（≤2 特写）</option>
-                      <option value="wide">远景为主（≤1 特写）</option>
-                      <option value="closeup">特写多（现状）</option>
-                    </Select>
-                  </FieldSlot>
-                  <span className="self-end pb-2 text-xs text-ws-dim">
-                    = {hotVideoPlan.pages} 页 / {hotVideoPlan.pages * 2} 格
-                  </span>
+                      {step}. {label}
+                    </button>
+                  ))}
                 </div>
-                <div className="flex flex-col gap-1 text-xs text-ws-dim">
-                  <span>
-                    热点池：待用 {hotPool?.pending ?? 0} 条
-                    {hotPool?.total ? ` · 共 ${hotPool.total} 条` : ''}
-                  </span>
-                  <span>流水线：选题 → 出图 → 拼页 → 配音 → 2.5D 成片</span>
-                </div>
-                {/*
-                  自定义一条（2026-11-23）：一键流程一直能指定题目/设定/角色/LoRA，
-                  但界面上只能从热点池抽题。这一段补的就是那个缺口，跑的还是同一个 plan。
-                */}
-                <details className="rounded border border-ws-border p-3">
-                  <summary className="cursor-pointer text-sm">
-                    {hotVideoPlan.custom?.title
-                      ? `自定义一条：${hotVideoPlan.custom.title.slice(0, 24)}`
-                      : '自定义一条（填了就不从热点池抽题）'}
-                  </summary>
-                  <div className="mt-3 grid gap-3">
-                    <FieldSlot label="题目" width="w-full">
-                      <Input
-                        value={hotVideoPlan.custom?.title ?? ''}
-                        placeholder="例：一年二班 · UNO 大逃杀"
-                        onChange={(e) =>
-                          setHotVideoPlan({
-                            ...hotVideoPlan,
-                            custom: { ...(hotVideoPlan.custom ?? { title: '' }), title: e.target.value },
-                          })
-                        }
+
+                {hotStep === 1 ? (
+                  <div className="grid gap-3">
+                    <label className="inline-flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={hotVideoPlan.enabled}
+                        onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, enabled: e.target.checked })}
                       />
-                    </FieldSlot>
-                    <FieldSlot label="设定补充（可选）" width="w-full">
-                      <textarea
-                        className="min-h-[96px] w-full rounded border border-ws-border bg-ws-panel p-2 text-sm"
-                        value={hotVideoPlan.custom?.note ?? ''}
-                        placeholder="人物、场景、笑点、结局要求……会拼进选题摘要给写稿模型"
-                        onChange={(e) =>
-                          setHotVideoPlan({
-                            ...hotVideoPlan,
-                            custom: { ...(hotVideoPlan.custom ?? { title: '' }), note: e.target.value },
-                          })
-                        }
-                      />
-                    </FieldSlot>
+                      启用热点有声成片
+                    </label>
                     <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                      <FieldSlot label="角色 key（逗号分隔，留空=抽签）" width="w-[320px]">
+                      <FieldSlot label="间隔（小时）" width="w-[112px]">
                         <Input
-                          value={(hotVideoPlan.custom?.cast ?? []).join(',')}
-                          placeholder="shinosawa_hiro,kuramoto_china,hanami_ume"
+                          type="number"
+                          min={1}
+                          max={24}
+                          value={hotVideoPlan.intervalHours}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, intervalHours: Math.round(Number(e.target.value)) })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="画面比例" width="w-[140px]">
+                        <Select
+                          value={hotVideoPlan.videoSize}
                           onChange={(e) =>
                             setHotVideoPlan({
                               ...hotVideoPlan,
-                              custom: {
-                                ...(hotVideoPlan.custom ?? { title: '' }),
-                                cast: e.target.value
-                                  .split(/[,，\s]+/)
-                                  .map((item) => item.trim())
-                                  .filter(Boolean),
-                              },
+                              videoSize: e.target.value === 'horizontal' ? 'horizontal' : 'vertical',
+                            })
+                          }
+                        >
+                          <option value="vertical">竖版 1080×1920</option>
+                          <option value="horizontal">横版 1920×1080</option>
+                        </Select>
+                      </FieldSlot>
+                    </div>
+                    <details open={Boolean(hotVideoPlan.custom?.title)} className="rounded border border-ws-border p-3">
+                      <summary className="cursor-pointer text-sm">
+                        {hotVideoPlan.custom?.title
+                          ? `自定义题目：${hotVideoPlan.custom.title.slice(0, 24)}`
+                          : '自定义一条（填了就不从热点池抽题）'}
+                      </summary>
+                      <div className="mt-3 grid gap-3">
+                        <FieldSlot label="题目" width="w-full">
+                          <Input
+                            value={hotVideoPlan.custom?.title ?? ''}
+                            placeholder="例：一年二班 · UNO 大逃杀"
+                            onChange={(e) =>
+                              setHotVideoPlan({
+                                ...hotVideoPlan,
+                                custom: { ...(hotVideoPlan.custom ?? { title: '' }), title: e.target.value },
+                              })
+                            }
+                          />
+                        </FieldSlot>
+                        <FieldSlot label="设定补充（可选）" width="w-full">
+                          <textarea
+                            className="min-h-[96px] w-full rounded border border-ws-border bg-ws-panel p-2 text-sm"
+                            value={hotVideoPlan.custom?.note ?? ''}
+                            placeholder="人物、场景、笑点、结局要求……会拼进选题摘要给写稿模型"
+                            onChange={(e) =>
+                              setHotVideoPlan({
+                                ...hotVideoPlan,
+                                custom: { ...(hotVideoPlan.custom ?? { title: '' }), note: e.target.value },
+                              })
+                            }
+                          />
+                        </FieldSlot>
+                        <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+                          <FieldSlot label="角色 key（逗号分隔，留空=抽签）" width="w-[320px]">
+                            <Input
+                              value={(hotVideoPlan.custom?.cast ?? []).join(',')}
+                              placeholder="shinosawa_hiro,kuramoto_china,hanami_ume"
+                              onChange={(e) =>
+                                setHotVideoPlan({
+                                  ...hotVideoPlan,
+                                  custom: {
+                                    ...(hotVideoPlan.custom ?? { title: '' }),
+                                    cast: e.target.value
+                                      .split(/[,，\s]+/)
+                                      .map((item) => item.trim())
+                                      .filter(Boolean),
+                                  },
+                                })
+                              }
+                            />
+                          </FieldSlot>
+                          <FieldSlot label="LoRA 策略" width="w-[180px]">
+                            <Select
+                              value={hotVideoPlan.custom?.lora ?? 'random'}
+                              onChange={(e) =>
+                                setHotVideoPlan({
+                                  ...hotVideoPlan,
+                                  custom: { ...(hotVideoPlan.custom ?? { title: '' }), lora: e.target.value },
+                                })
+                              }
+                            >
+                              <option value="random">随机组合</option>
+                              <option value="none">不挂 LoRA</option>
+                            </Select>
+                          </FieldSlot>
+                          <Button
+                            type="button"
+                            onClick={() => {
+                              const next = { ...hotVideoPlan };
+                              delete next.custom;
+                              setHotVideoPlan(next);
+                            }}
+                          >
+                            清除自定义
+                          </Button>
+                        </div>
+                      </div>
+                    </details>
+                    <div className="flex flex-col gap-1 text-xs text-ws-dim">
+                      <span>
+                        热点池：待用 {hotPool?.pending ?? 0} 条{hotPool?.total ? ` · 共 ${hotPool.total} 条` : ''}
+                      </span>
+                      <span>{hotVideoPlan.custom?.title ? '本条会用自定义题目，不读热点池' : '流水线：选题 → 写稿 → 出图 → 拼页 → 配音 → 2.5D 成片'}</span>
+                    </div>
+                  </div>
+                ) : null}
+
+                {hotStep === 2 ? (
+                  <div className="grid gap-3">
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+                      <FieldSlot label="页数" width="w-[104px]">
+                        <Input
+                          type="number"
+                          min={2}
+                          max={32}
+                          step={2}
+                          value={hotVideoPlan.pages}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, pages: normalizeHotPages(Number(e.target.value)) })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="镜头风格" width="w-[150px]">
+                        <Select
+                          value={hotVideoPlan.shotStyle ?? 'balanced'}
+                          onChange={(e) =>
+                            setHotVideoPlan({
+                              ...hotVideoPlan,
+                              shotStyle:
+                                e.target.value === 'wide' || e.target.value === 'closeup' ? e.target.value : 'balanced',
+                            })
+                          }
+                        >
+                          <option value="balanced">均衡（≤2 特写）</option>
+                          <option value="wide">远景为主（≤1 特写）</option>
+                          <option value="closeup">特写多</option>
+                        </Select>
+                      </FieldSlot>
+                      <FieldSlot label="单页格数上限" width="w-[140px]">
+                        <Select
+                          value={String(hotVideoPlan.maxPanels ?? 4)}
+                          onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, maxPanels: Number(e.target.value) })}
+                        >
+                          <option value="2">2 格（左右/上下）</option>
+                          <option value="3">3 格</option>
+                          <option value="4">4 格（最多）</option>
+                        </Select>
+                      </FieldSlot>
+                    </div>
+                    <label className="inline-flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={hotVideoPlan.director !== false}
+                        onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, director: e.target.checked })}
+                      />
+                      镜头表由导演 LLM 决定（关掉只用启发式）
+                    </label>
+                    <p className="m-0 text-xs text-ws-dim">
+                      每页格数由写稿模型按节奏决定（1~上限），版面按格数自动套模板；
+                      想改已排好的版面，去「漫画构建 → 排版」。
+                      预计最多 {hotVideoPlan.pages * (hotVideoPlan.maxPanels ?? 4)} 格（实际通常更少）。
+                    </p>
+                  </div>
+                ) : null}
+
+                {hotStep === 3 ? (
+                  <div className="grid gap-3">
+                    <label className="inline-flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={hotVideoPlan.genChecks?.flat !== false}
+                        onChange={(e) =>
+                          setHotVideoPlan({
+                            ...hotVideoPlan,
+                            genChecks: { ...(hotVideoPlan.genChecks ?? {}), flat: e.target.checked },
+                          })
+                        }
+                      />
+                      纯色背景自检：超阈值换种子重跑
+                    </label>
+                    <label className="inline-flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={hotVideoPlan.genChecks?.drift === true}
+                        onChange={(e) =>
+                          setHotVideoPlan({
+                            ...hotVideoPlan,
+                            genChecks: { ...(hotVideoPlan.genChecks ?? {}), drift: e.target.checked },
+                          })
+                        }
+                      />
+                      发色漂移自检：离群格换种子重跑
+                    </label>
+                    <FieldSlot label="自检最多重出几格（防拖长）" width="w-[220px]">
+                      <Select
+                        value={String(hotVideoPlan.genChecks?.maxRetry ?? 3)}
+                        onChange={(e) =>
+                          setHotVideoPlan({
+                            ...hotVideoPlan,
+                            genChecks: { ...(hotVideoPlan.genChecks ?? {}), maxRetry: Number(e.target.value) },
+                          })
+                        }
+                      >
+                        <option value="0">不重出</option>
+                        <option value="3">最多 3 格</option>
+                        <option value="6">最多 6 格</option>
+                        <option value="12">最多 12 格</option>
+                      </Select>
+                    </FieldSlot>
+                    <p className="m-0 text-xs text-ws-dim">自检只在整批跑完后做，每格约 1 分钟；超出上限的留到下次。</p>
+                  </div>
+                ) : null}
+
+                {hotStep === 4 ? (
+                  <div className="grid gap-3">
+                    <FieldSlot label="句间间隔（秒）" width="w-[160px]">
+                      <Input
+                        type="number"
+                        min={0}
+                        max={3}
+                        step={0.05}
+                        value={hotVideoPlan.dub?.gapSeconds ?? 0.4}
+                        onChange={(e) =>
+                          setHotVideoPlan({ ...hotVideoPlan, dub: { gapSeconds: Number(e.target.value) } })
+                        }
+                      />
+                    </FieldSlot>
+                    <p className="m-0 text-xs text-ws-dim">
+                      语速倍率本轮没做——改了会和字幕对齐打架。声线由「漫画配音」里绑定的角色决定。
+                    </p>
+                  </div>
+                ) : null}
+
+                {hotStep === 5 ? (
+                  <div className="grid gap-3">
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+                      <FieldSlot label="帧率" width="w-[120px]">
+                        <Select
+                          value={String(hotVideoPlan.fps ?? 24)}
+                          onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, fps: Number(e.target.value) })}
+                        >
+                          <option value="24">24</option>
+                          <option value="30">30</option>
+                        </Select>
+                      </FieldSlot>
+                      <FieldSlot label="页间翻页（秒，0=不翻）" width="w-[190px]">
+                        <Input
+                          type="number"
+                          min={0}
+                          max={1.5}
+                          step={0.05}
+                          value={hotVideoPlan.flipSeconds ?? 0.35}
+                          onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, flipSeconds: Number(e.target.value) })}
+                        />
+                      </FieldSlot>
+                      <label className="inline-flex items-center gap-2 pb-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={hotVideoPlan.pageMode !== false}
+                          onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, pageMode: e.target.checked })}
+                        />
+                        页模式（一页几格同屏）
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+                      <FieldSlot label="BGM" width="w-[200px]">
+                        <Select
+                          value={`${hotVideoPlan.bgm?.mode ?? 'auto'}|${hotVideoPlan.bgm?.file ?? ''}`}
+                          onChange={(e) => {
+                            const [mode, file] = e.target.value.split('|');
+                            setHotVideoPlan({ ...hotVideoPlan, bgm: { ...(hotVideoPlan.bgm ?? {}), mode: mode as 'auto' | 'file', file } });
+                          }}
+                        >
+                          <option value="auto|">自动（按主题挑）</option>
+                          <option value={`file|${hotVideoPlan.bgm?.file ?? ''}`}>
+                            {hotVideoPlan.bgm?.file ? `锁定：${hotVideoPlan.bgm.file}` : '锁定某首（先在项目里选）'}
+                          </option>
+                        </Select>
+                      </FieldSlot>
+                      <FieldSlot label="BGM 音量" width="w-[130px]">
+                        <Input
+                          type="number"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={hotVideoPlan.bgm?.volume ?? 0.25}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, bgm: { ...(hotVideoPlan.bgm ?? {}), volume: Number(e.target.value) } })
+                          }
+                        />
+                      </FieldSlot>
+                      <label className="inline-flex items-center gap-2 pb-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={hotVideoPlan.bgm?.duck !== false}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, bgm: { ...(hotVideoPlan.bgm ?? {}), duck: e.target.checked } })
+                          }
+                        />
+                        有人声时压低
+                      </label>
+                      <label className="inline-flex items-center gap-2 pb-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={hotVideoPlan.sfx?.on !== false}
+                          onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, sfx: { on: e.target.checked } })}
+                        />
+                        音效
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+                      <FieldSlot label="字幕字号（×画布高比例）" width="w-[180px]">
+                        <Input
+                          type="number"
+                          min={0.4}
+                          max={2}
+                          step={0.05}
+                          value={hotVideoPlan.subtitle?.scaleRatio ?? 1}
+                          onChange={(e) =>
+                            setHotVideoPlan({
+                              ...hotVideoPlan,
+                              subtitle: { ...(hotVideoPlan.subtitle ?? {}), scaleRatio: Number(e.target.value) },
                             })
                           }
                         />
                       </FieldSlot>
-                      <FieldSlot label="LoRA 策略" width="w-[180px]">
-                        <Select
-                          value={hotVideoPlan.custom?.lora ?? 'random'}
+                      <FieldSlot label="字幕底边距（比例）" width="w-[180px]">
+                        <Input
+                          type="number"
+                          min={0}
+                          max={0.3}
+                          step={0.01}
+                          value={hotVideoPlan.subtitle?.bottomMarginRatio ?? 0.12}
                           onChange={(e) =>
                             setHotVideoPlan({
                               ...hotVideoPlan,
-                              custom: { ...(hotVideoPlan.custom ?? { title: '' }), lora: e.target.value },
+                              subtitle: { ...(hotVideoPlan.subtitle ?? {}), bottomMarginRatio: Number(e.target.value) },
                             })
                           }
+                        />
+                      </FieldSlot>
+                      <label className="inline-flex items-center gap-2 pb-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={hotVideoPlan.subtitle?.showSpeaker !== false}
+                          onChange={(e) =>
+                            setHotVideoPlan({
+                              ...hotVideoPlan,
+                              subtitle: { ...(hotVideoPlan.subtitle ?? {}), showSpeaker: e.target.checked },
+                            })
+                          }
+                        />
+                        字幕带说话人
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-end gap-x-3 gap-y-3 border-t border-ws-border pt-3">
+                      <label className="inline-flex items-center gap-2 pb-2 text-sm">
+                        <input
+                          type="checkbox"
+                          checked={hotVideoPlan.words?.on !== false}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), on: e.target.checked } })
+                          }
+                        />
+                        画面内拟声字
+                      </label>
+                      <FieldSlot label="位置" width="w-[150px]">
+                        <Select
+                          value={hotVideoPlan.words?.position ?? 'auto'}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), position: e.target.value as 'auto' } })
+                          }
                         >
-                          <option value="random">随机组合</option>
-                          <option value="none">不挂 LoRA</option>
+                          <option value="auto">自动错开四角</option>
+                          <option value="tl">左上</option>
+                          <option value="tr">右上</option>
+                          <option value="bl">左下</option>
+                          <option value="br">右下</option>
+                          <option value="center">居中</option>
                         </Select>
                       </FieldSlot>
-                      <Button
-                        type="button"
-                        onClick={() => {
-                          const next = { ...hotVideoPlan };
-                          delete next.custom;
-                          setHotVideoPlan(next);
-                        }}
-                      >
-                        清除自定义
-                      </Button>
+                      <FieldSlot label="字号（×画布宽）" width="w-[150px]">
+                        <Input
+                          type="number"
+                          min={0.05}
+                          max={0.4}
+                          step={0.01}
+                          value={hotVideoPlan.words?.scaleRatio ?? 0.19}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), scaleRatio: Number(e.target.value) } })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="字色" width="w-[120px]">
+                        <Input
+                          value={hotVideoPlan.words?.color ?? '#ffffff'}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), color: e.target.value } })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="描边色" width="w-[120px]">
+                        <Input
+                          value={hotVideoPlan.words?.outline ?? '#111111'}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), outline: e.target.value } })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="描边粗细（×字号）" width="w-[160px]">
+                        <Input
+                          type="number"
+                          min={0}
+                          max={0.3}
+                          step={0.01}
+                          value={hotVideoPlan.words?.outlineWidth ?? 0.09}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), outlineWidth: Number(e.target.value) } })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="旋转（度）" width="w-[120px]">
+                        <Input
+                          type="number"
+                          min={-45}
+                          max={45}
+                          step={1}
+                          value={hotVideoPlan.words?.rotate ?? 0}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), rotate: Number(e.target.value) } })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="停留（秒）" width="w-[120px]">
+                        <Input
+                          type="number"
+                          min={0.2}
+                          max={3}
+                          step={0.1}
+                          value={hotVideoPlan.words?.holdSeconds ?? 1.2}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), holdSeconds: Number(e.target.value) } })
+                          }
+                        />
+                      </FieldSlot>
+                      <FieldSlot label="弹入" width="w-[130px]">
+                        <Select
+                          value={hotVideoPlan.words?.enter ?? 'fade'}
+                          onChange={(e) =>
+                            setHotVideoPlan({ ...hotVideoPlan, words: { ...(hotVideoPlan.words ?? {}), enter: e.target.value as 'fade' } })
+                          }
+                        >
+                          <option value="fade">淡入</option>
+                          <option value="pop">弹出（快淡入）</option>
+                          <option value="none">直接出现</option>
+                        </Select>
+                      </FieldSlot>
                     </div>
-                    <p className="text-xs text-ws-dim">
-                      填了题目就跳过热点池，其余配置（页数/镜头风格/分镜/翻页/页模式）照用。「立即生成一条」会用这份自定义跑完整片流程。
-                    </p>
                   </div>
-                </details>
-                <div className="flex flex-wrap items-center gap-2">
+                ) : null}
+
+                <div className="flex flex-wrap items-center gap-2 border-t border-ws-border pt-3">
+                  <Button type="button" disabled={busy || hotVideoBusy || hotStep === 1} onClick={() => setHotStep(hotStep - 1)}>
+                    上一步
+                  </Button>
                   <Button
+                    type="button"
                     busy={busy || hotVideoBusy}
                     disabled={hotVideoBusy}
-                    onClick={() => {
+                    onClick={async () => {
                       const issue = validateHotVideoPlan(hotVideoPlan);
                       if (issue) {
                         setNote(issue);
                         return;
                       }
-                      void save(hotVideoPlan.id, { ...hotVideoPlan });
+                      // 每步自动保存：字段太多，靠一次统一点保存必然有人漏存
+                      await save(hotVideoPlan.id, { ...hotVideoPlan });
+                      if (hotStep < 5) setHotStep(hotStep + 1);
                     }}
                   >
-                    {hotVideoBusy ? '运行中…' : '保存'}
+                    {hotStep < 5 ? '保存并下一步' : '保存'}
                   </Button>
-                  <Button
-                    busy={busy || hotVideoBusy}
-                    disabled={hotVideoBusy}
-                    onClick={() => void runNow(hotVideoPlan.id)}
-                  >
+                  <Button busy={busy || hotVideoBusy} disabled={hotVideoBusy} onClick={() => void runNow(hotVideoPlan.id)}>
                     {hotVideoBusy ? '运行中…' : '立即生成一条'}
                   </Button>
+                  <span className="text-xs text-ws-dim">第 {hotStep}/5 步</span>
                 </div>
               </section>
               <PlanStatus plan={hotVideoPlan} lastRun={hotVideoRuns[0]} />

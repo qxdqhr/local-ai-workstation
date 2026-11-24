@@ -54,6 +54,8 @@ export interface ComicJob {
   reshuffleSeed: boolean;
   /** 出图后自检：纯色背景超阈值重跑 */
   flatRetry?: boolean;
+  /** 自检重出的总上限（定时任务用，防拖长） */
+  genMaxRetry?: number;
   /** 出图后自检：发色漂移离群重跑 */
   driftRetry?: boolean;
   status: ComicJobStatus;
@@ -148,6 +150,8 @@ export interface StartJobInput {
   reshuffleSeed?: boolean;
   /** 出图后自检：纯色背景超阈值就换种子重跑（与 CLI --flat-retry 同一实现） */
   flatRetry?: boolean;
+  /** 自检重出的总上限（定时任务用，防拖长） */
+  genMaxRetry?: number;
   /** 出图后自检：发色漂移离群的格换种子重跑（与 CLI --drift-retry 同一实现） */
   driftRetry?: boolean;
   /** 词库已加载好就传进来，省一次读盘 */
@@ -184,6 +188,7 @@ export function startJob(input: StartJobInput): StartJobResult {
     action: input.action,
     flatRetry: Boolean(input.flatRetry),
     driftRetry: Boolean(input.driftRetry),
+    ...(input.genMaxRetry != null ? { genMaxRetry: Math.max(0, Math.round(Number(input.genMaxRetry))) } : {}),
     only: input.only ?? [],
     force: Boolean(input.force),
     reshuffleSeed: Boolean(input.reshuffleSeed),
@@ -219,6 +224,7 @@ async function runDetached(job: ComicJob, signal: AbortSignal): Promise<void> {
           reshuffleSeed: job.reshuffleSeed,
           flatRetry: job.flatRetry,
           driftRetry: job.driftRetry,
+          maxRetryPanels: job.genMaxRetry,
           signal,
           log: (line) => touch(job, { at: nowIso(), phase: "log", message: line }),
           onProgress: (event) => {

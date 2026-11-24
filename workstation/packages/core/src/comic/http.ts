@@ -427,6 +427,7 @@ export async function comicJobsPost(request: Request): Promise<Response> {
       // 出图后自检（与 CLI --flat-retry / --drift-retry 同源）
       flatRetry: Boolean(body.flatRetry),
       driftRetry: Boolean(body.driftRetry),
+      ...(body.genMaxRetry != null ? { genMaxRetry: Number(body.genMaxRetry) } : {}),
     });
     return Response.json({ job });
   } catch (error) {

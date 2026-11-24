@@ -24,6 +24,8 @@ export interface GenChecksOptions {
   driftRetry?: boolean;
   /** 漂移最多重跑几格，默认 3 */
   driftMax?: number;
+  /** 自检重出的总上限（定时任务用：防一部片被自检拖到 1.5 小时），默认不限 */
+  maxRetryPanels?: number;
   signal?: AbortSignal;
   log?: (line: string) => void;
   onProgress?: Parameters<typeof runComic>[0]['onProgress'];
@@ -59,7 +61,12 @@ export async function runGenWithChecks(options: GenChecksOptions): Promise<GenCh
       panel: id,
       file: panelFile(specPath, id),
     }));
-    const hits = findFlatPanels(targets);
+    const allHits = findFlatPanels(targets);
+    const cap = options.maxRetryPanels ?? Number.POSITIVE_INFINITY;
+    const hits = allHits.slice(0, cap);
+    if (allHits.length > hits.length) {
+      log(`[flat] 超出自检重出上限，只重跑 ${hits.length}/${allHits.length} 格（其余留到下次）`);
+    }
     const worst = Math.max(...targets.map((item) => flatRatioOf(item.file)?.ratio ?? 0));
     if (hits.length) {
       log(`[flat] 纯色背景超阈值 ${hits.length} 格：${hits.map((hit) => `${hit.panel} ${(hit.ratio * 100).toFixed(0)}%`).join('、')}`);

@@ -85,6 +85,70 @@ function mergeHotVideoPlan(current: HotVideoPlan, body: Record<string, unknown>)
   if (body.maxPanels != null) next.maxPanels = Math.max(2, Math.min(4, Math.round(Number(body.maxPanels))));
   if (body.flipSeconds != null) next.flipSeconds = Math.max(0, Math.min(2, Number(body.flipSeconds)));
   if (body.pageMode === true || body.pageMode === false) next.pageMode = body.pageMode;
+  /*
+   * 2026-11-24 分步配置：这些字段必须先过 merge 才能进计划。
+   * 上次 custom 就是这么丢的 —— merge 里没写，保存成功但磁盘没变。
+   */
+  const asObj = (value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
+  const asNum = (value: unknown, min: number, max: number) => {
+    if (value == null) return undefined;
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : undefined;
+  };
+  const asBool = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
+  const asStr = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+
+  const bgm = asObj(body.bgm);
+  if (bgm) {
+    next.bgm = {
+      mode: bgm.mode === 'file' ? 'file' : 'auto',
+      ...(asStr(bgm.file) ? { file: asStr(bgm.file) } : {}),
+      ...(asNum(bgm.volume, 0, 1) !== undefined ? { volume: asNum(bgm.volume, 0, 1) } : {}),
+      ...(asBool(bgm.duck) !== undefined ? { duck: asBool(bgm.duck) } : {}),
+      ...(asBool(bgm.loop) !== undefined ? { loop: asBool(bgm.loop) } : {}),
+    };
+  }
+  const subtitle = asObj(body.subtitle);
+  if (subtitle) {
+    next.subtitle = {
+      ...(asNum(subtitle.scaleRatio, 0.4, 2) !== undefined ? { scaleRatio: asNum(subtitle.scaleRatio, 0.4, 2) } : {}),
+      ...(asNum(subtitle.bottomMarginRatio, 0, 0.3) !== undefined
+        ? { bottomMarginRatio: asNum(subtitle.bottomMarginRatio, 0, 0.3) }
+        : {}),
+      ...(asBool(subtitle.showSpeaker) !== undefined ? { showSpeaker: asBool(subtitle.showSpeaker) } : {}),
+    };
+  }
+  const words = asObj(body.words);
+  if (words) {
+    next.words = {
+      on: asBool(words.on) ?? true,
+      position: (['auto', 'tl', 'tr', 'bl', 'br', 'center'] as const).includes(words.position as never)
+        ? (words.position as 'auto')
+        : 'auto',
+      ...(asNum(words.scaleRatio, 0.05, 0.4) !== undefined ? { scaleRatio: asNum(words.scaleRatio, 0.05, 0.4) } : {}),
+      ...(asStr(words.color) ? { color: asStr(words.color) } : {}),
+      ...(asStr(words.outline) ? { outline: asStr(words.outline) } : {}),
+      ...(asNum(words.outlineWidth, 0, 0.3) !== undefined ? { outlineWidth: asNum(words.outlineWidth, 0, 0.3) } : {}),
+      ...(asNum(words.rotate, -45, 45) !== undefined ? { rotate: asNum(words.rotate, -45, 45) } : {}),
+      ...(asNum(words.holdSeconds, 0.2, 3) !== undefined ? { holdSeconds: asNum(words.holdSeconds, 0.2, 3) } : {}),
+      ...(words.enter === 'fade' || words.enter === 'pop' || words.enter === 'none' ? { enter: words.enter } : {}),
+    };
+  }
+  const sfx = asObj(body.sfx);
+  if (sfx && asBool(sfx.on) !== undefined) next.sfx = { on: asBool(sfx.on) };
+  const genChecks = asObj(body.genChecks);
+  if (genChecks) {
+    next.genChecks = {
+      ...(asBool(genChecks.flat) !== undefined ? { flat: asBool(genChecks.flat) } : {}),
+      ...(asBool(genChecks.drift) !== undefined ? { drift: asBool(genChecks.drift) } : {}),
+      ...(asNum(genChecks.maxRetry, 0, 32) !== undefined ? { maxRetry: Math.round(asNum(genChecks.maxRetry, 0, 32)!) } : {}),
+    };
+  }
+  const dub = asObj(body.dub);
+  if (dub && asNum(dub.gapSeconds, 0, 3) !== undefined) next.dub = { gapSeconds: asNum(dub.gapSeconds, 0, 3) };
+  if (asNum(body.fps, 12, 60) !== undefined) next.fps = Math.round(asNum(body.fps, 12, 60)!);
+
   if (body.custom === null) {
     /*
      * 用 undefined 而不是 delete：updatePlan 是 `{...current, ...patch}`，

@@ -6,10 +6,11 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
-import { localAiRoot } from "../config.ts";
+import { localAiRoot, workstationRoot } from "../config.ts";
 import { firstExistingFont } from "../comic/paths.ts";
 import { soundWordOf } from "../comic/shot-plan.ts";
 import { ffmpegExe } from "../services.ts";
+import { resolveUserPython } from "../proc.ts";
 import type { HotTopicSource } from "../comic/hot-auto.ts";
 import type { ComicScript } from "../script/logic.ts";
 
@@ -28,6 +29,22 @@ export interface SfxCue {
   at: number;
 }
 
+export interface WordStyle {
+  on?: boolean;
+  /** 位置档位；auto=按格序错开四角 */
+  position?: 'auto' | 'tl' | 'tr' | 'bl' | 'br' | 'center';
+  /** 字号占画布宽度的比例，默认 0.19 */
+  scaleRatio?: number;
+  color?: string;
+  outline?: string;
+  outlineWidth?: number;
+  /** 倾斜角度（度），正数顺时针 */
+  rotate?: number;
+  /** 停留秒数上限，默认 1.2 */
+  holdSeconds?: number;
+  enter?: 'fade' | 'pop' | 'none';
+}
+
 export interface HotComposeInput {
   mainVideo: string;
   outVideo: string;
@@ -37,6 +54,10 @@ export interface HotComposeInput {
   bgmFileName?: string;
   workDir?: string;
   log?: (line: string) => void;
+  /** 拟声字样式（2026-11-24） */
+  words?: WordStyle;
+  /** 音效开关，默认开 */
+  sfx?: boolean;
 }
 
 const CAST_COLOR: Record<string, string> = {
@@ -492,11 +513,13 @@ export async function composeHotVideo(input: HotComposeInput): Promise<string> {
     transition,
     probe,
     log,
+    input.words ?? {},
   );
   const bodyForMix = worded ?? bodyPath;
 
   const scenes = input.script.pages.flatMap((page) => page.panels.map((panel) => panel.scene ?? ''));
-  const cues = buildSfxCues(input.panelDurations, transition, scenes);
+  const cues = input.sfx === false ? [] : buildSfxCues(input.panelDurations, transition, scenes);
+  if (input.sfx === false) log('音效已关闭');
   await mixSfx(bodyForMix, input.outVideo, cues, log);
 
   log(`成片 → ${input.outVideo}`);
@@ -513,48 +536,130 @@ async function overlaySoundWords(
   scenes: string[],
   panelDurations: number[],
   transition: number,
-  probe: { width: number; height: number },
+  probe: MediaProbe,
   log: (line: string) => void,
+  style: WordStyle = {},
 ): Promise<string | null> {
+  if (style.on === false) {
+    log('[words] 拟声字已关闭');
+    return null;
+  }
   const starts = panelStarts(panelDurations, transition);
-  const words: { text: string; at: number; end: number; slot: number }[] = [];
+  const entries: { text: string; at: number; end: number; slot: number }[] = [];
   scenes.forEach((scene, idx) => {
     const word = soundWordOf(scene);
     const at = starts[idx];
     if (!word || at === undefined) return;
     const duration = panelDurations[idx] ?? 3;
-    words.push({ text: word, at: INTRO_SEC + at + 0.1, end: INTRO_SEC + at + Math.min(1.2, duration * 0.5), slot: idx });
+    const hold = Math.min(style.holdSeconds ?? 1.2, Math.max(0.4, duration * 0.6));
+    entries.push({ text: word, at: INTRO_SEC + at + 0.1, end: INTRO_SEC + at + 0.1 + hold, slot: idx });
   });
-  if (!words.length) return null;
-  const font = firstExistingFont()[0];
-  if (!font || !fs.existsSync(font)) {
-    log('[sfx] 没有可用字体，跳过拟声字');
+  if (!entries.length) return null;
+
+  const script = path.join(workstationRoot(), 'tools', 'word-card', 'make_word.py');
+  if (!fs.existsSync(script)) {
+    log('[words] 找不到拟声字渲染脚本，跳过');
     return null;
   }
-  const size = Math.round(probe.width * 0.19);
-  const filters = words.map((word) => {
-    // 位置：奇偶左右摆，纵向按格子错开
-    const x = word.slot % 2 === 0 ? Math.round(probe.width * 0.58) : Math.round(probe.width * 0.08);
-    const y = Math.round(probe.height * (0.06 + (word.slot % 3) * 0.06));
-    const enable = `between(t\\,${word.at.toFixed(2)}\\,${word.end.toFixed(2)})`;
-    /*
-     * alpha 用 clip() 而不是 if(lt(...))：filter 参数里 if 的逗号在部分 ffmpeg 构建上会被
-     * 判成 "Invalid argument"（body-words.mp4 打不开就是这个原因）。
-     */
-    const alpha = `clip((t-${word.at.toFixed(2)})/0.18\\,0\\,1)`;
-    // Windows 盘符里的冒号必须转义成单个反斜杠+冒号（`C\:`），
-    // 写成两个反斜杠 ffmpeg 会报 "No option name near '/Windows/...'"。
-    const fontPath = font.replace(/\\/g, '/').replace(/:/g, '\\:');
-    return `drawtext=fontfile='${fontPath}':text='${word.text}':fontsize=${size}:fontcolor=white:borderw=${Math.max(4, Math.round(size * 0.09))}:bordercolor=black@0.85:x=${x}:y=${y}:alpha='${alpha}':enable='${enable}'`;
+  const python = resolveUserPython();
+  const size = Math.round(probe.width * (style.scaleRatio ?? 0.19));
+  const rotate = Math.min(45, Math.max(-45, Number(style.rotate ?? 0)));
+
+  const images: string[] = [];
+  for (const entry of entries) {
+    const outPng = path.join(workDir, `word-${entry.slot}.png`);
+    try {
+      await run(
+        python,
+        [
+          script,
+          '--text', entry.text,
+          '--out', outPng,
+          '--size', String(size),
+          '--color', style.color ?? '#ffffff',
+          '--outline', style.outline ?? '#111111',
+          '--outline-width', String(style.outlineWidth ?? 0.09),
+          '--font', firstExistingFont()[0] ?? '',
+        ],
+        { timeout: 60_000, windowsHide: true },
+      );
+    } catch (err) {
+      log(`[words] 渲染「${entry.text}」失败，跳过拟声字：${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    }
+    if (!fs.existsSync(outPng)) return null;
+    images.push(outPng);
+  }
+
+  const corners = ['tl', 'tr', 'bl', 'br'] as const;
+  const place = (slot: number): { x: string; y: string } => {
+    const position = style.position ?? 'auto';
+    const key = position === 'auto' ? corners[slot % corners.length] : position;
+    switch (key) {
+      case 'tl':
+        return { x: 'W*0.05', y: 'H*0.05' };
+      case 'tr':
+        return { x: 'W-w-W*0.05', y: 'H*0.05' };
+      case 'bl':
+        return { x: 'W*0.05', y: 'H-h-H*0.05' };
+      case 'br':
+        return { x: 'W-w-W*0.05', y: 'H-h-H*0.05' };
+      default:
+        return { x: '(W-w)/2', y: '(H-h)/2' };
+    }
+  };
+
+  const args: string[] = ['-y', '-v', 'error', '-i', video];
+  for (const [index, image] of images.entries()) {
+    const hold = Math.max(0.3, entries[index].end - entries[index].at);
+    args.push('-loop', '1', '-t', hold.toFixed(2), '-i', image);
+  }
+
+  const filters: string[] = [];
+  let last = '0:v';
+  entries.forEach((entry, index) => {
+    const inputIndex = index + 1;
+    const { x, y } = place(entry.slot);
+    const fade = style.enter === 'none' ? 0 : style.enter === 'pop' ? 0.1 : 0.18;
+    const rotateFilter =
+      rotate === 0 ? '' : `rotate=${((rotate * Math.PI) / 180).toFixed(4)}:ow=rotw(iw):oh=roth(ih):c=none,`;
+    filters.push(
+      `[${inputIndex}:v]setpts=PTS+${entry.at.toFixed(2)}/TB,${rotateFilter}format=rgba` +
+        (fade > 0 ? `,fade=t=in:st=${entry.at.toFixed(2)}:d=${fade.toFixed(2)}:alpha=1` : '') +
+        `[w${index}]`,
+    );
+    const outLabel = index === entries.length - 1 ? 'vout' : `wv${index}`;
+    filters.push(`[${last}][w${index}]overlay=x=${x}:y=${y}:eof_action=pass:shortest=0[${outLabel}]`);
+    last = outLabel;
   });
-  const out = path.join(workDir, "body-words.mp4");
+
+  const out = path.join(workDir, 'body-words.mp4');
   try {
     await run(
       ffmpegExe(),
-      ["-y", "-v", "error", "-i", video, "-vf", filters.join(","), "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", out],
-      { timeout: 600_000, windowsHide: true },
+      [
+        ...args,
+        '-filter_complex',
+        filters.join(';'),
+        '-map',
+        '[vout]',
+        '-c:v',
+        'libx264',
+        '-crf',
+        '18',
+        '-pix_fmt',
+        'yuv420p',
+        '-c:a',
+        'copy',
+        '-movflags',
+        '+faststart',
+        out,
+      ],
+      { timeout: 900_000, windowsHide: true },
     );
-    log(`拟声字 ${words.length} 处`);
+    log(
+      `拟声字 ${entries.length} 处（位置 ${style.position ?? 'auto'}，字号 ${(style.scaleRatio ?? 0.19).toFixed(2)}×宽，旋转 ${rotate}°）`,
+    );
     return out;
   } catch (err) {
     log(`WARN: 拟声字叠加失败，跳过：${err instanceof Error ? err.message : String(err)}`);

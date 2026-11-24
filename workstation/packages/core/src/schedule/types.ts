@@ -82,6 +82,47 @@ export interface HotVideoPlan {
   /** 页模式（默认 true）：视频按整页播，一页的几格同屏，镜头在页内推拉 */
   pageMode?: boolean;
   /**
+   * BGM（2026-11-24）：默认 auto＝按选题主题挑一首；选 file 就锁定这一首，
+   * 文件丢了自动回退 auto 并记日志（不会因为删了曲就出哑片）。
+   */
+  bgm?: {
+    mode?: 'auto' | 'file';
+    file?: string;
+    /** 0~1 */
+    volume?: number;
+    duck?: boolean;
+    loop?: boolean;
+  };
+  /** 字幕：字号与底边距都存「占画布高度的比例」，换横竖版不跑位 */
+  subtitle?: {
+    scaleRatio?: number;
+    bottomMarginRatio?: number;
+    showSpeaker?: boolean;
+  };
+  /**
+   * 拟声字（画面内的「ドン」「パンッ」这类）。
+   * position=auto 时按格序错开四角，避免连续同位置。
+   */
+  words?: {
+    on?: boolean;
+    position?: 'auto' | 'tl' | 'tr' | 'bl' | 'br' | 'center';
+    scaleRatio?: number;
+    color?: string;
+    outline?: string;
+    outlineWidth?: number;
+    rotate?: number;
+    holdSeconds?: number;
+    enter?: 'fade' | 'pop' | 'none';
+  };
+  /** 音效（片头 chime / 翻页 whoosh / 冲击 boom / 金句 ding） */
+  sfx?: { on?: boolean };
+  /** 出图自检：定时运行最多重出 maxRetry 格，防拖长 */
+  genChecks?: { flat?: boolean; drift?: boolean; maxRetry?: number };
+  /** 配音：句间间隔（秒）；语速倍率本轮不做（会影响字幕对齐） */
+  dub?: { gapSeconds?: number };
+  /** 成片帧率，默认 24 */
+  fps?: number;
+  /**
    * 自定义一条（2026-11-23）：填了标题就**跳过热点池**，直接用这份题目/设定/角色/LoRA。
    * 与热点出片走完全相同的管线，只是选题不从池子里抽。
    */

@@ -140,6 +140,62 @@ function normalizeHotVideoPlan(raw: unknown, base: HotVideoPlan): HotVideoPlan {
     out.intervalHours = Math.max(1, Math.min(24, Math.round(Number(row.intervalHours))));
   }
   if (row.videoSize === 'vertical' || row.videoSize === 'horizontal') out.videoSize = row.videoSize;
+  // 2026-11-24：分步配置新增的字段（不写进来就会「保存成功但不落盘」）
+  const obj = (value: unknown) => (value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null);
+  const num = (value: unknown, min: number, max: number) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : undefined;
+  };
+  const str = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : undefined);
+  const bool = (value: unknown) => (typeof value === 'boolean' ? value : undefined);
+
+  const bgm = obj(row.bgm);
+  if (bgm) {
+    out.bgm = {
+      mode: bgm.mode === 'file' ? 'file' : 'auto',
+      ...(str(bgm.file) ? { file: str(bgm.file) } : {}),
+      ...(num(bgm.volume, 0, 1) !== undefined ? { volume: num(bgm.volume, 0, 1) } : {}),
+      ...(bool(bgm.duck) !== undefined ? { duck: bool(bgm.duck) } : {}),
+      ...(bool(bgm.loop) !== undefined ? { loop: bool(bgm.loop) } : {}),
+    };
+  }
+  const subtitle = obj(row.subtitle);
+  if (subtitle) {
+    out.subtitle = {
+      ...(num(subtitle.scaleRatio, 0.4, 2) !== undefined ? { scaleRatio: num(subtitle.scaleRatio, 0.4, 2) } : {}),
+      ...(num(subtitle.bottomMarginRatio, 0, 0.3) !== undefined ? { bottomMarginRatio: num(subtitle.bottomMarginRatio, 0, 0.3) } : {}),
+      ...(bool(subtitle.showSpeaker) !== undefined ? { showSpeaker: bool(subtitle.showSpeaker) } : {}),
+    };
+  }
+  const words = obj(row.words);
+  if (words) {
+    out.words = {
+      on: bool(words.on) ?? true,
+      position: (['auto', 'tl', 'tr', 'bl', 'br', 'center'] as const).includes(words.position as never)
+        ? (words.position as 'auto')
+        : 'auto',
+      ...(num(words.scaleRatio, 0.05, 0.4) !== undefined ? { scaleRatio: num(words.scaleRatio, 0.05, 0.4) } : {}),
+      ...(str(words.color) ? { color: str(words.color) } : {}),
+      ...(str(words.outline) ? { outline: str(words.outline) } : {}),
+      ...(num(words.outlineWidth, 0, 0.3) !== undefined ? { outlineWidth: num(words.outlineWidth, 0, 0.3) } : {}),
+      ...(num(words.rotate, -45, 45) !== undefined ? { rotate: num(words.rotate, -45, 45) } : {}),
+      ...(num(words.holdSeconds, 0.2, 3) !== undefined ? { holdSeconds: num(words.holdSeconds, 0.2, 3) } : {}),
+      ...(words.enter === 'fade' || words.enter === 'pop' || words.enter === 'none' ? { enter: words.enter } : {}),
+    };
+  }
+  const sfx = obj(row.sfx);
+  if (sfx && bool(sfx.on) !== undefined) out.sfx = { on: bool(sfx.on) };
+  const genChecks = obj(row.genChecks);
+  if (genChecks) {
+    out.genChecks = {
+      ...(bool(genChecks.flat) !== undefined ? { flat: bool(genChecks.flat) } : {}),
+      ...(bool(genChecks.drift) !== undefined ? { drift: bool(genChecks.drift) } : {}),
+      ...(num(genChecks.maxRetry, 0, 32) !== undefined ? { maxRetry: Math.round(num(genChecks.maxRetry, 0, 32)!) } : {}),
+    };
+  }
+  const dub = obj(row.dub);
+  if (dub && num(dub.gapSeconds, 0, 3) !== undefined) out.dub = { gapSeconds: num(dub.gapSeconds, 0, 3) };
+  if (num(row.fps, 12, 60) !== undefined) out.fps = Math.round(num(row.fps, 12, 60)!);
   // 2026-11-23：演出与自定义一条也要落盘，否则界面填完一保存就丢掉
   if (row.director === true || row.director === false) out.director = row.director;
   if (Number.isFinite(row.maxPanels)) {
