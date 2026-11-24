@@ -427,7 +427,13 @@ async function mixSfx(
   const filters: string[] = [];
   const withAudio = await hasAudioStream(video);
   if (!withAudio) {
-    inputs.push("-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo");
+    /*
+     * 2026-11-24：以前 anullsrc 没给时长 —— 它是无限流，amix 用 duration=first 时
+     * 永远等不到结尾，ffmpeg 一直跑直到超时被杀（成片只剩半截、moov 都没写完）。
+     * 这里按主片时长补一条等长静音。
+     */
+    const seconds = Math.max(1, Number((await probeMedia(video)).duration ?? 0) || 1);
+    inputs.push("-f", "lavfi", "-t", seconds.toFixed(2), "-i", "anullsrc=r=44100:cl=stereo");
     filters.push(`[1:a]asetpts=PTS-STARTPTS[base]`);
   }
   const baseLabel = withAudio ? "[0:a]" : "[base]";
@@ -439,11 +445,14 @@ async function mixSfx(
     const streamIdx = withAudio ? i + 1 : i + 2;
     const delayMs = Math.round(cue.at * 1000);
     const label = `s${i}`;
-    filters.push(`[${streamIdx}:a]adelay=${delayMs}|${delayMs},volume=${SFX_VOLUME}[${label}]`);
+    // 音效素材是单声道；混进 2ch 主片时先统一成 stereo，否则整条音轨被 downmix 成单声道
+    filters.push(
+      `[${streamIdx}:a]aformat=channel_layouts=stereo,adelay=${delayMs}|${delayMs},volume=${SFX_VOLUME}[${label}]`,
+    );
     labels.push(`[${label}]`);
   }
 
-  const amix = `${labels.join("")}amix=inputs=${labels.length}:duration=first:dropout_transition=0,aresample=44100[aout]`;
+  const amix = `${labels.join("")}amix=inputs=${labels.length}:duration=first:dropout_transition=0,aformat=channel_layouts=stereo,aresample=44100[aout]`;
   filters.push(amix);
 
   await run(

@@ -1,0 +1,388 @@
+{
+ "theme": "要强的咲季偷偷买了金镯子，金价跳水后拼命掩饰亏损，却在朋友一句“现在买超划算”下当场崩溃，最终用荒诞仪式执行“不看金价”的决定。",
+ "characterTags": [
+  "hanami_saki"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "三台手机一只镯",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": true
+ },
+ "pages": [
+  {
+   "beat": "起：反常开场——咲季把金镯子塞进抽屉又忍不住拿出来戴，手指悬在手机金价页前不敢点。",
+   "plot": "咲季在卧室反复藏镯子、戴镯子，最后盯着手机屏幕上的金价App图标迟迟不敢按。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, sitting on the floor in front of an open drawer, one hand pushing a gold bracelet into the drawer while the other hand is still wearing it, conflicted expression, warm lamp light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "しまう……いや、やっぱりつける。",
+       "zh": "收起来……不，还是戴着吧。",
+       "tone": "别扭+责怪"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, kneeling by the bed, smartphone in hand, thumb hovering over a gold-price app icon, eyes squeezed shut, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境——闪回买镯子时的得意，对比现在不敢看价。",
+   "plot": "闪回首饰店，咲季试戴金镯子，一脸得意。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, standing in a jewelry store, arm raised, admiring a gold bracelet on her wrist with a smug smile, bright store lighting, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "これ、似合うじゃない!",
+       "zh": "这个，很适合我嘛！",
+       "tone": "欣喜"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, back in her room, sitting on the bed, phone face down on the blanket, staring at the bracelet with a gloomy face, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾——朋友约逛街，咲季怕被看出亏损，决定藏镯子。",
+   "plot": "咲季收到朋友约逛街的消息，看着镯子犹豫，最后把镯子塞进袖子里。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, reading a message on her phone with a worried frown, gold bracelet visible on her wrist, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "今さら会えないわ……",
+       "zh": "现在哪好意思见人啊……",
+       "tone": "别扭+责怪"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, standing in front of a mirror, stuffing the gold bracelet deep into her sleeve, determined expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调——咲季练习自然笑容，强撑体面出门。",
+   "plot": "咲季对镜练习笑容，把袖子拉好，深呼吸出门。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, forcing a bright smile at the mirror, one hand holding the sleeve down, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "平気、平気。",
+       "zh": "没事，没事。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, walking out the front door, arms stiff at her sides, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪——咲季和朋友逛街，刻意避开金店，袖口硬邦邦。",
+   "plot": "咲季和朋友走在商业街，路过金店时加快脚步，朋友注意到她手臂僵硬。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, speed-walking past a jewelry store with a big sale banner, eyes averted, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "こっち、早く行くわよ。",
+       "zh": "这边，快点走啦。",
+       "tone": "别扭+责怪"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, standing in front of a clothing store, arms held unnaturally straight, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级——朋友兴奋说“现在买金超划算”，咲季当场僵成雕像。",
+   "plot": "朋友指着金店广告兴奋安利，咲季表情凝固，一动不动。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, frozen stiff like a statue, eyes wide, forced smile cracking, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "そ、そうなの? よかったわね……",
+       "zh": "是、是吗？那真好呢……",
+       "tone": "抓狂"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, close-up on her face, a single sweat drop, eye twitching, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔——朋友注意到她袖口每次抬手机都硬邦邦，伸手去敲。",
+   "plot": "咲季抬手看手机，袖口发出硬物碰撞声，朋友好奇伸手敲了敲。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, lifting her phone, sleeve stiff and rectangular, a faint clink implied by her startled expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "な、何でもないわ。",
+       "zh": "没、没什么啦。",
+       "tone": "别扭+责怪"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, pulling her arm back, other hand covering the sleeve, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合——咲季胡扯理由越描越黑，大太阳下说打寒颤。",
+   "plot": "咲季辩解手抖是寒颤，朋友一脸无语看着烈日。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, gesturing wildly under a blazing sun, sweating, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "さ、寒気がしただけよ!",
+       "zh": "只、只是打了个寒颤而已！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, standing in the full sun, sweating heavily, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：认知翻面——朋友伸手一敲袖口，“当”一声金镯子掉出来。",
+   "plot": "朋友一敲袖口，金镯子滑落在地，咲季僵住。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, frozen in horror as a gold bracelet slips out of her sleeve and falls, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "あ……",
+       "zh": "啊……",
+       "tone": "抓狂"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, staring down at the bracelet on the ground, face pale, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：说破——咲季破罐破摔承认亏了三台手机，朋友愣住。",
+   "plot": "咲季捡起镯子，自暴自弃地坦白。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, holding the bracelet up, face flushed with embarrassment, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "スマホ三台分、損したのよ……",
+       "zh": "亏了三台手机的钱啊……",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, pouting and looking away, bracelet clutched in her fist, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮——咲季捂朋友嘴威胁绝交，路人回头，公开处刑。",
+   "plot": "朋友刚要笑，咲季扑上去捂住她的嘴，小声威胁，路人纷纷回头。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, close-up on her panicked face, hand reaching forward as if to cover someone's mouth, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "言ったら絶交だからね!",
+       "zh": "敢说出去就绝交！",
+       "tone": "抓狂"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, standing in the street, strangers around turning their heads, her hand over her own mouth in regret, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满——咲季看到橱窗同款镯子标价牌，一言不发拽朋友走。",
+   "plot": "咲季盯着橱窗里同款镯子的降价标牌看了三秒，默默拽朋友离开。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, standing still in front of a jewelry store window, staring at a price tag, expression blank, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, grabbing an invisible friend's arm and pulling her away, face turned back, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "もう行くわよ。",
+       "zh": "走了啦。",
+       "tone": "别扭+责怪"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾——咲季自嘲“三台手机换一只手好看，分期的话也就十二期”。",
+   "plot": "咲季举起镯子对着夕阳，苦笑自嘲。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, holding up her wrist with the gold bracelet, wry smile, sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "スマホ三台で手が綺麗、分割なら十",
+       "zh": "三台手机换手好看，分期也就十",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, standing in the sunset, bracelet raised, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子——咲季把金价App拖进文件夹深处，认真改名“不看”。",
+   "plot": "咲季回家，把金价App拖进文件夹最深处，郑重地改文件夹名。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, sitting on the floor, dragging an app icon into a folder on her phone, serious expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "ここに入れれば見ないわ。",
+       "zh": "放这里就看不到了。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, typing a folder name with intense focus, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点——咲季对自己说下次要查清楚再买，认真点头。",
+   "plot": "咲季对着镯子小声告诫自己，认真点头。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, holding the bracelet, speaking to it earnestly, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "次はちゃんと調べてから買うわ。",
+       "zh": "下次我会查清楚再买。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, nodding firmly to herself, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：留白余韵——咲季把镯子戴好，关灯，黑暗里又忍不住点亮手机看一眼金价。",
+   "plot": "咲季关灯躺下，黑暗中手机屏幕亮起，还是金价页面。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, lying in bed, room dark, phone screen glowing on her face, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "……一回だけ。",
+       "zh": "……就看一次。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, hanami_saki, gakuen_idolmaster, 1girl, solo, auburn hair, reddish brown hair, double bun, sidelocks, blue eyes, energetic, face lit by phone screen, eyes wide in the dark, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hanami_saki",
+       "text": "三台分、やっぱり惜しい。",
+       "zh": "三台手机，还是心疼。",
+       "tone": "抓狂"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "金价跳水一镯亏3台手机",
+  "url": "https://m.baidu.com/s?word=%E9%87%91%E4%BB%B7%E8%B7%B3%E6%B0%B4%E4%B8%80%E9%95%AF%E4%BA%8F3%E5%8F%B0%E6%89%8B%E6%9C%BA&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-7096709a2b",
+  "generatedAt": "2026-11-24T04:01:28.654Z",
+  "cast": [
+   "hanami_saki"
+  ]
+ }
+}
