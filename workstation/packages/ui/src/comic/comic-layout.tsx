@@ -124,6 +124,9 @@ export function ComicLayout({
   const [canvases, setCanvases] = useState<Map<string, { width: number; height: number }>>(new Map());
   const [busy, setBusy] = useState(false);
   const [regenBusy, setRegenBusy] = useState(false);
+  /** 正在拖第几张、拖到第几张上面（页内排序用） */
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     const data = await comicClient.layout(project, run, signal);
@@ -204,6 +207,20 @@ export function ComicLayout({
       const next = [...prev];
       if (options.length && !options.some((item) => item.id === next[current])) next[current] = options[0].id;
       return next;
+    });
+  }
+
+  /**
+   * 页内排序（2026-11-25）：这一页的图片顺序 = 格子顺序（第 1 张进第一个格子）。
+   * 以前只能删了重加才能调整，现在是拖拽 + 左右箭头两条路（箭头给键盘/触屏兜底）。
+   */
+  function reorderWithinPage(from: number, to: number) {
+    setPages((prev) => {
+      const items = [...(prev[current] ?? [])];
+      if (from < 0 || from >= items.length || to < 0 || to >= items.length || from === to) return prev;
+      const [moved] = items.splice(from, 1);
+      items.splice(to, 0, moved);
+      return prev.map((page, index) => (index === current ? items : page));
     });
   }
 
@@ -387,11 +404,54 @@ export function ComicLayout({
           </div>
 
           <div className="grid gap-1">
-            <span className="text-xs text-ws-dim">这一页放哪几张图</span>
+            <span className="text-xs text-ws-dim">这一页放哪几张图（顺序即格子顺序，可拖动调整）</span>
             <div className="flex flex-wrap items-center gap-1 text-xs">
-              {page.map((id) => (
-                <span key={id} className="inline-flex items-center gap-1 rounded border border-ws-border px-1.5 py-0.5">
+              {page.map((id, panelIndex) => (
+                <span
+                  key={id}
+                  draggable
+                  onDragStart={() => setDragIndex(panelIndex)}
+                  onDragEnd={() => {
+                    setDragIndex(null);
+                    setDragOver(null);
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragOver(panelIndex);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    if (dragIndex !== null) reorderWithinPage(dragIndex, panelIndex);
+                    setDragIndex(null);
+                    setDragOver(null);
+                  }}
+                  className={`inline-flex cursor-grab items-center gap-1 rounded border px-1.5 py-0.5 ${
+                    dragOver === panelIndex && dragIndex !== null
+                      ? 'border-ws-brand bg-ws-raised'
+                      : 'border-ws-border'
+                  } ${dragIndex === panelIndex ? 'opacity-50' : ''}`}
+                  title="拖动可调整在这一页里的顺序（第 1 张进第一个格子）"
+                >
+                  <span className="text-ws-dim">⠿</span>
                   <span className="tabular-nums">{id}</span>
+                  <button
+                    type="button"
+                    aria-label={`把 ${id} 在本页前置一位`}
+                    className="text-ws-dim hover:text-ws-text"
+                    disabled={panelIndex === 0}
+                    onClick={() => reorderWithinPage(panelIndex, panelIndex - 1)}
+                  >
+                    ◀
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`把 ${id} 在本页后置一位`}
+                    className="text-ws-dim hover:text-ws-text"
+                    disabled={panelIndex === page.length - 1}
+                    onClick={() => reorderWithinPage(panelIndex, panelIndex + 1)}
+                  >
+                    ▶
+                  </button>
                   <button
                     type="button"
                     aria-label={`从本页移除 ${id}`}

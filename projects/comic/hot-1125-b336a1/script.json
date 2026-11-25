@@ -1,0 +1,396 @@
+{
+ "theme": "叶山翠把篮球加时赛的认真劲头错用在日常，最终发现自己是在逃避模拟考。",
+ "characterTags": [
+  "hataya_misuzu"
+ ],
+ "styleTag": "comic_panel",
+ "negativeTag": "panel_duo",
+ "title": "加时赛后遗症",
+ "confirmed": {
+  "theme": true,
+  "outline": true,
+  "plot": true,
+  "prompts": false
+ },
+ "pages": [
+  {
+   "beat": "起：钩子与反常开场，把起床闹钟当比赛回表",
+   "plot": "翠躺在床上按掉闹钟，却举手示意裁判回表。",
+   "panels": [
+    {
+     "id": "p01",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, lying in bed with one arm raised after pressing a alarm clock, messy sheets, morning light through curtains, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "審判、今の起床はセーフ！",
+       "zh": "裁判，刚才起床有效！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p02",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, sitting up in bed looking at the clock with serious eyes, tangled blanket, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：立住处境，翠把上学路当作战术跑位",
+   "plot": "翠上学路上用篮球交叉步绕过行人，嘴里念念有词。",
+   "panels": [
+    {
+     "id": "p03",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, running on a sidewalk with a basketball crossover step, focused expression, morning street background, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "ここはディフェンス、突破！",
+       "zh": "这里是防守，突破！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p04",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing in front of the school gate, catching her breath, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：抛出核心矛盾，翠在值日打扫时认真到荒谬",
+   "plot": "翠抢过同学的拖把，用篮球交叉步拖地，说太慢了。",
+   "panels": [
+    {
+     "id": "p05",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a mop like a basketball, doing a crossover step on the classroom floor, intense expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "その掃除、遅すぎ。チェンジ！",
+       "zh": "这样扫太慢了，换人！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p06",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, mopping the floor with a basketball stance, dust flying, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "起：情绪基调，翠宣布今天全部延长时间",
+   "plot": "翠在走廊握拳，宣布今天所有事都加时。",
+   "panels": [
+    {
+     "id": "p07",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing in the hallway with a clenched fist and sparkling eyes, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "今日は全部延長戦よ！",
+       "zh": "今天全部加时！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p08",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, walking down the hallway with a confident stride, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：日常铺垫露情绪，翠在午休时把便当当比赛",
+   "plot": "翠把筷子当篮球运球，说还剩5秒。",
+   "panels": [
+    {
+     "id": "p09",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, sitting at her desk with a lunch box, holding chopsticks like a basketball, dribbling motion, playful smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "残り5秒！",
+       "zh": "还剩5秒！",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p10",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, staring at her lunch box with intense eyes, chopsticks frozen, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：摩擦升级，翠对朋友吃饭计时，认真到荒谬",
+   "plot": "翠对朋友说吃饭用了24秒，进攻违例，没收半颗饭团。",
+   "panels": [
+    {
+     "id": "p11",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, pointing at a clock with a serious face, holding a half-eaten rice ball in the other hand, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "24秒、バイオレーション！",
+       "zh": "24秒，进攻违例！",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p12",
+     "scene": "close-up, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, solemnly eating a piece of rice ball, eyes closed, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "いただきます。",
+       "zh": "我开动了。",
+       "tone": "无特殊感情"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "承：埋小伏笔，翠其实连规则都是刚查的",
+   "plot": "翠看着手机上九连胜新闻，小声说连加时规则都是刚查的。",
+   "panels": [
+    {
+     "id": "p13",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, sitting on a bench holding a smartphone, looking at it with an embarrassed smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "延長のルール、さっき調べた。",
+       "zh": "加时规则，刚查的。",
+       "tone": "害羞"
+      }
+     ]
+    },
+    {
+     "id": "p14",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, still on the bench, looking down at her feet, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "承：笑点回合，翠冲刺红灯却急停散鞋带",
+   "plot": "翠冲刺红灯，急停时鞋带散了，蹲下发现复习计划表。",
+   "panels": [
+    {
+     "id": "p15",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, running toward a crosswalk, then sudden stop, shoe lace undone, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "信号、間に合え！",
+       "zh": "赶在红灯前！",
+       "tone": "慌张"
+      }
+     ]
+    },
+    {
+     "id": "p16",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, crouching down tying her shoelace, noticing a folded paper on the ground, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：认知/关系翻面，翠发现复习计划表，想起模拟考",
+   "plot": "翠捡起计划表，手机弹出模拟考提醒，脸色大变。",
+   "panels": [
+    {
+     "id": "p17",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, holding a crumpled paper, smartphone in hand showing a reminder, face turning pale, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "明日、模擬試験…？",
+       "zh": "明天，模拟考…？",
+       "tone": "惊讶"
+      }
+     ]
+    },
+    {
+     "id": "p18",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing frozen at the crosswalk, paper in hand, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：说破或靠近，翠对镜质问自己",
+   "plot": "翠对镜子里的自己说，你是喜欢篮球还是不用看书。",
+   "panels": [
+    {
+     "id": "p19",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing before a mirror, speaking to her reflection with a serious face, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "バスケ好き？それとも勉強から逃げ",
+       "zh": "喜欢篮球？还是只想逃避学习？",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p20",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, turning away from mirror, walking toward her desk with determined steps, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：小高潮，翠打开课本开始真正的加时",
+   "plot": "翠开台灯，摊开课本，说这才是真正的加时。",
+   "panels": [
+    {
+     "id": "p21",
+     "scene": "close-up, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, sitting at desk with an open textbook, lamp light on her face, serious expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "これが本当の延長戦。",
+       "zh": "这才是真正的加时。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p22",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, writing in a notebook at her desk, clock on the wall showing late evening, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "转：张力拉满，翠熬夜复习到天亮后慌冲出门",
+   "plot": "天亮翠合上课本，发现只剩10分钟，抓起书包冲出门。",
+   "panels": [
+    {
+     "id": "p23",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, closing a textbook with morning light, dark circles under eyes, clock showing 7:50, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "終わった…。",
+       "zh": "结束了…",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p24",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, grabbing her school bag and rushing out the door in a panic, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "本当の延長戦だ！",
+       "zh": "真正的加时！",
+       "tone": "慌张"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "beat": "合：金句收尾，翠说九连胜不如胜自己",
+   "plot": "翠在教室门口对朋友说，九连胜不如一次真正的加时。",
+   "panels": [
+    {
+     "id": "p25",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing at the classroom entrance, smiling confidently, morning light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "九連勝より、自分に勝つ。",
+       "zh": "九连胜不如胜自己。",
+       "tone": "认真"
+      }
+     ]
+    },
+    {
+     "id": "p26",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, walking into the classroom with a textbook under her arm, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：兑现钩子，翠正常打招呼，不再摆姿势",
+   "plot": "翠走进教室，正常打招呼，没有摆怪姿势。",
+   "panels": [
+    {
+     "id": "p27",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, walking into the classroom, waving casually at a blurred figure in the distance, relaxed expression, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "おはよう。",
+       "zh": "早上好。",
+       "tone": "轻快"
+      }
+     ]
+    },
+    {
+     "id": "p28",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, sitting at her desk, calmly opening a textbook, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：情绪落点，翠看课本轻轻笑了",
+   "plot": "翠翻开课本，发现昨晚复习的内容记住了，微微一笑。",
+   "panels": [
+    {
+     "id": "p29",
+     "scene": "medium shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, looking down at an open textbook with a small satisfied smile, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "悪くない。",
+       "zh": "还不错。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p30",
+     "scene": "wide shot, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, writing notes quietly at her desk, sunlight on her page, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  },
+  {
+   "beat": "合：留白余韵，翠路过篮球场轻声说今天不打加时",
+   "plot": "放学后翠经过篮球场，看了一眼，转身走掉。",
+   "panels": [
+    {
+     "id": "p31",
+     "scene": "low angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, standing at the edge of a school basketball court, looking at the empty hoop, hands in pockets, soft afternoon light, detailed background fills the frame, character occupies 60-80% of frame, medium shot",
+     "dialogue": [
+      {
+       "speaker": "hataya_misuzu",
+       "text": "今日は延長しない。",
+       "zh": "今天不打加时。",
+       "tone": "无特殊感情"
+      }
+     ]
+    },
+    {
+     "id": "p32",
+     "scene": "wide angle, hataya_misuzu, gakuen_idolmaster, 1girl, solo, short purple hair, violet eyes, hair ornament, elegant, hatsuboshi gakuen school uniform, walking away from the basketball court, back to camera, sunset light, detailed background fills the frame, character occupies 60-80% of frame, medium shot"
+    }
+   ]
+  }
+ ],
+ "source": {
+  "kind": "hot-topic",
+  "title": "湖人加时险胜黄蜂 9连胜登顶",
+  "url": "https://m.baidu.com/s?word=%E6%B9%96%E4%BA%BA%E5%8A%A0%E6%97%B6%E9%99%A9%E8%83%9C%E9%BB%84%E8%9C%82+9%E8%BF%9E%E8%83%9C%E7%99%BB%E9%A1%B6&sa=fyb_news",
+  "source": "baidu-hot",
+  "hotId": "hot-a784b336a1",
+  "generatedAt": "2026-11-25T10:00:59.200Z",
+  "cast": [
+   "hataya_misuzu"
+  ]
+ }
+}
