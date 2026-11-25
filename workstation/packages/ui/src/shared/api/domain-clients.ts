@@ -21,7 +21,13 @@ export const comicClient = {
   layout: (name: string, run: string | null, signal?: AbortSignal) =>
     request<{
       ok: boolean;
-      pages: Array<{ page: number; panels: string[]; layout: string; options: string[] }>;
+      pages: Array<{
+        page: number;
+        panels: string[];
+        layout: string;
+        options: string[];
+        canvases?: Array<{ width: number; height: number } | null>;
+      }>;
       layoutOptions: string[];
       /** 版式定义（界面用它画缩略图；视图层不 import core 实现） */
       layoutDefs: Array<{

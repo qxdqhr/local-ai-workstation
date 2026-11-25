@@ -154,3 +154,17 @@ export function decodePng(file: string): RgbImage {
   }
   return { width, height, data: rgb };
 }
+
+/**
+ * 只读 PNG 尺寸（2026-11-25）：拼页前对账用，不解像素——33 格里有 12 格是全尺寸图，
+ * 全解码太慢。签名 + 第一个 IHDR 就够。
+ */
+export function readPngInfo(file: string): { width: number; height: number } {
+  const buffer = fs.readFileSync(file);
+  if (buffer.length < 33) throw new PngError(`PNG 太短: ${file}`);
+  if (!buffer.subarray(0, 8).equals(SIGNATURE)) throw new PngError(`不是 PNG: ${file}`);
+  const length = buffer.readUInt32BE(8);
+  const type = buffer.toString("ascii", 12, 16);
+  if (type !== "IHDR" || length < 8) throw new PngError(`PNG 缺 IHDR: ${file}`);
+  return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+}

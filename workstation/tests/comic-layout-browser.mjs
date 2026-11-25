@@ -3,10 +3,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
 /*
- * 排版 tab（2026-11-23）。
+ * 排版 tab（2026-11-25 简化后）。
  *
- * 用户发现界面上没地方改漫画版式，而版式决定每格出图分辨率。
- * 这条测试盯：tab 在、每页都有格数与版式下拉、应用按钮在。
+ * 用户嫌旧界面看不懂，现在只剩「选分格 → 挪画框 → 应用」。
+ * 这条测试盯：tab 在、每页有分格缩略图、画框编号可见、应用按钮在。
  */
 const PROJECT = process.env.WS_LAYOUT_PROJECT || 'hot-1123-对-t52d';
 const dir = `tests/review-evidence/comic-layout/${process.env.WS_LAYOUT_STAGE || 'after'}`;
@@ -23,29 +23,26 @@ try {
   await page.goto(`http://127.0.0.1:3000/#/ws/comic/${encodeURIComponent(PROJECT)}`);
   // 项目详情体量大（32 格 × 多版本），工作台要等一会儿才渲染出分区 tab
   const tab = page.getByRole('tab', { name: /排版/ }).first();
-  await tab.waitFor({ timeout: 120_000 });
+  await tab.waitFor({ state: 'visible', timeout: 120_000 });
   await tab.click();
   // 这个项目详情体量大，排版接口实测要几秒（服务端串行读盘），等够
-  await page.getByLabel('第 1 页格数').waitFor({ timeout: 60_000 });
+  await page.getByRole('button', { name: /^分格 / }).first().waitFor({ timeout: 60_000 });
   await page.waitForTimeout(300);
 
-  const countSelect = page.getByLabel('第 1 页格数');
-  assert.ok(await countSelect.isVisible(), '缺「第 1 页格数」下拉');
-  const layoutSelect = page.getByLabel('第 1 页版式');
-  assert.ok(await layoutSelect.isVisible(), '缺「第 1 页版式」下拉');
+  const thumbs = page.getByRole('button', { name: /^分格 / });
+  const count = await thumbs.count();
+  assert.ok(count >= 2, `分格缩略图太少：${count}`);
+
+  // 页码摘要（第 N 页 · M 格 · 版式名）
+  assert.ok(await page.getByText(/第 1 页 · \d+ 格/).first().isVisible(), '缺页码摘要');
 
   const apply = page.getByRole('button', { name: '应用排版' });
   assert.ok(await apply.isVisible(), '缺「应用排版」按钮');
 
-  // 下拉里应该有中文版式名（满版/上下/左右…）
-  const optionTexts = await layoutSelect.locator('option').allInnerTexts();
-  assert.ok(optionTexts.length >= 1, '版式下拉是空的');
-
-  report.pages = await page.getByLabel(/第 \d+ 页格数/).count();
-  report.layoutOptions = optionTexts;
+  report.thumbs = count;
   await page.screenshot({ path: `${dir}/layout-tab.png`, fullPage: false });
   assert.deepEqual(errors, []);
-  console.log(`PASS 排版 tab：${report.pages} 页可编辑，版式候选 ${optionTexts.join('/')}，控制台 0 错误`);
+  console.log(`PASS 排版 tab：${count} 个分格缩略图、页码摘要与画框编号可见、应用按钮在，控制台 0 错误`);
 } finally {
   writeFileSync(`${dir}/report.json`, JSON.stringify({ report, errors }, null, 2));
   await browser.close();

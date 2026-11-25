@@ -118,7 +118,13 @@ export function applyPagePlanCounts(specPath: string, input: PagePlanInput): Pag
  * 不能 import 实现 —— 与其在 UI 里再抄一份表，不如让接口把数据带过去。
  */
 export function describePages(specPath: string): {
-  pages: Array<{ page: number; panels: string[]; layout: string; options: string[] }>;
+  pages: Array<{
+    page: number;
+    panels: string[];
+    layout: string;
+    options: string[];
+    canvases: Array<{ width: number; height: number } | null>;
+  }>;
   layoutOptions: string[];
   layoutDefs: Array<{
     id: string;
@@ -133,12 +139,23 @@ export function describePages(specPath: string): {
 } {
   const { spec } = loadSpec(specPath);
   const layout: Layout = loadLayout(specPath);
+  /*
+   * 每格的出图尺寸（2026-11-25）：界面要让人看见「这一格会按 1536×1058 出」，
+   * 否则用户永远不知道排版到底有没有作用到出图上。
+   */
+  const canvasById = new Map<string, { width: number; height: number }>();
+  for (const panel of spec.panels) {
+    if (panel.canvas?.width && panel.canvas?.height) {
+      canvasById.set(panel.id, { width: panel.canvas.width, height: panel.canvas.height });
+    }
+  }
   return {
     pages: spec.pages.map((page) => ({
       page: page.page,
       panels: page.panels,
       layout: page.layout ?? '',
       options: layoutsForCount(page.panels.length),
+      canvases: page.panels.map((id) => canvasById.get(id) ?? null),
     })),
     layoutOptions: Object.keys(PAGE_LAYOUTS),
     layoutDefs: Object.values(PAGE_LAYOUTS).map((item) => ({

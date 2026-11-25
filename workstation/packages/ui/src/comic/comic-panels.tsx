@@ -32,6 +32,16 @@ export interface PanelState {
   persona: string;
   negative: string;
   generated: boolean;
+  /** 排版要求的出图尺寸（= 该格在页面上的像素 × 2）；老项目可能没有 */
+  canvas?: { width?: number; height?: number; note?: string } | null;
+  /** 实际文件尺寸 */
+  actual?: { width: number; height: number } | null;
+  /** 与排版不符时给出原因：aspect=比例不对会被裁，size=尺寸不对会被放大 */
+  sizeIssue?: {
+    kind: 'aspect' | 'size';
+    expected: { width: number; height: number };
+    actual: { width: number; height: number };
+  } | null;
   bytes: number;
   mtime: string | null;
   /** 数值型 mtime：用来跟成品页比谁更新（判断重跑分格后成品页是否已过期） */

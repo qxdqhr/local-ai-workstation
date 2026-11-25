@@ -638,12 +638,12 @@
  "pages": [
   {
    "page": 1,
-   "caption": "① 上秤",
    "panels": [
     "p01",
     "p02"
    ],
    "layout": "2-v",
+   "caption": "① 上秤",
    "cells": [
     {
      "x": 28,
@@ -661,12 +661,12 @@
   },
   {
    "page": 2,
-   "caption": "② 不承认",
    "panels": [
     "p03",
     "p04"
    ],
    "layout": "2-v",
+   "caption": "② 不承认",
    "cells": [
     {
      "x": 28,
@@ -684,12 +684,12 @@
   },
   {
    "page": 3,
-   "caption": "③ 计划",
    "panels": [
     "p05",
     "p06"
    ],
    "layout": "2-v",
+   "caption": "③ 计划",
    "cells": [
     {
      "x": 28,
@@ -707,12 +707,12 @@
   },
   {
    "page": 4,
-   "caption": "④ 饮料",
    "panels": [
     "p07",
     "p08"
    ],
    "layout": "2-v",
+   "caption": "④ 饮料",
    "cells": [
     {
      "x": 28,
@@ -730,12 +730,12 @@
   },
   {
    "page": 5,
-   "caption": "⑤ 炸猪排",
    "panels": [
     "p09",
     "p10"
    ],
    "layout": "2-v",
+   "caption": "⑤ 炸猪排",
    "cells": [
     {
      "x": 28,
@@ -753,12 +753,12 @@
   },
   {
    "page": 6,
-   "caption": "⑥ 只剩一份",
    "panels": [
     "p11",
     "p12"
    ],
    "layout": "2-v",
+   "caption": "⑥ 只剩一份",
    "cells": [
     {
      "x": 28,
@@ -776,12 +776,12 @@
   },
   {
    "page": 7,
-   "caption": "⑦ 沿河",
    "panels": [
     "p13",
     "p14"
    ],
    "layout": "2-v",
+   "caption": "⑦ 沿河",
    "cells": [
     {
      "x": 28,
@@ -799,12 +799,12 @@
   },
   {
    "page": 8,
-   "caption": "⑧ 数字没变",
    "panels": [
     "p15",
     "p16"
    ],
    "layout": "2-v",
+   "caption": "⑧ 数字没变",
    "cells": [
     {
      "x": 28,
@@ -822,12 +822,12 @@
   },
   {
    "page": 9,
-   "caption": "⑨ 解散",
    "panels": [
     "p17",
     "p18"
    ],
    "layout": "2-v",
+   "caption": "⑨ 解散",
    "cells": [
     {
      "x": 28,
@@ -845,11 +845,11 @@
   },
   {
    "page": 10,
-   "caption": "⑩ 来电",
    "panels": [
     "p19"
    ],
    "layout": "1",
+   "caption": "⑩ 来电",
    "cells": [
     {
      "x": 28,

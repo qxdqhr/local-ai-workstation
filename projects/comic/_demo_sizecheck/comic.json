@@ -1,0 +1,206 @@
+{
+ "title": "尺寸对账演示",
+ "character_tag": "hanami_saki",
+ "style_tag": "comic_panel",
+ "negative_tag": "panel",
+ "_note": "手毬、咲季、琴音轮流出镜。人设段共用短前缀，角色差异写在剧情段开头。对白日文，zh 是底部中文。p18 的 lead 是开口前停一秒。",
+ "persona": "1girl, solo, teenage girl, idol",
+ "negative": "lowres, worst quality, low quality, bad quality, blurry, out of focus, jpeg artifacts, noise, grainy, bad anatomy, bad proportions, bad hands, bad fingers, extra fingers, missing fingers, fused fingers, deformed, disfigured, mutated, ugly, poorly drawn face, distorted face, extra limbs, missing limbs, watermark, signature, username, barcode, text, lettering, words, speech bubble, thought bubble, caption, logo, comic page, multiple panels, panel border, split screen, collage, multiple girls, 2girls, duplicate, cropped, out of frame, chibi, child, photorealistic, realistic photo, photograph, 3d render, cgi, sketch, rough draft, unfinished",
+ "panels": [
+  {
+   "id": "p01",
+   "title": "上秤",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, barefoot, standing on a white bathroom scale and looking down at the dial, eyes wide with shock, bright morning bathroom, white tiles, a mirror at the edge of the frame",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.06,
+      0.5
+     ],
+     "size": [
+      0.8,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "なんで、この数字になるの",
+     "zh": "为什么数字会变成这样"
+    }
+   ],
+   "seed": 120433345342915,
+   "cast": [
+    "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1410
+   }
+  },
+  {
+   "id": "p02",
+   "title": "怪秤",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, barefoot, pointing down at a white bathroom scale, furrowed brows, indignant open mouth, one hand on her hip, same bright morning bathroom, white tiles",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.08,
+      0.55
+     ],
+     "size": [
+      0.86,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.35
+     ],
+     "text": "壊れてる。絶対、体重計のせいだ",
+     "zh": "一定是坏了。都是体重秤的错"
+    }
+   ],
+   "seed": 41327066004051,
+   "cast": [
+    "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 704
+   }
+  },
+  {
+   "id": "p03",
+   "title": "门边",
+   "scene": "fujita_kotone, gakuen_idolmaster, 1girl, solo, blonde hair, yellow hair, twin braids, black hair ribbons, bangs, amber eyes, light blue hoodie, leaning on a bathroom door frame, calm half-smile, morning hallway behind her, warm wood and white tile",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.06,
+      0.68
+     ],
+     "size": [
+      0.72,
+      0.16
+     ],
+     "tail": [
+      0.5,
+      0.34
+     ],
+     "text": "昨日と同じ数字だよ",
+     "zh": "跟昨天是同一个数字"
+    }
+   ],
+   "seed": 113294666770935,
+   "cast": [
+    "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  },
+  {
+   "id": "p04",
+   "title": "不承认",
+   "scene": "tsukimura_temari, gakuen_idolmaster, 1girl, solo, dark green hair, long hair, green eyes, blunt bangs, sidelocks, loose white shirt, dark shorts, arms crossed, chin raised, refusing to agree, pout, same morning bathroom, white tiles,full background",
+   "dialogue": [
+    {
+     "kind": "speech",
+     "at": [
+      0.1,
+      0.66
+     ],
+     "size": [
+      0.84,
+      0.16
+     ],
+     "tail": [
+      0.48,
+      0.34
+     ],
+     "text": "そんなわけない。計器が嘘をついてる",
+     "zh": "不对。是仪器在撒谎"
+    }
+   ],
+   "seed": 24805426865717,
+   "unfilled": false,
+   "cast": [
+    "e64d0561-4f2d-4ec8-99f3-b2ed4177a633"
+   ],
+   "canvas": {
+    "width": 1536,
+    "height": 1058
+   }
+  }
+ ],
+ "pages": [
+  {
+   "page": 1,
+   "panels": [
+    "p01",
+    "p02"
+   ],
+   "layout": "2-hero",
+   "caption": "① 上秤",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 1087
+    },
+    {
+     "x": 28,
+     "y": 1183,
+     "w": 1184,
+     "h": 543
+    }
+   ]
+  },
+  {
+   "page": 2,
+   "panels": [
+    "p03",
+    "p04"
+   ],
+   "layout": "2-v",
+   "caption": "② 不承认",
+   "cells": [
+    {
+     "x": 28,
+     "y": 80,
+     "w": 1184,
+     "h": 815
+    },
+    {
+     "x": 28,
+     "y": 911,
+     "w": 1184,
+     "h": 815
+    }
+   ]
+  }
+ ],
+ "loras": [
+  {
+   "name": "anima-greg-rutkowski-style.safetensors",
+   "strength_model": 1.1,
+   "strength_clip": 1.1
+  }
+ ],
+ "modelVersion": "anima-v1.0",
+ "characterMode": "cast-v1",
+ "commonPrompt": "",
+ "characters": [
+  {
+   "id": "e64d0561-4f2d-4ec8-99f3-b2ed4177a633",
+   "name": "hanami_saki",
+   "positive": "1girl, solo, teenage girl, idol"
+  }
+ ],
+ "characterRevision": 1
+}

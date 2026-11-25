@@ -5,6 +5,7 @@ import { readCharacterRegistry } from './character-registry.ts';
 import { comfyAlive } from "./comfy.ts";
 import { runningJob } from "./jobs.ts";
 import { panelFile } from "./paths.ts";
+import { readPngInfo } from "./png.ts";
 import { pagesStale } from "./render.ts";
 import { loadFixes, loadLayout, loadPromptLib, loadSpec } from "./spec.ts";
 import { listTakes } from "./takes.ts";
@@ -22,6 +23,36 @@ const THUMB_W = 420;
  * `assetBase` 决定图片 URL 的前缀：Next 壳是 `/api/comic`，
  * 插件壳是 `/dsh-local/ws/comic`。两边共用这一份拼装，避免前缀漏改。
  */
+/** PNG 尺寸（读头部，不解像素）；坏文件回 null 而不是抛，详情页不该因此打不开 */
+function readPngSize(file: string): { width: number; height: number } | null {
+  try {
+    return readPngInfo(file);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 一格图与排版要求是否相符：
+ * - 比例差 > 2% → aspect（拼页一定被裁）
+ * - 尺寸差 > 10% → size（会被放大变糊）
+ */
+function sizeIssueOf(
+  panel: { canvas?: { width?: number; height?: number } },
+  actual: { width: number; height: number } | null,
+): { kind: "aspect" | "size"; expected: { width: number; height: number }; actual: { width: number; height: number } } | null {
+  if (!actual || !panel.canvas?.width || !panel.canvas?.height) return null;
+  const expected = { width: panel.canvas.width as number, height: panel.canvas.height as number };
+  const wantAspect = expected.width / expected.height;
+  const gotAspect = actual.width / actual.height;
+  if (Math.abs(gotAspect - wantAspect) / wantAspect > 0.02) return { kind: "aspect", expected, actual };
+  const delta = Math.max(
+    Math.abs(actual.width - expected.width) / expected.width,
+    Math.abs(actual.height - expected.height) / expected.height,
+  );
+  return delta > 0.1 ? { kind: "size", expected, actual } : null;
+}
+
 export async function buildComicDetail(project: string, run: string | null, assetBase = "/api/comic") {
   assetBase = assetBase.replace(/\/+$/, "");
     const view = resolveView(project, run);
@@ -74,6 +105,16 @@ export async function buildComicDetail(project: string, run: string | null, asse
         resolvedDenoise: gen.denoise,
         generated: Boolean(stat),
         bytes: stat?.size ?? 0,
+        /*
+         * 尺寸对账（2026-11-25）：拼页用 fit_panel 缩放贴格，分辨率不对不会报错、
+         * 只会悄悄裁掉/放大。所以把「排版要求」与「实际文件」都回给界面，
+         * 让用户一眼看到哪几格要重出。
+         */
+        canvas: panel.canvas?.width && panel.canvas?.height
+          ? { width: panel.canvas.width, height: panel.canvas.height }
+          : null,
+        actual: stat ? readPngSize(file) : null,
+        sizeIssue: sizeIssueOf(panel, stat ? readPngSize(file) : null),
         mtime: stat ? stat.mtime.toISOString() : null,
         /* 数值型 mtime：界面要拿它跟成品页比「谁更新」，
            用来判断重跑分格后成品页是不是已经过期。字符串不便于比较大小。 */

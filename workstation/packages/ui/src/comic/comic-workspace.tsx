@@ -14,6 +14,7 @@ import { comicEditorReducer } from './comic-editor-reducer';
 import type { Detail, Job, DriftReport, RunView } from './comic-contracts';
 
 import { api } from '../api';
+import { comicClient } from '../shared/api/domain-clients';
 import { Link } from '../shell';
 import { Dialog, Button } from '../primitives';
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -164,6 +165,15 @@ export default function ComicWorkspace({ project }: { project: string }) {
   // ------------------------------------------------------------ 读数据
 
   const { detail, setDetail, job, setJob, loadDetail } = useComicProject(project, runQuery);
+
+  /*
+   * 分辨率对账（2026-11-25）：拼页是「缩放贴格」，比例不对不会报错、只会悄悄裁掉，
+   * 所以把「文件实际尺寸 vs 排版要求尺寸」不符的格挑出来，在分格/成品图上方顶着横幅，
+   * 引导用户按排版尺寸重出。
+   */
+  const sizeMismatch = (detail?.panels ?? []).filter((panel) => panel.sizeIssue);
+  const [regenSizesBusy, setRegenSizesBusy] = useState(false);
+
   const jobId = job?.id;
   const jobStatus = job?.status;
   const recoveryKey = draftKey('comic', project, currentRun ?? '');
@@ -1269,6 +1279,40 @@ export default function ComicWorkspace({ project }: { project: string }) {
               （critique 第二轮 B 在真实 DOM 里数出来的：3 个 aria-controls
               里有 2 个解析不到）。hidden 同时让读屏和 Tab 都跳过它。
             */}
+            {sizeMismatch.length ? (
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded border border-ws-warn bg-ws-raised p-2 text-sm">
+                <span className="text-ws-warn">{sizeMismatch.length} 格分辨率和排版要求不符，拼页时会被裁或放大：</span>
+                <span className="text-xs text-ws-dim">
+                  {sizeMismatch
+                    .slice(0, 6)
+                    .map(
+                      (panel) =>
+                        `${panel.id} ${panel.actual?.width}×${panel.actual?.height} → ${panel.canvas?.width}×${panel.canvas?.height}`,
+                    )
+                    .join('，')}
+                  {sizeMismatch.length > 6 ? ` …共 ${sizeMismatch.length} 格` : ''}
+                </span>
+                <Button
+                  busy={regenSizesBusy}
+                  disabled={regenSizesBusy}
+                  onClick={async () => {
+                    setRegenSizesBusy(true);
+                    try {
+                      await comicClient.generate(project, currentRun, 'generate', {
+                        only: sizeMismatch.map((panel) => panel.id),
+                        force: true,
+                      });
+                      await loadDetail();
+                    } finally {
+                      setRegenSizesBusy(false);
+                    }
+                  }}
+                >
+                  {regenSizesBusy ? '已提交…' : `按排版尺寸重出这 ${sizeMismatch.length} 格`}
+                </Button>
+              </div>
+            ) : null}
+
             <div
               className="min-h-[200px]"
               role="tabpanel"
