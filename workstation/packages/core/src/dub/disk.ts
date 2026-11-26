@@ -10,7 +10,7 @@ import { PATHS } from "../paths.ts";
 import { parseInferRef, refProblems } from "./ref.ts";
 import {
   bindingKey,
-  buildCues,
+  buildCuesIn,
   describeRow,
   exportBlockers,
   rowStatus,
@@ -247,7 +247,7 @@ export function speakerStateOf(speakers: SpeakerFile, id: string) {
 export function projectView(project: string, run: string | null = null): DubProjectView {
   const { spec, specPath } = loadSpec(resolveView(project, run).specPath);
   const dir = path.dirname(specPath);
-  const cues = buildCues(spec);
+  const cues = buildCuesIn(spec, { dir, layout: loadLayout(specPath) });
   const dub = loadDub(project, run);
   const speakers = loadSpeakers();
   const byKey = new Map(dub.lines.map((line) => [bindingKey(line.panel, line.index), line]));

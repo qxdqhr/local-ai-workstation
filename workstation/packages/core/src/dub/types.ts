@@ -71,7 +71,17 @@ export interface Cue {
   /** 念这句之前先停的秒数。 */
   lead?: number;
   caption: string;
+  /**
+   * 画面来源：
+   * - 成品页模式（2026-11-26）：`pages_video/page_NN.png`，一页一帧
+   * - 老的单格模式：`panels/<id>.png`
+   */
   imageRel: string;
+  /**
+   * 这一格在成品页里的位置（0~1 的比例）。有它就说明画面是整页，
+   * 气泡坐标要从「格子相对」换算成「整页相对」。
+   */
+  cell?: { x: number; y: number; w: number; h: number };
   bubbles: CueBubble[];
 }
 

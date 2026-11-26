@@ -112,6 +112,23 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
   const seen = new Map<string, string>();
   const japaneseBubbles = mode === "bubble" && loadDub(project, view.run).textLang === "ja";
 
+  /**
+   * 成品页模式（2026-11-26）：气泡坐标是按「格子」记的（0~1），
+   * 贴到整页图上要换算成整页比例，否则气泡会挤在左上角。
+   */
+  const toPageBubbles = (row: DubRow) => {
+    const cell = row.cell;
+    if (!cell) return row.bubbles;
+    return row.bubbles.map((bubble) => ({
+      ...bubble,
+      at: [cell.x + (bubble.at?.[0] ?? 0.06) * cell.w, cell.y + (bubble.at?.[1] ?? 0.06) * cell.h] as [number, number],
+      size: [(bubble.size?.[0] ?? 0.56) * cell.w, (bubble.size?.[1] ?? 0.24) * cell.h] as [number, number],
+      ...(bubble.tail
+        ? { tail: [cell.x + bubble.tail[0] * cell.w, cell.y + bubble.tail[1] * cell.h] as [number, number] }
+        : {}),
+    }));
+  };
+
   const pushFrame = (row: DubRow, active: number, subtitle: string) => {
     const key = JSON.stringify({
       image: row.imageRel,
@@ -119,6 +136,7 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
       active: mode === "bubble" ? active : -1,
       subtitle,
       texts: row.bubbles.map((bubble) => bubble.text),
+      cell: row.cell ?? null,
     });
     const existing = seen.get(key);
     if (existing) return existing;
@@ -126,10 +144,14 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
     frames.push({
       file,
       image: path.join(dir, row.imageRel),
-      caption: row.caption,
+      /*
+       * 成品页模式下页图里已经有页标题（拼页时画的），再叠一次会出现「② 不承认」两行。
+       * 只有退回单格图时才由这里补标题。
+       */
+      caption: row.cell ? "" : row.caption,
       subtitle,
       active: mode === "bubble" ? active : -1,
-      bubbles: mode === "bubble" ? row.bubbles : [],
+      bubbles: mode === "bubble" ? toPageBubbles(row) : [],
     });
     seen.set(key, file);
     return file;

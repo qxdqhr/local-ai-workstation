@@ -5,7 +5,10 @@
  * 绑定按「格 id + 序号」记一份，序号就是这个顺序。
  */
 
+import fs from "node:fs";
 import path from "node:path";
+import { computePageCells, geometryFromLayout } from "../comic/page-geometry.ts";
+import type { Layout } from "../comic/types.ts";
 import type { BubbleKind, ComicSpec, Dialogue } from "../comic/types.ts";
 import type { Cue, CueBubble, DubBinding, DubRow, LineStatus, Speaker } from "./types.ts";
 
@@ -73,16 +76,55 @@ function asBubble(raw: Dialogue): CueBubble {
 
 /** 按页码、页内格子顺序展开。没放进任何一页的格不会出现。 */
 export function buildCues(spec: ComicSpec): Cue[] {
+  return buildCuesIn(spec);
+}
+
+/**
+ * 同上，但能指定「页图所在目录」与落版参数（2026-11-26）。
+ *
+ * 用户原话：「怎么又改成按图出视频了，之前我记得改过按成品页出视频」。
+ * 有声漫画以前是**一格一帧**（panels/p01.png），而动画早就改成整页同屏。
+ * 现在音频漫画也走成品页：优先用 `pages_video/page_NN.png`（不带气泡，气泡由本流程画），
+ * 退而求其次用 `pages/page_NN.png`（已带拼好的气泡），再没有才回落到单格图。
+ */
+export function buildCuesIn(spec: ComicSpec, opts?: { dir?: string; layout?: Layout | null }): Cue[] {
   const byId = new Map(spec.panels.map((panel) => [panel.id, panel]));
   const pages = [...spec.pages].sort((a, b) => a.page - b.page);
+  const dir = opts?.dir ?? "";
+  const geometry = opts?.layout ? geometryFromLayout(opts.layout) : null;
+  const pageSize = opts?.layout?.page?.width && opts.layout.page.height
+    ? { w: opts.layout.page.width, h: opts.layout.page.height }
+    : { w: geometry?.pageW ?? 1240, h: geometry?.pageH ?? 1754 };
   const cues: Cue[] = [];
   for (const page of pages) {
     const caption = page.caption?.trim() ?? "";
-    for (const panelId of page.panels) {
+    const pageFile = (name: string) => path.posix.join(name, `page_${String(page.page).padStart(2, "0")}.png`);
+    const hasPageImage =
+      dir.length > 0 &&
+      (fs.existsSync(path.join(dir, pageFile("pages_video"))) || fs.existsSync(path.join(dir, pageFile("pages"))));
+    const pageImageRel = fs.existsSync(path.join(dir, pageFile("pages_video")))
+      ? pageFile("pages_video")
+      : pageFile("pages");
+    let cells: Array<{ x: number; y: number; w: number; h: number }> = [];
+    if (hasPageImage && geometry) {
+      try {
+        cells = computePageCells(geometry, page.layout ?? "").map((cell) => ({
+          x: cell.x / pageSize.w,
+          y: cell.y / pageSize.h,
+          w: cell.w / pageSize.w,
+          h: cell.h / pageSize.h,
+        }));
+      } catch {
+        cells = [];
+      }
+    }
+    for (const [slot, panelId] of page.panels.entries()) {
       const panel = byId.get(panelId);
       const sources = [...(panel?.dialogue ?? []), ...(page.dialogue?.[panelId] ?? [])];
       const bubbles = sources.map(asBubble);
-      const imageRel = path.posix.join("panels", `${panelId}.png`);
+      const cell = cells[slot];
+      const usePage = hasPageImage && Boolean(cell);
+      const imageRel = usePage ? pageImageRel : path.posix.join("panels", `${panelId}.png`);
       if (!bubbles.length) {
         cues.push({
           page: page.page,
@@ -93,6 +135,7 @@ export function buildCues(spec: ComicSpec): Cue[] {
           text: "",
           caption,
           imageRel,
+          ...(usePage && cell ? { cell } : {}),
           bubbles: [],
         });
         continue;
@@ -111,6 +154,7 @@ export function buildCues(spec: ComicSpec): Cue[] {
           lead,
           caption,
           imageRel,
+          ...(usePage && cell ? { cell } : {}),
           bubbles,
         });
       });
