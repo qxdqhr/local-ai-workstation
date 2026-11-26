@@ -200,6 +200,34 @@ async function cmdExpressions(args: Args): Promise<number> {
   return result.failed ? 1 : 0;
 }
 
+/**
+ * `comic bubbles <project> [--only p01,p02] [--dry]`
+ *
+ * 一键脚本（2026-11-26）：按画面把整项目的对白气泡重排一遍。
+ * 只改 at/size，不动文字与图片。
+ */
+async function cmdBubbles(args: Args): Promise<number> {
+  const project = args.positionals[0];
+  if (!project) {
+    console.error('用法: comic bubbles <项目> [--only p01,p02] [--dry]');
+    return 1;
+  }
+  const { resolveView } = await import('./views.ts');
+  const { autoPlaceBubbles } = await import('./bubble-auto.ts');
+  const view = resolveView(project, null);
+  const only = (flagStr(args, 'only') ?? '')
+    .split(/[,，\s]+/)
+    .map((item) => item.trim())
+    .filter(Boolean);
+  const dry = flagBool(args, 'dry');
+  const result = autoPlaceBubbles(view.specPath, { only: only.length ? only : undefined, dryRun: dry });
+  const total = result.changed.reduce((sum, item) => sum + item.count, 0);
+  console.log(`${dry ? '[dry] ' : ''}已排 ${result.changed.length} 格 ${total} 个气泡`);
+  for (const item of result.changed) console.log(`  ${item.panel}  ${item.count} 个`);
+  for (const item of result.skipped) console.log(`  跳过 ${item.panel}：${item.reason}`);
+  return 0;
+}
+
 async function cmdGen(args: Args): Promise<number> {
   const project = args.positionals[0];
   if (!project) throw new Error("用法: cli.ts gen <项目> [--only p03] [--force] [--dry-run] [--drift-retry] [--flat-retry]");
@@ -567,6 +595,8 @@ async function main(): Promise<number> {
   switch (command) {
     case "gen":
       return cmdGen(args);
+    case "bubbles":
+      return cmdBubbles(args);
     case "compose":
       return cmdCompose(args);
     case "contact":

@@ -19,6 +19,7 @@ import {
   comicJobsPost,
   comicLayoutGet,
   comicLayoutPost,
+  comicBubblesPost,
   comicPreviewPost,
   comicProjectDelete,
   comicProjectHead,
@@ -111,6 +112,7 @@ export async function handleComic(req: any, res: any, path: string, assetBase = 
   else if (path === '/comic/jobs' && method === 'POST') response = await comicJobsPost(request);
   else if (path === '/comic/layout' && method === 'GET') response = comicLayoutGet(request);
   else if (path === '/comic/layout' && method === 'POST') response = await comicLayoutPost(request);
+  else if (path === '/comic/bubbles' && method === 'POST') response = await comicBubblesPost(request);
   else if (path === '/comic/research-pool' && method === 'GET') response = await comicResearchPoolGet();
   else if (path === '/comic/hot-pool' && method === 'GET') response = await comicHotPoolGet();
   else {

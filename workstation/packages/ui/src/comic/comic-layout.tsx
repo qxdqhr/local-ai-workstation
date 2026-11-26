@@ -124,6 +124,7 @@ export function ComicLayout({
   const [canvases, setCanvases] = useState<Map<string, { width: number; height: number }>>(new Map());
   const [busy, setBusy] = useState(false);
   const [regenBusy, setRegenBusy] = useState(false);
+  const [bubblesBusy, setBubblesBusy] = useState(false);
   /** 正在拖第几张、拖到第几张上面（页内排序用） */
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
@@ -310,6 +311,35 @@ export function ComicLayout({
           共 {allPanels.length} 张图 · 当前 {pages.length} 页 · 每页约{' '}
           {pages.length ? (allPanels.length / pages.length).toFixed(1) : 0} 张
         </span>
+        {/*
+          气泡自动排布（2026-11-26）：按画面细节密度找安静的地方，
+          避免气泡压住人物主体；只改 at/size，不动文字。
+        */}
+        <Button
+          type="button"
+          busy={bubblesBusy}
+          disabled={bubblesBusy}
+          onClick={async () => {
+            setBubblesBusy(true);
+            setNotice('');
+            try {
+              const result = await comicClient.autoBubbles(project, run, {});
+              const total = result.changed.reduce((sum, item) => sum + item.count, 0);
+              setNotice(
+                `已排 ${result.changed.length} 格 ${total} 个气泡` +
+                  (result.skipped.length ? `（${result.skipped.length} 格跳过：${result.skipped[0].reason}）` : ''),
+              );
+              await load();
+              onApplied?.();
+            } catch (problem) {
+              setError(humanize(problem));
+            } finally {
+              setBubblesBusy(false);
+            }
+          }}
+        >
+          {bubblesBusy ? '排布中…' : '自动排布气泡'}
+        </Button>
       </div>
 
       {/* ② 选页：点哪页编哪页（页码 + 本页张数，写得明白） */}

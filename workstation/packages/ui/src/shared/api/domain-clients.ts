@@ -42,6 +42,19 @@ export const comicClient = {
         marginScale?: number;
       }>;
     }>(`/comic/layout?project=${encodeURIComponent(name)}${run ? `&run=${encodeURIComponent(run)}` : ''}`, { signal }),
+  /** 按画面自动排气泡（只改 at/size） */
+  autoBubbles: (
+    name: string,
+    run: string | null,
+    payload: { only?: string[]; dryRun?: boolean },
+  ) =>
+    mutate<{ ok: boolean; changed: Array<{ panel: string; count: number }>; skipped: Array<{ panel: string; reason: string }> }>(
+      'comic',
+      '/comic/bubbles',
+      { project: name, run, ...payload },
+      'POST',
+      name,
+    ),
   applyLayout: (
     name: string,
     run: string | null,

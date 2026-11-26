@@ -6,6 +6,7 @@
 
 import fs from "node:fs";
 import { applyPagePlanCounts, applyPageStructure, describePages } from './layout-plan.ts';
+import { autoPlaceBubbles } from './bubble-auto.ts';
 import path from "node:path";
 import { Readable } from "node:stream";
 import { createLogger } from "../log.ts";
@@ -392,6 +393,27 @@ export async function comicLayoutPost(request: Request): Promise<Response> {
           layouts,
         });
     return Response.json(result, { status: result.ok ? 200 : 400 });
+  } catch (error) {
+    return fail(error, 400);
+  }
+}
+
+/**
+ * POST /comic/bubbles —— 按画面把这一项目的对白气泡自动排一遍（2026-11-26）。
+ *
+ * 只改 `dialogue[].at / size`（以及尾巴），不动文字、页结构、图片。
+ * `only` 传格 id 数组可只排几格；`dryRun` 只回结果不落盘。
+ */
+export async function comicBubblesPost(request: Request): Promise<Response> {
+  try {
+    const body = (await request.json()) as Record<string, unknown>;
+    const project = String(body.project ?? '');
+    const run = body.run == null || body.run === '' ? null : String(body.run);
+    const view = resolveView(project, run);
+    const only = Array.isArray(body.only) ? body.only.map((id) => String(id)) : undefined;
+    const dryRun = body.dryRun === true;
+    const result = autoPlaceBubbles(view.specPath, { only, dryRun });
+    return Response.json({ ...result, dryRun });
   } catch (error) {
     return fail(error, 400);
   }
