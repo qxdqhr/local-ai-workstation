@@ -29,6 +29,7 @@ import { listLoraPresets, presetIssues } from './lora-presets.ts';
  */
 
 import fs from "node:fs";
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { comicProjectDir } from "./paths.ts";
 import { loadLayout, loadSpec, SpecError } from "./spec.ts";
@@ -93,6 +94,28 @@ export function resolveView(project: string, run?: string | null): ComicView {
     specPath,
     layoutPath: path.join(dir, "layout.json"),
   };
+}
+
+export function downstreamDefaultRun(project: string): string | null {
+  const base = resolveView(project, null);
+  const file = path.join(base.dir, "downstream-view.json");
+  if (!fs.existsSync(file)) return null;
+  const { run } = JSON.parse(fs.readFileSync(file, "utf8")) as { run: string | null };
+  if (typeof run !== "string" || !SAFE_RUN_ID.test(run)) return null;
+  if (!fs.existsSync(path.join(runsRoot(project), run, "comic.json"))) return null;
+  return run;
+}
+
+export function setDownstreamDefaultRun(project: string, run: string | null): void {
+  resolveView(project, run);
+  const file = path.join(resolveView(project, null).dir, "downstream-view.json");
+  const temp = `${file}.${randomUUID()}.tmp`;
+  try {
+    fs.writeFileSync(temp, JSON.stringify({ run }) + "\n", { flag: "wx" });
+    fs.renameSync(temp, file);
+  } finally {
+    fs.rmSync(temp, { force: true });
+  }
 }
 
 // ---------------------------------------------------------------- run 列表

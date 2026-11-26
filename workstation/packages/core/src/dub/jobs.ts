@@ -28,20 +28,20 @@ function log(job: DubJob, message: string) {
   job.updatedAt = new Date().toISOString();
 }
 
-async function ensureLine(project: string, row: DubRow, job: DubJob): Promise<string> {
-  const textLang = loadDub(project).textLang === "ja" ? "ja" : "zh";
-  const cached = cachedWav(project, row, textLang);
+async function ensureLine(project: string, row: DubRow, job: DubJob, run?: string | null): Promise<string> {
+  const textLang = loadDub(project, run).textLang === "ja" ? "ja" : "zh";
+  const cached = cachedWav(project, row, textLang, run);
   if (cached) {
     log(job, `沿用 ${row.panel} 第 ${row.index + 1} 句`);
     return cached;
   }
-  const dest = path.join(linesDir(project), wavFileName(row.panel, row.index));
+  const dest = path.join(linesDir(project, run), wavFileName(row.panel, row.index));
   const speaker = loadSpeakers()[row.speaker];
   const ref = speaker ? resolvedRef(speaker, row.tone) : null;
   if (row.tone && !ref) throw new Error(`${row.speakerName} 的语气「${row.tone}」没有可用参考音`);
   log(job, `合成 ${row.speakerName}${row.tone ? ` · ${row.tone}` : ""} · ${row.panel} 第 ${row.index + 1} 句`);
   await synthesizeLine(row.speaker, row.text, dest, textLang, ref);
-  rememberWav(project, row, textLang);
+  rememberWav(project, row, textLang, run);
   return dest;
 }
 
@@ -100,7 +100,7 @@ export function getDubJob(id: string): DubJob | null {
   return registry().jobs.get(id) ?? null;
 }
 
-export function startPreview(project: string, panel: string, index: number): DubJob {
+export function startPreview(project: string, panel: string, index: number, run: string | null = null): DubJob {
   const job: DubJob = {
     id: `preview-${Date.now().toString(36)}`,
     project,
@@ -111,16 +111,16 @@ export function startPreview(project: string, panel: string, index: number): Dub
     logs: [],
   };
   return launch(job, async () => {
-    const view = projectView(project);
+    const view = projectView(project, run);
     if (view.refMissing.length) throw new Error(view.refMissing.join("\n"));
     const row = findReadyRow(view, panel, index);
-    const file = await ensureLine(project, row, job);
+    const file = await ensureLine(project, row, job, run);
     job.audio = path.posix.join("lines", path.basename(file));
     log(job, "可以试听");
   });
 }
 
-export function startExport(project: string, mode: DubMode): DubJob {
+export function startExport(project: string, mode: DubMode, run: string | null = null): DubJob {
   const job: DubJob = {
     id: `export-${Date.now().toString(36)}`,
     project,
@@ -132,7 +132,7 @@ export function startExport(project: string, mode: DubMode): DubJob {
     logs: [],
   };
   return launch(job, async () => {
-    const view = projectView(project);
+    const view = projectView(project, run);
     if (view.blockers.length) throw new Error(view.blockers.join("\n"));
     const spoken = view.rows.filter((row) => row.status === "ready");
     const bySpeaker = new Map<string, typeof spoken>();
@@ -142,7 +142,7 @@ export function startExport(project: string, mode: DubMode): DubJob {
       bySpeaker.set(row.speaker, list);
     }
     for (const rows of bySpeaker.values()) {
-      for (const row of rows) await ensureLine(project, row, job);
+      for (const row of rows) await ensureLine(project, row, job, run);
     }
     log(job, mode === "bubble" ? "拼气泡成片" : "拼字幕成片");
     const dest = await renderVideo(project, view, mode);

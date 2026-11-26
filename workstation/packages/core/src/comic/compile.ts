@@ -135,11 +135,16 @@ function selectedCharacters(spec: ComicSpec, panel: Panel) {
  *      提示词里不写触发词 LoRA 基本不生效。这是最容易踩的静默坑 ——
  *      人会以为「LoRA 挂了但没效果」，实际是没写触发词。
  */
+function loraLookup() {
+  return new Map(listLoras(false).map((entry) => [entry.name, entry]));
+}
+
 export function resolveLoras(
   lib: PromptLibrary,
   spec: ComicSpec,
   panel: Panel,
   modelVersion?: string,
+  byName = loraLookup(),
 ): { loras: ResolvedLora[]; triggers: string[]; dropped: { name: string; reason: string }[] } {
   // 篇 > 库：项目自己选了就用项目的，没选才退回库级兜底
   const base = spec.loras ?? lib.model?.lora ?? [];
@@ -148,8 +153,6 @@ export function resolveLoras(
     ...(spec.characterMode === 'cast-v1' && spec.loraPolicy !== 'group-only' ? selectedCharacters(spec, panel).map(c => ({ label: `角色 ${c.name}`, loras: c.loras ?? [] })) : []),
   ];
   const scale = spec.loraPolicy === 'group-only' ? 1 : panel.lora_scale ?? 1;
-  const catalog = listLoras();
-  const byName = new Map(catalog.map((o) => [o.name, o]));
   const version = modelVersion ?? spec.modelVersion ?? lib.model.version ?? "";
 
   const loras: ResolvedLora[] = [];
@@ -227,6 +230,7 @@ export function compilePrompt(
   panel: Panel,
   fix?: PanelFix,
   fallbackSeed?: () => number,
+  lorasByName?: ReturnType<typeof loraLookup>,
 ): CompiledPrompt {
   const style = styleForSpec(lib, spec);
   /*
@@ -252,7 +256,7 @@ export function compilePrompt(
    * 免得人设里本来就有又加一遍。
    */
   const version = spec.modelVersion ?? lib.model.version;
-  const { loras, triggers, dropped } = resolveLoras(lib, spec, panel, version);
+  const { loras, triggers, dropped } = resolveLoras(lib, spec, panel, version, lorasByName);
   const missing = triggers.filter(
     (t) => !personaRaw.toLowerCase().includes(t.toLowerCase()),
   );
@@ -338,10 +342,12 @@ export function compileAll(
   fixes: Fixes = {},
   fallbackSeed?: () => number,
 ) {
+  if (!spec.panels.length) return [];
+  const lorasByName = loraLookup();
   return spec.panels.map((panel) => ({
     panel,
     fix: fixes[panel.id],
-    compiled: compilePrompt(lib, spec, panel, fixes[panel.id], fallbackSeed),
+    compiled: compilePrompt(lib, spec, panel, fixes[panel.id], fallbackSeed, lorasByName),
   }));
 }
 

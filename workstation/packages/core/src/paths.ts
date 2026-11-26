@@ -19,6 +19,10 @@ import { localAiRoot, workstationRoot } from './config.ts';
 
 export { localAiRoot, workstationRoot };
 
+export function managedComfyOutputDir(): string {
+  return path.join(workstationRoot(), "data", "comfy-output");
+}
+
 export interface CorePaths {
   jobsDir: string;
   logsDir: string;

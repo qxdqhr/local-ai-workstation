@@ -9,11 +9,13 @@
  */
 
 import { spawnSync } from "node:child_process";
+import { runCommand } from "../proc.ts";
 import { pythonCandidates } from "./paths.ts";
 
 export class PythonError extends Error {}
 
 let cached: string | null = null;
+let pendingProbe: Promise<string> | undefined;
 
 /** 该解释器能否 import PIL。用 -c，失败就是非 0 退出。 */
 function hasPillow(exe: string): boolean {
@@ -40,7 +42,31 @@ export function resolvePython(force = false): string {
       return exe;
     }
   }
-  throw new PythonError(
+  throw missingPillow(tried);
+}
+
+export async function resolveThumbnailPython(): Promise<string> {
+  if (cached) return cached;
+  pendingProbe ??= probeThumbnailPython().finally(() => { pendingProbe = undefined; });
+  return pendingProbe;
+}
+
+async function probeThumbnailPython(): Promise<string> {
+  const candidates = pythonCandidates();
+  for (const exe of candidates) {
+    try {
+      await runCommand(exe, ["-c", "import PIL, PIL.Image"], { timeoutMs: 30_000 });
+      cached = exe;
+      return exe;
+    } catch {
+      // Try the next interpreter when Pillow is unavailable.
+    }
+  }
+  throw missingPillow(candidates);
+}
+
+function missingPillow(tried: string[]): PythonError {
+  return new PythonError(
     `找不到带 Pillow 的 Python。试过：${tried.join(", ")}。\n` +
       `拼页/联络表需要 Pillow；可用 scripts/comic/comic.py 所在的解释器，` +
       `或先 pip install Pillow。`,

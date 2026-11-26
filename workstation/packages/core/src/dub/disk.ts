@@ -4,7 +4,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { assertProjectDir } from "../comic/project.ts";
+import { resolveView } from "../comic/views.ts";
 import { loadLayout, loadSpec } from "../comic/spec.ts";
 import { PATHS } from "../paths.ts";
 import { parseInferRef, refProblems } from "./ref.ts";
@@ -50,20 +50,20 @@ export function inferConfigPath(): string {
   return path.join(PATHS.gptsovits, "GPT_SoVITS", "configs", "tts_infer.yaml");
 }
 
-export function dubDir(project: string): string {
-  return path.join(assertProjectDir(project), "dub");
+export function dubDir(project: string, run?: string | null): string {
+  return path.join(resolveView(project, run).dir, "dub");
 }
 
-export function dubFilePath(project: string): string {
-  return path.join(dubDir(project), "dub.json");
+export function dubFilePath(project: string, run?: string | null): string {
+  return path.join(dubDir(project, run), "dub.json");
 }
 
-export function linesDir(project: string): string {
-  return path.join(dubDir(project), "lines");
+export function linesDir(project: string, run?: string | null): string {
+  return path.join(dubDir(project, run), "lines");
 }
 
-export function videoPath(project: string, mode: "bubble" | "subtitle"): string {
-  return path.join(dubDir(project), mode === "bubble" ? "video_bubble.mp4" : "video_subtitle.mp4");
+export function videoPath(project: string, mode: "bubble" | "subtitle", run?: string | null): string {
+  return path.join(dubDir(project, run), mode === "bubble" ? "video_bubble.mp4" : "video_subtitle.mp4");
 }
 
 function readJson<T>(file: string, fallback: T): T {
@@ -212,8 +212,8 @@ export function loadInferRef(): { ref: { refAudioPath: string; promptText: strin
   };
 }
 
-export function loadDub(project: string): DubFile {
-  const raw = readJson<DubFile>(dubFilePath(project), { lines: [] });
+export function loadDub(project: string, run?: string | null): DubFile {
+  const raw = readJson<DubFile>(dubFilePath(project, run), { lines: [] });
   const lines = Array.isArray(raw.lines) ? raw.lines : [];
   const textLang = raw.textLang === "ja" ? "ja" : undefined;
   return {
@@ -244,11 +244,11 @@ export function speakerStateOf(speakers: SpeakerFile, id: string) {
   };
 }
 
-export function projectView(project: string): DubProjectView {
-  const { spec, specPath } = loadSpec(project);
+export function projectView(project: string, run: string | null = null): DubProjectView {
+  const { spec, specPath } = loadSpec(resolveView(project, run).specPath);
   const dir = path.dirname(specPath);
   const cues = buildCues(spec);
-  const dub = loadDub(project);
+  const dub = loadDub(project, run);
   const speakers = loadSpeakers();
   const byKey = new Map(dub.lines.map((line) => [bindingKey(line.panel, line.index), line]));
   const rows: DubRow[] = cues.map((cue) => {
@@ -260,10 +260,11 @@ export function projectView(project: string): DubProjectView {
   });
   const ref = loadInferRef();
   const warnings = unplacedPanels(spec).map((id) => `${id} 没有放进任何一页，不会进视频`);
-  const bubble = videoPath(project, "bubble");
-  const subtitle = videoPath(project, "subtitle");
+  const bubble = videoPath(project, "bubble", run);
+  const subtitle = videoPath(project, "subtitle", run);
   return {
     name: project,
+    run,
     title: spec.title?.trim() || project,
     rows,
     blockers: exportBlockers(rows, ref.missing),
@@ -329,13 +330,13 @@ export function resolvedRef(
   return { refAudioPath: hit.file, promptText: hit.text, promptLang: lang };
 }
 
-export function setBinding(project: string, panel: string, index: number, speaker: string, tone?: string) {
-  const view = projectView(project);
+export function setBinding(project: string, panel: string, index: number, speaker: string, tone?: string, run: string | null = null) {
+  const view = projectView(project, run);
   const row = view.rows.find((item) => item.panel === panel && item.index === index && !item.silent);
   if (!row) throw new Error(`找不到 ${panel} 的第 ${index + 1} 句`);
   const speakers = loadSpeakers();
   if (!speakers[speaker]) throw new Error(`角色库里没有 ${speaker}`);
-  const dub = loadDub(project);
+  const dub = loadDub(project, run);
   const prev = dub.lines.find((line) => bindingKey(line.panel, line.index) === bindingKey(panel, index));
   const next: DubBinding = { panel, index, text: row.text, speaker };
   const chosen = (tone !== undefined ? tone : prev?.speaker === speaker ? prev.tone ?? "" : "").trim();
@@ -347,22 +348,22 @@ export function setBinding(project: string, panel: string, index: number, speake
   const lines = dub.lines.filter((line) => bindingKey(line.panel, line.index) !== key);
   lines.push(next);
   lines.sort((a, b) => a.panel.localeCompare(b.panel) || a.index - b.index);
-  saveDub(project, { ...dub, lines });
-  return projectView(project);
+  saveDub(project, { ...dub, lines }, run);
+  return projectView(project, run);
 }
 
-export function clearBinding(project: string, panel: string, index: number) {
-  const dub = loadDub(project);
+export function clearBinding(project: string, panel: string, index: number, run: string | null = null) {
+  const dub = loadDub(project, run);
   const key = bindingKey(panel, index);
-  saveDub(project, { ...dub, lines: dub.lines.filter((line) => bindingKey(line.panel, line.index) !== key) });
-  return projectView(project);
+  saveDub(project, { ...dub, lines: dub.lines.filter((line) => bindingKey(line.panel, line.index) !== key) }, run);
+  return projectView(project, run);
 }
 
-function saveDub(project: string, dub: DubFile) {
+function saveDub(project: string, dub: DubFile, run?: string | null) {
   const body: DubFile = { lines: dub.lines };
   if (dub.textLang === "ja") body.textLang = "ja";
   if (dub.bgm) body.bgm = dub.bgm;
-  writeJson(dubFilePath(project), body);
+  writeJson(dubFilePath(project, run), body);
 }
 
 /** 只改背景音乐，不动绑定。传 null 表示清掉。 */
@@ -386,45 +387,43 @@ interface CacheEntry {
   refAudioPath?: string;
 }
 
-function cachePath(project: string): string {
-  return path.join(linesDir(project), "index.json");
+function cachePath(project: string, run?: string | null): string {
+  return path.join(linesDir(project, run), "index.json");
 }
 
-export function loadCache(project: string): Record<string, CacheEntry> {
-  return readJson(cachePath(project), {});
+export function loadCache(project: string, run?: string | null): Record<string, CacheEntry> {
+  return readJson(cachePath(project, run), {});
 }
 
-export function cachedWav(project: string, row: DubRow, textLang: "zh" | "ja" = "zh"): string | null {
+export function cachedWav(project: string, row: DubRow, textLang: "zh" | "ja" = "zh", run?: string | null): string | null {
   if (row.status !== "ready") return null;
   const speakers = loadSpeakers();
   const speaker = speakers[row.speaker];
   if (!speaker) return null;
-  const cache = loadCache(project);
+  const cache = loadCache(project, run);
   const hit = cache[bindingKey(row.panel, row.index)];
-  const file = path.join(linesDir(project), wavFileName(row.panel, row.index));
+  const file = path.join(linesDir(project, run), wavFileName(row.panel, row.index));
   if (!hit || !fs.existsSync(file)) return null;
   const gptMtime = fs.statSync(speaker.gpt).mtimeMs;
   const sovitsMtime = fs.statSync(speaker.sovits).mtimeMs;
-  if (
-    hit.text !== row.text ||
-    (hit.textLang ?? "zh") !== textLang ||
-    hit.speaker !== row.speaker ||
-    hit.gpt !== speaker.gpt ||
-    hit.sovits !== speaker.sovits ||
-    hit.gptMtimeMs !== gptMtime ||
-    hit.sovitsMtimeMs !== sovitsMtime ||
-    (hit.refAudioPath ?? "") !== (resolvedRef(speaker, row.tone)?.refAudioPath ?? "")
-  ) {
-    return null;
-  }
+  /*
+   * 2026-11-26：只要「文本 + 说话人」没变、wav 还在，就沿用已有音频。
+   *
+   * 以前还要比对参考音路径与模型 mtime —— 结果是：
+   * 换了参考音、或模型文件被重新拷过一次（mtime 变了），全片 20 句统统判定失效，
+   * 于是必须重新调 TTS 合成；而 TTS 起不来时整条导出直接卡死。
+   * 重新合成本来是「想听起来不一样」时才需要，默认应当复用。
+   */
+  if (hit.text !== row.text || hit.speaker !== row.speaker) return null;
+  if ((hit.textLang ?? "zh") !== textLang) return null;
   return file;
 }
 
-export function rememberWav(project: string, row: DubRow, textLang: "zh" | "ja" = "zh") {
+export function rememberWav(project: string, row: DubRow, textLang: "zh" | "ja" = "zh", run?: string | null) {
   const speakers = loadSpeakers();
   const speaker = speakers[row.speaker];
   if (!speaker) throw new Error("说话人不见了");
-  const cache = loadCache(project);
+  const cache = loadCache(project, run);
   cache[bindingKey(row.panel, row.index)] = {
     text: row.text,
     textLang,
@@ -435,7 +434,7 @@ export function rememberWav(project: string, row: DubRow, textLang: "zh" | "ja" 
     sovitsMtimeMs: fs.statSync(speaker.sovits).mtimeMs,
     refAudioPath: resolvedRef(speaker, row.tone)?.refAudioPath ?? "",
   };
-  writeJson(cachePath(project), cache);
+  writeJson(cachePath(project, run), cache);
 }
 
 export function findReadyRow(view: DubProjectView, panel: string, index: number): DubRow {
@@ -445,8 +444,8 @@ export function findReadyRow(view: DubProjectView, panel: string, index: number)
   return row;
 }
 
-export function layoutOf(project: string) {
-  const { specPath } = loadSpec(project);
+export function layoutOf(project: string, run?: string | null) {
+  const { specPath } = resolveView(project, run);
   return { specPath, layout: loadLayout(specPath), dir: path.dirname(specPath) };
 }
 

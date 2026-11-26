@@ -49,13 +49,13 @@ export function serviceStateLabel(service: ServiceView | undefined): string {
 
 export function serviceHint(service: ServiceView | undefined): string | null {
   if (!service?.listening) return null;
+  if (!service.owned) return '由外部启动，请从原启动入口停止。';
   if (service.pinned) return '打开原页面会占 GPU，别的服务要等它停下。';
-  if (!service.owned) return '外部进程在听，启动别的 GPU 服务前先停它。';
   return null;
 }
 
 export function serviceMeta(service: ServiceView | undefined): string | null {
   if (!service) return null;
-  if (service.owned) return '本插件启动';
+  if (service.owned) return '工作站托管';
   return service.listening ? '外部进程' : null;
 }

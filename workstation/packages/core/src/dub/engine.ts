@@ -46,6 +46,19 @@ function apiEnv(): NodeJS.ProcessEnv {
   if (conda) parts.push(path.join(conda, "Library", "bin"), path.join(conda, "Scripts"));
   env.PATH = [...parts, env.PATH].filter(Boolean).join(path.delimiter);
   env.is_half = "True";
+  /*
+   * 2026-11-26：api_v2 启动时 torchmetrics 会往 TEMP 里建目录，系统 TEMP 不可写就
+   * `FileNotFoundError: No usable temporary directory found`，配音一句都合成不出来。
+   * 这里固定用一个我们自己的目录（work/tts-tmp），不依赖继承环境。
+   */
+  const ttsTemp = path.join(PATHS.logsDir, "..", "tts-tmp");
+  try {
+    fs.mkdirSync(ttsTemp, { recursive: true });
+    fs.accessSync(ttsTemp, fs.constants.W_OK);
+    env.TMP = env.TEMP = env.TMPDIR = ttsTemp;
+  } catch {
+    // 建不出来就保持原样，让被测服务自己报错（至少有日志）
+  }
   return env;
 }
 

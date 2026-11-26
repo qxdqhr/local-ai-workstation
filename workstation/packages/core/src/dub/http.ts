@@ -7,6 +7,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { downstreamDefaultRun } from '../comic/views.ts';
 import { listProjects } from '../comic/index.ts';
 import { normalizeBgm } from '../comic/bgm.ts';
 import {
@@ -89,10 +90,15 @@ export async function dubCollectionDelete(request: Request): Promise<Response> {
   }
 }
 
+function dubRun(request: Request | undefined, name: string): string | null {
+  const run = request ? new URL(request.url).searchParams.get("run") : null;
+  return run === null ? downstreamDefaultRun(name) : run || null;
+}
+
 /** GET /dub/<name> —— 整部项目的配音视图。 */
-export function dubProjectGet(name: string): Response {
+export function dubProjectGet(name: string, request?: Request): Response {
   try {
-    return json(projectView(name));
+    return json(projectView(name, dubRun(request, name)));
   } catch (error) {
     return json({ error: messageOf(error) }, 400);
   }
@@ -107,8 +113,8 @@ export async function dubProjectPost(request: Request, name: string): Promise<Re
     if (!panel || !Number.isInteger(index)) return json({ error: '缺格子或序号' }, 400);
     const tone = 'tone' in body ? String(body.tone ?? '') : undefined;
     const view = body.speaker
-      ? setBinding(name, panel, index, String(body.speaker), tone)
-      : clearBinding(name, panel, index);
+      ? setBinding(name, panel, index, String(body.speaker), tone, dubRun(request, name))
+      : clearBinding(name, panel, index, dubRun(request, name));
     return json(view);
   } catch (error) {
     return json({ error: messageOf(error) }, 400);
@@ -122,7 +128,7 @@ export async function dubPreviewPost(request: Request, name: string): Promise<Re
     const panel = String(body.panel ?? '');
     const index = Number(body.index);
     if (!panel || !Number.isInteger(index) || index < 0) return json({ error: '缺格子或序号' }, 400);
-    return json({ job: startPreview(name, panel, index) });
+    return json({ job: startPreview(name, panel, index, dubRun(request, name)) });
   } catch (error) {
     return json({ error: messageOf(error) }, 400);
   }
@@ -134,7 +140,7 @@ export async function dubExportPost(request: Request, name: string): Promise<Res
     const body = await bodyOf(request);
     const mode = String(body.mode ?? '');
     if (mode !== 'bubble' && mode !== 'subtitle') return json({ error: '画面样式只能是气泡或字幕' }, 400);
-    return json({ job: startExport(name, mode as DubMode) });
+    return json({ job: startExport(name, mode as DubMode, dubRun(request, name)) });
   } catch (error) {
     return json({ error: messageOf(error) }, 400);
   }
@@ -166,7 +172,7 @@ export async function dubBgmPost(request: Request, name: string): Promise<Respon
 /** GET /dub/<name>/media?file=... —— 只放行两条成品视频与 lines/*.wav。 */
 export function dubMediaGet(request: Request, name: string): Response {
   try {
-    const root = path.resolve(dubDir(name));
+    const root = path.resolve(dubDir(name, dubRun(request, name)));
     const rel = new URL(request.url).searchParams.get('file') ?? '';
     const safe = ALLOWED_MEDIA.has(rel) || /^lines\/[A-Za-z0-9_\u4e00-\u9fa5-]+_\d+\.wav$/.test(rel);
     if (!safe) return new Response('不能读取这个文件', { status: 400 });

@@ -200,13 +200,13 @@ async function extendVideo(clip: string, out: string, extraSec: number): Promise
   ]);
 }
 
-function lineWavPath(project: string, panel: string, index: number): string {
-  return path.join(linesDir(project), wavFileName(panel, index));
+function lineWavPath(project: string, panel: string, index: number, run?: string | null): string {
+  return path.join(linesDir(project, run), wavFileName(panel, index));
 }
 
 /** 复用模式：只要磁盘上有 wav 就用（不强制 cache 命中）。 */
-function existingLineWav(project: string, panel: string, index: number): string | null {
-  const file = lineWavPath(project, panel, index);
+function existingLineWav(project: string, panel: string, index: number, run?: string | null): string | null {
+  const file = lineWavPath(project, panel, index, run);
   return fs.existsSync(file) ? file : null;
 }
 
@@ -214,16 +214,17 @@ async function ensureDubLine(
   project: string,
   row: DubRow,
   log: (msg: string) => void,
+  run?: string | null,
 ): Promise<string | null> {
-  const existing = existingLineWav(project, row.panel, row.index);
+  const existing = existingLineWav(project, row.panel, row.index, run);
   if (existing) return existing;
   if (row.status !== "ready") {
     log(`${row.panel} 第 ${row.index + 1} 句：${row.reason || row.status}，跳过合成`);
     return null;
   }
   try {
-    const textLang = loadDub(project).textLang === "ja" ? "ja" : "zh";
-    const dest = lineWavPath(project, row.panel, row.index);
+    const textLang = loadDub(project, run).textLang === "ja" ? "ja" : "zh";
+    const dest = lineWavPath(project, row.panel, row.index, run);
     const speaker = loadSpeakers()[row.speaker];
     const ref = speaker ? resolvedRef(speaker, row.tone) : null;
     if (row.tone && !ref) {
@@ -232,7 +233,7 @@ async function ensureDubLine(
     }
     log(`合成 ${row.panel} 第 ${row.index + 1} 句（${row.speakerName}）`);
     await synthesizeLine(row.speaker, row.text, dest, textLang, ref);
-    rememberWav(project, row, textLang);
+    rememberWav(project, row, textLang, run);
     return dest;
   } catch (err) {
     log(`${row.panel} 第 ${row.index + 1} 句 TTS 失败：${err instanceof Error ? err.message : err}`);
@@ -246,6 +247,7 @@ async function ensureDubLine(
  */
 export async function preparePanelAudios(options: {
   project: string;
+  run?: string | null;
   panelIds: string[];
   videoSeconds: number[];
   videoClips: string[];
@@ -253,7 +255,7 @@ export async function preparePanelAudios(options: {
   workDir: string;
   log: (msg: string) => void;
 }): Promise<{ plans: PanelAudioPlan[]; videos: string[]; durations: number[] }> {
-  const { project, panelIds, audio, workDir, log } = options;
+  const { project, run, panelIds, audio, workDir, log } = options;
   fs.mkdirSync(workDir, { recursive: true });
 
   if (audio.mode === "none") {
@@ -278,7 +280,7 @@ export async function preparePanelAudios(options: {
 
   let view;
   try {
-    view = projectView(project);
+    view = projectView(project, run);
   } catch (err) {
     log(`读配音视图失败：${err instanceof Error ? err.message : err}，全部静音`);
     view = null;
@@ -321,12 +323,12 @@ export async function preparePanelAudios(options: {
           }
         }
 
-        let wav: string | null = existingLineWav(project, effective.panel, effective.index);
+        let wav: string | null = existingLineWav(project, effective.panel, effective.index, run);
         if (!wav && needTts) {
           wav = await ensureDubLine(project, effective, (msg) => {
             notes.push(msg);
             log(msg);
-          });
+          }, run);
         } else if (!wav) {
           const reason =
             effective.status === "unbound"
@@ -552,9 +554,9 @@ export function absoluteSubtitleCues(
 }
 
 /** 给 UI / HTTP：每格配音概况（不合成）。 */
-export function panelAudioSummary(project: string, panelId: string, videoSeconds: number) {
+export function panelAudioSummary(project: string, panelId: string, videoSeconds: number, run?: string | null) {
   try {
-    const view = projectView(project);
+    const view = projectView(project, run);
     const rows = view.rows.filter((row) => row.panel === panelId && !row.silent);
     if (!rows.length) {
       return {
@@ -571,7 +573,7 @@ export function panelAudioSummary(project: string, panelId: string, videoSeconds
     let durationSec = 0;
     const missing: string[] = [];
     for (const row of rows) {
-      const file = existingLineWav(project, row.panel, row.index);
+      const file = existingLineWav(project, row.panel, row.index, run);
       if (file) {
         hasAny = true;
         durationSec += probeDurationSync(file);

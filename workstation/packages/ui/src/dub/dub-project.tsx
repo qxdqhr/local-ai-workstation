@@ -79,6 +79,7 @@ function groupRows(rows: DubRow[]): PageGroup[] {
 export default function DubProject({ initial }: { initial: DubProjectView }) {
   const [view, setView] = useState(initial);
   const modeDraft = useFormDraft('dub', initial.name, { mode: 'bubble' as string });
+  const runQuery = "&run=" + encodeURIComponent(view.run ?? "");
   const mode: DubMode = modeDraft.value.mode === 'subtitle' ? 'subtitle' : 'bubble';
   const setMode = (mode: DubMode) => modeDraft.setValue({ mode });
   const observe = useTaskPolling();
@@ -102,7 +103,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
 
   async function bind(panel: string, index: number, speaker: string, tone = "") {
     setFailure(null);
-    const body = await dubActionsClient.bind(view.name, panel, index, speaker, tone);
+    const body = await dubActionsClient.bind(view.name, panel, index, speaker, tone, view.run ?? null);
     setView(body);
   }
 
@@ -110,7 +111,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
     const result = await observe(async signal => {
       const body = await dubActionsClient.job(id, signal);
       if (!body.job) throw new Error('作业丢了');
-      const detail = body.job.status !== 'running' && body.job.video ? await dubActionsClient.detail(view.name, signal) : null;
+      const detail = body.job.status !== 'running' && body.job.video ? await dubActionsClient.detail(view.name, signal, view.run ?? null) : null;
       return { job: body.job, detail };
     }, body => { setJob(body.job); if (body.job.audio) setAudio(body.job.audio); if (body.detail) setView(body.detail); }, body => body.job.status !== 'running', 1000, error => setNotice('进度连接中断，正在重连。' + errorMessage(error)));
     invalidate('dub', view.name);
@@ -126,7 +127,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
     setAudio("");
     setAudioKey(key);
     try {
-      const body = await dubActionsClient.preview(view.name, panel, index);
+      const body = await dubActionsClient.preview(view.name, panel, index, view.run ?? null);
       if (!body.job) throw new Error('试听没开始');
       setJob(body.job);
       const done = await poll(body.job.id);
@@ -187,7 +188,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
     setAudio("");
     setAudioKey("");
     try {
-      const body = await dubActionsClient.export(view.name, mode);
+      const body = await dubActionsClient.export(view.name, mode, view.run ?? null);
       if (!body.job) throw new Error('导出没开始');
       setJob(body.job);
       const done = await poll(body.job.id);
@@ -234,6 +235,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
             <option value="subtitle">字幕（下方衬底写「角色名：台词」）</option>
           </Select>
         </label>
+        <span>素材组：{view.run ?? "基准"}</span>
         <DubBgm project={initial.name} disabled={busy} />
         <Button tone="primary" className="enabled:bg-ws-brand enabled:text-ws-bg" type="button" disabled={busy || view.blockers.length > 0} onClick={exportVideo}>
           {exportLabel}
@@ -282,7 +284,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
           <video className="mx-auto block max-h-[46vh] max-w-full object-contain"
             controls
             preload="metadata"
-            src={api(`/dub/${encodeURIComponent(view.name)}/media?file=${videoName}&v=${videoStamp}`)}
+            src={api(`/dub/${encodeURIComponent(view.name)}/media?file=${videoName}&v=${videoStamp}${runQuery}`)}
           />
         ) : (
           <p className="text-ws-dim">还没有这一版成片。</p>
@@ -309,7 +311,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
               <div key={shot.panel} className="mt-3 grid grid-cols-[92px_minmax(0,1fr)] gap-3.5 border-t border-ws-border pt-3">
                 <img className="h-auto w-[92px] rounded-md border border-ws-border bg-[#10130d]"
                   alt={shot.panel}
-                  src={api(`/comic/${encodeURIComponent(view.name)}/assets?name=${encodeURIComponent(shot.imageRel)}&w=160`)}
+                  src={api(`/comic/${encodeURIComponent(view.name)}/assets?name=${encodeURIComponent(shot.imageRel)}&w=160${runQuery}`)}
                   width={76}
                   height={98}
                 />
@@ -429,7 +431,7 @@ export default function DubProject({ initial }: { initial: DubProjectView }) {
                               <audio
                                 controls
                                 autoPlay
-                                src={api(`/dub/${encodeURIComponent(view.name)}/media?file=${encodeURIComponent(audio)}`)}
+                                src={api(`/dub/${encodeURIComponent(view.name)}/media?file=${encodeURIComponent(audio)}${runQuery}`)}
                               />
                             ) : null}
                           </>

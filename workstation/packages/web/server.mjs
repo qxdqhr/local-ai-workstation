@@ -1,11 +1,13 @@
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 import { openSync, closeSync, unlinkSync, readFileSync, writeFileSync } from 'node:fs';
 import next from 'next';
 import { buildRuntime } from './build.mjs';
 const dev=process.argv.includes('--dev');
 const manageProcesses=!process.argv.includes('--no-reconcile');
+const desktopStdio=process.argv.includes('--desktop-stdio');
 process.env.NODE_ENV=dev?'development':'production';
 const root=resolve(process.env.LOCAL_AI_HOME || fileURLToPath(new URL('../../..',import.meta.url)));
 const port=Number(process.env.PORT || 3000);
@@ -25,14 +27,31 @@ acquire();
 let runtime,server,app;
 let ready=false;
 let closing=false;
+let shutdownRequested=false;
+function requestShutdown() {
+ if(!ready) { shutdownRequested=true; return; }
+ if(runtime.currentGpuLease()) {
+  if(desktopStdio) console.log('[desktop] shutdown-blocked');
+  return;
+ }
+ void shutdown();
+}
 async function shutdown(code=0) {
  if(closing)return; closing=true;
  const deadline=setTimeout(()=>process.exit(1),15000); deadline.unref();
  server?.close(); server?.closeAllConnections();
  try { if(manageProcesses) await runtime?.releaseManaged(); await app?.close(); }
+ catch(error) { console.error('工作站关闭失败：',error); code=1; }
  finally { try{if(readFileSync(lock,'utf8')===String(process.pid))unlinkSync(lock);}catch{} clearTimeout(deadline); process.exit(code); }
 }
 process.on('SIGINT',()=>void shutdown()); process.on('SIGTERM',()=>void shutdown());
+if(desktopStdio) {
+ process.stdout.on('error',()=>{});
+ process.stderr.on('error',()=>{});
+ const control=createInterface({input:process.stdin});
+ control.on('line',line=>{if(line==='shutdown') requestShutdown();});
+ control.on('close',requestShutdown);
+}
 try {
  if(dev) await buildRuntime();
  runtime=await import('./.runtime/index.js');
@@ -67,11 +86,20 @@ try {
   for(const [key,value] of Object.entries(securityHeaders)) res.setHeader(key,value);
   if(!ready){res.writeHead(503,{'retry-after':'1'});res.end('工作站正在恢复任务，请稍后重试');return;}
   const path=new URL(req.url,'http://localhost').pathname;
+  if(req.method==='GET'&&path==='/api/workstation-instance') {
+   if (req.headers.host !== new URL(`http://127.0.0.1:${port}`).host || req.headers['sec-fetch-site']==='cross-site') {
+    res.writeHead(403); res.end(); return;
+   }
+   res.writeHead(200,{'content-type':'application/json','cache-control':'no-store'});
+   res.end(JSON.stringify({root,pid:process.pid}));
+   return;
+  }
   if(path==='/api'||path.startsWith('/api/')) {req.wsPrefix='/api';void runtime.handler(req,res);}
   else void handle(req,res).catch(error=>{console.error(error);if(!res.headersSent)res.writeHead(500);res.end();});
  });
  await new Promise((done,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',done);});
  if(manageProcesses) await runtime.startupReconcile();
  ready=true;
+ if(shutdownRequested) requestShutdown();
  console.log(`工作站已启动：http://127.0.0.1:${port} (${dev?'development':'production'})`);
 } catch(error) { console.error(error); await shutdown(1); }

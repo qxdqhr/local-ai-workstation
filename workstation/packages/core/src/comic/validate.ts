@@ -55,7 +55,7 @@ function at(panelId: string | undefined, message: string): string {
 }
 
 
-export function validate(options: ValidateOptions): ValidationReport {
+export function validate(options: ValidateOptions, compile = compileAll): ValidationReport {
   const { spec, specPath } = loadSpec(options.specPath);
   const lib = loadPromptLib(options.libPath);
   const fixes = loadFixes(specPath);
@@ -144,7 +144,7 @@ export function validate(options: ValidateOptions): ValidationReport {
   //    剧情段（scene）逐格不同是**设计如此** —— 出图的差异全靠它。
   let compiled: ReturnType<typeof compileAll> = [];
   try {
-    compiled = compileAll(lib, spec, fixes);
+    compiled = compile(lib, spec, fixes);
   } catch (err) {
     errors.push(err instanceof Error ? err.message : String(err));
   }

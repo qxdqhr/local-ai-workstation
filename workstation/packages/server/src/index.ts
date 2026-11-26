@@ -37,7 +37,8 @@ import {
   saveSettings,
 } from '@ws/core';
 import { dispose as disposeScheduler, recoverInterruptedJobs } from '@ws/core/queue';
-import { failureOf, reapOwned, serviceViews } from '@ws/core/services';
+import { failureOf, serviceViews } from '@ws/core/services';
+export { currentGpuLease } from '@ws/core/services';
 import { createJob } from '@ws/core/create-job';
 import { externalMediaFileGet, externalMediaListGet, jobMediaGet } from '@ws/core/media-http';
 import { deleteJobRecord, deleteJobWithOutputs, listJobs, readJob } from '@ws/core/store';
@@ -837,7 +838,6 @@ export async function handler(req: WsReq, res: ServerResponse): Promise<void> {
 export async function startupReconcile(): Promise<void> {
   try {
     recoverInterruptedJobs();
-    await reapOwned();
     // 每次启动做一次轻量清理：备份/日志/孤儿作业目录（不动 panels/pages 这些产物）
     try {
       const pruned = runMaintenance({});
@@ -860,9 +860,9 @@ export async function releaseManaged(): Promise<void> {
     disposeSchedule();
     disposePublishPoll();
     await disposeScheduler();
-    await reapOwned();
   } catch (error) {
     console.error('[local-ai-workstation] 释放托管进程失败', error);
+    throw error;
   }
 }
 

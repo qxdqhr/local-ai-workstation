@@ -1,5 +1,6 @@
-import { spawn, execFile, execFileSync, type ChildProcess } from "child_process";
+import { spawn, execFile, type ChildProcess } from "child_process";
 import fs from "fs";
+import { promisify } from "node:util";
 import net from "net";
 import path from "path";
 import { appendLog } from "./store.ts";
@@ -38,25 +39,6 @@ export function listeningPid(port: number): Promise<number | null> {
       resolve(null);
     });
   });
-}
-
-/** tasklist 里的映像名，例如 `python.exe`。进程不存在时返回 null。 */
-export function processImage(pid: number): string | null {
-  if (!pid) return null;
-  try {
-    const out = execFileSync("tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], {
-      encoding: "utf8",
-      windowsHide: true,
-    });
-    const line = String(out)
-      .split(/\r?\n/)
-      .map((item) => item.trim())
-      .find((item) => item.startsWith('"'));
-    const match = line ? /^"([^"]+)"/.exec(line) : null;
-    return match ? match[1] : null;
-  } catch {
-    return null;
-  }
 }
 
 export function killPid(pid: number): Promise<void> {
@@ -137,21 +119,32 @@ export function spawnService(
 ): ChildProcess {
   fs.mkdirSync(path.dirname(opts.logFile), { recursive: true });
   const fd = fs.openSync(opts.logFile, "a");
-  return spawn(command, args, {
-    cwd: opts.cwd,
-    env: opts.env ?? baseEnv(),
-    windowsHide: true,
-    stdio: ["ignore", fd, fd],
-  });
+  try {
+    return spawn(command, args, {
+      cwd: opts.cwd,
+      env: opts.env ?? baseEnv(),
+      windowsHide: true,
+      stdio: ["ignore", fd, fd],
+    });
+  } finally {
+    fs.closeSync(fd);
+  }
 }
 
-export function resolveUserPython(): string {
+const execFileAsync = promisify(execFile);
+let verifiedPython: { path: string; configured: string; mtime: number } | undefined;
+
+export async function resolveUserPython(): Promise<string> {
   const candidates: string[] = [];
   const bundled = (process.env.COMFY_PYTHON ?? "").trim();
+  if (verifiedPython?.configured === bundled &&
+      fs.statSync(verifiedPython.path, { throwIfNoEntry: false })?.mtimeMs === verifiedPython.mtime) {
+    return verifiedPython.path;
+  }
   if (bundled && fs.existsSync(bundled)) candidates.push(bundled);
   for (const name of ["python", "py"]) {
     try {
-      const out = execFileSync("where", [name], { encoding: "utf8", windowsHide: true });
+      const { stdout: out } = await execFileAsync("where", [name], { encoding: "utf8", windowsHide: true, timeout: 5000 });
       for (const line of out.split(/\r?\n/).map((item) => item.trim()).filter(Boolean)) {
         if (/WindowsApps/i.test(line)) continue;
         if (/\\py\.exe$/i.test(line)) continue;
@@ -163,7 +156,8 @@ export function resolveUserPython(): string {
   }
   for (const exe of candidates) {
     try {
-      execFileSync(exe, ["-c", "import torch"], { windowsHide: true, stdio: "ignore", timeout: 60000 });
+      await execFileAsync(exe, ["-c", "import torch"], { windowsHide: true, timeout: 60000 });
+      verifiedPython = { path: exe, configured: bundled, mtime: fs.statSync(exe).mtimeMs };
       return exe;
     } catch {
       /* 下一个 */

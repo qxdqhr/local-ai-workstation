@@ -2,7 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { compileAll, resolveGeneration } from "./compile.ts";
 import { readCharacterRegistry } from './character-registry.ts';
-import { comfyAlive } from "./comfy.ts";
 import { runningJob } from "./jobs.ts";
 import { panelFile } from "./paths.ts";
 import { readPngInfo } from "./png.ts";
@@ -10,9 +9,7 @@ import { pagesStale } from "./render.ts";
 import { loadFixes, loadLayout, loadPromptLib, loadSpec } from "./spec.ts";
 import { listTakes } from "./takes.ts";
 import { validate } from "./validate.ts";
-import { countSpecDir, listRuns, resolveView } from "./views.ts";
-import { createLogger } from "../log.ts";
-const log = createLogger("detail");
+import { countSpecDir, downstreamDefaultRun, listRuns, resolveView } from "./views.ts";
 
 /** 概览网格和侧栏用的缩略图宽度 */
 const THUMB_W = 420;
@@ -63,7 +60,11 @@ export async function buildComicDetail(project: string, run: string | null, asse
     const layout = loadLayout(specPath);
     const fixes = loadFixes(specPath);
     const lib = loadPromptLib();
-    const report = validate({ specPath });
+    let compiledPanels: ReturnType<typeof compileAll> = [];
+    const report = validate({ specPath }, (...args) => {
+      compiledPanels = compileAll(...args);
+      return compiledPanels;
+    });
 
     // 图片 URL 必须带 run 参数，否则变体的图会去基准目录找
     const runQuery = view.run ? `&run=${encodeURIComponent(view.run)}` : "";
@@ -77,6 +78,7 @@ export async function buildComicDetail(project: string, run: string | null, asse
       const file = panelFile(specPath, panel.id);
       const stat = statOf(file);
       const gen = resolveGeneration(lib, spec, panel);
+      const actual = stat ? readPngSize(file) : null;
       return {
         id: panel.id,
         title: panel.title ?? "",
@@ -113,8 +115,8 @@ export async function buildComicDetail(project: string, run: string | null, asse
         canvas: panel.canvas?.width && panel.canvas?.height
           ? { width: panel.canvas.width, height: panel.canvas.height }
           : null,
-        actual: stat ? readPngSize(file) : null,
-        sizeIssue: sizeIssueOf(panel, stat ? readPngSize(file) : null),
+        actual,
+        sizeIssue: sizeIssueOf(panel, actual),
         mtime: stat ? stat.mtime.toISOString() : null,
         /* 数值型 mtime：界面要拿它跟成品页比「谁更新」，
            用来判断重跑分格后成品页是不是已经过期。字符串不便于比较大小。 */
@@ -138,7 +140,7 @@ export async function buildComicDetail(project: string, run: string | null, asse
     });
 
     // 每格最终会提交的串：界面直接展示，不用去猜拼装结果
-    let compiled: {
+    const compiled: {
       id: string;
       persona: string;
       personaSource: "panel" | "spec" | "lib" | "character";
@@ -148,9 +150,7 @@ export async function buildComicDetail(project: string, run: string | null, asse
       positive: string;
       negative: string;
       seed: number | string;
-    }[] = [];
-    try {
-      compiled = compileAll(lib, spec, fixes).map(({ panel, compiled: c }) => ({
+    }[] = compiledPanels.map(({ panel, compiled: c }) => ({
         id: panel.id,
         persona: c.persona,
         personaSource: c.personaSource,
@@ -161,10 +161,6 @@ export async function buildComicDetail(project: string, run: string | null, asse
         negative: c.negative,
         seed: c.seed,
       }));
-    } catch (error) {
-      log.warn("分格三视图编译失败，按空处理", { error: String(error) });
-      compiled = [];
-    }
 
     const pages = spec.pages.map((page) => {
       const rel = `pages/page_${String(page.page).padStart(2, "0")}.png`;
@@ -182,7 +178,6 @@ export async function buildComicDetail(project: string, run: string | null, asse
 
     const contactRel = "contact_sheet.png";
     const contactStat = statOf(path.join(dir, contactRel));
-    const alive = await comfyAlive();
 
     /*
      * 成品页过期了没 —— 服务端算，界面别自己拼。
@@ -316,6 +311,7 @@ export async function buildComicDetail(project: string, run: string | null, asse
 
     return {
       project,
+      defaultRun: downstreamDefaultRun(project),
       /** 当前视图：run=null 表示基准项目 */
       view: { project, run: view.run, label: view.label, dir },
       /** 这个项目的所有变体（含基准之外的组），供界面做切换 */
@@ -377,7 +373,6 @@ export async function buildComicDetail(project: string, run: string | null, asse
         : null,
       contactSheet: contactStat ? asset(contactRel, contactStat.mtimeMs) : null,
       contactSheetThumb: contactStat ? asset(contactRel, contactStat.mtimeMs, `&w=760`) : null,
-      env: { comfyOnline: alive },
       runningJob: runningJob(),
   };
 }

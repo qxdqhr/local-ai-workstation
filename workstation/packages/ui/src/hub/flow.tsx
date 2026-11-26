@@ -110,8 +110,8 @@ export function ServiceAccessory({
       <span className={ACCESSORY_PORT}>{service ? `:${service.port}` : ''}</span>
       <span className={ACCESSORY_STATE}>{serviceStateLabel(service)}</span>
       <span className={ACCESSORY_ACTIONS}>
-        <button type="button" className={ACCESSORY_BTN} disabled={!service || isPending} onClick={() => run(listening ? 'stop' : 'start')}>
-          {listening ? '停止' : '启动'}
+        <button type="button" className={ACCESSORY_BTN} disabled={!service || isPending || (listening && !service.owned)} onClick={() => run(service?.owned ? 'stop' : 'start')}>
+          {service?.owned ? '停止' : listening ? '外部运行中' : '启动'}
         </button>
         <button
           type="button"
@@ -219,8 +219,8 @@ export function ServiceNode({
       {hint ? <p className={HINT}>{hint}</p> : null}
 
       <div className={ACTIONS}>
-        <Button className={ACTION} disabled={!service || isPending} onClick={() => run(listening ? 'stop' : 'start')}>
-          {pendingAction === 'start' ? '启动中…' : pendingAction === 'stop' ? '停止中…' : listening ? '停止' : '启动'}
+        <Button className={ACTION} disabled={!service || isPending || (listening && !service.owned)} onClick={() => run(service?.owned ? 'stop' : 'start')}>
+          {pendingAction === 'start' ? '启动中…' : pendingAction === 'stop' ? '停止中…' : service?.owned ? '停止' : listening ? '外部运行中' : '启动'}
         </Button>
         <Button
           className={ACTION}

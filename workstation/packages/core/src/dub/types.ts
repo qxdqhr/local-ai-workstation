@@ -91,6 +91,7 @@ export interface InferRef {
 }
 
 export interface DubProjectView {
+  run?: string | null;
   name: string;
   title: string;
   rows: DubRow[];

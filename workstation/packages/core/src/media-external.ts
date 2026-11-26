@@ -1,5 +1,5 @@
 /**
- * ComfyUI 直出产物：只读列出 / 读取 `PATHS.comfy/output` 下的图片。
+ * ComfyUI 直出产物：只读列出默认目录和工作站备用目录的图片。
  * 顺带从 PNG tEXt/iTXt `prompt` 块解析正向/反向提示词与采样参数。
  * 不改作业逻辑，不复制文件。
  */
@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { PATHS } from "./paths.ts";
+import { PATHS, managedComfyOutputDir } from "./paths.ts";
 
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".webp"]);
 const MAX_ITEMS = 200;
@@ -60,10 +60,9 @@ export function comfyOutputRoot(): string {
 }
 
 /** 把相对路径解析到 output 内；越界或空路径返回 null。 */
-export function resolveInsideOutput(relPath: string): string | null {
+export function resolveInsideOutput(relPath: string, root = comfyOutputRoot()): string | null {
   const raw = String(relPath ?? "").replace(/\\/g, "/").trim();
   if (!raw || raw.includes("\0") || path.isAbsolute(raw)) return null;
-  const root = comfyOutputRoot();
   const target = path.resolve(root, raw);
   const rel = path.relative(root, target);
   if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return null;
@@ -351,20 +350,21 @@ function walkImages(root: string, dir: string, out: { abs: string; rel: string; 
 /** GET /media/external —— 最多 200 条，mtime 倒序。 */
 export function externalMediaListGet(_request: Request): Response {
   const root = comfyOutputRoot();
-  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
-    return json({ ok: true, root, items: [] }, 200);
-  }
-  const collected: { abs: string; rel: string; size: number; mtimeMs: number }[] = [];
+  const collected: { abs: string; rel: string; size: number; mtimeMs: number; managed?: boolean }[] = [];
   walkImages(root, root, collected);
+  const managed = managedComfyOutputDir();
+  const managedImages: typeof collected = [];
+  walkImages(managed, managed, managedImages);
+  for (const row of managedImages) collected.push({ ...row, managed: true });
   collected.sort((a, b) => b.mtimeMs - a.mtimeMs);
   const items: ExternalMediaItem[] = collected.slice(0, MAX_ITEMS).map((row) => {
     const meta = extractImageMeta(row.abs);
     return {
-      relPath: row.rel,
+      relPath: row.managed ? `comfy-output/${row.rel}` : row.rel,
       name: path.basename(row.rel),
       size: row.size,
       mtime: new Date(row.mtimeMs).toISOString(),
-      url: `/media/external/file?path=${encodeURIComponent(row.rel)}`,
+      url: `/media/external/file?path=${encodeURIComponent(row.rel)}${row.managed ? "&source=managed" : ""}`,
       ...meta,
     };
   });
@@ -375,7 +375,7 @@ export function externalMediaListGet(_request: Request): Response {
 export function externalMediaFileGet(request: Request): Response {
   const url = new URL(request.url);
   const rel = url.searchParams.get("path") ?? "";
-  const file = resolveInsideOutput(rel);
+  const file = resolveInsideOutput(rel, url.searchParams.get("source") === "managed" ? managedComfyOutputDir() : comfyOutputRoot());
   if (!file) return json({ error: "非法路径" }, 400);
   if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return json({ error: "文件不存在" }, 404);
   const ext = path.extname(file).toLowerCase();

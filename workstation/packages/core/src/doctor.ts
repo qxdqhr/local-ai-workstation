@@ -84,7 +84,7 @@ export async function runDoctor(): Promise<DoctorReport> {
   });
 
   const pythons: Array<[string, string]> = [
-    ["ComfyUI", PATHS.comfyPython || resolveUserPython()],
+    ["ComfyUI", PATHS.comfyPython || await resolveUserPython()],
     ["IndexTTS", PATHS.indexPython],
     ["RVC", PATHS.rvcPython],
     ["GPT-SoVITS", PATHS.gptsovitsPython],

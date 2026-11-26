@@ -1,8 +1,11 @@
 import fs from "fs";
 import path from "path";
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { PATHS, localAiRoot } from "./paths.ts";
+import { PATHS, localAiRoot, managedComfyOutputDir } from "./paths.ts";
 import { configuredDevice, configuredServices } from "./config.ts";
 import { SERVICE_DEFAULTS } from "./types.ts";
 import {
@@ -10,7 +13,6 @@ import {
   killPid,
   listeningPid,
   portOpen,
-  processImage,
   resolveUserPython,
   spawnService,
   waitForPort,
@@ -21,6 +23,7 @@ interface ProcRec {
   pid: number;
   owned: boolean;
   pinned: boolean;
+  child?: ChildProcess;
   lang?: Lang;
 }
 
@@ -126,63 +129,14 @@ function serviceOperation<T>(phase: string, operation: () => Promise<T>): Promis
   return withGpuLease({ owner: 'service', task: phase, phase }, operation);
 }
 
-interface OwnedRec {
-  pid: number;
-  image: string;
-}
-
-function ownedFile() {
-  return path.join(PATHS.logsDir, "owned.json");
-}
-
-function readOwned(): Partial<Record<ServiceId, OwnedRec>> {
-  try {
-    const data = JSON.parse(fs.readFileSync(ownedFile(), "utf8")) as Partial<Record<ServiceId, OwnedRec>>;
-    return data && typeof data === "object" ? data : {};
-  } catch {
-    return {};
-  }
-}
-
-function writeOwned(map: Partial<Record<ServiceId, OwnedRec>>) {
-  fs.mkdirSync(path.dirname(ownedFile()), { recursive: true });
-  const text = `${JSON.stringify(map, null, 2)}\n`;
-  fs.writeFileSync(ownedFile(), text);
-}
-
-function rememberOwned(id: ServiceId, pid: number, image: string) {
-  if (!pid || !image) return;
-  const map = readOwned();
-  map[id] = { pid, image };
-  writeOwned(map);
-}
-
-function forgetOwned(id: ServiceId) {
-  const map = readOwned();
-  if (!(id in map)) return;
-  delete map[id];
-  writeOwned(map);
-}
-
-/**
- * 上次进程没来得及停掉的托管服务。只杀映像名仍对得上的 pid，
- * 避免 pid 被系统复用后误伤别的程序。不是我们启动的服务不在这份文件里。
- */
-export async function reapOwned() {
-  const map = readOwned();
-  for (const rec of Object.values(map)) {
-    if (!rec || typeof rec.pid !== "number" || !rec.image) continue;
-    const image = processImage(rec.pid);
-    if (image && image.toLowerCase() === rec.image.toLowerCase()) await killPid(rec.pid);
-  }
-  writeOwned({});
-}
 
 /** 停掉这一进程自己拉起来的服务。外部占用的端口不动。 */
 export async function stopOwnedAll() {
   return serviceOperation('stop-owned', async () => {
     const owned = [...procs.entries()].filter(([, rec]) => rec.owned);
-    for (const [id] of owned) await stopService(id);
+    const results = await Promise.allSettled(owned.map(([id, rec]) => stopRecordedService(id, rec)));
+    const errors = results.flatMap(result => result.status === "rejected" ? [result.reason] : []);
+    if (errors.length) throw new AggregateError(errors, "部分托管服务未停止");
   });
 }
 
@@ -207,6 +161,7 @@ export async function probeServiceReady(
   port: number,
   fetchFn: FetchLike = fetch,
   timeoutMs = 2000,
+  signal?: AbortSignal,
 ): Promise<boolean> {
   const probePath = readyProbePath(id);
   if (!probePath) return false;
@@ -214,7 +169,7 @@ export async function probeServiceReady(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchFn(url, { signal: controller.signal });
+    const res = await fetchFn(url, { signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal });
     return res.status >= 200 && res.status < 400;
   } catch {
     return false;
@@ -236,26 +191,35 @@ async function cachedProbeReady(id: ServiceId, port: number): Promise<boolean> {
   return ready;
 }
 
+function hasExited(child: ChildProcess | undefined): boolean {
+  return !!child && (child.exitCode != null || child.signalCode != null);
+}
+
 export async function syncServices() {
+  const listening = new Set<ServiceId>();
   for (const svc of serviceDefs()) {
     const open = await portOpen(svc.port);
+    const current = procs.get(svc.id);
+    if (hasExited(current?.child)) procs.delete(svc.id);
     if (!open) {
-      procs.delete(svc.id);
+      if (!procs.get(svc.id)?.owned) procs.delete(svc.id);
       continue;
     }
+    listening.add(svc.id);
     if (!procs.has(svc.id)) {
       const pid = (await listeningPid(svc.port)) ?? 0;
-      procs.set(svc.id, { pid, owned: false, pinned: false });
+      if (!procs.has(svc.id)) procs.set(svc.id, { pid, owned: false, pinned: false });
     }
   }
+  return listening;
 }
 
 export async function serviceViews(): Promise<ServiceView[]> {
-  await syncServices();
+  const openPorts = await syncServices();
   const rows: ServiceView[] = [];
   for (const svc of serviceDefs()) {
     const rec = procs.get(svc.id);
-    const listening = Boolean(rec);
+    const listening = openPorts.has(svc.id);
     const ready = listening ? await cachedProbeReady(svc.id, svc.port) : false;
     rows.push({
       id: svc.id,
@@ -299,22 +263,95 @@ function spawnLifecycle(
   if (svc.lifecycle !== "detached") {
     return spawnService(command, args, { cwd: opts.cwd, env: opts.env, logFile: opts.logFile });
   }
+  fs.mkdirSync(path.dirname(opts.logFile), { recursive: true });
   const fd = fs.openSync(opts.logFile, "a");
-  const child = spawn(command, args, {
-    cwd: opts.cwd,
-    env: opts.env,
-    windowsHide: true,
-    detached: true,
-    stdio: ["ignore", fd, fd],
-  });
-  child.unref();
-  return child;
+  try {
+    const child = spawn(command, args, {
+      cwd: opts.cwd,
+      env: opts.env,
+      windowsHide: true,
+      detached: true,
+      stdio: ["ignore", fd, fd],
+    });
+    child.unref();
+    return child;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+async function serviceTempDir(): Promise<string> {
+  const system = tmpdir();
+  const fallback = path.join(PATHS.logsDir, "..", "comfy-tmp");
+  try {
+    await verifyWritableDirectory(system);
+    return system;
+  } catch {
+    try {
+      await fs.promises.mkdir(fallback, { recursive: true });
+      await verifyWritableDirectory(fallback);
+      return fallback;
+    } catch (error) {
+      throw new Error(`临时目录不可写（${system}、${fallback}）：${String(error)}`);
+    }
+  }
+}
+
+async function verifyWritableDirectory(dir: string) {
+  const probe = path.join(dir, `.comfy-probe-${randomUUID()}.tmp`);
+  const file = await fs.promises.open(probe, "wx");
+  try { await file.writeFile("ok"); }
+  finally {
+    await file.close();
+    await fs.promises.unlink(probe);
+  }
+}
+
+async function comfyOutputDir(): Promise<string> {
+  const original = path.join(PATHS.comfy, "output");
+  const fallback = managedComfyOutputDir();
+  for (const dir of [original, fallback]) {
+    try {
+      await fs.promises.mkdir(dir, { recursive: true });
+      await verifyWritableDirectory(dir);
+      for (const folder of ["comic", "workstation", "3d"]) {
+        const subdir = path.join(dir, folder);
+        if (fs.existsSync(subdir)) await verifyWritableDirectory(subdir);
+      }
+      return dir;
+    } catch (error) {
+      if (dir === fallback) throw new Error(`ComfyUI 输出目录不可写（${original}、${fallback}）：${String(error)}`);
+    }
+  }
+  throw new Error("未找到可写的 ComfyUI 输出目录");
+}
+
+async function waitForComfyReady(port: number, child?: ChildProcess) {
+  const deadline = Date.now() + START_TIMEOUT_MS.comfyui!;
+  const controller = new AbortController();
+  const failed = () => controller.abort();
+  child?.once("error", failed);
+  child?.once("exit", failed);
+  try {
+    while (Date.now() < deadline && !controller.signal.aborted) {
+      if (await probeServiceReady("comfyui", port, fetch, 2000, controller.signal) && !controller.signal.aborted) return;
+      await delay(400, undefined, { signal: controller.signal }).catch(() => {});
+    }
+    if (controller.signal.aborted) {
+      throw new Error(`ComfyUI 提前退出（${child?.exitCode ?? child?.signalCode ?? "无法创建进程"}）`);
+    }
+    throw new Error(`ComfyUI 启动超时（127.0.0.1:${port}/system_stats）`);
+  } finally {
+    child?.off("error", failed);
+    child?.off("exit", failed);
+  }
 }
 
 async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }) {
   const svc = defOf(id);
   if (svc.enabled === false) throw new Error(`${svc.label} 已在设置里禁用`);
   if (await portOpen(svc.port)) {
+    if (id === "comfyui") await waitForComfyReady(svc.port);
     const rec = procs.get(id) ?? {
       pid: (await listeningPid(svc.port)) ?? 0,
       owned: false,
@@ -325,14 +362,36 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
     procs.set(id, rec);
     return;
   }
+  const previous = procs.get(id);
+  if (previous?.owned && !hasExited(previous.child)) {
+    throw new Error(`${svc.label} 的托管进程仍在运行。请停止该服务后再启动。`);
+  }
 
   const env = baseEnv();
+  /*
+   * 2026-11-26：GPT-SoVITS / IndexTTS 这类 python 服务启动时要往 TEMP 里写探针文件。
+   * 沙箱或受限环境下 `%LOCALAPPDATA%\Temp` 可能不可写，python 会直接抛
+   * `FileNotFoundError: No usable temporary directory found`，于是「配音一条都出不来」。
+   * 这里统一给它们一个经过验证可写的临时目录（ComfyUI 走下面自己的分支，逻辑相同）。
+   */
+  if (id !== "comfyui") {
+    try {
+      const temp = await serviceTempDir();
+      env.TMP = env.TEMP = env.TMPDIR = temp;
+    } catch {
+      // 都不行就保持继承来的值，让被测服务自己报错，不影响其它服务启动
+    }
+  }
   const logFile = path.join(PATHS.logsDir, `${id}.log`);
   let child;
+  let logOffset = 0;
 
   if (id === "comfyui") {
-    const python = resolveUserPython();
-    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", String(svc.port), "--disable-auto-launch"], {
+    const python = await resolveUserPython();
+    env.TMP = env.TEMP = env.TMPDIR = await serviceTempDir();
+    const outputDir = await comfyOutputDir();
+    logOffset = fs.statSync(logFile, { throwIfNoEntry: false })?.size ?? 0;
+    child = spawnService(python, ["main.py", "--listen", "127.0.0.1", "--port", String(svc.port), "--disable-auto-launch", "--output-directory", outputDir], {
       cwd: PATHS.comfy,
       env,
       logFile,
@@ -411,14 +470,28 @@ async function startProcess(id: ServiceId, opts?: { pin?: boolean; lang?: Lang }
   }
 
   const pid = child.pid ?? 0;
-  procs.set(id, { pid, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
-  rememberOwned(id, pid, path.basename(child.spawnfile || ""));
+  procs.set(id, { pid, child, owned: true, pinned: Boolean(opts?.pin), lang: opts?.lang });
   try {
-    await waitForPort(svc.port, svc.label, START_TIMEOUT_MS[id] ?? 120000);
+    if (id === "comfyui") await waitForComfyReady(svc.port, child);
+    else await waitForPort(svc.port, svc.label, START_TIMEOUT_MS[id] ?? 120000);
   } catch (err) {
-    if (pid) await killPid(pid);
+    if (pid && !hasExited(child)) await killPid(pid);
     procs.delete(id);
-    forgetOwned(id);
+    if (id === "comfyui") {
+      const log = await fs.promises.open(logFile, "r").catch(() => null);
+      if (log) {
+        try {
+          const end = (await log.stat()).size;
+          const start = Math.max(logOffset, end - 4096);
+          const buffer = Buffer.alloc(Math.max(0, end - start));
+          const { bytesRead } = await log.read(buffer, 0, buffer.length, start);
+          const tail = buffer.subarray(0, bytesRead).toString("utf8").trim();
+          if (tail) throw new Error(`${(err as Error).message}\n${tail}`, { cause: err });
+        } finally {
+          await log.close();
+        }
+      }
+    }
     throw err;
   }
 }
@@ -435,15 +508,23 @@ function ensureRvcFfmpeg() {
 export async function stopService(id: ServiceId) {
   await syncServices();
   const rec = procs.get(id);
-  const pid = rec?.pid || (await listeningPid(defOf(id).port)) || 0;
-  if (pid) await killPid(pid);
-  procs.delete(id);
-  forgetOwned(id);
-  const start = Date.now();
-  while (Date.now() - start < 15000) {
-    if (!(await portOpen(defOf(id).port))) return;
-    await new Promise((resolve) => setTimeout(resolve, 400));
+  if (rec && !rec.owned) {
+    throw new Error(`${defOf(id).label} 由工作站外部启动，请从原启动入口停止。`);
   }
+  if (rec) await stopRecordedService(id, rec);
+}
+
+async function stopRecordedService(id: ServiceId, rec: ProcRec) {
+  if (procs.get(id) !== rec) return;
+  if (rec.pid && !hasExited(rec.child)) {
+    await killPid(rec.pid);
+    const deadline = Date.now() + 10000;
+    while (!hasExited(rec.child) && Date.now() < deadline) await delay(100);
+    if (!hasExited(rec.child)) {
+      throw new Error(`${defOf(id).label} 的托管进程未退出（PID ${rec.pid}）。`);
+    }
+  }
+  if (procs.get(id) === rec) procs.delete(id);
 }
 
 /**
@@ -498,7 +579,7 @@ async function stopOwnedExcept(keep?: ServiceId) {
      */
     if (svc.gpu === false) continue;
     const rec = procs.get(svc.id);
-    if (rec?.owned && !rec.pinned) await stopService(svc.id);
+    if (rec?.owned && !rec.pinned) await stopRecordedService(svc.id, rec);
   }
 }
 
@@ -546,7 +627,7 @@ export async function gpuBlockerDetail(need: ServiceId | "subprocess"): Promise<
         serviceId: svc.id,
         label: svc.label,
         kind: "external",
-        message: `${svc.label} 已在运行，但不是工作站启动的。请先在服务台停止它。`,
+        message: `${svc.label} 由工作站外部启动，请从原启动入口停止。`,
       };
     }
   }
@@ -622,7 +703,7 @@ export async function releaseIdle() {
     await syncServices();
     for (const svc of serviceDefs()) {
       const rec = procs.get(svc.id);
-      if (rec?.owned && !rec.pinned) await stopService(svc.id);
+      if (rec?.owned && !rec.pinned) await stopRecordedService(svc.id, rec);
     }
   });
 }

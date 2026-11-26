@@ -40,7 +40,7 @@ import { loadPromptLib, loadSpec } from "./spec.ts";
 import { promoteTake, removeTake } from "./takes.ts";
 import type { ComicSpec, Dialogue, Layout } from "./types.ts";
 import { validate } from "./validate.ts";
-import { countSpecDir, createRuns, deleteRun, listRuns, resolveView } from "./views.ts";
+import { countSpecDir, createRuns, deleteRun, downstreamDefaultRun, listRuns, resolveView, setDownstreamDefaultRun } from "./views.ts";
 import { ensureThumbnail } from "./thumb.ts";
 import { panelFile } from "./paths.ts";
 import { readHotPoolSnapshot } from './hot-auto.ts';
@@ -258,7 +258,7 @@ export async function comicAssetsGet(request: Request, name: string): Promise<Re
     const want = Number(params.get("w") ?? 0);
     if (ext !== ".mp4" && Number.isFinite(want) && want >= 64 && want <= 1024) {
       try {
-        served = ensureThumbnail(abs, Math.round(want)).file;
+        served = (await ensureThumbnail(abs, Math.round(want))).file;
       } catch (error) {
         // AUDIT-010：降级成原图要留痕，否则「缩略图没生效」永远查不出来
         log.warn('缩略图生成失败，回退原图', { file: path.basename(abs), error: String(error) });
@@ -292,6 +292,12 @@ export async function comicRunsPost(request: Request, name: string): Promise<Res
     const project = decodeURIComponent(name);
     assertProjectDir(project);
     const body = (await request.json()) as Record<string, unknown>;
+    if (body.action === "setDefault") {
+      if (body.run !== null && typeof body.run !== "string") return fail("无效的默认组");
+      if (body.run === "") return fail("无效的默认组");
+      setDownstreamDefaultRun(project, body.run);
+      return Response.json({ defaultRun: body.run });
+    }
     const styles = Array.isArray(body.styles) ? body.styles.map((item) => String(item)).filter(Boolean) : [];
     const runs = createRuns({
       project,
@@ -695,7 +701,7 @@ export async function comicAnimateGet(request: Request, name: string): Promise<R
   try {
     const run = new URL(request.url).searchParams.get("run");
     const project = decodeURIComponent(name);
-    const view = resolveView(project, run);
+    const view = resolveView(project, run ?? downstreamDefaultRun(project));
     const { spec } = loadSpec(view.specPath);
     const config = loadAnimateConfig(view.project, view.run);
     const panels = spec.panels.map((panel) => {
@@ -708,7 +714,7 @@ export async function comicAnimateGet(request: Request, name: string): Promise<R
         ready: exists,
         imageRel: exists ? path.relative(view.dir, file).replace(/\\/g, "/") : null,
         override: config.panels[panel.id] ?? null,
-        audio: panelAudioSummary(view.project, panel.id, videoSec),
+        audio: panelAudioSummary(view.project, panel.id, videoSec, view.run),
       };
     });
     const animateDir = path.join(view.dir, "animate");
@@ -747,7 +753,8 @@ export async function comicAnimatePut(request: Request, name: string): Promise<R
   try {
     const run = new URL(request.url).searchParams.get("run");
     const body = (await request.json()) as Partial<AnimateConfig>;
-    const config = saveAnimateConfig(decodeURIComponent(name), body, run);
+    const project = decodeURIComponent(name);
+    const config = saveAnimateConfig(project, body, run ?? downstreamDefaultRun(project));
     return Response.json({ ok: true, config });
   } catch (error) {
     return fail(error);

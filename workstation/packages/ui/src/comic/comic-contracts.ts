@@ -69,6 +69,7 @@ export interface DriftReport {
 }
 
 export interface Detail {
+  defaultRun?: string | null;
   project: string;
   /** 当前视图：run=null 表示基准项目 */
   view: { project: string; run: string | null; label: string; dir: string };
@@ -105,7 +106,7 @@ export interface Detail {
   pagesStaleKind?: "panels" | "spec" | null;
   contactSheet: string | null;
   contactSheetThumb: string | null;
-  env: { comfyOnline: boolean };
+  env?: { comfyOnline: boolean };
   runningJob: Job | null;
 }
 

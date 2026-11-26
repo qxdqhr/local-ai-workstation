@@ -13,6 +13,7 @@ export function useComicRefresh({ project, loadDetail, jobStatus, dirtyRef, savi
     if (!active) return;
     let stopped = false;
     let inFlight = false;
+    const interval = jobStatus === "running" || jobStatus === "cancelling" ? 15000 : 5000;
     let timer: ReturnType<typeof setTimeout>;
     const pull = async () => {
       if (inFlight || stopped) return;
@@ -24,14 +25,14 @@ export function useComicRefresh({ project, loadDetail, jobStatus, dirtyRef, savi
           setDraft((prev) => JSON.stringify(prev) === JSON.stringify(next.spec) ? prev : structuredClone(next.spec));
         }
       } catch (error) { if (!isCancelled(error)) { /* retry on the next tick */ } }
-      finally { inFlight = false; if (!stopped) timer = setTimeout(pull, jobStatus === 'running' ? 1500 : 5000); }
+      finally { inFlight = false; if (!stopped) timer = setTimeout(pull, interval); }
     };
     const unsubscribe = onInvalidated('comic', () => {
       if (dirtyRef.current) onConflict();
       else { clearTimeout(timer); void pull(); }
     }, project);
     const offModels = onInvalidated('models', () => { clearTimeout(timer); void pull(); });
-    void pull();
+    timer = setTimeout(pull, interval);
     return () => { stopped = true; clearTimeout(timer); unsubscribe(); offModels(); };
   }, [active, project, loadDetail, jobStatus, dirtyRef, savingRef, setDraft]);
 }

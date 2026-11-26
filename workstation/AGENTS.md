@@ -53,7 +53,7 @@ npm run build              # Next 构建
 ## 端口与进程
 
 - 工作站本体 3000；ComfyUI 8188；GPT-SoVITS 9874；词格工具 3100。
-- 起来服务要停的话走 `POST /api/services/<id>/stop`，不要用 `taskkill` 按名字杀（会误伤别的 node）。
+- 通过 `POST /api/services/<id>/stop` 停止本工作站拉起的服务。外部进程交给原启动入口处理。自动清理只使用当前宿主保留的子进程记录，磁盘上的旧 PID 或端口监听者不代表所有权。
 
 ## 提交
 

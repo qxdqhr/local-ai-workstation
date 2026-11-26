@@ -1,4 +1,5 @@
 "use client";
+import { WorkstationRuntimeContext } from '../hub/runtime';
 import { ComicCharacters } from './comic-characters';
 import { ProjectModelPicker } from './project-model-picker';
 import { LoraConfig } from './lora-config';
@@ -14,10 +15,11 @@ import { comicEditorReducer } from './comic-editor-reducer';
 import type { Detail, Job, DriftReport, RunView } from './comic-contracts';
 
 import { api } from '../api';
+import { invalidate } from '../shared/api/request';
 import { comicClient } from '../shared/api/domain-clients';
 import { Link } from '../shell';
 import { Dialog, Button } from '../primitives';
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComicSpec, ValidationReport } from '@ws/core/comic';
 import { randomSeed } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";
@@ -69,6 +71,7 @@ const PHASE_LABEL: Record<string, string> = {
  * 浏览器的前进/后退也自然可用。
  */
 export default function ComicWorkspace({ project }: { project: string }) {
+  const runtime = useContext(WorkstationRuntimeContext);
   const workspaceRoute = useWorkspaceRoute();
   const [draft, setDraft] = useState<ComicSpec | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -613,6 +616,21 @@ export default function ComicWorkspace({ project }: { project: string }) {
     writeViewUrl(url, true);
   }
 
+  async function setDefaultView() {
+    setBusy("set-default");
+    setError("");
+    try {
+      const { defaultRun } = await comicClient.setDefaultRun(project, currentRun);
+      setDetail(previous => previous ? { ...previous, defaultRun } : previous);
+      invalidate("dub", project);
+      invalidate("animate", project);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy("");
+    }
+  }
+
   function switchView(run: string | null) {
     if (run === currentRun) return;
     if (dirty && !window.confirm("当前有未保存的编辑。切换分组会丢弃它们，继续？")) return;
@@ -809,7 +827,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
   const renderActions = (part: 'primary' | 'advanced') => (detail && draft ? (
               <ComicActions part={part} currentGroup={currentRun ? `当前组：${runLabel(currentRun, undefined, currentRun).name}` : "当前组：基准"}
                 state={{
-                  comfyOnline: detail.env.comfyOnline,
+                  comfyOnline: runtime?.services?.find(service => service.id === "comfyui")?.ready ?? detail.env?.comfyOnline ?? false,
                   running,
                   dirty,
                   busy,
@@ -962,6 +980,10 @@ export default function ComicWorkspace({ project }: { project: string }) {
                   current={currentRun}
                   onSelect={switchView}
                 />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>下游默认组：{detail.defaultRun ? runLabel(detail.defaultRun, detail.runs.find(run => run.id === detail.defaultRun)?.createdAt, detail.defaultRun).name : "基准"}</span>
+                  <button disabled={(detail.defaultRun ?? null) === currentRun || Boolean(busy)} onClick={() => void setDefaultView()}>设当前组为配音和动画默认组</button>
+                </div>
                 {creatingRuns ? (
                   <Dialog open={creatingRuns} title="按 LoRA 组合建组" onClose={() => setCreatingRuns(false)} footer={<Button onClick={() => setCreatingRuns(false)}>取消</Button>}><div className="max-h-[65vh] overflow-y-auto pr-1"><CreateRunsForm
                     project={project}

@@ -33,7 +33,13 @@ interface Segment {
 
 function run(command: string, args: string[], cwd?: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    /*
+     * 2026-11-26：comic.py 会 print 「⚠ 气泡放不下」这类带 emoji 的提示，
+     * 默认 GBK stdout 直接 UnicodeEncodeError 把整次渲染打断（成片出不来）。
+     * 这里强制 UTF-8 输出。
+     */
+    const env = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1" };
+    const child = spawn(command, args, { cwd, env, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
     let err = "";
     child.stderr?.on("data", (chunk: Buffer) => {
       err += chunk.toString("utf8");
@@ -95,7 +101,7 @@ function quoteConcat(file: string): string {
 }
 
 export async function renderVideo(project: string, view: DubProjectView, mode: DubMode): Promise<string> {
-  const { layout, dir } = layoutOf(project);
+  const { layout, dir } = layoutOf(project, view.run);
   const work = path.join(dir, "dub", "work", mode);
   const frameDir = path.join(work, "frames");
   fs.rmSync(work, { recursive: true, force: true });
@@ -104,7 +110,7 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
   const frames: FrameSpec[] = [];
   const segments: Segment[] = [];
   const seen = new Map<string, string>();
-  const japaneseBubbles = mode === "bubble" && loadDub(project).textLang === "ja";
+  const japaneseBubbles = mode === "bubble" && loadDub(project, view.run).textLang === "ja";
 
   const pushFrame = (row: DubRow, active: number, subtitle: string) => {
     const key = JSON.stringify({
@@ -147,7 +153,7 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
         const line = slice[i];
         const subtitle = japaneseBubbles ? (line.zh ?? "").trim() : mode === "subtitle" ? `${line.speakerName}：${line.text}` : "";
         const file = pushFrame(line, line.index, subtitle);
-        const wav = path.join(linesDir(project), wavFileName(line.panel, line.index));
+        const wav = path.join(linesDir(project, view.run), wavFileName(line.panel, line.index));
         if (line.lead && line.lead > 0) segments.push({ frame: file, duration: line.lead, audio: null });
         segments.push({ frame: file, duration: await durationOf(wav), audio: wav });
         if (i < slice.length - 1) segments.push({ frame: file, duration: GAP_SECONDS, audio: null });
@@ -250,7 +256,7 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
     "-shortest",
     tmp,
   ]);
-  const dest = videoPath(project, mode);
+  const dest = videoPath(project, mode, view.run);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
 
   let final = tmp;

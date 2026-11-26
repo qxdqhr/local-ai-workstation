@@ -523,6 +523,7 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
   appendLog(job.id, `准备音轨（${audioCfg.mode}）`);
   const prepared = await preparePanelAudios({
     project,
+    run: typeof job.input.run === "string" ? job.input.run : null,
     panelIds,
     videoSeconds: clipSeconds,
     videoClips: clipFiles,

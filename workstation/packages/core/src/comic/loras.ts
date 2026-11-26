@@ -132,12 +132,12 @@ export function loraProjectRefs(): { project: string; modelVersion?: string; lor
   }));
 }
 
-export function listLoras(): LoraEntry[] {
+export function listLoras(includeProjectRefs = true): LoraEntry[] {
   const index = readLoraIndex();
   const legacy = readCatalog();
   const catalog = { ...legacy, ...index.items };
   const files = localLoraFiles();
-  const refs = readSpecRefs();
+  const refs = includeProjectRefs ? readSpecRefs() : [];
   const used = new Map<string, string[]>();
   for (const ref of refs) {
     for (const name of ref.names) {

@@ -32,6 +32,7 @@
 | 文件 | 作用 |
 | --- | --- |
 | `start_workstation.cmd` / `.ps1` | 启动工作站（拉起后端） |
+| `start_desktop.cmd` | 打开 Windows 桌面客户端，支持托盘后台运行 |
 | `ComfyUI-公网访问.bat` + `frpc ComfyUI.lnk` | 内网穿透，把 ComfyUI 暴露到公网 |
 | `.gitignore` | 忽略大权重、产物 |
 
@@ -201,7 +202,7 @@ IndexTTS / TripoSG / GPT-SoVITS / RVC / UVR 的推理脚本使用相对路径，
 
 ## 工作站网页
 
-双击 `start_workstation.cmd` 启动本地 Next.js 服务，在浏览器打开 http://127.0.0.1:3000。首次安装与开发命令见 [工作站说明](workstation/README.md)。
+双击 `start_desktop.cmd` 打开 Windows 桌面客户端。关闭主窗口会保留托盘和任务，退出行为取决于后端由谁启动。浏览器入口仍可用 `start_workstation.cmd`。安装、退出和打包方式见 [工作站说明](workstation/README.md)。
 关闭网页只关视图，不会停止服务或作业；在启动终端按 Ctrl+C 停止。切换前先停用旧 DSH 工作站插件。
 
 迁移说明见 [Next.js 迁移计划](workstation/docs/archive/NEXTJS-MIGRATION-PLAN.md)。旧独立窗口设计文档保留作历史记录。

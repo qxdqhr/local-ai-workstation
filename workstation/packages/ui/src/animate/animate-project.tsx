@@ -275,7 +275,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
     if (draft.dirty && !window.confirm("当前有未保存的动画参数。切换分组会换成那一组自己的 animate.json，继续？")) return;
     const url = viewUrl();
     if (next) url.searchParams.set('run', next);
-    else url.searchParams.delete('run');
+    else url.searchParams.set('run', '');
     /* tab / panel 是漫画页的参数，带到动画页没有意义 */
     url.searchParams.delete('tab');
     url.searchParams.delete('panel');

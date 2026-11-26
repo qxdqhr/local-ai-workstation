@@ -39,7 +39,7 @@ const routes: Record<SectionKey, (props: RenderContext) => ReactNode> = {
    * 分格勾选、草稿基线、成片预览都属于**那一组**，不重挂会拿着上一组的状态。
    */
   animate: ({ name, run }) => <PageFrame legacy={false} workspace={Boolean(name)}>
-    {name ? <AnimateWorkspacePage key={name + (run ? `:${run}` : '')} name={name} run={run} /> : <AnimateIndex />}
+    {name ? <AnimateWorkspacePage key={name + (run === null ? '' : `:${run}`)} name={name} run={run} /> : <AnimateIndex />}
   </PageFrame>,
   mocap: () => <PageFrame legacy={false}><MocapIndex /></PageFrame>,
   remix: () => <PageFrame legacy={false}><RemixIndex /></PageFrame>,
@@ -59,6 +59,6 @@ export function SectionRoute(props: RouteProps) {
   const route = parseRoute(props.state.paths[props.section]);
   const name = route.name;
   /* 只有动画页消费 run；其它页面读到也无害，交给各自忽略 */
-  const run = new URLSearchParams(route.search).get('run') || null;
+  const run = new URLSearchParams(route.search).get('run');
   return routes[props.section]({ ...props, name, run });
 }

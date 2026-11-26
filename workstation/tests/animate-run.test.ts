@@ -26,7 +26,8 @@ process.env.LOCAL_AI_HOME = root;
 
 const { configureCore, resetCoreConfig } = await import('../packages/core/src/config.ts');
 configureCore({ root, workstation: root });
-const { comicAnimateGet, comicAnimatePut } = await import('../packages/core/src/comic/http.ts');
+const { comicAnimateGet, comicAnimatePut, comicRunsPost } = await import('../packages/core/src/comic/http.ts');
+const { dubProjectGet, dubMediaGet } = await import('../packages/core/src/dub/http.ts');
 const { createJob } = await import('../packages/core/src/create-job.ts');
 const { dispose } = await import('../packages/core/src/queue.ts');
 
@@ -67,7 +68,7 @@ fs.writeFileSync(path.join(baseDir, 'panels', 'p02.png'), png);
 fs.writeFileSync(path.join(runDir, 'panels', 'p01.png'), png);
 
 async function get(runId: string | null) {
-  const query = runId ? `?run=${encodeURIComponent(runId)}` : '';
+  const query = runId === null ? '' : `?run=${encodeURIComponent(runId)}`;
   const response = await comicAnimateGet(new Request(`http://127.0.0.1/comic/${project}/animate${query}`), project);
   assert.equal(response.status, 200, `GET ${query} 应该 200`);
   return (await response.json()) as {
@@ -91,6 +92,27 @@ assert.deepEqual(runView.panels.map((panel) => panel.ready), [true, false], '变
 assert.equal(runView.panels[0].imageRel, 'panels/p01.png', '图相对这一组目录，前端拼 URL 要带同一个 run');
 assert.equal(runView.base.generated, 2, '基准计数不随 ?run= 变');
 assert.deepEqual(runView.runs.map((item) => [item.id, item.generated]), [[run, 1]]);
+
+async function setDefault(value: string | null) {
+  return comicRunsPost(new Request(`http://127.0.0.1/comic/${project}/runs`, {
+    method: 'POST', body: JSON.stringify({ action: 'setDefault', run: value }),
+  }), project);
+}
+assert.equal((await setDefault(run)).status, 200);
+assert.equal((await get(null)).run, run);
+assert.equal((await get('')).run, null, '动画仍能明确切回基准');
+assert.equal((await setDefault('missing')).status, 400);
+assert.equal((await dubProjectGet(project).json()).run, run);
+for (const [dir, label] of [[baseDir, 'base'], [runDir, 'variant']]) {
+  fs.mkdirSync(path.join(dir, 'dub'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'dub', 'video_bubble.mp4'), label);
+}
+const mediaUrl = `http://127.0.0.1/dub/${project}/media?file=video_bubble.mp4`;
+assert.equal(await dubMediaGet(new Request(mediaUrl), project).text(), 'variant');
+assert.equal(await dubMediaGet(new Request(mediaUrl + '&run='), project).text(), 'base');
+assert.equal((await setDefault(null)).status, 200);
+assert.equal((await get(null)).run, null);
+assert.equal((await dubProjectGet(project).json()).run, null);
 
 // PUT 带 run → 只写这一组
 const saved = await comicAnimatePut(

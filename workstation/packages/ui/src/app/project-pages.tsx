@@ -33,7 +33,7 @@ export function DubWorkspacePage({ name }: { name: string }) {
   const load = useCallback((signal: AbortSignal) => dubClient.detail(name, signal), [name]);
   const { data, error } = useDomainResource(load, 'dub', name);
   return <ProjectPage name={data?.title || name} section="dub" error={error} loading={!data}>
-    {data ? <DubProject initial={data} /> : null}
+    {data ? <DubProject key={data.run ?? ""} initial={data} /> : null}
   </ProjectPage>;
 }
 export function AnimateWorkspacePage({ name, run }: { name: string; run: string | null }) {
@@ -41,6 +41,6 @@ export function AnimateWorkspacePage({ name, run }: { name: string; run: string 
   const load = useCallback((signal: AbortSignal) => animateClient.detail(name, run, signal), [name, run]);
   const { data, error } = useDomainResource(load, 'animate', name);
   return <ProjectPage name={data?.title || name} section="animate" error={error} loading={!data}>
-    {data ? <AnimateProject initial={data} /> : null}
+    {data ? <AnimateProject key={data.run ?? ""} initial={data} /> : null}
   </ProjectPage>;
 }

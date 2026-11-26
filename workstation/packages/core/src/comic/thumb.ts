@@ -14,8 +14,13 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
-import { resolvePython } from "./python.ts";
+import { randomUUID } from "node:crypto";
+import { runCommand } from "../proc.ts";
+
+const pending = new Map<string, Promise<ThumbResult>>();
+const workers = [Promise.resolve(), Promise.resolve()];
+let nextWorker = 0;
+import { resolveThumbnailPython } from "./python.ts";
 
 const THUMB_DIR = ".thumbs";
 
@@ -29,7 +34,7 @@ export interface ThumbResult {
  * 返回缩略图路径；已缓存则直接返回，否则用 Python/Pillow 生成。
  * 失败会抛错，由调用方决定是否退化成「返回原图」。
  */
-export function ensureThumbnail(source: string, width: number): ThumbResult {
+export async function ensureThumbnail(source: string, width: number): Promise<ThumbResult> {
   const stat = fs.statSync(source);
   const dir = path.join(path.dirname(source), "..", THUMB_DIR);
   fs.mkdirSync(dir, { recursive: true });
@@ -42,7 +47,22 @@ export function ensureThumbnail(source: string, width: number): ThumbResult {
     return { file: dest, width, height: 0 };
   }
 
-  const python = resolvePython();
+  const existing = pending.get(dest);
+  if (existing) return existing;
+  const worker = nextWorker++ % workers.length;
+  const task = workers[worker].then(() => createThumbnail(source, dest, dir, width));
+  workers[worker] = task.then(() => {}, () => {});
+  pending.set(dest, task);
+  try {
+    return await task;
+  } finally {
+    pending.delete(dest);
+  }
+}
+
+async function createThumbnail(source: string, dest: string, dir: string, width: number): Promise<ThumbResult> {
+  const python = await resolveThumbnailPython();
+  const temp = `${dest}.${randomUUID()}.tmp`;
   // 用 -c 而不是脚本文件：这段逻辑很短，不值得单独维护一个 .py
   const code = [
     "import sys",
@@ -50,19 +70,15 @@ export function ensureThumbnail(source: string, width: number): ThumbResult {
     "src, dst, w = sys.argv[1], sys.argv[2], int(sys.argv[3])",
     "im = Image.open(src).convert('RGB')",
     "h = max(1, round(im.height * w / im.width))",
-    "im.resize((w, h), Image.LANCZOS).save(dst, optimize=True)",
+    "im.resize((w, h), Image.LANCZOS).save(dst, format='PNG', optimize=True)",
     "print(im.width, im.height)",
   ].join("\n");
 
-  const res = spawnSync(python, ["-c", code, source, dest, String(width)], {
-    encoding: "utf8",
-    timeout: 60_000,
-    windowsHide: true,
-    env: { ...process.env, PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" },
-  });
-
-  if (res.status !== 0 || !fs.existsSync(dest)) {
-    throw new Error(`生成缩略图失败: ${res.stderr?.trim() || res.error?.message || "未知错误"}`);
+  try {
+    await runCommand(python, ["-c", code, source, temp, String(width)], { timeoutMs: 60_000 });
+    await fs.promises.rename(temp, dest);
+  } finally {
+    await fs.promises.rm(temp, { force: true });
   }
   pruneThumbs(dir);
   return { file: dest, width, height: 0 };

@@ -84,7 +84,7 @@ export async function handleDub(req: any, res: any, path: string): Promise<boole
   const project = /^\/dub\/([^/]+)$/.exec(path);
   if (project) {
     const name = decodeURIComponent(project[1]);
-    if (method === 'GET') return send(res, dubProjectGet(name));
+    if (method === 'GET') return send(res, dubProjectGet(name, await nodeRequest(req)));
     if (method === 'POST') return send(res, await dubProjectPost(await nodeRequest(req), name));
   }
 

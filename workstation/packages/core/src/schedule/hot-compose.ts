@@ -570,7 +570,7 @@ async function overlaySoundWords(
     log('[words] 找不到拟声字渲染脚本，跳过');
     return null;
   }
-  const python = resolveUserPython();
+  const python = await resolveUserPython();
   const size = Math.round(probe.width * (style.scaleRatio ?? 0.19));
   const rotate = Math.min(45, Math.max(-45, Number(style.rotate ?? 0)));
 

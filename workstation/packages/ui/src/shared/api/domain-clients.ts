@@ -10,6 +10,7 @@ export interface ScriptOptions { characters: { tag: string; text: string }[]; st
 export interface ComicHome { projects: { name: string; title: string; panelCount: number; pageCount: number; generated: number }[] }
 export const comicClient = {
   list: (signal?: AbortSignal) => request<ComicHome>('/comic', { signal }),
+  setDefaultRun: (name: string, run: string | null) => mutate<{ defaultRun: string | null }>('comic', namePath('comic', name) + '/runs', { action: 'setDefault', run }, 'POST', name),
   detail: (name: string, run: string | null, signal?: AbortSignal) => request<Detail>(`${namePath('comic', name)}/detail${runQuery(run)}`, { signal }),
   save: (name: string, run: string | null, spec: ComicSpec) => mutate<{ ok: boolean }>('comic', namePath('comic', name) + runQuery(run), { spec }, 'PUT', name),
   generate: (name: string, run: string | null, action: string, extra: Record<string, unknown>) => mutate<{ job?: Job; validation?: Detail['validation']; drift?: DriftReport }>('comic', '/comic/jobs', { project: name, run, action, ...extra }, 'POST', name),
@@ -59,4 +60,4 @@ export const scriptClient = {
   list: (signal?: AbortSignal) => request<{ options: ScriptOptions; scripts?: { name: string; title: string }[] }>('/script', { signal }),
 };
 export const dubClient = { detail: (name: string, signal?: AbortSignal) => request<DubProjectView>(namePath('dub', name), { signal }) };
-export const animateClient = { detail: (name: string, run: string | null, signal?: AbortSignal) => request<AnimateProjectView>(`${namePath('comic', name)}/animate${runQuery(run)}`, { signal }) };
+export const animateClient = { detail: (name: string, run: string | null, signal?: AbortSignal) => request<AnimateProjectView>(`${namePath('comic', name)}/animate${run === null ? '' : '?run=' + encodeURIComponent(run)}`, { signal }) };

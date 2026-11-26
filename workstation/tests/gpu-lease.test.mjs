@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { EventEmitter } from 'node:events';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -11,18 +12,20 @@ fs.writeFileSync(ref, 'reference');
 const state = globalThis.__leaseTest = { root, ref, ports: new Map(), killed: [], nextPid: 100, probes: 0, runs: [], jobs: [] };
 const defs = { comfyui:8188, indextts:7860, 'indextts-worker':7861, rvc:7865, uvr:9873, gptsovits:9874 };
 state.defs = defs;
+state.Child = EventEmitter;
+state.children = new Map();
 const fixtures = {
   config: `export const configuredDevice=()=> 'cpu'; export const configuredServices=()=>Object.fromEntries(Object.entries(s.defs).map(([id,port])=>[id,{port,enabled:true}])); export const localAiRoot=()=>s.root; export const workstationRoot=()=>s.root;`,
-  paths: `export const PATHS={logsDir:s.root,ffmpegDir:s.root,comfy:s.root,gptsovits:s.root,gptsovitsPython:process.execPath}; export const localAiRoot=()=>s.root; export function jobWorkDir(){return s.root;} export function jobDir(){return s.root;}`,
+  paths: `export const PATHS={logsDir:s.root,ffmpegDir:s.root,comfy:s.root,gptsovits:s.root,gptsovitsPython:process.execPath}; export const localAiRoot=()=>s.root; export const managedComfyOutputDir=()=>s.root+'/fallback-output'; export function jobWorkDir(){return s.root;} export function jobDir(){return s.root;}`,
   'comic-paths': `export const COMIC_PATHS={scripts:s.root,promptLib:s.root,renderer:s.root,projects:s.root}; export const localAiRoot=()=>s.root; export function resolveSpecPath(){return s.root;} export function panelsDir(){return s.root;} export function pagesDir(){return s.root;} export function specDir(){return s.root;} export function comicProjectDir(){return s.root;} export function fixesPath(){return s.root;} export function takeDir(){return s.root;} export function takeFile(){return s.root;} export function promptDumpFile(){return s.root;} export function panelFile(){return s.root;} export function pythonCandidates(){return [process.execPath];} export function firstExistingFont(){return '';}`,
   proc: `export class Cancelled extends Error {}
     export async function runCommand(){ throw new Error('runCommand 不该在夹具里被调用'); }
     export const baseEnv=()=>({}); export const resolveUserPython=()=>process.execPath;
     export async function portOpen(port) {s.probes++; if(s.probeWait) await s.probeWait; return s.ports.has(port);}
     export async function listeningPid(port) {return s.ports.get(port);}
-    export function spawnService(exe,args) {const port=Number(args[args.indexOf(args.includes('--port')?'--port':'-p')+1]); const pid=++s.nextPid; s.ports.set(port,pid); return {pid,spawnfile:exe};}
+    export function spawnService(exe,args) {const port=Number(args[args.indexOf(args.includes('--port')?'--port':'-p')+1]); const pid=++s.nextPid; s.ports.set(port,pid); const child=Object.assign(new s.Child(), {pid,spawnfile:exe,exitCode:null}); s.children.set(pid,child); return child;}
     export async function waitForPort() {} export function processImage() {return 'node.exe';}
-    export async function killPid(pid) {s.killed.push(pid); for(const [port,p] of s.ports) if(p===pid)s.ports.delete(port);}`,
+    export async function killPid(pid) {s.killed.push(pid); for(const [port,p] of s.ports) if(p===pid)s.ports.delete(port); const child=s.children.get(pid); if(child){child.exitCode=0;child.emit('exit',0);}}`,
   comic: `export async function runComic(opts) {s.runs.push('comic'); await s.comicWait; if(opts.signal.aborted) throw Error('cancelled'); if(s.comicFail)throw Error('comic failure'); return {generated:1,failed:0,seconds:1,results:[]};}
     export function composePages(){return {lines:[],pages:[]};} export function contactSheet(){return {lines:[],file:''};}`,
   disk: `export const loadSpeakers=()=>({voice:{gpt:'gpt',sovits:'sovits',refAudioPath:s.ref,promptText:'ref',promptLang:'zh'}}); export const loadInferRef=()=>null;
@@ -93,6 +96,7 @@ fs.writeFileSync(bundleFile,result.outputFiles[0].text);
 try {
   const api=await import(pathToFileURL(bundleFile).href);
   // Create an owned service through the real service manager (only OS IO is controlled).
+  globalThis.fetch = async url => String(url).endsWith('/system_stats') ? Response.json({}) : realFetch(url);
   await api.ensureService('comfyui');
   const pid=state.ports.get(8188);
   assert.ok(pid);

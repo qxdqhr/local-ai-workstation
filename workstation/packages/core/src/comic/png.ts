@@ -160,8 +160,13 @@ export function decodePng(file: string): RgbImage {
  * 全解码太慢。签名 + 第一个 IHDR 就够。
  */
 export function readPngInfo(file: string): { width: number; height: number } {
-  const buffer = fs.readFileSync(file);
-  if (buffer.length < 33) throw new PngError(`PNG 太短: ${file}`);
+  const buffer = Buffer.alloc(33);
+  const fd = fs.openSync(file, "r");
+  try {
+    if (fs.readSync(fd, buffer) < buffer.length) throw new PngError(`PNG 太短: ${file}`);
+  } finally {
+    fs.closeSync(fd);
+  }
   if (!buffer.subarray(0, 8).equals(SIGNATURE)) throw new PngError(`不是 PNG: ${file}`);
   const length = buffer.readUInt32BE(8);
   const type = buffer.toString("ascii", 12, 16);
