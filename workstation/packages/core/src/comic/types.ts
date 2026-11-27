@@ -122,6 +122,13 @@ export interface GenerationConfig {
 export interface ModelConfig {
   /** 规范化之后带上清单 id。磁盘上的新格式只有 version。 */
   version?: string;
+  /**
+   * 架构标记（2026-11-27）：决定走哪条工作流主干。
+   * - `anima`：CheckpointLoaderSimple（anima 1.x）
+   * - `qwen-image-2.1`：UNETLoader + SD3 潜变量
+   * - `anima-3.8b`：需要 comfyui-anima-3-8B 自定义节点（还没接）
+   */
+  base?: string;
   checkpoint: string;
   clip_name: string;
   clip_type: string;
@@ -190,6 +197,8 @@ export interface PromptLibrary {
 // ---------------------------------------------------------------- 漫画定义
 
 export type BubbleKind = "speech" | "thought" | "narration";
+export const BUBBLE_FONTS = ["yahei", "heiti", "songti", "kaiti", "fangsong"] as const;
+export const BUBBLE_STYLES = ["rounded", "ellipse", "box", "cloud", "burst"] as const;
 
 /**
  * 一个对话框。
@@ -202,6 +211,10 @@ export type BubbleKind = "speech" | "thought" | "narration";
  */
 export interface Dialogue {
   kind?: BubbleKind;
+  font_family?: (typeof BUBBLE_FONTS)[number];
+  font_size?: number;
+  bubble_style?: (typeof BUBBLE_STYLES)[number];
+  border_width?: number;
   /** 气泡左上角 [x, y]，0~1。成品严格按这个位置画 */
   at?: [number, number];
   /** 气泡宽高 [w, h]，0~1。成品严格按这个大小画（文字放不下就裁切 + 拼页时告警） */
@@ -236,6 +249,7 @@ export interface Dialogue {
 
 /** 一格画面。文件名就是 panels/<id>.png。 */
 export interface Panel {
+  dialogueDefaults?: DialogueDefaults;
   /** Ordered project character IDs; [] explicitly represents a scene without characters. */
   cast?: string[];
   id: string;
@@ -314,7 +328,10 @@ export interface ComicPage {
   cells?: Array<{ x: number; y: number; w: number; h: number }>;
 }
 
+export type DialogueDefaults = Pick<Dialogue, 'bubble_style' | 'font_family' | 'font_size'>;
+
 export interface ComicSpec {
+  dialogueDefaults?: DialogueDefaults;
   /** Explicit opt-in. Absent on legacy projects: their prompt behavior stays unchanged. */
   characterMode?: 'cast-v1';
   /** New simplified workflow: only the group's snapshot loads models; old values are retained. */

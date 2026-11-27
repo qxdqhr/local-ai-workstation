@@ -137,6 +137,7 @@ export function resolveModel(lib: { model: PromptModelFile }): ResolvedModel {
       base: manifest.base,
       version: manifest.id,
       checkpoint: manifest.checkpoint,
+      ...(manifest.base ? { base: manifest.base } : {}),
       clip_name: manifest.clip_name,
       clip_type: manifest.clip_type,
       clip_device: manifest.clip_device,

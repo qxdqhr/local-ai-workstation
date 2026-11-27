@@ -90,6 +90,24 @@ export function apiGraph(
   // 参考编辑是另一套加载器（DiT + qwen_vl 文本编码器），单独构造，不混进下面那条 SD 风格主干。
   if (mode === "edit") return editGraph(lib, positive, negative, seed, opts);
 
+  /*
+   * 2026-11-27：Qwen-Image 2.1 这类「单文件 DiT + 独立文本编码器」的底模，权重放在
+   * diffusion_models/，走 UNETLoader（不是 CheckpointLoaderSimple）。
+   * 底模清单里用 base 区分：qwen-image-2.1。
+   */
+  if (model.base === "qwen-image-2.1") {
+    return unetGraph(lib, positive, negative, seed, opts);
+  }
+
+  /*
+   * Anima-3.8B（Pro52 / Qwen3.5）需要 comfyui-anima-3-8B 自定义节点和它自己的
+   * SamplerCustomAdvanced 流程，与这条主干节点完全不同 —— 没接之前明确报错，
+   * 不要让它带着 anima 1.x 的图去跑、出一张糊图让人以为模型不行。
+   */
+  if (model.base === "anima-3.8b") {
+    throw new ComfyError("Anima-3.8B 需要 comfyui-anima-3-8B 节点的专用工作流，当前流水线还没接");
+  }
+
   const img2img = mode === "img2img" || mode === "inpaint";
   const inpaint = mode === "inpaint";
 
@@ -225,6 +243,80 @@ export function apiGraph(
  * 这些值来自底模清单（scripts/comic/models/qwen-image-edit-v1.json），
  * 不在这里写死，免得换一版权重就失效。
  */
+/**
+ * Qwen-Image 2.1 主链（文字 → 图）。
+ *
+ * 与 anima 那条主干的差别：
+ *   - 底模 UNETLoader（diffusion_models 里的单文件）
+ *   - 文本编码器 CLIPLoader，type 由清单给（qwen_image）
+ *   - 潜变量 EmptySD3LatentImage（16 通道），不是 EmptyLatentImage
+ * LoRA 链与采样参数照旧，由清单控制。
+ */
+export function unetGraph(
+  lib: PromptLibrary,
+  positive: string,
+  negative: string,
+  seed: number,
+  opts?: GraphOptions,
+) {
+  const { model, sampling, canvas } = lib;
+  const loras = opts?.loras ?? model.lora ?? [];
+
+  const graph: Record<string, { class_type: string; inputs: Record<string, unknown> }> = {
+    "53": { class_type: "UNETLoader", inputs: { unet_name: model.checkpoint, weight_dtype: "default" } },
+    "45": {
+      class_type: "CLIPLoader",
+      inputs: { clip_name: model.clip_name, type: model.clip_type, device: model.clip_device ?? "default" },
+    },
+    "15": { class_type: "VAELoader", inputs: { vae_name: model.vae } },
+    "11": { class_type: "CLIPTextEncode", inputs: { text: positive, clip: ["45", 0] } },
+    "12": { class_type: "CLIPTextEncode", inputs: { text: negative, clip: ["45", 0] } },
+    "28": {
+      class_type: "EmptySD3LatentImage",
+      inputs: { width: canvas.width, height: canvas.height, batch_size: 1 },
+    },
+    "8": { class_type: "VAEDecode", inputs: { samples: ["19", 0], vae: ["15", 0] } },
+    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: "comic/_tmp" } },
+  };
+
+  let modelRef: [string, number] = ["53", 0];
+  let clipRef: [string, number] = ["45", 0];
+  for (const [index, lora] of loras.entries()) {
+    const id = `lora_${index}`;
+    graph[id] = {
+      class_type: lora.strength_clip === 0 ? "LoraLoaderModelOnly" : "LoraLoader",
+      inputs: {
+        model: modelRef,
+        ...(lora.strength_clip === 0 ? {} : { clip: clipRef }),
+        lora_name: lora.name,
+        strength_model: lora.strength_model,
+        ...(lora.strength_clip === 0 ? {} : { strength_clip: lora.strength_clip }),
+      },
+    };
+    modelRef = [id, 0];
+    if (lora.strength_clip !== 0) clipRef = [id, 1];
+  }
+
+  graph["11"].inputs.clip = clipRef;
+  graph["12"].inputs.clip = clipRef;
+  graph["19"] = {
+    class_type: "KSampler",
+    inputs: {
+      model: modelRef,
+      positive: ["11", 0],
+      negative: ["12", 0],
+      latent_image: ["28", 0],
+      seed,
+      steps: sampling.steps,
+      cfg: sampling.cfg,
+      sampler_name: sampling.sampler_name,
+      scheduler: sampling.scheduler,
+      denoise: sampling.denoise,
+    },
+  };
+  return graph;
+}
+
 export function editGraph(
   lib: PromptLibrary,
   positive: string,
