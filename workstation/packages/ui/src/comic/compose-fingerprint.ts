@@ -16,6 +16,10 @@
 
 interface DialogueLike {
   kind?: string;
+  font_family?: string;
+  font_size?: number;
+  bubble_style?: string;
+  border_width?: number;
   at?: [number, number];
   size?: [number, number];
   tail?: [number, number];
@@ -33,6 +37,7 @@ interface DialogueLike {
 }
 
 interface PanelLike {
+  dialogueDefaults?: Pick<DialogueLike, 'bubble_style' | 'font_family' | 'font_size'>;
   id?: string;
   /** 剧情段：只影响出图，不影响拼页 —— 列在这里是为了让类型容纳真实 spec */
   scene?: string;
@@ -48,6 +53,7 @@ interface PageLike {
 }
 
 export interface SpecLike {
+  dialogueDefaults?: Pick<DialogueLike, 'bubble_style' | 'font_family' | 'font_size'>;
   panels?: PanelLike[];
   pages?: PageLike[];
   seed?: number | string;
@@ -65,6 +71,10 @@ export interface SpecLike {
 function bubble(b: DialogueLike) {
   return [
     b.kind ?? "speech",
+    b.font_family ?? null,
+    b.font_size ?? null,
+    b.bubble_style ?? null,
+    b.border_width ?? null,
     b.at ?? null,
     b.size ?? null,
     b.tail ?? null,
@@ -79,7 +89,8 @@ function bubble(b: DialogueLike) {
 
 export function composeFingerprint(spec: SpecLike | null | undefined, layout: unknown = null): string {
   if (!spec) return "";
-  const panels = (spec.panels ?? []).map((p) => [p.id ?? "", (p.dialogue ?? []).map(bubble)]);
+  const style = (value: SpecLike["dialogueDefaults"]) => [value?.bubble_style, value?.font_family, value?.font_size];
+  const panels = (spec.panels ?? []).map((p) => [p.id ?? "", (p.dialogue ?? []).map(bubble), style(p.dialogueDefaults)]);
   const pages = (spec.pages ?? []).map((p) => [
     p.page ?? 0,
     p.caption ?? "",
@@ -89,5 +100,5 @@ export function composeFingerprint(spec: SpecLike | null | undefined, layout: un
       .sort()
       .map((k) => [k, (p.dialogue?.[k] ?? []).map(bubble)]),
   ]);
-  return JSON.stringify({ panels, pages, layout: layout ?? null });
+  return JSON.stringify({ panels, pages, dialogueDefaults: style(spec.dialogueDefaults), layout: layout ?? null });
 }

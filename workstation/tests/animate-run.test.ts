@@ -38,6 +38,7 @@ const runDir = path.join(baseDir, 'runs', run);
 
 function writeSpec(dir: string, title: string) {
   fs.mkdirSync(path.join(dir, 'panels'), { recursive: true });
+  fs.writeFileSync(path.join(dir, 'layout.json'), JSON.stringify({ panel_size: [600, 780] }));
   fs.writeFileSync(
     path.join(dir, 'comic.json'),
     JSON.stringify(
@@ -74,12 +75,17 @@ async function get(runId: string | null) {
   return (await response.json()) as {
     run: string | null;
     panels: { id: string; ready: boolean; imageRel: string | null }[];
+    pages: { number: number; panels: string[]; imageRel: string | null }[];
     base: { panelCount: number; generated: number };
     runs: { id: string; generated: number; panelCount: number }[];
   };
 }
 
+fs.mkdirSync(path.join(baseDir, 'pages_video'), { recursive: true });
+fs.writeFileSync(path.join(baseDir, 'pages_video', 'page_01.png'), png);
+
 const baseView = await get(null);
+assert.deepEqual(baseView.pages, [{ number: 1, panels: ['p01', 'p02'], imageRel: 'pages_video/page_01.png' }]);
 assert.equal(baseView.run, null);
 assert.deepEqual(baseView.panels.map((panel) => panel.ready), [true, true]);
 assert.equal(baseView.base.generated, 2);
@@ -88,6 +94,7 @@ assert.equal(baseView.runs[0].id, run);
 
 const runView = await get(run);
 assert.equal(runView.run, run);
+assert.deepEqual(runView.pages, [{ number: 1, panels: ['p01', 'p02'], imageRel: null }]);
 assert.deepEqual(runView.panels.map((panel) => panel.ready), [true, false], '变体组只有 p01 有图');
 assert.equal(runView.panels[0].imageRel, 'panels/p01.png', '图相对这一组目录，前端拼 URL 要带同一个 run');
 assert.equal(runView.base.generated, 2, '基准计数不随 ?run= 变');
@@ -114,12 +121,17 @@ assert.equal((await setDefault(null)).status, 200);
 assert.equal((await get(null)).run, null);
 assert.equal((await dubProjectGet(project).json()).run, null);
 
+const intro = {
+  enabled: true, text: '序幕', seconds: 2, fontSize: 56, color: '#fefefe', background: '#112233',
+  horizontal: 'left', vertical: 'top',
+};
+
 // PUT 带 run → 只写这一组
 const saved = await comicAnimatePut(
   new Request(`http://127.0.0.1/comic/${project}/animate?run=${encodeURIComponent(run)}`, {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ seconds: 3.5 }),
+    body: JSON.stringify({ seconds: 3.5, finish: { intro, sfx: true }, audio: { speed: 1.2 } }),
   }),
   project,
 );
@@ -136,6 +148,8 @@ const job = await createJob(
   }),
 );
 assert.equal(job.input.run, run);
+assert.deepEqual((job.input.finish as { intro: unknown }).intro, intro);
+assert.equal((job.input.audio as { speed: number }).speed, 1.2);
 assert.equal(job.input.specPath, path.join(runDir, 'comic.json'));
 assert.equal(job.input.projectDir, runDir);
 

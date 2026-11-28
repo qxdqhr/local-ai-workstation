@@ -21,7 +21,7 @@ import { Link } from '../shell';
 import { Dialog, Button } from '../primitives';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { ComicSpec, ValidationReport } from '@ws/core/comic';
-import { randomSeed } from "./comic-fields.tsx";
+import { DialogueDefaultsFields, randomSeed } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";
 import ComicActions from "./comic-actions.tsx";
 import { PanelDetail, PanelOverview } from "./comic-panels.tsx";
@@ -1049,6 +1049,14 @@ export default function ComicWorkspace({ project }: { project: string }) {
               hidden={leftTab !== "settings"}
             >
 <div className="grid gap-4 py-3 [&_label]:grid [&_label]:content-start [&_label]:gap-1.5 settings-block" id="block-settings">
+                {currentRun ? (
+                  <button type="button" onClick={() => switchView(null)}>去基准组修改项目对白默认样式</button>
+                ) : (
+                  <DialogueDefaultsFields value={draft.dialogueDefaults ?? {}} onChange={dialogueDefaults => {
+                    setDraft(prev => prev ? { ...prev, dialogueDefaults } : prev);
+                    setDirty(true);
+                  }} />
+                )}
                 <header>
                   {/* 标题本身是折叠开关：整行可点，命中区域够大 */}
                   {/*
@@ -1357,6 +1365,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     ...draftPanel,
                     title: draftPanel.title ?? "",
                     dialogue: draftPanel.dialogue ?? [],
+                    dialogueDefaults: draftPanel.dialogueDefaults,
                     unfilled: Boolean(draftPanel.unfilled),
                     persona: draftPanel.persona ?? "",
                     negative: draftPanel.negative ?? "",
@@ -1379,6 +1388,7 @@ export default function ComicWorkspace({ project }: { project: string }) {
                     lora_scale: draftPanel.lora_scale ?? null,
                   }}
                   compiled={compiledById.get(panelState.id)}
+                  projectDialogueDefaults={draft.dialogueDefaults}
                   index={draft.panels.findIndex((p) => p.id === openPanel)}
                   total={draft.panels.length}
                   persona={persona}

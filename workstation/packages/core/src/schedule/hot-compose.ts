@@ -45,6 +45,24 @@ export interface WordStyle {
   enter?: 'fade' | 'pop' | 'none';
 }
 
+export interface VideoTitleCard {
+  enabled: boolean;
+  text: string;
+  seconds: number;
+  fontSize: number;
+  color: string;
+  background: string;
+  horizontal: "left" | "center" | "right";
+  vertical: "top" | "center" | "bottom";
+}
+
+export interface AnimateFinishConfig {
+  intro?: VideoTitleCard;
+  outro?: VideoTitleCard;
+  words?: WordStyle;
+  sfx?: boolean;
+}
+
 export interface HotComposeInput {
   mainVideo: string;
   outVideo: string;
@@ -58,6 +76,44 @@ export interface HotComposeInput {
   words?: WordStyle;
   /** 音效开关，默认开 */
   sfx?: boolean;
+}
+
+export function normalizeAnimateFinish(value: AnimateFinishConfig | undefined): AnimateFinishConfig | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const number = (n: unknown, fallback: number, min: number, max: number) =>
+    typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  const color = (s: unknown, fallback: string) =>
+    typeof s === "string" && /^#[0-9a-f]{6}$/i.test(s) ? s : fallback;
+  const card = (raw: VideoTitleCard | undefined, seconds: number): VideoTitleCard | undefined => {
+    if (!raw || typeof raw !== "object") return undefined;
+    return {
+      enabled: raw.enabled === true,
+      text: typeof raw.text === "string" ? raw.text.slice(0, 500) : "",
+      seconds: number(raw.seconds, seconds, 0.3, 15),
+      fontSize: Math.round(number(raw.fontSize, 56, 12, 240)),
+      color: color(raw.color, "#202020"),
+      background: color(raw.background, "#ffffff"),
+      horizontal: raw.horizontal === "left" || raw.horizontal === "right" ? raw.horizontal : "center",
+      vertical: raw.vertical === "top" || raw.vertical === "bottom" ? raw.vertical : "center",
+    };
+  };
+  const words = value.words;
+  return {
+    intro: card(value.intro, INTRO_SEC),
+    outro: card(value.outro, OUTRO_SEC),
+    sfx: value.sfx === true,
+    words: words && typeof words === "object" ? {
+      on: words.on === true,
+      position: (["tl", "tr", "bl", "br", "center"] as const).find(position => position === words.position) ?? "auto",
+      scaleRatio: number(words.scaleRatio, 0.19, 0.03, 0.4),
+      color: color(words.color, "#ffffff"),
+      outline: color(words.outline, "#111111"),
+      outlineWidth: number(words.outlineWidth, 0.09, 0, 0.3),
+      rotate: number(words.rotate, 0, -45, 45),
+      holdSeconds: number(words.holdSeconds, 1.2, 0.2, 4),
+      enter: words.enter === "none" || words.enter === "pop" ? words.enter : "fade",
+    } : undefined,
+  };
 }
 
 const CAST_COLOR: Record<string, string> = {
@@ -127,16 +183,17 @@ export function buildSfxCues(
   panelDurations: number[],
   transition = 0,
   scenes?: string[],
+  timing?: { intro: number; outro: boolean; pageStarts: boolean[] },
 ): SfxCue[] {
   const cues: SfxCue[] = [];
-  const intro = INTRO_SEC;
+  const intro = timing?.intro ?? INTRO_SEC;
   const starts = panelStarts(panelDurations, transition);
   const mainDuration = starts.length
     ? starts[starts.length - 1] + panelDurations[panelDurations.length - 1]
     : 0;
 
-  cues.push({ kind: "chime", at: 0 });
-  cues.push({ kind: "chime", at: intro + mainDuration });
+  if (intro > 0) cues.push({ kind: "chime", at: 0 });
+  if (timing?.outro !== false) cues.push({ kind: "chime", at: intro + mainDuration });
 
   if (!scenes || scenes.length !== starts.length) {
     for (const idx of [2, 4, 6]) {
@@ -153,7 +210,7 @@ export function buildSfxCues(
     if (at === undefined) return;
     const abs = intro + at;
     // 每页第一格翻页声（每页 2 格）
-    if (idx > 0 && idx % 2 === 0) cues.push({ kind: "page", at: abs });
+    if (idx > 0 && (timing ? timing.pageStarts[idx] : idx % 2 === 0)) cues.push({ kind: "page", at: abs });
     if (ACTION_WORDS.test(scene)) cues.push({ kind: "whoosh", at: abs + 0.06 });
     if (SHOCK_WORDS.test(scene)) cues.push({ kind: "boom", at: abs + 0.04 });
   });
@@ -244,8 +301,9 @@ async function renderColorCard(
   filters: string,
   log: (line: string) => void,
   probe?: MediaProbe,
+  card?: { background: string; cwd: string },
 ): Promise<void> {
-  const { width, height } = HOT_CANVAS;
+  const { width, height } = card && probe ? probe : HOT_CANVAS;
   const fps = probe?.fps ?? 24;
   const sampleRate = probe?.sampleRate ?? 44100;
   const layout = (probe?.channels ?? 2) >= 2 ? "stereo" : "mono";
@@ -258,7 +316,7 @@ async function renderColorCard(
       "-f",
       "lavfi",
       "-i",
-      `color=c=white:s=${width}x${height}:d=${duration}`,
+      `color=c=${card?.background ?? "white"}:s=${width}x${height}:r=${fps}:d=${duration}`,
       "-f",
       "lavfi",
       "-i",
@@ -282,7 +340,7 @@ async function renderColorCard(
       "-shortest",
       out,
     ],
-    { timeout: 120_000, windowsHide: true },
+    { timeout: 120_000, windowsHide: true, cwd: card?.cwd },
   );
   log(`卡片 ${path.basename(out)} ${duration}s`);
 }
@@ -336,7 +394,7 @@ async function renderOutroCard(
   await renderColorCard(out, OUTRO_SEC, filters, log, probe);
 }
 
-async function concatVideos(parts: string[], out: string, probe: MediaProbe): Promise<void> {
+async function concatVideos(parts: string[], out: string, probe: MediaProbe, canvas = { width: HOT_CANVAS.width as number, height: HOT_CANVAS.height as number }): Promise<void> {
   // 2026-11-19：原来用 `-c copy` 拼，片头/片尾是 25fps、主片是 24fps，时间基不一致 →
   // 播放器在交界处闪、AAC 解码报错。这里改成滤镜拼接 + 统一重编码。
   const args: string[] = ["-y", "-v", "error"];
@@ -358,10 +416,11 @@ async function concatVideos(parts: string[], out: string, probe: MediaProbe): Pr
     audioLabels.push(`[${nextInput}:a]`);
     nextInput += 1;
   }
-  const vLabels = parts.map((_, i) => `[${i}:v]`).join("");
+  const vLabels = parts.map((_, i) => `[v${i}]`).join("");
   const aLabels = audioLabels.join("");
   const filters = [
-    `${vLabels}concat=n=${parts.length}:v=1:a=0,scale=${HOT_CANVAS.width}:${HOT_CANVAS.height}:force_original_aspect_ratio=decrease,pad=${HOT_CANVAS.width}:${HOT_CANVAS.height}:(ow-iw)/2:(oh-ih)/2:color=white,fps=${probe.fps},format=yuv420p[vout]`,
+    ...parts.map((_, i) => `[${i}:v]scale=${canvas.width}:${canvas.height}:force_original_aspect_ratio=decrease,pad=${canvas.width}:${canvas.height}:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,fps=${probe.fps},format=yuv420p[v${i}]`),
+    `${vLabels}concat=n=${parts.length}:v=1:a=0[vout]`,
     `${aLabels}concat=n=${parts.length}:v=0:a=1,aresample=${probe.sampleRate}[aout]`,
   ];
   await run(
@@ -486,6 +545,51 @@ async function mixSfx(
 /**
  * 片头 + 主片 + 片尾，再叠音效。
  */
+export async function finishAnimateVideo(input: {
+  mainVideo: string;
+  outVideo: string;
+  workDir: string;
+  title: string;
+  config: AnimateFinishConfig;
+  durations: number[];
+  scenes: string[];
+  pageStarts: boolean[];
+  transition: number;
+  log: (line: string) => void;
+}): Promise<number> {
+  const { config, workDir, log } = input;
+  fs.mkdirSync(workDir, { recursive: true });
+  const probe = await probeMedia(input.mainVideo);
+  const parts = [input.mainVideo];
+  const render = async (key: "intro" | "outro", card: VideoTitleCard) => {
+    const textFile = `${key}.txt`;
+    fs.writeFileSync(path.join(workDir, textFile), card.text.trim() || (key === "intro" ? input.title : "完"), "utf8");
+    const x = { left: "w*0.06", center: "(w-text_w)/2", right: "w-text_w-w*0.06" }[card.horizontal];
+    const y = { top: "h*0.10", center: "(h-text_h)/2", bottom: "h-text_h-h*0.10" }[card.vertical];
+    const out = path.resolve(workDir, `${key}.mp4`);
+    const filter = `drawtext=textfile=${textFile}:expansion=none${fontArg()}:fontsize=${card.fontSize}:fontcolor=0x${card.color.slice(1)}:x=${x}:y=${y}`;
+    await renderColorCard(out, card.seconds, filter, log, probe, { background: `0x${card.background.slice(1)}`, cwd: workDir });
+    return out;
+  };
+  if (config.intro?.enabled) parts.unshift(await render("intro", config.intro));
+  if (config.outro?.enabled) parts.push(await render("outro", config.outro));
+  let body = input.mainVideo;
+  if (parts.length > 1) {
+    body = path.join(workDir, "body.mp4");
+    await concatVideos(parts, body, probe, probe);
+  }
+  const intro = config.intro?.enabled ? config.intro.seconds : 0;
+  const outro = config.outro?.enabled ? config.outro.seconds : 0;
+  if (config.words?.on) {
+    body = await overlaySoundWords(body, workDir, input.scenes, input.durations, input.transition, probe, log, config.words, intro) ?? body;
+  }
+  const cues = config.sfx ? buildSfxCues(input.durations, input.transition, input.scenes, {
+    intro, outro: outro > 0, pageStarts: input.pageStarts,
+  }) : [];
+  await mixSfx(body, input.outVideo, cues, log);
+  return intro + outro;
+}
+
 export async function composeHotVideo(input: HotComposeInput): Promise<string> {
   const log = input.log ?? (() => undefined);
   const workDir = input.workDir ?? path.join(path.dirname(input.outVideo), "hot-compose");
@@ -548,6 +652,7 @@ async function overlaySoundWords(
   probe: MediaProbe,
   log: (line: string) => void,
   style: WordStyle = {},
+  introSeconds = INTRO_SEC,
 ): Promise<string | null> {
   if (style.on === false) {
     log('[words] 拟声字已关闭');
@@ -561,7 +666,7 @@ async function overlaySoundWords(
     if (!word || at === undefined) return;
     const duration = panelDurations[idx] ?? 3;
     const hold = Math.min(style.holdSeconds ?? 1.2, Math.max(0.4, duration * 0.6));
-    entries.push({ text: word, at: INTRO_SEC + at + 0.1, end: INTRO_SEC + at + 0.1 + hold, slot: idx });
+    entries.push({ text: word, at: introSeconds + at + 0.1, end: introSeconds + at + 0.1 + hold, slot: idx });
   });
   if (!entries.length) return null;
 

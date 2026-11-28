@@ -71,3 +71,18 @@ test("deleteProject comic: dub+animate 双依赖被拒绝", () => {
     assert.equal(result.blockedBy?.length, 2);
   });
 });
+
+test("deleteProject dub: 级联删除同项目配音及动画", () => {
+  withTempProject((name, root) => {
+    for (const dir of ["dub", "animate"]) fs.mkdirSync(path.join(root, dir));
+    for (const file of ["script.json", "comic.json", "dub/dub.json", "animate.json", "animate/animate.mp4"]) {
+      fs.writeFileSync(path.join(root, file), "{}");
+    }
+    assert.equal(deleteProject("dub", name, { cascade: true }).ok, true);
+    assert.equal(fs.existsSync(path.join(root, "dub")), false);
+    assert.equal(fs.existsSync(path.join(root, "animate")), false);
+    assert.equal(fs.existsSync(path.join(root, "animate.json")), false);
+    assert.equal(fs.existsSync(path.join(root, "script.json")), true);
+    assert.equal(fs.existsSync(path.join(root, "comic.json")), true);
+  });
+});

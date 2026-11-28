@@ -139,15 +139,13 @@ export interface HotVideoPlan {
   nextDueAt?: string;
 }
 
-/** 角色库每周刷新（safebooru 词频 → promptlib.character） */
+/** 角色库每日刷新（safebooru 词频 → promptlib.character） */
 export interface CharacterLibPlan {
   id: string;
   kind: 'character-lib';
   enabled: boolean;
-  /** ISO 星期：1=周一 … 7=周日 */
-  weeklyDay: number;
   /** 本地时间 HH:mm */
-  weeklyTime: string;
+  dailyAt: string;
   lastRunAt?: string;
   nextDueAt?: string;
 }
@@ -219,8 +217,7 @@ export const DEFAULT_CHARACTER_LIB_PLAN: CharacterLibPlan = {
   id: 'character-lib',
   kind: 'character-lib',
   enabled: true,
-  weeklyDay: 1,
-  weeklyTime: '04:00',
+  dailyAt: '04:00',
 };
 
 export const DEFAULT_PLANS: SchedulePlan[] = [

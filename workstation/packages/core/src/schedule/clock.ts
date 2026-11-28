@@ -157,7 +157,7 @@ export function nextDueHotVideo(plan: HotVideoPlan, now: Date): Date | null {
 }
 
 /** 拉取模型：每日 dailyAt 一次；当天已过则排到明天，不补跑。 */
-export function nextDueLoraPull(plan: LoraPullSchedulePlan, now: Date): Date | null {
+export function nextDueLoraPull(plan: Pick<LoraPullSchedulePlan, "dailyAt" | "enabled" | "lastRunAt">, now: Date): Date | null {
   if (!plan.enabled) return null;
   const { hours, minutes } = parseHm(plan.dailyAt);
 
@@ -183,26 +183,8 @@ export function nextDueLoraPull(plan: LoraPullSchedulePlan, now: Date): Date | n
   return due;
 }
 
-/** 每周固定星期 + 时刻（character-lib 用）。错过不补，排到下一个星期点。 */
-export function nextDueWeekly(
-  plan: { weeklyDay: number; weeklyTime: string },
-  now: Date,
-): Date | null {
-  const { hours: hour, minutes: minute } = parseHm(plan.weeklyTime);
-  const day = Math.min(7, Math.max(1, Math.round(plan.weeklyDay)));
-  for (let offset = 0; offset <= 8; offset += 1) {
-    const candidate = new Date(now);
-    candidate.setDate(candidate.getDate() + offset);
-    candidate.setHours(hour, minute, 0, 0);
-    const iso = candidate.getDay() === 0 ? 7 : candidate.getDay();
-    if (iso !== day) continue;
-    if (candidate.getTime() > now.getTime()) return candidate;
-  }
-  return null;
-}
-
 export function nextDueCharacterLib(plan: CharacterLibPlan, now: Date): Date | null {
-  return nextDueWeekly(plan, now);
+  return nextDueLoraPull(plan, now);
 }
 
 /**
@@ -222,4 +204,37 @@ export function nextDue(plan: SchedulePlan, now: Date): Date | null {
 export function planNextDueIso(plan: SchedulePlan, now = new Date()): string | undefined {
   const due = nextDue(plan, now);
   return due ? due.toISOString() : undefined;
+}
+
+/** 列出本地一天内每个配置触发点。 */
+export function dailySchedule(plans: SchedulePlan[], now = new Date()) {
+  const start = new Date(now);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  const slots = new Map<number, string[]>();
+  for (const plan of plans) {
+    if (!plan.enabled) continue;
+    const nominal = { ...plan, lastRunAt: undefined };
+    let cursor = new Date(start.getTime() - 1);
+    for (;;) {
+      const due = nextDue(nominal, cursor);
+      if (!due || due <= cursor || due >= end) break;
+      const ids = slots.get(due.getTime()) ?? [];
+      ids.push(plan.id);
+      slots.set(due.getTime(), ids);
+      cursor = due;
+    }
+  }
+  return [...slots.entries()]
+    .sort(([left], [right]) => left - right)
+    .map(([timestamp, planIds]) => {
+      const due = new Date(timestamp);
+      const time = [due.getHours(), due.getMinutes()].map(value => String(value).padStart(2, '0')).join(':');
+      return { time, minute: minutesSinceMidnight(due), planIds };
+    });
+}
+
+export function scheduleCollisions(plans: SchedulePlan[], now = new Date()) {
+  return dailySchedule(plans, now).filter(slot => slot.planIds.length > 1);
 }

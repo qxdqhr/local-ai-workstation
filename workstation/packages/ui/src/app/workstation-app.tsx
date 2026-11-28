@@ -197,7 +197,7 @@ export function WorkstationApp({
             })}
           </nav>
           {!serviceId ? <ProjectNavigation route={state.paths[state.active]} sidebar collapsed={navCollapsed} /> : null}
-          <TaskCenter jobs={runtime.jobs} onPoll={runtime.load} sidebar collapsed={navCollapsed} />
+          <TaskCenter jobs={runtime.jobs} onPoll={runtime.poll} sidebar collapsed={navCollapsed} />
           {standalone || !host ? null : (
             <div className="flex flex-none items-center justify-center border-t border-ws-border p-2">
               <button

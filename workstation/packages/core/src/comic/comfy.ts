@@ -54,6 +54,7 @@ export async function comfyAlive(opts?: ComfyOptions): Promise<boolean> {
  */
 /** 图的输入：图生图要有参考图，以及「改多少」 */
 export interface GraphOptions {
+  outputPrefix?: string;
   /**
    * 生成方式。四种走同一条主干，只在「latent 来源」与「denoise」上分叉：
    *   t2i      EmptyLatentImage
@@ -125,7 +126,7 @@ export function apiGraph(
     "11": { class_type: "CLIPTextEncode", inputs: { text: positive, clip: ["45", 0] } },
     "12": { class_type: "CLIPTextEncode", inputs: { text: negative, clip: ["45", 0] } },
     "8": { class_type: "VAEDecode", inputs: {} },
-    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: "comic/_tmp" } },
+    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: opts?.outputPrefix ?? "comic/_tmp" } },
   };
 
   /*
@@ -276,7 +277,7 @@ export function unetGraph(
       inputs: { width: canvas.width, height: canvas.height, batch_size: 1 },
     },
     "8": { class_type: "VAEDecode", inputs: { samples: ["19", 0], vae: ["15", 0] } },
-    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: "comic/_tmp" } },
+    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: opts?.outputPrefix ?? "comic/_tmp" } },
   };
 
   let modelRef: [string, number] = ["53", 0];
@@ -365,7 +366,7 @@ export function editGraph(
       },
     },
     "8": { class_type: "VAEDecode", inputs: { samples: ["19", 0], vae: ["15", 0] } },
-    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: "comic/_tmp" } },
+    "9": { class_type: "SaveImage", inputs: { images: ["8", 0], filename_prefix: opts?.outputPrefix ?? "comic/_tmp" } },
   };
   return graph;
 }

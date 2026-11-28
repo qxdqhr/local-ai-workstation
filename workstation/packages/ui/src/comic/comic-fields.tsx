@@ -1,19 +1,46 @@
 /** 漫画界面共用的小组件：随机种子按钮、对白坐标编辑。 */
 
-export interface Dialogue {
-  kind?: "speech" | "thought" | "narration";
-  at?: [number, number];
-  size?: [number, number];
-  tail?: [number, number];
-  /** 尾巴起点（气泡上出尾的地方）；不填 = 自动贴离尾巴终点最近的那条边 */
-  tail_from?: [number, number];
-  /** 尾巴根部宽度（占格子宽度的比例，0.004~0.5）；不填 = 按气泡高度与尾巴长度自动算 */
-  tail_width?: number;
-  /** 这一条不画尾巴 */
-  no_tail?: boolean;
-  /** 这一条不画气泡白底：文字 + 白描边直接压在画面上 */
-  no_fill?: boolean;
-  text: string;
+import type { Dialogue, DialogueDefaults } from '@ws/core/comic/types';
+export type { Dialogue } from '@ws/core/comic/types';
+
+const fontLabels: Record<NonNullable<Dialogue["font_family"]>, string> = {
+  yahei: "微软雅黑", heiti: "黑体", songti: "宋体", kaiti: "楷体", fangsong: "仿宋",
+};
+const styleLabels: Record<NonNullable<Dialogue["bubble_style"]>, string> = {
+  rounded: "圆角", ellipse: "椭圆", box: "方框", cloud: "云朵", burst: "爆发",
+};
+const bubbleFonts = Object.keys(fontLabels) as (keyof typeof fontLabels)[];
+const bubbleStyles = Object.keys(styleLabels) as (keyof typeof styleLabels)[];
+
+export function DialogueDefaultsFields({ value, onChange, panel = false }: {
+  panel?: boolean;
+  value: DialogueDefaults;
+  onChange: (value: DialogueDefaults) => void;
+}) {
+  return (
+    <fieldset className="grid gap-3 rounded border border-ws-border p-3">
+      <legend>{panel ? "本格对白样式" : "对白默认样式"}</legend>
+      <label>气泡样式
+        <select value={value.bubble_style ?? ""} onChange={e => onChange({ ...value, bubble_style: bubbleStyles.find(style => style === e.target.value) })}>
+          <option value="">{panel ? "跟随项目" : "跟随对白类型"}</option>
+          {bubbleStyles.map(style => <option key={style} value={style}>{styleLabels[style]}</option>)}
+        </select>
+      </label>
+      <label>台词字体
+        <select value={value.font_family ?? ""} onChange={e => onChange({ ...value, font_family: bubbleFonts.find(font => font === e.target.value) })}>
+          <option value="">{panel ? "跟随项目" : "默认字体"}</option>
+          {bubbleFonts.map(font => <option key={font} value={font}>{fontLabels[font]}</option>)}
+        </select>
+      </label>
+      <label>台词字号（px）
+        <input type="number" min={6} max={160} placeholder={panel ? "跟随项目" : "自动"} value={value.font_size ?? ""}
+          onChange={e => onChange({ ...value, font_size: Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : undefined })}
+          onBlur={() => {
+            if (value.font_size !== undefined) onChange({ ...value, font_size: Math.min(160, Math.max(6, Math.round(value.font_size))) });
+          }} />
+      </label>
+    </fieldset>
+  );
 }
 
 /**
@@ -125,6 +152,47 @@ export function Coord({  label,
             <button className="icon" title="删除这条" onClick={() => onChange(dialogue.filter((_, j) => j !== i))}>
               ×
             </button>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="grid gap-1">
+              气泡样式
+              <select aria-label={`第 ${i + 1} 条对白的气泡样式`} value={bubble.bubble_style ?? ""}
+                onChange={e => patch(i, { bubble_style: bubbleStyles.find(style => style === e.target.value) })}>
+                <option value="">继承样式</option>
+                {bubbleStyles.map(style => <option key={style} value={style}>{styleLabels[style]}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1">
+              字体
+              <select aria-label={`第 ${i + 1} 条对白的字体`} value={bubble.font_family ?? ""}
+                onChange={e => patch(i, { font_family: bubbleFonts.find(font => font === e.target.value) })}>
+                <option value="">跟随项目设置</option>
+                {bubbleFonts.map(font => <option key={font} value={font}>{fontLabels[font]}</option>)}
+              </select>
+            </label>
+            <label className="grid gap-1">
+              字号（px）
+              <input className="w-24" type="number" min="6" max="160" step="1" placeholder="默认"
+                aria-label={`第 ${i + 1} 条对白的字号`} value={bubble.font_size ?? ""}
+                onChange={e => patch(i, { font_size: Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : undefined })}
+                onBlur={() => {
+                  if (bubble.font_size == null) return;
+                  const size = Math.min(160, Math.max(6, Math.round(bubble.font_size)));
+                  if (size !== bubble.font_size) patch(i, { font_size: size });
+                }} />
+            </label>
+            <label className="grid gap-1">
+              边框粗细（px）
+              <input className="w-24" type="number" min="1" max="32" step="1" placeholder="自动"
+                aria-label={`第 ${i + 1} 条对白的边框粗细`} value={bubble.border_width ?? ""}
+                disabled={bubble.no_fill}
+                onChange={e => patch(i, { border_width: Number.isFinite(e.target.valueAsNumber) ? e.target.valueAsNumber : undefined })}
+                onBlur={() => {
+                  if (bubble.border_width == null) return;
+                  const width = Math.min(32, Math.max(1, Math.round(bubble.border_width)));
+                  if (width !== bubble.border_width) patch(i, { border_width: width });
+                }} />
+            </label>
           </div>
           <div className="coords">
             <Coord label="位置 x/y" value={bubble.at ?? [0.06, 0.05]} onChange={(v) => patch(i, { at: v })} />

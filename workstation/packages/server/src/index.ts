@@ -41,7 +41,9 @@ import { failureOf, serviceViews } from '@ws/core/services';
 export { currentGpuLease } from '@ws/core/services';
 import { createJob } from '@ws/core/create-job';
 import { externalMediaFileGet, externalMediaListGet, jobMediaGet } from '@ws/core/media-http';
+import { deleteLinkedComfyImages, externalMediaFileDelete } from '@ws/core/media-external';
 import { deleteJobRecord, deleteJobWithOutputs, listJobs, readJob } from '@ws/core/store';
+import { readJobPromptLists, updateJobPromptList } from '@ws/core/prompts/job-prompt-lists.ts';
 import { jobDir, jobWorkDir } from '@ws/core/paths';
 import { voicesGet } from '@ws/core/voices-http';
 import { cancelJobAction, continueJobAction, jobStatus, runServiceAction, type ServiceAction } from './actions';
@@ -507,7 +509,10 @@ async function route(req: WsReq, res: ServerResponse): Promise<void> {
 
   if (req.method === 'GET' && path === '/media') {
     const href = new URL(req.url ?? '/', 'http://127.0.0.1').href;
-    await writeWebResponse(req, res, jobMediaGet(new Request(href)));
+    const range = req.headers.range;
+    await writeWebResponse(req, res, jobMediaGet(new Request(href, {
+      headers: typeof range === 'string' ? { Range: range } : undefined,
+    })));
     return;
   }
 
@@ -520,6 +525,10 @@ async function route(req: WsReq, res: ServerResponse): Promise<void> {
   if (req.method === 'GET' && path === '/media/external/file') {
     const href = new URL(req.url ?? '/', 'http://127.0.0.1').href;
     await writeWebResponse(req, res, externalMediaFileGet(new Request(href)));
+    return;
+  }
+  if (req.method === 'DELETE' && path === '/media/external/file') {
+    await writeWebResponse(req, res, externalMediaFileDelete(new Request(url, { method: 'DELETE' })));
     return;
   }
 
@@ -544,7 +553,7 @@ async function route(req: WsReq, res: ServerResponse): Promise<void> {
       return;
     }
     try {
-      const result = deleteProject(kind, projectName);
+      const result = deleteProject(kind, projectName, { cascade: url.searchParams.get('cascade') === '1' });
       sendJson(res, result.ok ? 200 : 409, result);
     } catch (error) {
       sendJson(res, 400, { ok: false, error: error instanceof Error ? error.message : String(error) });
@@ -552,6 +561,42 @@ async function route(req: WsReq, res: ServerResponse): Promise<void> {
     return;
   }
 
+  if (path === '/job-prompt-lists' && req.method === 'GET') {
+    sendJson(res, 200, readJobPromptLists());
+    return;
+  }
+  if (path === '/job-prompt-lists' && req.method === 'POST') {
+    const body = (await readJson(req)) as { list?: unknown; id?: unknown; remove?: unknown } | null;
+    if (!body || (body.list !== 'favorites' && body.list !== 'blocked') || typeof body.id !== 'string' || !/^[\w-]+$/.test(body.id)) {
+      sendJson(res, 400, { error: '无效的提示词列表操作' });
+      return;
+    }
+    const job = body.remove === true ? undefined : readJob(body.id);
+    if (body.remove !== true && (job?.type !== 'image' || !String(job.input.positive ?? '').trim())) {
+      sendJson(res, 404, { error: '找不到带提示词的图片作业' });
+      return;
+    }
+    sendJson(res, 200, updateJobPromptList(body.list, body.id, job ?? undefined));
+    return;
+  }
+  if (req.method === 'POST' && path === '/jobs/delete-failed') {
+    const failed = listJobs().filter(job => job.status === 'failed');
+    const deleted: string[] = [];
+    const failures: string[] = [];
+    const warnings: string[] = [];
+    for (const job of failed) {
+      try {
+        if (deleteJobWithOutputs(job.id)) {
+          deleted.push(job.id);
+          if (url.searchParams.get('comfy') === '1') warnings.push(...deleteLinkedComfyImages(job.output?.comfyImages));
+        }
+      } catch (error) {
+        failures.push(`${job.id}：${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    sendJson(res, 200, { deleted, failures, warnings, failedCount: failures.length });
+    return;
+  }
   const deleteJob = /^\/jobs\/([\w-]+)$/.exec(path);
   if (req.method === 'DELETE' && deleteJob) {
     /*
@@ -560,18 +605,33 @@ async function route(req: WsReq, res: ServerResponse): Promise<void> {
      */
     const withFiles = url.searchParams.get('files') === '1';
     try {
+      const withComfy = withFiles && url.searchParams.get('comfy') === '1';
+      const job = withComfy ? readJob(deleteJob[1]) : null;
       const removed = withFiles ? deleteJobWithOutputs(deleteJob[1]) : deleteJobRecord(deleteJob[1]);
-      sendJson(res, removed ? 200 : 404, { ok: true, files: withFiles });
+      const warnings = removed && withComfy ? deleteLinkedComfyImages(job?.output?.comfyImages) : [];
+      sendJson(res, removed ? 200 : 404, { ok: true, files: withFiles, warnings });
     }
     catch (error) { sendJson(res, 409, {ok: false, error: error instanceof Error ? error.message : String(error)}); }
     return;
   }
   if (req.method === 'GET' && path === '/jobs') {
-    const limit = Math.min(Number.parseInt(url.searchParams.get('limit') ?? '20', 10) || 20, 100);
+    const limit = Math.max(1, Math.min(Number.parseInt(url.searchParams.get('limit') ?? '20', 10) || 20, 100));
+    const before = url.searchParams.get('before');
+    const beforeId = url.searchParams.get('beforeId');
+    if ((before !== null || beforeId !== null) && (!before || !Number.isFinite(Date.parse(before)) || !beforeId || !/^[\w-]+$/.test(beforeId))) {
+      sendJson(res, 400, { ok: false, error: '无效的作业分页位置' });
+      return;
+    }
     // 产物目录被手动清掉的作业不再出现在「最近作业」里
-    const alive = listJobs().filter((job) => fs.existsSync(jobDir(job)));
-    const jobs = alive.slice(0, limit);
-    sendJson(res, 200, { ok: true, total: alive.length, jobs });
+    const all = listJobs();
+    const alive = all.filter((job) => fs.existsSync(jobDir(job)));
+    alive.sort((a, b) => a.createdAt === b.createdAt ? (a.id > b.id ? -1 : a.id < b.id ? 1 : 0) : a.createdAt > b.createdAt ? -1 : 1);
+    const candidates = before && beforeId ? alive.filter(job =>
+      job.createdAt < before || (job.createdAt === before && job.id < beforeId)) : alive;
+    const jobs = candidates.slice(0, limit);
+    const last = jobs.at(-1);
+    const next = last && candidates.length > limit ? { createdAt: last.createdAt, id: last.id } : null;
+    sendJson(res, 200, { ok: true, total: alive.length, failedCount: all.filter(job => job.status === 'failed').length, jobs, next });
     return;
   }
 

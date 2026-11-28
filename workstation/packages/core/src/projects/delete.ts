@@ -59,10 +59,28 @@ export function listProjectBlockers(name: string): string[] {
 export function deleteProject(
   kind: ProjectKind,
   name: string,
-  opts: { force?: boolean } = {},
+  opts: { force?: boolean; cascade?: boolean } = {},
 ): DeleteProjectResult {
   const safe = assertSafeName(name, "项目名");
   const root = projectRoot(safe);
+  if (fs.existsSync(root)) {
+    const expected = path.join(fs.realpathSync(path.dirname(root)), safe);
+    if (path.relative(expected, fs.realpathSync(root)) !== "") {
+      throw new Error("项目目录指向其他位置，无法删除");
+    }
+  }
+
+  if (opts.cascade) {
+    if (kind === "script" && hasComic(safe)) {
+      // 漫画及剧本共享项目目录，删除漫画目录时会一并删除剧本及下游产物。
+      return deleteProject("comic", safe, { force: true });
+    }
+    if (kind === "dub" || (kind === "script" && hasAnimate(safe))) {
+      deleteProject("animate", safe);
+    }
+    if (kind === "script" && hasDub(safe)) deleteProject("dub", safe);
+    return deleteProject(kind, safe, { force: true });
+  }
 
   if (kind === "animate") {
     const animateDir = path.join(root, "animate");

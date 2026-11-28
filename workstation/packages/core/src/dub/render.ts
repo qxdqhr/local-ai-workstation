@@ -126,6 +126,10 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
       ...(bubble.tail
         ? { tail: [cell.x + bubble.tail[0] * cell.w, cell.y + bubble.tail[1] * cell.h] as [number, number] }
         : {}),
+      ...(bubble.tail_from
+        ? { tail_from: [cell.x + bubble.tail_from[0] * cell.w, cell.y + bubble.tail_from[1] * cell.h] as [number, number] }
+        : {}),
+      ...(bubble.tail_width ? { tail_width: bubble.tail_width * cell.w } : {}),
     }));
   };
 
@@ -135,7 +139,7 @@ export async function renderVideo(project: string, view: DubProjectView, mode: D
       caption: row.caption,
       active: mode === "bubble" ? active : -1,
       subtitle,
-      texts: row.bubbles.map((bubble) => bubble.text),
+      bubbles: mode === "bubble" ? row.bubbles : [],
       cell: row.cell ?? null,
     });
     const existing = seen.get(key);

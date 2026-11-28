@@ -213,6 +213,7 @@ sealed class WorkstationWindow : Form
     readonly CancellationTokenSource lifetime = new CancellationTokenSource();
     readonly TaskCompletionSource<int> backendExited = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
     Process backend;
+    Process verifiedListener;
     volatile TaskCompletionSource<bool> shutdownBlocked;
     bool allowClose;
     bool exiting;
@@ -236,6 +237,7 @@ sealed class WorkstationWindow : Form
         Controls.Add(status);
         var menu = new MenuItem("工作站", Items(out exitItem));
         menu.MenuItems.Add(new MenuItem("立即以管理员模式重启", async (_, ignored) => await ExitClient(true)));
+        menu.MenuItems.Add(new MenuItem("停止后台工作站", async (_, ignored) => await StopBackground()));
         Menu = new MainMenu(new[] { menu });
         tray = new NotifyIcon {
             Icon = Icon, Text = WorkstationDesktop.Title, Visible = true,
@@ -368,6 +370,25 @@ sealed class WorkstationWindow : Form
             if (info == null || !String.Equals(info.root, root, StringComparison.OrdinalIgnoreCase)
                 || (requireOwned && info.pid != backend.Id))
                 throw new InvalidOperationException("端口 " + origin.Port + " 已被其他程序或项目使用。");
+            if (!requireOwned && info.pid > 0 && verifiedListener == null) {
+                int lockId;
+                var lockFile = Path.Combine(root, ".workstation-web.lock");
+                if (File.Exists(lockFile) && Int32.TryParse(File.ReadAllText(lockFile), out lockId) && lockId == info.pid) {
+                    try {
+                        var candidate = Process.GetProcessById(info.pid);
+                        try {
+                            // Hold the actual process handle even if the server later stops answering.
+                            if (candidate.Handle != IntPtr.Zero &&
+                                String.Equals(candidate.ProcessName, "node", StringComparison.OrdinalIgnoreCase))
+                                verifiedListener = candidate;
+                        } finally {
+                            if (verifiedListener != candidate) candidate.Dispose();
+                        }
+                    } catch (ArgumentException) { }
+                    catch (InvalidOperationException) { }
+                    catch (Win32Exception error) { Log("无法获取后台进程句柄：" + error.Message); }
+                }
+            }
             return Listener.Existing;
         }
     }
@@ -409,6 +430,35 @@ sealed class WorkstationWindow : Form
         child.BeginOutputReadLine();
         child.BeginErrorReadLine();
         Log("桌面启动工作站，PID " + child.Id);
+    }
+
+    async Task StopBackground()
+    {
+        if (exiting) return;
+        if (backend != null) { await ExitClient(); return; }
+        var target = verifiedListener;
+        if (target == null) {
+            ShowError("无法核实当前后台进程的身份。请从原启动入口停止。");
+            return;
+        }
+        try {
+            if (target.HasExited) { CloseClient(); return; }
+            if (MessageBox.Show(this, "强制停止已核实的后台工作站（PID " + target.Id +
+                "）？未完成的任务可能中断，单独启动的服务需要从原入口管理。",
+                WorkstationDesktop.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            exiting = true;
+            if (!target.HasExited) target.Kill();
+            if (!await Task.Run(() => target.WaitForExit(10000))) {
+                ShowError("后台工作站没有在等待时间内退出。");
+                return;
+            }
+            CloseClient();
+        } catch (Win32Exception error) {
+            ShowError("Windows 拒绝停止后台工作站：" + error.Message);
+        } catch (InvalidOperationException error) {
+            ShowError(error.Message);
+        } finally { exiting = false; }
     }
 
     async Task ExitClient(bool restartElevated = false)
@@ -505,6 +555,7 @@ sealed class WorkstationWindow : Form
             tray.Dispose();
             http.Dispose();
             if (backend != null) backend.Dispose();
+            if (verifiedListener != null) verifiedListener.Dispose();
         }
         base.Dispose(disposing);
     }

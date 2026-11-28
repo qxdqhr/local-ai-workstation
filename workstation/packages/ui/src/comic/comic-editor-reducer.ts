@@ -18,6 +18,7 @@ export function comicEditorReducer(prev: ComicSpec | null, { panelId, patch }: C
       if (patch.denoise !== undefined) target.denoise = patch.denoise ?? undefined;
       if (patch.lora_scale !== undefined) target.lora_scale = patch.lora_scale ?? undefined;
       if (patch.dialogue !== undefined) target.dialogue = patch.dialogue;
+      if (patch.dialogueDefaults !== undefined) target.dialogueDefaults = patch.dialogueDefaults;
       if (patch.persona !== undefined) {
         // 空串 = 不留覆盖，回到词库默认人设
         target.persona = patch.persona.trim() ? patch.persona : undefined;

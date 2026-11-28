@@ -1,5 +1,5 @@
 /**
- * 角色库每周刷新：safebooru 词频 → 提示词库（usage: character）
+ * 角色库每日刷新：safebooru 词频 → 提示词库（usage: character）
  *
  * 脚本只负责 `--emit` 产出条目，落盘由工作站进程调 upsertCharacter()。
  */

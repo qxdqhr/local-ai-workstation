@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import {
   loadAnimateConfig,
+  type AnimateConfig,
   normalizeAnimateConfig,
   normalizeAudioConfig,
   normalizeInterpConfig,
@@ -101,6 +102,7 @@ function createAnimate(body: Record<string, unknown>): Job {
     subtitle: normalizeSubtitleConfig(subtitlePatch),
     interp: normalizeInterpConfig(interpPatch),
     bgm: normalizeBgm(bgmPatch),
+    finish: (body.finish ?? stored.finish) as AnimateConfig["finish"],
   });
 
   const { spec } = loadSpec(view.specPath);
@@ -108,10 +110,13 @@ function createAnimate(body: Record<string, unknown>): Job {
   const requested = Array.isArray(body.panels)
     ? body.panels.map((item) => String(item).trim()).filter(Boolean)
     : [];
-  const panelIds = requested.length ? requested : allIds;
+  const pageOrder = [...spec.pages].sort((a, b) => a.page - b.page).flatMap(page => page.panels);
+  const order = [...new Set([...pageOrder, ...allIds])];
+  const selected = requested.length ? new Set(requested) : new Set(allIds);
+  for (const id of selected) if (!allIds.includes(id)) throw new Error(`未知分格 ${id}`);
+  const panelIds = order.filter(id => selected.has(id));
   if (!panelIds.length) throw new Error("这部漫画没有分格");
   for (const id of panelIds) {
-    if (!allIds.includes(id)) throw new Error(`未知分格 ${id}`);
     const file = panelFile(view.specPath, id);
     if (!fs.existsSync(file)) throw new Error(`找不到分格图 ${id}.png`);
   }
@@ -156,8 +161,9 @@ function createAnimate(body: Record<string, unknown>): Job {
     subtitle: merged.subtitle,
     interp: merged.interp,
     bgm: merged.bgm,
+    finish: merged.finish,
     // 可选画布：{ width, height, band }（热点有声片用它把字幕放到白带里）
-    ...(body.canvas && typeof body.canvas === "object" ? { canvas: body.canvas } : {}),
+    canvas: body.canvas === null ? undefined : (body.canvas && typeof body.canvas === "object" ? body.canvas : stored.canvas),
   });
   writeJob(job);
   return job;

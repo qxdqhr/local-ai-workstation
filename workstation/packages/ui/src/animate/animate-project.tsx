@@ -11,10 +11,11 @@ import { useTaskPolling } from '../shared/api/use-task-polling';
 import { invalidate, isCancelled, errorMessage } from '../shared/api/request';
 import { useEditorDraft } from '../shared/drafts/use-editor-draft';
 import { isAnimateConfig } from './animate-draft';
+import { AnimateCards, AnimateEffects } from './animate-finish';
+import type { AnimateFinishConfig } from '@ws/core/schedule/hot-compose';
 import { Button, Input, Select, Tabs, cx } from '../primitives';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
 import { Progress } from '../shared/ui/page-frame';
-import { viewUrl, writeViewUrl } from '../app/route-state';
 import { Link } from '../shell';
 
 export type AnimateAudioMode = "reuse" | "tts" | "none";
@@ -44,6 +45,7 @@ export interface AnimatePanelOverride {
 export interface AnimateAudioConfig {
   mode: AnimateAudioMode;
   gapSeconds: number;
+  speed?: number;
   overflow: AnimateAudioOverflow;
   voiceOverrides?: Record<string, string>;
 }
@@ -62,6 +64,8 @@ export interface AnimateInterpConfig {
 }
 
 export interface AnimateConfig {
+  finish?: AnimateFinishConfig;
+  canvas?: { width: number; height: number; band?: number } | null;
   seconds: number;
   fps: number;
   strength: number;
@@ -139,6 +143,7 @@ export interface AnimateProjectView {
   dir: string;
   config: AnimateConfig;
   panels: AnimatePanelRow[];
+  pages?: { number: number; panels: string[]; imageRel: string | null }[];
   /** 基准项目的真实计数（不随 run 变），分组下拉用 */
   base?: { title: string; panelCount: number; generated: number };
   /** 这个项目的全部变体组，动画页可以直接换组 */
@@ -253,8 +258,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
   const focusOverride = focus ? config.panels[focus] ?? {} : null;
   /** 图 / 视频 / 导出的 URL 都必须带同一个 run，否则会静默取到基准目录的那一份 */
   const runSuffix = view.run ? `&run=${encodeURIComponent(view.run)}` : "";
-  const runs = view.runs ?? [];
-  const baseStats = view.base;
+  const pages = view.pages ?? [];
 
   const videoSrc = useMemo(() => {
     if (job?.status === "succeeded") return mediaSrc(job.id, "animate.mp4");
@@ -266,21 +270,6 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
     return "";
   }, [job, view.project, view.video, view.run]);
 
-  /**
-   * 换分组：写进 URL（刷新/后退都能回到同一组），SectionRoute 用 run 做 key 整页重挂载。
-   * 有未保存的动画参数时先问一句 —— 参数是**按组**存的。
-   */
-  function switchRun(next: string | null) {
-    if (next === view.run) return;
-    if (draft.dirty && !window.confirm("当前有未保存的动画参数。切换分组会换成那一组自己的 animate.json，继续？")) return;
-    const url = viewUrl();
-    if (next) url.searchParams.set('run', next);
-    else url.searchParams.set('run', '');
-    /* tab / panel 是漫画页的参数，带到动画页没有意义 */
-    url.searchParams.delete('tab');
-    url.searchParams.delete('panel');
-    writeViewUrl(url);
-  }
 
   function toggle(id: string) {
     setSelected((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -505,7 +494,7 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           dof: config.dof ?? 0.5,
           handheld: config.handheld ?? 0,
           panelOverrides: config.panels,
-          audio: config.audio?.mode ?? "reuse",
+          audio: config.audio ?? { mode: "reuse" },
           gap: config.audio?.gapSeconds ?? 0.15,
           overflow: config.audio?.overflow ?? "trim",
           subtitle: config.subtitle ?? {
@@ -519,6 +508,8 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
           interp: config.interp?.mode ?? "none",
           interpFps: config.interp?.fps ?? 60,
           bgm: config.bgm ?? { mode: "none" },
+          finish: config.finish,
+          canvas: config.canvas ?? null,
           // 演出：镜头表 / 表情差分 / 页模式 / 翻页（core 统一算，和一键流程相同）
           staging: config.staging ?? { director: true, expressions: true, pageMode: true, flipSeconds: 0.35 },
       });
@@ -570,42 +561,28 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         {draft.recovered ? <PageLoading>已恢复动画配置草稿。</PageLoading> : null}
         {draft.conflict ? <PageError>配置或草稿已被另一窗口修改，已暂停自动写入。</PageError> : null}
         {bgmResource.error ? <PageError>{bgmResource.error}</PageError> : null}
-      </div>
-      {/*
-        图像分组：漫画页选的是哪一组，动画就做哪一组。
-        下拉里同时列出基准和全部变体组，带各自出图进度 —— 没出图的组建不了动画。
-      */}
-      <div className="flex flex-wrap items-end gap-3 border-b border-ws-border pb-3">
-        <label className="grid min-w-[260px] flex-1 gap-1.5 text-ws-dim">
-          图像分组
-          <Select
-            value={view.run ?? ""}
-            disabled={busy || pending}
-            onChange={(event) => switchRun(event.target.value || null)}
-          >
-            <option value="">
-              {`基准${baseStats ? `（${baseStats.generated}/${baseStats.panelCount} 格）` : ""}`}
-            </option>
-            {runs.map((item) => (
-              <option key={item.id} value={item.id}>
-                {`${item.title || item.id}（${item.generated}/${item.panelCount} 格）`}
-              </option>
-            ))}
-          </Select>
-        </label>
-        <p className="m-0 flex flex-wrap items-center gap-2 text-xs text-ws-dim">
-          <span>
-            {view.run ? "当前：变体组" : "当前：基准"} · {view.panels.filter((panel) => panel.ready).length}/
-            {view.panels.length} 格有图
-          </span>
-          <Link
-            href={`/comic/${encodeURIComponent(view.project)}${view.run ? `?run=${encodeURIComponent(view.run)}` : ""}`}
-          >
-            {view.run ? "去漫画里改这一组" : "去漫画里建组 / 出图"}
-          </Link>
-        </p>
-      </div>
-      <Tabs label="动画生成分区" value={tab} onChange={setTab} items={['分格','运镜参数','演出','声音','字幕','补帧','背景音乐','完成'].map(key => ({key,label:key}))} />
+      </div>      <section aria-label="漫画分页" className="grid gap-2 border-b border-ws-border pb-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <strong>漫画分页 · {pages.length} 页</strong>
+          <Link href={`/comic/${encodeURIComponent(view.project)}?run=${encodeURIComponent(view.run ?? "")}`}>去漫画修改分页</Link>
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {pages.map(page => {
+            const ready = page.panels.filter(id => readyPanels.some(panel => panel.id === id));
+            const checked = ready.length > 0 && ready.every(id => selected.includes(id));
+            return <Button key={page.number} type="button" aria-pressed={checked} disabled={busy || !ready.length}
+              onClick={() => setSelected(current => checked ? current.filter(id => !ready.includes(id)) : [...new Set([...current, ...ready])])}>
+              {page.imageRel ? <img
+                className="h-12 w-9 shrink-0 rounded object-contain"
+                alt=""
+                src={api(`/comic/${encodeURIComponent(view.project)}/assets?name=${encodeURIComponent(page.imageRel)}&w=96${runSuffix}`)}
+              /> : null}
+              <span className="whitespace-nowrap">第 {page.number} 页 · {ready.length}/{page.panels.length} 格{page.imageRel ? "" : " · 待拼页"}</span>
+            </Button>;
+          })}
+        </div>
+      </section>
+      <Tabs label="动画生成分区" value={tab} onChange={setTab} items={['分格','运镜参数','演出','声音','字幕','补帧','背景音乐','片头片尾','音效与拟声字','完成'].map(key => ({key,label:key}))} />
       <div hidden={tab !== '分格'} className="grid gap-2 border-t border-ws-border pt-4">
         <header className="flex flex-wrap items-center gap-2 justify-between">
           <h2 className="m-0 text-base font-semibold">分格</h2>
@@ -860,7 +837,12 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         </div>
 
         </div>
-        <div hidden={tab !== '声音'}><div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
+        <div hidden={tab !== '声音'}>
+          <label className="grid max-w-[300px] gap-2">
+            配音语速倍率
+            {numInput(config.audio?.speed ?? 1, speed => setAudio("speed", speed), 0.05, 0.5, 2)}
+          </label>
+          <div className="grid max-w-[1000px] grid-cols-2 items-start gap-x-6 gap-y-4 [&>h2]:col-span-full [&>p]:col-span-full [&>div]:col-span-full">
           <h2 className="m-0">声音</h2>
           <label className="grid gap-1.5 text-ws-dim">
             音轨来源
@@ -1060,7 +1042,29 @@ export default function AnimateProject({ initial }: { initial: AnimateProjectVie
         </div>
 
         </div>
-        <div hidden={tab !== '完成'}><h2 className="m-0">完成</h2></div>
+        <div hidden={tab !== '片头片尾'}>
+          <AnimateCards value={config.finish ?? {}} onChange={finish => setGlobal('finish', finish)} />
+        </div>
+        <div hidden={tab !== '音效与拟声字'}>
+          <AnimateEffects value={config.finish ?? {}} onChange={finish => setGlobal('finish', finish)} />
+        </div>
+        <div hidden={tab !== '完成'}>
+          <label className="grid max-w-[420px] gap-2">
+            输出画布
+            <Select value={config.canvas ? `${config.canvas.width}x${config.canvas.height}` : ""}
+              onChange={event => {
+                const [width, height] = event.target.value.split("x").map(Number);
+                setGlobal("canvas", width && height ? { width, height, band: height > width ? Math.round(height * 0.1875) : 0 } : null);
+              }}>
+              <option value="">跟随原图</option>
+              <option value="1080x1920">1080 × 1920 · 竖屏字幕留白</option>
+              <option value="720x1280">720 × 1280 · 竖屏字幕留白</option>
+              <option value="1920x1080">1920 × 1080 · 横屏</option>
+              {config.canvas && !["1080x1920", "720x1280", "1920x1080"].includes(`${config.canvas.width}x${config.canvas.height}`)
+                ? <option value={`${config.canvas.width}x${config.canvas.height}`}>{config.canvas.width} × {config.canvas.height}</option> : null}
+            </Select>
+          </label>
+          <h2 className="m-0">完成</h2></div>
         <div className="flex flex-wrap items-center gap-2" style={{ gap: 8, flexWrap: "wrap" }}>
           <Button type="button" disabled={saving || busy} onClick={() => void saveConfig()}>
             {saving ? "保存中…" : "保存参数"}

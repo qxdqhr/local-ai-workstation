@@ -10,11 +10,11 @@
 
 import { useState } from 'react';
 import { Button, Tabs } from '../primitives';
-import { ComfyExternalPanel, JobsPanel, SubmitJobCard } from './jobs';
+import { ComfyExternalPanel, JobsPanel, promptListLabels, SubmitJobCard, type PromptList } from './jobs';
 import { RuntimeNotice } from './runtime-notice';
-import type { WorkstationRuntime } from './runtime';
+import type { JobRow, WorkstationRuntime } from './runtime';
 
-type SingleTab = 'jobs' | 'image' | 'tts' | 'comfy';
+type SingleTab = 'jobs' | 'image' | 'tts' | 'comfy' | PromptList;
 
 export default function SingleJobPage({
   runtime,
@@ -33,6 +33,13 @@ export default function SingleJobPage({
         ? `${runtime.running}/${total} 个服务在听`
         : '全部服务停止';
   const [tab, setTab] = useState<SingleTab>('jobs');
+  const [imageOpened, setImageOpened] = useState(false);
+  const [reuse, setReuse] = useState<{ job: JobRow; revision: number }>();
+  function reuseImage(job: JobRow) {
+    setReuse(current => ({ job, revision: (current?.revision ?? 0) + 1 }));
+    setImageOpened(true);
+    setTab('image');
+  }
 
   return (
     <div
@@ -54,27 +61,39 @@ export default function SingleJobPage({
         <Tabs
           label="单次作业分区"
           value={tab}
-          onChange={(key) => setTab(key as SingleTab)}
+          onChange={(key) => {
+            if (key === 'image') setImageOpened(true);
+            setTab(key as SingleTab);
+          }}
           items={[
             { key: 'jobs', label: '最近作业' },
             { key: 'image', label: '文生图' },
             { key: 'tts', label: '念稿' },
             { key: 'comfy', label: 'ComfyUI 直出' },
+            { key: 'favorites', label: promptListLabels.favorites },
+            { key: 'blocked', label: promptListLabels.blocked },
           ]}
         />
       </div>
 
       <div className="min-h-0 flex-1">
-        {tab === 'jobs' ? (
+        {tab === 'jobs' || tab === 'favorites' || tab === 'blocked' ? (
           <div className="flex h-full min-h-0 flex-col">
-            <JobsPanel jobs={runtime.jobs} busy={runtime.busy} log={runtime.log} onOpenLog={(id) => void runtime.openLog(id)} />
+            <JobsPanel key={tab} promptList={tab === 'jobs' ? undefined : tab} jobs={runtime.jobs} busy={runtime.busy} log={runtime.log}
+              onOpenLog={(id) => void runtime.openLog(id)} onDeleted={runtime.removeRecentJobs} onReuseImage={reuseImage}
+              loadOlderJobs={runtime.loadOlderJobs} loadingOlderJobs={runtime.loadingOlderJobs} olderJobsError={runtime.olderJobsError} />
           </div>
         ) : null}
-        {(tab === 'image' || tab === 'tts') ? (
-          <div className="h-full overflow-auto pb-2">
+        {imageOpened ? (
+          <div className="h-full overflow-auto pb-2" hidden={tab !== 'image'}>
             <div className="max-w-[620px]">
-              <SubmitJobCard key={tab} kind={tab === 'tts' ? 'tts' : 'image'} onCreated={runtime.load} />
+              <SubmitJobCard key={reuse?.revision ?? 0} reuse={reuse?.job} onCreated={runtime.load} />
             </div>
+          </div>
+        ) : null}
+        {tab === 'tts' ? (
+          <div className="h-full overflow-auto pb-2">
+            <div className="max-w-[620px]"><SubmitJobCard kind="tts" onCreated={runtime.load} /></div>
           </div>
         ) : null}
         {tab === 'comfy' ? (

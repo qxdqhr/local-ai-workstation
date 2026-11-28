@@ -31,12 +31,14 @@ export default function DubIndex() {
       <div hidden={tab !== 'comic'}>
       {data?.projects.length ? (
         <PagedList
+          scrollKey="dub"
+          projectId={item => item.name}
           items={data.projects}
-          rowHeight={72}
+
           searchText={(project) => `${project.name} ${project.title}`}
           searchPlaceholder="搜索项目名或标题"
           renderRow={(project) => (
-            <div className="grid w-full grid-cols-[minmax(260px,1fr)_220px_88px] items-center gap-6 px-3 text-ws-text hover:bg-ws-raised">
+            <div className="grid w-full min-w-0 content-start gap-2 text-ws-text">
               <Link className="hover:no-underline" href={`/dub/${encodeURIComponent(project.name)}`}>
                 <header className="flex flex-wrap items-baseline justify-between gap-2">
                   <strong>{project.title}</strong>
@@ -45,7 +47,7 @@ export default function DubIndex() {
                   </span>
                 </header>
               </Link>
-              <p className="text-xs text-ws-dim m-0 text-right">
+              <p className="m-0 break-words text-xs text-ws-dim">
                 <code>{project.name}</code> · {project.pageCount} 页
               </p>
               <ProjectDeleteButton kind="dub" name={project.name} label={project.title} domain="dub" onDeleted={refresh} />

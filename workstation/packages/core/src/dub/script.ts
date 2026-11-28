@@ -65,11 +65,9 @@ function asBubble(raw: Dialogue): CueBubble {
   const kind = raw.kind ?? "speech";
   const zh = raw.zh?.trim();
   return {
+    ...raw,
     kind,
     text: raw.text ?? "",
-    at: raw.at,
-    size: raw.size,
-    tail: raw.tail,
     zh: zh || undefined,
   };
 }
@@ -121,7 +119,7 @@ export function buildCuesIn(spec: ComicSpec, opts?: { dir?: string; layout?: Lay
     for (const [slot, panelId] of page.panels.entries()) {
       const panel = byId.get(panelId);
       const sources = [...(panel?.dialogue ?? []), ...(page.dialogue?.[panelId] ?? [])];
-      const bubbles = sources.map(asBubble);
+      const bubbles = sources.map(source => asBubble({ ...spec.dialogueDefaults, ...panel?.dialogueDefaults, ...source }));
       const cell = cells[slot];
       const usePage = hasPageImage && Boolean(cell);
       const imageRel = usePage ? pageImageRel : path.posix.join("panels", `${panelId}.png`);
