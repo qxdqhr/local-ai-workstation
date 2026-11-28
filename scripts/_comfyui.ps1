@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = "Stop"
 
 function Get-ComfyRoot {
-    $root = Split-Path -Parent $PSScriptRoot
+    $root = if ($env:LOCAL_AI_HOME) { [IO.Path]::GetFullPath($env:LOCAL_AI_HOME) } else { Split-Path -Parent $PSScriptRoot }
     if (Get-Command Get-LocalAiConfig -ErrorAction SilentlyContinue) {
         $root = [string](Get-LocalAiConfig "root" $root)
     }

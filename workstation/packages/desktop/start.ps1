@@ -2,8 +2,10 @@ param([string]$RestartFrom)
 
 $ErrorActionPreference = 'Stop'
 $workstation = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$root = Split-Path -Parent $workstation
+if (-not $env:LOCAL_AI_HOME) { $env:LOCAL_AI_HOME = Split-Path -Parent $workstation }
+$root = (Resolve-Path -LiteralPath $env:LOCAL_AI_HOME).Path
 $env:LOCAL_AI_HOME = $root
+if ($env:LOCAL_AI_CONFIG) { $env:LOCAL_AI_CONFIG = (Resolve-Path -LiteralPath $env:LOCAL_AI_CONFIG).Path }
 $dist = Join-Path $PSScriptRoot 'dist'
 $primary = Join-Path $dist 'windows-x64'
 $alternate = Join-Path $dist 'windows-x64-restart'

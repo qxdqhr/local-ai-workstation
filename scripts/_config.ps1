@@ -1,7 +1,7 @@
 # 统一读取 <root>/config.json。启动脚本只消费，不再各自写路径/端口。
 $ErrorActionPreference = "Stop"
 
-$script:LocalAiRoot = Split-Path -Parent $PSScriptRoot
+$script:LocalAiRoot = if ($env:LOCAL_AI_HOME) { [IO.Path]::GetFullPath($env:LOCAL_AI_HOME) } else { Split-Path -Parent $PSScriptRoot }
 $script:LocalAiConfigPath = if ($env:LOCAL_AI_CONFIG) {
     [IO.Path]::GetFullPath($env:LOCAL_AI_CONFIG)
 } else {

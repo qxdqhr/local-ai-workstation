@@ -101,6 +101,11 @@ export function localAiRoot(): string {
   return getSettings().root;
 }
 
+/** Source files can be checked out separately from local projects and runtime files. */
+export function localAiSourceRoot(): string {
+  return path.resolve(process.env.LOCAL_AI_SOURCE_ROOT?.trim() || localAiRoot());
+}
+
 export function workstationRoot(): string {
   return getSettings().workstation;
 }

@@ -137,7 +137,7 @@ static class WorkstationDesktop
         } catch (ArgumentException) { return false; }
         catch (WaitHandleCannotBeOpenedException) { return false; }
         Environment.SetEnvironmentVariable("PORT", args[2]);
-        Environment.SetEnvironmentVariable("LOCAL_AI_HOME", args[3]);
+        Environment.SetEnvironmentVariable("LOCAL_AI_SOURCE_ROOT", args[3]);
         return true;
     }
 
@@ -155,16 +155,16 @@ static class WorkstationDesktop
 
     static string FindRoot()
     {
-        var configured = Environment.GetEnvironmentVariable("LOCAL_AI_HOME");
+        var configured = Environment.GetEnvironmentVariable("LOCAL_AI_SOURCE_ROOT");
         if (!String.IsNullOrWhiteSpace(configured)) {
             var root = new DirectoryInfo(configured).FullName.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             if (File.Exists(BackendPath(root))) return root;
-            throw new InvalidOperationException("LOCAL_AI_HOME 未指向工作站项目目录。");
+            throw new InvalidOperationException("LOCAL_AI_SOURCE_ROOT 未指向工作站项目目录。");
         }
         for (var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory); dir != null; dir = dir.Parent) {
             if (File.Exists(BackendPath(dir.FullName))) return dir.FullName;
         }
-        throw new InvalidOperationException("找不到工作站项目。请从项目内启动，或设置 LOCAL_AI_HOME。");
+        throw new InvalidOperationException("找不到工作站项目。请从项目内启动，或设置 LOCAL_AI_SOURCE_ROOT。");
     }
 
     static string ProfileDirectory(string key)
@@ -197,6 +197,12 @@ sealed class WorkstationWindow : Form
 {
     enum Listener { Free, Starting, Existing }
     public sealed class InstanceInfo { public string root { get; set; } public int pid { get; set; } }
+
+    static string DataRoot(string sourceRoot)
+    {
+        var configured = Environment.GetEnvironmentVariable("LOCAL_AI_HOME");
+        return String.IsNullOrWhiteSpace(configured) ? sourceRoot : Path.GetFullPath(configured);
+    }
 
     readonly string root;
     readonly Uri origin;
@@ -372,7 +378,7 @@ sealed class WorkstationWindow : Form
                 throw new InvalidOperationException("端口 " + origin.Port + " 已被其他程序或项目使用。");
             if (!requireOwned && info.pid > 0 && verifiedListener == null) {
                 int lockId;
-                var lockFile = Path.Combine(root, ".workstation-web.lock");
+                var lockFile = Path.Combine(DataRoot(root), ".workstation-web.lock");
                 if (File.Exists(lockFile) && Int32.TryParse(File.ReadAllText(lockFile), out lockId) && lockId == info.pid) {
                     try {
                         var candidate = Process.GetProcessById(info.pid);
@@ -405,7 +411,7 @@ sealed class WorkstationWindow : Form
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
         };
-        start.EnvironmentVariables["LOCAL_AI_HOME"] = root;
+        start.EnvironmentVariables["LOCAL_AI_HOME"] = DataRoot(root);
         start.EnvironmentVariables["PORT"] = origin.Port.ToString(CultureInfo.InvariantCulture);
         var child = new Process { StartInfo = start, EnableRaisingEvents = true };
         child.OutputDataReceived += (_, args) => {
