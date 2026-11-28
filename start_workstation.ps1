@@ -1,6 +1,8 @@
 ﻿$ErrorActionPreference = "Stop"
+if (-not $env:LOCAL_AI_HOME) { $env:LOCAL_AI_HOME = $PSScriptRoot }
+$env:LOCAL_AI_HOME = (Resolve-Path -LiteralPath $env:LOCAL_AI_HOME).Path
+if ($env:LOCAL_AI_CONFIG) { $env:LOCAL_AI_CONFIG = (Resolve-Path -LiteralPath $env:LOCAL_AI_CONFIG).Path }
 Set-Location (Join-Path $PSScriptRoot 'workstation')
-$env:LOCAL_AI_HOME = $PSScriptRoot
 if (-not (Test-Path 'node_modules/next/package.json')) { throw '请先在 workstation 目录运行 npm ci。' }
 if ($args -contains '-Dev') { npm run dev; exit $LASTEXITCODE }
 if (($args -contains '-Build') -or -not (Test-Path 'packages/web/.next/BUILD_ID')) {

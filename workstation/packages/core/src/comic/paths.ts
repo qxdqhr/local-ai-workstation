@@ -7,7 +7,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
-import { localAiRoot } from "../config.ts";
+import { localAiRoot, localAiSourceRoot } from "../config.ts";
 import { configuredFonts } from "../settings.ts";
 import { detectComfyPython, detectIndexPython } from "../env.ts";
 
@@ -27,12 +27,14 @@ let cached: ComicPaths | null = null;
 
 function current(): ComicPaths {
   const root = localAiRoot();
-  if (cached === null || cachedKey !== root) {
-    cachedKey = root;
+  const source = localAiSourceRoot();
+  const key = JSON.stringify([root, source]);
+  if (cached === null || cachedKey !== key) {
+    cachedKey = key;
     cached = {
       scripts: path.join(root, "scripts", "comic"),
       promptLib: path.join(root, "scripts", "comic", "promptlib.json"),
-      renderer: path.join(root, "scripts", "comic", "comic.py"),
+      renderer: path.join(source, "scripts", "comic", "comic.py"),
       projects: path.join(root, "projects", "comic"),
     };
   }

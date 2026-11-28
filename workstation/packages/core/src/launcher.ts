@@ -2,8 +2,8 @@ import { execFile, spawn } from "child_process";
 import fs from "fs";
 import path from "path";
 import { killPid, portOpen } from "./proc";
-import { configuredServices, getSettings, persistSettings } from "./config";
-import { localAiRoot, PATHS, workstationRoot } from "./paths";
+import { configuredServices, getSettings, localAiSourceRoot, persistSettings } from "./config";
+import { PATHS, workstationRoot } from "./paths";
 import type { ServiceId } from "./types";
 
 export interface Launcher {
@@ -23,7 +23,7 @@ const DEFAULTS: Launcher[] = [
 ];
 
 function scriptsDir(): string {
-  return path.join(localAiRoot(), "scripts");
+  return path.join(localAiSourceRoot(), "scripts");
 }
 
 /**

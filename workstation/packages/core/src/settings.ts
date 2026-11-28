@@ -134,7 +134,7 @@ export function loadSettings(bootstrap: SettingsBootstrap = {}): LoadedSettings 
   const exists = fs.existsSync(file);
 
   if (raw && typeof raw.root === "string" && raw.root.trim()) {
-    root = path.resolve(raw.root);
+    root = path.resolve(path.dirname(file), raw.root);
     // 文件里换了 root，但配置本身仍在原位置；不跟着换，避免“文件搬走”的歧义。
   }
 
@@ -169,7 +169,7 @@ export function loadSettings(bootstrap: SettingsBootstrap = {}): LoadedSettings 
   const settings: LocalAiSettings = {
     version: 1,
     root,
-    workstation: path.resolve(asString(raw?.workstation, bootstrap.workstation || path.join(root, "workstation"))),
+    workstation: path.resolve(root, asString(raw?.workstation, bootstrap.workstation || "workstation")),
     device: asString(raw?.device, "cuda:0"),
     services,
     download: {

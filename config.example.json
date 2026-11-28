@@ -1,7 +1,5 @@
 {
   "version": 1,
-  "root": "D:\\Local_AI",
-  "workstation": "D:\\Local_AI\\workstation",
   "device": "cuda:0",
   "services": {
     "comfyui": {
@@ -37,12 +35,6 @@
   "ui": {
     "locale": "zh-CN"
   },
-  "fonts": [
-    "C:\\Windows\\Fonts\\msyhbd.ttc"
-  ],
-  "condaEnvs": [
-    "D:\\anaconda3\\envs"
-  ],
   "dub": {
     "apiPort": 9880
   }
