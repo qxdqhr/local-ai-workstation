@@ -10,6 +10,7 @@ import { DEFAULT_INTERP, type AnimateInterpConfig } from "./animate-interp.ts";
 import { DEFAULT_BGM, normalizeBgm, type BgmConfig } from "./bgm.ts";
 import { SpecError } from "./spec.ts";
 import { resolveView } from "./views.ts";
+import { normalizeAnimateFinish, type AnimateFinishConfig } from "../schedule/hot-compose.ts";
 
 export type AnimateAudioMode = "reuse" | "tts" | "none";
 export type AnimateAudioOverflow = "trim" | "extend" | "speed";
@@ -50,6 +51,7 @@ export interface AnimateAudioConfig {
   mode: AnimateAudioMode;
   /** 同一格多句之间的间隔（秒） */
   gapSeconds: number;
+  speed?: number;
   /** 音频比视频长时的处理 */
   overflow: AnimateAudioOverflow;
   /**
@@ -79,6 +81,7 @@ export interface AnimateCanvasConfig {
 }
 
 export interface AnimateConfig {
+  finish?: AnimateFinishConfig;
   seconds: number;
   fps: number;
   strength: number;
@@ -105,7 +108,7 @@ export interface AnimateConfig {
    */
   staging?: AnimateStagingConfig;
   /** 可选画布（热点成片等） */
-  canvas?: AnimateCanvasConfig;
+  canvas?: AnimateCanvasConfig | null;
 }
 
 export interface AnimateStagingConfig {
@@ -213,6 +216,8 @@ export function saveAnimateConfig(project: string, config: Partial<AnimateConfig
     merged.bgm = { ...prev.bgm, ...config.bgm };
   }
   if (config.canvas !== undefined) merged.canvas = config.canvas;
+  if (config.staging !== undefined) merged.staging = config.staging;
+  if (config.finish !== undefined) merged.finish = config.finish;
   const next = normalizeAnimateConfig(merged);
   fs.writeFileSync(animatePath(view.dir), `${JSON.stringify(next, null, 2)}\n`, "utf8");
   return next;
@@ -277,6 +282,7 @@ export function normalizeAnimateConfig(raw: Partial<AnimateConfig> | null | unde
     subtitle: normalizeSubtitleConfig(raw?.subtitle),
     interp: normalizeInterpConfig(raw?.interp),
     bgm: normalizeBgm(raw?.bgm),
+    finish: normalizeAnimateFinish(raw?.finish),
     ...(staging ? { staging } : {}),
     ...(canvas ? { canvas } : {}),
   };
@@ -330,6 +336,7 @@ export function normalizeAudioConfig(raw: Partial<AnimateAudioConfig> | null | u
     mode,
     gapSeconds: Math.max(0, finiteOr(raw?.gapSeconds, DEFAULT_AUDIO.gapSeconds)),
     overflow,
+    ...(raw?.speed !== undefined ? { speed: Math.min(2, Math.max(0.5, finiteOr(raw.speed, 1))) } : {}),
     ...(Object.keys(voiceOverrides).length ? { voiceOverrides } : {}),
   };
 }

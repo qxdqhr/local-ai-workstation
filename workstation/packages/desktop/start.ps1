@@ -28,6 +28,14 @@ function Test-BackendActive {
     finally { $socket.Dispose() }
 }
 
+function Start-DesktopClient([string]$Executable) {
+    $start = [System.Diagnostics.ProcessStartInfo]::new()
+    $start.FileName = $Executable
+    $start.WorkingDirectory = $workstation
+    $start.UseShellExecute = $false
+    return [System.Diagnostics.Process]::Start($start)
+}
+
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $guard = [IO.File]::Open((Join-Path $dist 'desktop-build.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
 try {
@@ -35,7 +43,7 @@ try {
         if ($RestartFrom -or -not (Test-Path -LiteralPath $primaryExe)) {
             throw 'The workstation backend is still running. Stop it before building.'
         }
-        Start-Process -FilePath $primaryExe
+        Start-DesktopClient $primaryExe | Out-Null
         return
     }
 
@@ -50,7 +58,7 @@ try {
         & $npm run build
         if ($LASTEXITCODE -ne 0) { throw 'Workstation build failed.' }
         & (Join-Path $PSScriptRoot 'build.ps1') -OutputDirectory $output
-        $client = Start-Process -FilePath (Join-Path $output 'LocalAIWorkstation.exe') -PassThru
+        $client = Start-DesktopClient (Join-Path $output 'LocalAIWorkstation.exe')
         $deadline = [DateTime]::UtcNow.AddSeconds(15)
         while (-not $client.HasExited -and [DateTime]::UtcNow -lt $deadline) {
             if (Test-BackendActive) { break }

@@ -4,6 +4,7 @@ import { pickRandomLoras } from '../comic/random-lora-pick.ts';
 import { enqueueImageJob } from '../create-job.ts';
 import { pickRandomPrompts } from '../prompts/random-pick.ts';
 import { PromptStore } from '../prompts/store.ts';
+import { isBlockedPrompt, readJobPromptLists } from '../prompts/job-prompt-lists.ts';
 import { boot } from '../queue.ts';
 import { listJobs } from '../store.ts';
 import { serviceViews, startService, syncServices } from '../services.ts';
@@ -61,9 +62,18 @@ function resolveModelVersion(plan: ImageSchedulePlan): string {
 }
 
 function buildJobBody(plan: ImageSchedulePlan) {
+  const library = new PromptStore().read().library;
+  const blocked = readJobPromptLists().blocked;
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const body = drawJobBody(plan, library);
+    if (!isBlockedPrompt(body, blocked)) return body;
+  }
+  throw new Error('已重抽 32 次，未找到黑名单之外的提示词组合');
+}
+
+function drawJobBody(plan: ImageSchedulePlan, library: ReturnType<PromptStore['read']>['library']) {
   const modelVersion = resolveModelVersion(plan);
-  const store = new PromptStore();
-  const promptRes = pickRandomPrompts(store.read().library, {});
+  const promptRes = pickRandomPrompts(library, {});
   if (promptRes.empty || !promptRes.positive.trim()) throw new Error('随机提示词池为空');
   const loraRes = pickRandomLoras(listLoras(), { count: plan.loraCount, modelVersion });
   if (loraRes.empty || !loraRes.loras.length) throw new Error('随机 LoRA 池为空');

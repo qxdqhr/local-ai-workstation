@@ -118,13 +118,15 @@ export function loadSpec(projectOrSpec: string): { spec: ComicSpec; specPath: st
   if (!Array.isArray(spec.pages) || !spec.pages.length) {
     throw new SpecError("漫画定义里 pages 为空");
   }
+  const root = characterProjectDir(specPath);
+  const base = root && path.join(root, 'comic.json');
+  const baseSpec = base && path.resolve(base) !== specPath && fs.existsSync(base)
+    ? readJson<ComicSpec>(base, '项目定义') : undefined;
+  if (baseSpec) spec.dialogueDefaults = baseSpec.dialogueDefaults;
   if (spec.characterMode === 'cast-v1') {
     const registry = readCharacterRegistry(specPath);
     if (registry) { spec.characters = registry.characters; spec.characterRevision = registry.revision; }
-    const root = characterProjectDir(specPath);
-    const base = root && path.join(root, 'comic.json');
-    if (base && path.resolve(base) !== specPath && fs.existsSync(base)) {
-      const baseSpec = readJson<ComicSpec>(base, '项目定义');
+    if (baseSpec) {
       spec.references = [...new Map([...(baseSpec.references ?? []), ...(spec.references ?? [])].map(r => [r.id, r])).values()];
     }
   }

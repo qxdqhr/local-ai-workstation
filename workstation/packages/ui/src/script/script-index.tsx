@@ -25,13 +25,15 @@ export default function ScriptIndex() {
       {scripts == null && !error ? <PageLoading>读取脚本…</PageLoading> : null}
       {scripts ? (
         <PagedList
+          scrollKey="script"
+          projectId={item => item.name}
           items={scripts}
-          rowHeight={72}
+
           searchText={(script) => `${script.name} ${script.title ?? ''}`}
           searchPlaceholder="搜索项目名或标题"
           empty="还没有脚本，点右下角的 + 新建一个。"
           renderRow={(script) => (
-            <div className="grid w-full grid-cols-[minmax(260px,1.2fr)_minmax(220px,1fr)_150px_88px] items-center gap-6 px-3 text-ws-text hover:bg-ws-raised">
+            <div className="grid w-full min-w-0 content-start gap-2 text-ws-text">
               <Link className="grid min-w-0 gap-1 text-ws-text hover:no-underline" href={`/script/${encodeURIComponent(script.name)}`}>
                 <strong>{script.title || script.name}</strong>
                 <span className="truncate text-xs text-ws-dim">{script.name}</span>
@@ -40,7 +42,7 @@ export default function ScriptIndex() {
                 <span className={script.handedOff ? 'text-ws-ok' : 'text-ws-warn'}>{script.handedOff ? '已交接' : script.label}</span>
                 <span className="tabular-nums text-ws-dim">{script.pageCount} 页 · {script.panelCount} 格</span>
               </Link>
-              <time className="text-right text-xs tabular-nums text-ws-dim" dateTime={script.updatedAt} title={new Date(script.updatedAt).toLocaleString()}>{new Date(script.updatedAt).toLocaleDateString()}</time>
+              <time className="text-xs tabular-nums text-ws-dim" dateTime={script.updatedAt} title={new Date(script.updatedAt).toLocaleString()}>{new Date(script.updatedAt).toLocaleDateString()}</time>
               <ProjectDeleteButton kind="script" name={script.name} label={script.title || script.name} domain="script" onDeleted={refresh} />
             </div>
           )}

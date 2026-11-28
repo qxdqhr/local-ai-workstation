@@ -228,6 +228,24 @@ def main():
         if dark:
             bad.append("交界检查（%s）：沿尾巴中线有 %d 个深色像素 —— 根部被横穿了一道线" % (label, dark))
 
+    load_font = comicpy._font_loader(comicpy.DEFAULT_FONTS)
+    heights = []
+    for size in (9, 32):
+        font, gap = comicpy.bubble_font({"font_size": size, "font_family": "songti"}, load_font, 30, 8)
+        layer = Image.new("RGBA", (400, 200))
+        result = comicpy.draw_bubble(layer, (20, 20, 240, 100), "小字测试", font, gap, "speech")
+        heights.append(result["need_h"])
+    if heights[0] >= heights[1]:
+        bad.append("调整字号没有改变文字高度：%s" % heights)
+
+    masks = set()
+    for style in ("rounded", "ellipse", "box", "cloud", "burst"):
+        layer = Image.new("RGBA", (400, 200))
+        comicpy.draw_bubble(layer, (20, 20, 240, 100), "", FONT, LINE_GAP, "speech", style=style)
+        masks.add(layer.getchannel("A").tobytes())
+    if len(masks) != 5:
+        bad.append("五种气泡样式没有画出不同轮廓")
+
     for line in bad:
         print("✗ %s" % line)
     print("气泡几何自检：%s" % ("全部通过 ✓" if not bad else "%d 项失败 ✗" % len(bad)))

@@ -19,6 +19,19 @@ export function isImageName(name: string): boolean {
   return /\.(png|jpe?g|webp)$/i.test(name);
 }
 
+const isVideo = (name: string) => /\.(mp4|webm|m4v|mov)$/i.test(name);
+
+export function previewArtifact(jobId: string, name: string): LightboxImage | null {
+  if (/[\\/]/.test(name) || name.includes('..') || !(isImageName(name) || isVideo(name))) return null;
+  return { src: mediaSrc(jobId, name), alt: name, video: isVideo(name) };
+}
+
+export function artifactNames(output?: { files?: unknown; file?: unknown }): string[] {
+  const files = Array.isArray(output?.files) ? output.files.filter((name): name is string => typeof name === 'string' && Boolean(name)) : [];
+  if (typeof output?.file === 'string' && output.file && !files.includes(output.file)) return [...files, output.file];
+  return files;
+}
+
 export function OutputThumb({
   jobId,
   name,
@@ -35,6 +48,13 @@ export function OutputThumb({
   // The existing media API accepts a basename. Nested outputs remain available
   // through the job's output-directory action without issuing invalid requests.
   if (/[\\/]/.test(name) || name.includes('..')) return <span className="break-all text-ws-dim">{name}</span>;
+  const preview = previewArtifact(jobId, name);
+  if (preview?.video && onView) return (
+    <span className="flex flex-wrap items-center gap-2">
+      <button type="button" className="text-ws-brand hover:underline" onClick={() => onView(preview)}>预览视频</button>
+      <OutputLink jobId={jobId} name={name} />
+    </span>
+  );
   if (!isImageName(name)) return <OutputLink jobId={jobId} name={name} />;
   if (failed) return <span className="text-ws-dim">{name}</span>;
   const src = mediaSrc(jobId, name);
@@ -55,7 +75,7 @@ export function OutputThumb({
       type="button"
       className="block cursor-zoom-in border-0 bg-transparent p-0 leading-none"
       title={`查看 ${name}`}
-      onClick={() => onView({ src, alt: name })}
+      onClick={() => preview && onView(preview)}
     >
       {thumb}
     </button>
@@ -81,25 +101,14 @@ export function JobArtifacts({
   fallback?: React.ReactNode;
   onView?: (image: LightboxImage) => void;
 }) {
-  const files = Array.isArray(job.output?.files)
-    ? (job.output.files as unknown[]).filter((name): name is string => typeof name === 'string' && Boolean(name))
-    : [];
-  const single = typeof job.output?.file === 'string' ? job.output.file : '';
-  const showSingle = Boolean(single) && !files.includes(single) && (isImageName(single) || /\.(wav|glb)$/i.test(single));
-  if (!files.length && !showSingle) return <>{fallback}</>;
+  const files = artifactNames(job.output);
+  if (!files.length) return <>{fallback}</>;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {files.slice(0, 6).map((name) => (
         <OutputThumb key={name} jobId={job.id} name={name} size={size} onView={onView} />
       ))}
       {files.length > 6 ? <span className="text-xs text-ws-dim">+{files.length - 6}</span> : null}
-      {showSingle && single ? (
-        isImageName(single) ? (
-          <OutputThumb jobId={job.id} name={single} size={size} onView={onView} />
-        ) : /\.(wav|glb)$/i.test(single) ? (
-          <OutputLink jobId={job.id} name={single} />
-        ) : null
-      ) : null}
     </div>
   );
 }

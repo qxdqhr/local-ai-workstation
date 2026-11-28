@@ -34,22 +34,17 @@ for (const [name, section] of [['script', 'script'], ['comic', 'comic'], ['dub',
   await page.waitForTimeout(2000);
   const panel = visiblePanel(page, section);
   assert(await panel.locator('input[placeholder*="搜索"]').count() > 0, `列表 ${name}: 有搜索框`);
-  const pager = panel.getByText(/第 \d+ \/ \d+ 页/).first();
-  const pageCount = await pager.count() ? Number((await pager.innerText()).match(/\/\s*(\d+)/)?.[1] ?? 1) : 1;
-  const rows = await panel.locator('ul > li').count();
-  assert(rows > 0, `列表 ${name}: 有行`, `${rows} 行 / ${pageCount} 页`);
-  const overflow = await panel.evaluate((el) => el.scrollHeight - el.clientHeight);
-  assert(overflow <= 6, `列表 ${name}: 列表页本身不滚动`, `溢出 ${overflow}px`);
-  if (pageCount > 1) {
-    const before = await panel.locator('ul > li').first().innerText();
-    await panel.getByRole('button', { name: '下一页' }).first().click();
-    await page.waitForTimeout(700);
-    const after = await panel.locator('ul > li').first().innerText();
-    assert(before !== after, `列表 ${name}: 翻页后内容变化`);
-    await panel.getByRole('button', { name: '上一页' }).first().click();
-    await page.waitForTimeout(400);
-  } else {
-    console.log(`SKIP 列表 ${name}: 只有 1 页，跳过翻页断言`);
+  assert(await panel.getByText(/共 \d+ 个项目/).count() > 0, `列表 ${name}：显示项目总数`);
+  const cards = panel.locator('ul > li');
+  const before = await cards.count();
+  assert(before > 0, `列表 ${name}：显示项目卡片`);
+  const more = panel.getByRole('button', { name: /加载更多/ });
+  if (await more.count()) {
+    const first = await cards.first().innerText();
+    await more.click();
+    const after = await cards.count();
+    assert(after > before && after <= before + 50, `列表 ${name}：手动追加最多 50 个项目`);
+    assert(await cards.first().innerText() === first, `列表 ${name}：追加后保留原卡片`);
   }
   await shot(page, `list-${name}`);
 }

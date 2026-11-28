@@ -1,4 +1,4 @@
-import { scheduleGet, schedulePut, scheduleRunNow } from '@ws/core/schedule/http';
+import { scheduleGet, schedulePut, scheduleReload, scheduleRunNow } from '@ws/core/schedule/http';
 
 export async function handleSchedule(req: any, res: any, pathname: string): Promise<boolean> {
   if (pathname !== '/schedule' && !pathname.startsWith('/schedule/')) return false;
@@ -32,6 +32,10 @@ export async function handleSchedule(req: any, res: any, pathname: string): Prom
     }
     if (pathname === '/schedule/run-now' && req.method === 'POST') {
       send(200, await scheduleRunNow(await readBody()));
+      return true;
+    }
+    if (pathname === '/schedule/reload' && req.method === 'POST') {
+      send(200, scheduleReload());
       return true;
     }
     send(404, { ok: false, error: 'not found' });

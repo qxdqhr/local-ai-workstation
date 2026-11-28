@@ -3,6 +3,7 @@ import { listLoras } from './comic/loras.ts';
 import type { LoraSpec } from './comic/types.ts';
 import { spawnSync } from "child_process";
 import fs from "fs";
+import { createHash } from "node:crypto";
 import path from "path";
 import { muxAnimateAudio, preparePanelAudios } from "./comic/animate-audio.ts";
 import { DEFAULT_INTERP, interpVideo, type AnimateInterpConfig } from "./comic/animate-interp.ts";
@@ -27,6 +28,7 @@ import {
 } from "./comic/animate.ts";
 import { burnAnimateSubtitles, extractFrame } from "./comic/animate-subtitle.ts";
 import { absoluteSubtitleCues } from "./comic/animate-audio.ts";
+import { finishAnimateVideo, normalizeAnimateFinish, type AnimateFinishConfig } from "./schedule/hot-compose.ts";
 import { panelFile, pythonCandidates } from "./comic/paths.ts";
 import { comfyDownload, comfyPrompt, comfyUploadImage, comfyWait, collectOutputs, modelPrompt } from "./comfy.ts";
 import { apiGraph, type GraphOptions } from "./comic/comfy.ts";
@@ -152,7 +154,7 @@ export async function runImage(job: Job, signal: AbortSignal) {
 
   const loras=(job.input.loras as LoraSpec[]|undefined)?.filter(l=>l.enabled!==false);
   const catalog=listLoras();for(const l of loras??[]){const a=catalog.find(a=>a.name===l.name);if(!a?.present||lib.model.version&&!a.compatibleWith(lib.model.version))throw Error('LoRA 缺失或与底模不兼容：'+l.name)}
-  const graphOpts: GraphOptions = { mode, denoise, loras };
+  const graphOpts: GraphOptions = { mode, denoise, loras, outputPrefix: 'workstation/single/image' };
   const reference = String(job.input.reference ?? "").trim();
   const mask = String(job.input.mask ?? "").trim();
 
@@ -182,12 +184,17 @@ export async function runImage(job: Job, signal: AbortSignal) {
   const files = collectOutputs(outputs);
   if (!files.length) throw new Error("ComfyUI 没有返回图片");
   const saved: string[] = [];
+  const comfyImages: { rel: string; sha256: string }[] = [];
   const dir = path.join(jobWorkDir(job.id), "output");
   for (const [index, file] of files.entries()) {
     const ext = path.extname(file.filename) || ".png";
     const name = `image-${index}${ext}`;
     const imagePath = path.join(dir, name);
     await comfyDownload(file, imagePath, signal);
+    if ((file.type ?? 'output') === 'output') {
+      comfyImages.push({ rel: path.posix.join(file.subfolder ?? '', file.filename),
+        sha256: createHash('sha256').update(fs.readFileSync(imagePath)).digest('hex') });
+    }
     writeImageOutputMetadata({
       job,
       imagePath,
@@ -206,7 +213,7 @@ export async function runImage(job: Job, signal: AbortSignal) {
   await updateJob(job.id, (current) => ({
     ...current,
     status: "succeeded",
-    output: { files: saved, seed, width, height },
+    output: { files: saved, seed, width, height, comfyImages },
   }));
 }
 
@@ -430,9 +437,27 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
     job.input.imageOverrides && typeof job.input.imageOverrides === "object"
       ? (job.input.imageOverrides as Record<string, string>)
       : stagedImageOverrides;
+  const pageMode = typeof job.input.pageMode === "boolean" ? job.input.pageMode : stagedPageMode;
+  const { spec: pageSpec } = loadSpec(specPath);
+  const selectedIds = new Set(panelIds);
+  const pageGroups = pageMode ? [...pageSpec.pages].sort((a, b) => a.page - b.page)
+    .filter(page => page.panels.some(id => selectedIds.has(id)))
+    .map(page => {
+      const filename = `page_${String(page.page).padStart(2, "0")}.png`;
+      const image = ["pages_video", "pages"].map(dir => path.join(path.dirname(specPath), dir, filename))
+        .find(file => fs.existsSync(file));
+      return { ...page, image };
+    }) : [];
+  const groupedIds = pageGroups.flatMap(page => page.panels);
+  const canPlayPages = pageGroups.length > 0 && pageGroups.every(page => page.image)
+    && groupedIds.length === panelIds.length && groupedIds.every((id, index) => id === panelIds[index]);
+  if (canPlayPages) transition = 0;
+  else if (pageMode) appendLog(job.id, "所选分格未组成完整的已拼漫画页，按分格播放");
   const audioCfg: AnimateAudioConfig = normalizeAudioConfig(
     (job.input.audio as AnimateAudioConfig | undefined) ?? DEFAULT_AUDIO,
   );
+  const finish = normalizeAnimateFinish(job.input.finish as AnimateFinishConfig | undefined);
+  const introOffset = finish?.intro?.enabled ? finish.intro.seconds : 0;
   const subtitleCfg: AnimateSubtitleConfig = normalizeSubtitleConfig(
     (job.input.subtitle as AnimateSubtitleConfig | undefined) ?? DEFAULT_SUBTITLE,
   );
@@ -544,23 +569,14 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
    */
   let videoClips = prepared.videos;
   let videoDurations = prepared.durations;
-  const pageMode = job.input.pageMode === true;
-  if (pageMode) {
+  if (canPlayPages) {
     try {
-      const { spec: pageSpec } = loadSpec(specPath);
-      // 视频用页优先取「无气泡版」（pages_video）；没有就退回带气泡的 pages
-      const projectDir = path.dirname(specPath);
-      const videoPagesDir = path.join(projectDir, "pages_video");
-      const pagesDir = fs.existsSync(path.join(videoPagesDir, "page_01.png")) ? videoPagesDir : path.join(projectDir, "pages");
-      const secondsOf = new Map<string, number>();
-      panelIds.forEach((id, i) => secondsOf.set(id, clipSeconds[i] ?? seconds));
-      const groups = pageSpec.pages
-        .map((page: { page: number; panels: string[] }) => {
-          const image = path.join(pagesDir, `page_${String(page.page).padStart(2, "0")}.png`);
-          const secs = page.panels.reduce((sum: number, id: string) => sum + (secondsOf.get(id) ?? 0), 0);
-          return { page: page.page, image, seconds: Number(secs.toFixed(3)) };
-        })
-        .filter((group: { page: number; image: string; seconds: number }) => group.seconds > 0 && fs.existsSync(group.image));
+      const secondsOf = new Map(panelIds.map((id, index) => [id, prepared.durations[index] ?? seconds]));
+      const groups = pageGroups.map(page => ({
+        page: page.page,
+        image: page.image!,
+        seconds: page.panels.reduce((sum, id) => sum + (secondsOf.get(id) ?? 0), 0),
+      }));
       if (groups.length >= 1) {
         const pageDir = path.join(clipsDir, "pages");
         fs.mkdirSync(pageDir, { recursive: true });
@@ -598,7 +614,7 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
               "--model-dir",
               modelDir,
               ...(canvasW && canvasH ? ["--canvas", `${canvasW}x${canvasH}`, "--band", String(canvasBand)] : []),
-              ...(prev ? ["--flip-from", prev, "--flip-seconds", String(Math.max(0.2, num(job.input.flipSeconds, 0.35)))] : []),
+              ...(prev && flipSeconds > 0 ? ["--flip-from", prev, "--flip-seconds", String(flipSeconds)] : []),
             ],
             { cwd: path.dirname(script), env: motionEnv() },
             signal,
@@ -614,6 +630,7 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
         appendLog(job.id, "WARN: 页图不全，退回按格播放");
       }
     } catch (pageErr) {
+      await throwIfAborted(signal);
       appendLog(job.id, `WARN: 页模式失败，退回按格播放：${pageErr instanceof Error ? pageErr.message : String(pageErr)}`);
     }
   }
@@ -652,8 +669,8 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
       path.join(subDir, "cues.json"),
       JSON.stringify(
         cues.map((cue) => ({
-          start: Number(cue.absStart.toFixed(3)),
-          end: Number(cue.absEnd.toFixed(3)),
+          start: Number((cue.absStart + introOffset).toFixed(3)),
+          end: Number((cue.absEnd + introOffset).toFixed(3)),
           speaker: cue.speakerName ?? "",
           zh: cue.zh ?? "",
           text: cue.text ?? "",
@@ -684,7 +701,7 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
     subtitleMeta = {
       burned: result.burned.length,
       skipped: result.skipped,
-      cues: result.burned.map((c) => ({ start: c.absStart, end: c.absEnd, text: c.text })),
+      cues: result.burned.map((c) => ({ start: c.absStart + introOffset, end: c.absEnd + introOffset, text: c.text })),
     };
     // 验收抽帧：取两条有字幕的中点
     const framesDir = path.join(outDir, "frames");
@@ -728,7 +745,7 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
 
   const projectOut = path.join(projectDir, "animate");
 
-  const totalSec =
+  let totalSec =
     prepared.durations.reduce((a, b) => a + b, 0) - Math.max(0, prepared.videos.length - 1) * transition;
 
   const bgmCfg: BgmConfig = normalizeBgm((job.input.bgm as BgmConfig | undefined) ?? DEFAULT_BGM);
@@ -754,6 +771,27 @@ export async function runAnimate(job: Job, signal: AbortSignal) {
       fs.copyFileSync(bgmPath, bookPath);
       bgmMeta = { ...bgmMeta, applied: true };
     }
+  }
+
+  if (finish && (finish.intro?.enabled || finish.outro?.enabled || finish.words?.on || finish.sfx)) {
+    await throwIfAborted(signal);
+    const finalPath = path.join(outDir, "animate.finished.mp4");
+    const byId = new Map(pageSpec.panels.map(panel => [panel.id, panel.scene ?? ""]));
+    const firstPanels = new Set(pageSpec.pages.map(page => page.panels.find(id => selectedIds.has(id))));
+    totalSec += await finishAnimateVideo({
+      mainVideo: bookPath,
+      outVideo: finalPath,
+      workDir: path.join(outDir, "finish"),
+      title: pageSpec.title || project,
+      config: finish,
+      durations: prepared.durations,
+      scenes: panelIds.map(id => byId.get(id) ?? ""),
+      pageStarts: panelIds.map(id => firstPanels.has(id)),
+      transition,
+      log: message => appendLog(job.id, message),
+    });
+    await throwIfAborted(signal);
+    fs.copyFileSync(finalPath, bookPath);
   }
 
   fs.mkdirSync(projectOut, { recursive: true });

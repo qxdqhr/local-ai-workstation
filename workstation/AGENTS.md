@@ -14,6 +14,10 @@ npm run build              # Next 构建
 
 改了界面再加一条：`node tests/acceptance-20261120-browser.mjs`（真浏览器点主流程，**控制台报错即失败**）。
 
+| 规则 | 由什么拦住 |
+| --- | --- |
+| 后台刷新必须保留已加载的较早作业、预览和分页位置 | `node tests/recent-jobs-pagination-browser.mjs` |
+
 ## 测试夹具（esbuild stub）的两个坑
 
 1. **stub 是按「相对路径」匹配的，会误伤同名的深层模块。**

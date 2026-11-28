@@ -5,7 +5,8 @@ import { RotateCw, Undo2, History } from 'lucide-react';
 import { api } from '../api';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ImageLightbox, type LightboxImage } from "../image-lightbox";
-import { DialogueEditor } from "./comic-fields.tsx";
+import type { DialogueDefaults } from '@ws/core/comic/types';
+import { DialogueDefaultsFields, DialogueEditor } from "./comic-fields.tsx";
 import type { Dialogue } from "./comic-fields.tsx";
 import { atFromCenter, dragResult, followOrigin, followTransform, normFromLocal, resizeAboutCenter, resizeBox } from "./dialogue-drag.ts";
 import type { Point, ResizeEdge } from "./dialogue-drag.ts";
@@ -28,6 +29,7 @@ export interface PanelState {
   unfilled: boolean;
   seed: number | string | null;
   dialogue: Dialogue[];
+  dialogueDefaults?: DialogueDefaults;
   /** 本格的人设段覆盖；空 = 用全篇/词库 */
   persona: string;
   negative: string;
@@ -391,6 +393,7 @@ export function PanelDetail({
   persona,
   characters,
   legacyLoraActive = false,
+  projectDialogueDefaults,
   onEdit,
   onSeed,
   onSeedRandom,
@@ -414,6 +417,7 @@ export function PanelDetail({
   persona?: { positive: string; negative: string };
   characters?: { id: string; name: string; referenceIds?: string[] }[];
   legacyLoraActive?: boolean;
+  projectDialogueDefaults?: DialogueDefaults;
   onEdit: (patch: Partial<PanelState>) => void;
   onSeed: (value: string) => void;
   onSeedRandom: () => void;
@@ -437,6 +441,9 @@ export function PanelDetail({
 }) {
   // 这一格自己的种子（null = 继承全篇）。注意不要显示继承来的值 ——
   // 显示了会被当成「本格独立种子」在保存时写死，继承关系就丢了。
+  const effectiveDialogueDefaults = { ...projectDialogueDefaults, ...Object.fromEntries(
+    Object.entries(panel.dialogueDefaults ?? {}).filter(([, value]) => value !== undefined),
+  ) };
   const ownSeed = panel.seed === null || panel.seed === undefined ? "" : String(panel.seed);
   // 对白落点示意图的开关。默认开着：坐标是 0~1 的比例，纯看数字猜不出画在哪。
   const [showBubbles, setShowBubbles] = useState(true);
@@ -597,6 +604,7 @@ export function PanelDetail({
               <BubblePreview
                 panel={panel}
                 visible={showBubbles}
+                defaults={effectiveDialogueDefaults}
                 onDialogue={onDialogue}
                 display={display}
                 project={project}
@@ -618,6 +626,7 @@ export function PanelDetail({
                 <BubblePreview
                   panel={panel}
                   visible={showBubbles}
+                  defaults={effectiveDialogueDefaults}
                   onDialogue={() => {}}
                   display={display ? null : takes[0].id}
                   readOnly
@@ -795,6 +804,7 @@ export function PanelDetail({
           </details>
         ) : null}
 
+        <DialogueDefaultsFields panel value={panel.dialogueDefaults ?? {}} onChange={dialogueDefaults => onEdit({ dialogueDefaults })} />
         <DialogueBlock dialogue={panel.dialogue} onChange={onDialogue} />
       </div>
       {lightbox ? <ImageLightbox image={lightbox} onClose={() => setLightbox(null)} /> : null}
@@ -905,6 +915,7 @@ interface ShotState {
 }
 function BubblePreview({
   panel,
+  defaults,
   visible,
   onDialogue,
   display,
@@ -914,6 +925,7 @@ function BubblePreview({
   onFullscreen,
 }: {
   panel: PanelState;
+  defaults: DialogueDefaults;
   visible: boolean;
   onDialogue: (next: Dialogue[]) => void;
   /**
@@ -955,12 +967,14 @@ function BubblePreview({
    *     （移动是精确的，缩放会略微拉伸文字，松手后立刻换成真图）；
    *   · 松手、改文字、改开关时再请求，带 250ms 防抖，且只认最后一次响应。
    */
-  const dlgKey = JSON.stringify(panel.dialogue);
+  const dlgKey = JSON.stringify({ defaults, dialogue: panel.dialogue });
   const shotSeq = useRef(0);
   /*
    * 最新一份 panel 的引用：松手时要把**当前**对白发出去，
    * 而事件回调闭包里的 panel 可能还是上一次渲染的那份（拖动刚结束、React 还没重渲染）。
    */
+  const defaultsRef = useRef(defaults);
+  defaultsRef.current = defaults;
   const panelRef = useRef(panel);
   panelRef.current = panel;
 
@@ -974,7 +988,7 @@ function BubblePreview({
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ panelId: panel.id, dialogue: panelRef.current.dialogue }),
+            body: JSON.stringify({ panelId: panel.id, defaults: defaultsRef.current, dialogue: panelRef.current.dialogue }),
           },
         );
         const data = (await res.json()) as { error?: string; shots?: BubbleShot[] };
@@ -1196,7 +1210,7 @@ function BubblePreview({
      * 用 setTimeout(0) 而不是直接调：等 React 把最后一帧的拖动结果刷进 state，
      * panelRef 里才是真正的最新值。
      */
-    window.setTimeout(() => void loadShot(JSON.stringify(panelRef.current.dialogue)), 0);
+    window.setTimeout(() => void loadShot(JSON.stringify({ defaults: defaultsRef.current, dialogue: panelRef.current.dialogue })), 0);
   }
 
   const overlaid = visible && box.width > 0;

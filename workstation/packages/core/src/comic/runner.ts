@@ -314,9 +314,11 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
         inputImage?: string;
         maskImage?: string;
         denoise?: number;
+        outputPrefix: string;
         loras?: typeof compiled.loras;
       } = {
         mode: gen.mode,
+        outputPrefix: "comic/project/panel",
         denoise: gen.denoise,
         // 解析好的 LoRA（含逐格强度缩放与触发词）—— 不传就会退回库级配置，
         // 于是逐格缩放静默失效
