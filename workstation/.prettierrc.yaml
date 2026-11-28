@@ -1,0 +1,18 @@
+# 统一格式（2026-11-20）：之前没有配置文件，行尾/引号/缩进全靠手气。
+# 只负责「排版」，不参与 lint 规则判断。
+semi: true
+singleQuote: true
+trailingComma: all
+printWidth: 120
+tabWidth: 2
+endOfLine: lf
+
+# 生成物与第三方目录不格式化
+ignore:
+  - 'node_modules'
+  - 'packages/plugin/dist'
+  - 'packages/plugin/.build'
+  - 'packages/web/.next'
+  - 'data'
+  - 'tests/review-evidence'
+  - 'scripts/*.mjs.bak'

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "root": "D:\\Local_AI",
+  "workstation": "D:\\Local_AI\\workstation",
+  "device": "cuda:0",
+  "services": {
+    "comfyui": {
+      "port": 8188,
+      "enabled": true
+    },
+    "indextts": {
+      "port": 7860,
+      "enabled": true
+    },
+    "indextts-worker": {
+      "port": 7861,
+      "enabled": true
+    },
+    "rvc": {
+      "port": 7865,
+      "enabled": true
+    },
+    "uvr": {
+      "port": 9873,
+      "enabled": true
+    },
+    "gptsovits": {
+      "port": 9874,
+      "enabled": true
+    }
+  },
+  "download": {
+    "proxy": "",
+    "hfEndpoint": "https://hf-mirror.com",
+    "concurrency": 2
+  },
+  "ui": {
+    "locale": "zh-CN"
+  },
+  "fonts": [
+    "C:\\Windows\\Fonts\\msyhbd.ttc"
+  ],
+  "condaEnvs": [
+    "D:\\anaconda3\\envs"
+  ],
+  "dub": {
+    "apiPort": 9880
+  }
+}

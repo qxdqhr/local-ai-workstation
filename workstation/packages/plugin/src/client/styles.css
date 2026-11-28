@@ -1,0 +1,23 @@
+/*
+ * 插件壳的样式入口：样式本体住在 @ws/ui，两个壳共用同一份。
+ *
+ * 这里不写任何规则，只转发。要加规则请改 packages/ui/src/styles.css。
+ */
+
+@import "../../../ui/src/styles.css";
+
+/* DSH compatibility belongs to the plugin, never to the shared UI. */
+.ws-app, .ws-scope {
+  --ws-bg: var(--dsw-alias-bg-base);
+  --ws-surface: var(--dsw-alias-bg-layer-1);
+  --ws-raised: var(--dsw-alias-bg-layer-2);
+  --ws-border: var(--dsw-alias-border-l1);
+  --ws-border-strong: var(--dsw-alias-border-l2);
+  --ws-text: var(--dsw-alias-label-primary);
+  --ws-dim: var(--dsw-alias-label-secondary);
+  --ws-idle: var(--dsw-alias-state-idle-primary);
+  --ws-ok: var(--dsw-alias-state-success-primary);
+  --ws-bad: var(--dsw-alias-state-error-primary);
+  --ws-warn: var(--dsw-alias-state-warn-primary);
+  --ws-brand: var(--dsw-alias-brand-primary);
+}

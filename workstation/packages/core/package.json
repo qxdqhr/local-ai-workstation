@@ -1,0 +1,11 @@
+{
+  "name": "@ws/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local_AI 工作站引擎：作业队列、服务启停、漫画/有声/Live2D/脚本流水线。零第三方依赖。",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  }
+}

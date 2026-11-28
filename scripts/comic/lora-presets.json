@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "0280b6b4-0f5a-41c9-a130-8b7cfdb8159f",
+      "name": "鬼针草平涂高完成度RL",
+      "modelVersion": "anima-v1.0",
+      "revision": 2,
+      "note": "",
+      "loras": [
+        {
+          "name": "anima-highres-aesthetic-boost.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": ""
+        },
+        {
+          "name": "anima-rl-v0.1.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": ""
+        },
+        {
+          "name": "habeli_flat_style_v4.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": ""
+        },
+        {
+          "name": "鬼针草2.safetensors",
+          "strength_model": 0.6,
+          "strength_clip": 0.6,
+          "enabled": true,
+          "trigger": "@m8style"
+        }
+      ],
+      "updatedAt": "2026-10-28T16:16:26.211Z",
+      "tags": [
+        "classroom",
+        "daily"
+      ]
+    },
+    {
+      "id": "1c8ed535-ae8b-4c89-b515-516657630376",
+      "name": "新组合",
+      "modelVersion": "anima-v1.0",
+      "revision": 3,
+      "note": "",
+      "loras": [
+        {
+          "name": "sagging-anima-v4.1.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": "breasts apart"
+        },
+        {
+          "name": "irvinetope_lora.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": "@irvinetope"
+        },
+        {
+          "name": "habeli_flat_style_v4.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": ""
+        }
+      ],
+      "updatedAt": "2026-10-28T16:30:54.002Z"
+    },
+    {
+      "id": "295728a6-b4d9-4cd2-b1ad-9d89db6908b5",
+      "name": "美学构图+0mut4ts 画风+麻生 / asabu202 画风",
+      "modelVersion": "anima-v1.0",
+      "revision": 1,
+      "note": "",
+      "loras": [
+        {
+          "name": "Aesthetic compositionV0.8.safetensors",
+          "strength_model": 1,
+          "strength_clip": 1,
+          "enabled": true,
+          "trigger": "masterpiece, best quality, very aesthetic"
+        },
+        {
+          "name": "anima_0mut4ts_v1.0-epoch32.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": "@0mut4ts"
+        },
+        {
+          "name": "asou(asabu202)_style_lora.safetensors",
+          "strength_model": 0.8,
+          "strength_clip": 0.8,
+          "enabled": true,
+          "trigger": "@asabu202"
+        }
+      ],
+      "updatedAt": "2026-10-28T16:27:21.449Z",
+      "tags": [
+        "night",
+        "dramatic"
+      ]
+    }
+  ]
+}

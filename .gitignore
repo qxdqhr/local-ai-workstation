@@ -1,0 +1,133 @@
+# ─────────────────────────────────────────────────────────────
+# 仓库只收「代码 + 脚本 + 文档 + 项目定义」。
+# 模型权重、ComfyUI 本体、生成出的图片产物一律不入库。
+# ─────────────────────────────────────────────────────────────
+#
+# 个人运行配置不入库；新机器用 config.example.json 复制一份。
+/config.json
+
+# ⚠️ 顺序很重要：git 取**最后一条匹配**的规则。
+#    所以「全局按扩展名排除」必须写在「projects 定义放回」之前，
+#    否则那条 `!/projects/**/*.json` 之后任何更窄的排除
+#    （例如 projects/**/panels/*.png）都会把它盖掉，
+#    表现为已经入库的文件被判定成「已删除」。这个坑踩过一次。
+
+# LOCAL_AI 下只有这几个目录整体入库；其余（models/tools/agent/cache/work）
+# 是权重、第三方程序、缓存，本就不该进 git。
+/*/
+!/workstation/
+!/scripts/
+!/docs/
+!/projects/
+
+# ── 全局产物规则（必须在 projects 细则之前）──────────────────
+# 生成的图片、打包产物、权重、音频与旋律中间产物
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.zip
+*.psd
+*.safetensors
+*.ckpt
+*.wav
+*.mp3
+*.flac
+*.npy
+*.npz
+*.mid
+*.midi
+*.vpr
+*.vsqx
+*.ustx
+# 改配置前留的原文备份，本地回退用
+*.bak
+
+# ── projects：定义入库，产物排除 ──────────────────────────────
+#
+# comic.json / fixes.json / layout.json / panels/run_log.json 是
+# 「这部漫画是什么」的源码：改了哪一格的剧情、锁了哪个种子、换过什么风格，
+# 都该有一次记录。而 panels/*.png、pages/*.png、contact_sheet.png、
+# exports/*.zip 是跑出来的。
+projects/**
+# 历史版本归档：全是 png，每次重跑都会新增，最不该进仓库
+projects/**/.takes/
+# 生成过程用的暂存目录（音频/旋律那条线）
+projects/**/_*/
+# 复现凭据：含种子与完整提示词，但属产物
+projects/**/*.prompt.txt
+projects/melody/**/lyric-map.txt
+
+# 定义文件放回（**必须最后**，见文件开头的顺序说明）
+!/projects/**/
+!/projects/**/*.json
+
+# 运行期状态：记录的是这台机器上的 PID / 端口 / 日志，换个环境就没意义
+workstation/data/launcher-runs.json
+workstation/data/launcher-ports.json
+workstation/data/logs/
+workstation/data/jobs/
+
+# 依赖与构建缓存
+node_modules/
+.next/
+out/
+build/
+__pycache__/
+*.pyc
+*.tsbuildinfo
+
+# Windows 快捷方式：内容是本机绝对路径，换台机器就成了坏链接
+*.lnk
+# 提交信息临时文件（用 git commit -F 传中文时产生）
+.git-msg-*.txt
+
+# 266MB 的训练项目留在原地，不入库。必须写在 projects 放行规则之后。
+projects/comic/hanami_training_8p/
+
+# 运行日志
+scripts/restart-dsh.log
+
+# Local authentication secrets
+/workstation/data/secrets/
+
+# User-owned prompt library (documentation is versioned)
+/workstation/data/prompts/*
+!/workstation/data/prompts/README.md
+
+# 漫画/项目产物：体积大，可由 comic.json 重新生成
+projects/comic/*/panels/
+projects/comic/*/.thumbs/
+projects/comic/*/runs/
+projects/comic/*/*.bak
+projects/comic/*/*.bak-*
+projects/comic/*/*.log
+projects/comic/*/gen.log
+work/dl/
+work/logs/
+work/loras/
+work/loras-index.json
+work/lora-scout-state.json
+
+# 构建产物与备份
+workstation/packages/plugin/dist/
+workstation/.lora-update-backups/
+workstation/*.log
+workstation/codex_*
+.workstation-web.lock
+
+# ── 运行时状态与本地副本（2026-11-20 补） ─────────────────────
+# 代理节点库副本：含服务器地址与 UUID，只在本地
+/guindb*.db
+# 工作站运行时数据（计划状态、投稿记录、备份）不入库；词条库有单独规则
+/workstation/data/schedule/
+/workstation/data/schedule-*.json
+/workstation/data/publish/
+/workstation/data/comfy-output/
+# 验收/评审截图（*.png 全局已排除，这里连目录一起挡掉）
+/workstation/tests/review-evidence/
+# 代理测速/挑选的中间结果（含节点地址，只有本地有用）
+/xray-*.json
+# 单次作业产物（图 + 元数据）不入库：每次跑都会新增，属生成物（2026-11-20）
+/projects/simple/jobs/
