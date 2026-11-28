@@ -50,6 +50,13 @@ check(
   ],
 );
 check("没入页的格", unplacedPanels(spec), ["p99"]);
+const styled = structuredClone(spec);
+styled.dialogueDefaults = { font_size: 28, font_family: "songti", bubble_style: "ellipse" };
+styled.panels[1].dialogueDefaults = { font_size: 20, bubble_style: "box" };
+styled.panels[1].dialogue![0].bubble_style = "burst";
+check("配音气泡优先级：单句 > 分格 > 全局，页内追加对白同样继承",
+  buildCues(styled).filter(cue => cue.panel === "p02")[0].bubbles.map(b => [b.bubble_style, b.font_size, b.font_family]),
+  [["burst", 20, "songti"], ["box", 20, "songti"]]);
 
 const spoken = cues.find((cue) => cue.panel === "p02" && cue.index === 0) as Cue;
 const binding: DubBinding = { panel: "p02", index: 0, text: "原句", speaker: "ume" };

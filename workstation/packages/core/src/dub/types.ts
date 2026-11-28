@@ -1,4 +1,4 @@
-import type { BubbleKind } from "../comic/types.ts";
+import type { BubbleKind, Dialogue } from "../comic/types.ts";
 
 export type DubMode = "bubble" | "subtitle";
 
@@ -48,13 +48,8 @@ export interface WeightChoice {
   label: string;
 }
 
-export interface CueBubble {
+export interface CueBubble extends Omit<Dialogue, "kind"> {
   kind: BubbleKind;
-  text: string;
-  at?: [number, number];
-  size?: [number, number];
-  tail?: [number, number];
-  zh?: string;
 }
 
 /** 成片时间轴上的一次出现。同一格可以在不同页各出现一次。 */

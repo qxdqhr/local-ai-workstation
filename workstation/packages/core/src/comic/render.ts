@@ -266,10 +266,11 @@ export async function previewPanel(options: {
   run?: string | null;
   panelId: string;
   dialogue: unknown;
+  defaults?: unknown;
 }): Promise<PreviewResult> {
   const { specPath, dir } = viewOf(options.project, options.run);
   const tmp = path.join(os.tmpdir(), `comic-preview-${process.pid}-${Date.now()}.json`);
-  fs.writeFileSync(tmp, JSON.stringify(options.dialogue ?? []), "utf8");
+  fs.writeFileSync(tmp, JSON.stringify({ dialogue: options.dialogue ?? [], defaults: options.defaults }), "utf8");
   try {
     const { stdout } = await execFileAsync(
       resolvePython(),

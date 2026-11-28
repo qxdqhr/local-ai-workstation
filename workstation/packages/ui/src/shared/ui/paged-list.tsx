@@ -1,29 +1,12 @@
 "use client";
 
-/**
- * 分页列表（2026-11-19）。
- *
- * 四个项目列表（脚本 / 漫画 / 漫画配音 / 动画）原来是一整条可滚动的长列表，
- * 项目一多就得一直滚。这里统一成：**列表本身不滚动**，按窗口高度算每页行数，
- * 只渲染当前页；底部翻页条 + 顶部搜索框。
- *
- * 用法：
- *   <PagedList
- *     items={rows}
- *     rowHeight={64}
- *     searchText={(row) => `${row.name} ${row.title ?? ''}`}
- *     searchPlaceholder="搜索项目名或标题"
- *     renderRow={(row) => <.../>}
- *   />
- */
-
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pin } from 'lucide-react';
 import { Button, Input } from '../../primitives';
+import { useSectionActive } from '../../app/section-active';
 
 export interface PagedListProps<T> {
   items: T[];
-  /** 单行高度（px），默认 64 —— 与四个列表页的行高一致 */
-  rowHeight?: number;
   /** 搜索用的文本（不区分大小写） */
   searchText?: (item: T) => string;
   searchPlaceholder?: string;
@@ -34,95 +17,183 @@ export interface PagedListProps<T> {
   noMatch?: ReactNode;
   /** 头部额外内容（放在搜索框右边） */
   extra?: ReactNode;
+  projectId?: (item: T) => string;
+  scrollKey?: string;
 }
 
-const MIN_ROWS = 4;
-const CHROME = 190; // 搜索行 + 翻页条 + 上下留白
+const BATCH_SIZE = 50;
+const listPositions = new Map<string, { top: number; keyword: string; limit: number }>();
+const cardGrid = { gridTemplateColumns: "repeat(auto-fill, minmax(min(290px, 100%), 1fr))" };
+const PROJECT_PINS_KEY = 'ws:project-pins:shared';
+const PROJECT_PINS_EVENT = 'ws:project-pins-updated';
+const LEGACY_PIN_SECTIONS = ['script', 'comic', 'dub', 'animate'];
+let sessionPins: string[] = [];
+
+function parsePins(value: string | null): string[] {
+  try {
+    const saved: unknown = JSON.parse(value ?? '[]');
+    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function readPins(): string[] {
+  try {
+    const shared = localStorage.getItem(PROJECT_PINS_KEY);
+    if (shared !== null) {
+      sessionPins = parsePins(shared);
+      return sessionPins;
+    }
+    const migrated = [...new Set(LEGACY_PIN_SECTIONS.flatMap(section =>
+      parsePins(localStorage.getItem(`ws:project-pins:${section}`))))];
+    sessionPins = migrated.length ? migrated : sessionPins;
+    localStorage.setItem(PROJECT_PINS_KEY, JSON.stringify(sessionPins));
+  } catch { /* Session state stays available when storage is blocked. */ }
+  return sessionPins;
+}
 
 export function PagedList<T>({
   items,
-  rowHeight = 64,
   searchText,
   searchPlaceholder = '搜索',
   renderRow,
   empty = '还没有项目。',
   noMatch = '没有匹配的项目。',
   extra,
+  projectId,
+  scrollKey,
 }: PagedListProps<T>) {
-  const [keyword, setKeyword] = useState('');
-  const [page, setPage] = useState(1);
-  const [rowsPerPage, setRowsPerPage] = useState(8);
-  const boxRef = useRef<HTMLDivElement>(null);
+  const [position] = useState(() => {
+    if (!scrollKey) return { top: 0, keyword: '', limit: BATCH_SIZE };
+    const saved = listPositions.get(scrollKey) ?? { top: 0, keyword: '', limit: BATCH_SIZE };
+    listPositions.set(scrollKey, saved);
+    return saved;
+  });
+  const [keyword, setKeyword] = useState(position.keyword);
+  const [visibleLimit, setVisibleLimit] = useState(position.limit);
+  const listRef = useRef<HTMLDivElement>(null);
+  const active = useSectionActive();
+  const [pinned, setPinned] = useState<string[]>([]);
+  const pinsEnabled = Boolean(projectId);
 
-  // 按窗口高度算每页行数：窗口变了就重算（行数只增不减会影响「不滚动」，所以用容器高度更准）
   useEffect(() => {
-    const compute = () => {
-      const height = boxRef.current?.clientHeight ?? window.innerHeight;
-      const next = Math.max(MIN_ROWS, Math.floor((height - CHROME) / rowHeight));
-      setRowsPerPage(next);
+    if (!pinsEnabled) return;
+    const sync = () => setPinned(sessionPins);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === PROJECT_PINS_KEY || event.key === null) {
+        sessionPins = parsePins(event.newValue);
+        setPinned(sessionPins);
+      }
     };
-    compute();
-    window.addEventListener('resize', compute);
-    return () => window.removeEventListener('resize', compute);
-  }, [rowHeight]);
+    setPinned(readPins());
+    window.addEventListener(PROJECT_PINS_EVENT, sync);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener(PROJECT_PINS_EVENT, sync);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [pinsEnabled]);
 
-  const filtered = useMemo(() => {
+  useLayoutEffect(() => {
+    const frame = listRef.current?.closest<HTMLElement>('[data-list-scroll-frame]');
+    if (!scrollKey || !frame || !active) return;
+    const save = () => {
+      if (frame.getClientRects().length) position.top = frame.scrollTop;
+    };
+    const restore = requestAnimationFrame(() => {
+      frame.scrollTop = position.top;
+      frame.addEventListener('scroll', save, { passive: true });
+    });
+    return () => {
+      cancelAnimationFrame(restore);
+      frame.removeEventListener('scroll', save);
+    };
+  }, [active, position, scrollKey]);
+
+  function togglePin(id: string) {
+    const current = sessionPins;
+    sessionPins = current.includes(id) ? current.filter(value => value !== id) : [id, ...current];
+    try { localStorage.setItem(PROJECT_PINS_KEY, JSON.stringify(sessionPins)); } catch { /* Session state still works. */ }
+    window.dispatchEvent(new Event(PROJECT_PINS_EVENT));
+  }
+
+  const matching = useMemo(() => {
     const text = keyword.trim().toLowerCase();
-    if (!text || !searchText) return items;
-    return items.filter((item) => searchText(item).toLowerCase().includes(text));
+    return items.filter(item => !text || !searchText || searchText(item).toLowerCase().includes(text));
   }, [items, keyword, searchText]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * rowsPerPage;
-  const slice = filtered.slice(start, start + rowsPerPage);
+  const pinRank = new Map(pinned.map((id, index) => [id, index]));
+  const pinnedItems = projectId ? matching.filter(item => pinRank.has(projectId(item)))
+    .sort((a, b) => pinRank.get(projectId(a))! - pinRank.get(projectId(b))!) : [];
+  const regularItems = projectId ? matching.filter(item => !pinRank.has(projectId(item))) : matching;
+  const visibleItems = regularItems.slice(0, visibleLimit);
+  const remaining = regularItems.length - visibleItems.length;
 
-  useEffect(() => {
-    setPage(1);
-  }, [keyword, rowsPerPage]);
+  function projectRow(item: T, index: number, isPinned = false) {
+    const id = projectId?.(item);
+    return (
+      <li key={id ?? index} className="flex min-w-0 items-start gap-2 rounded-lg border border-ws-border bg-ws-surface px-3 py-3">
+        {id === undefined ? renderRow(item) : <>
+          <button type="button" className={`grid size-8 shrink-0 place-items-center rounded hover:bg-ws-raised ${isPinned ? 'text-ws-text' : 'text-ws-dim'}`}
+            aria-pressed={isPinned} aria-label={`${isPinned ? '取消置顶' : '置顶项目'} ${id}`}
+            title={isPinned ? '取消置顶' : '置顶项目'} onClick={() => togglePin(id)}>
+            <Pin size={16} fill={isPinned ? 'currentColor' : 'none'} aria-hidden="true" />
+          </button>
+          <div className="min-w-0 flex-1">{renderRow(item)}</div>
+        </>}
+      </li>
+    );
+  }
 
   return (
-    <div ref={boxRef} className="flex min-h-0 flex-1 flex-col gap-3">
+    <div ref={listRef} className="flex min-h-0 flex-1 flex-col gap-3">
       {searchText ? (
         <div className="flex flex-wrap items-center gap-2">
           <div className="w-[260px]">
-            <Input value={keyword} onChange={(event: { target: { value: string } }) => setKeyword(event.target.value)} placeholder={searchPlaceholder} />
+            <Input value={keyword} onChange={event => {
+              position.keyword = event.target.value;
+              position.limit = BATCH_SIZE;
+              position.top = 0;
+              const frame = listRef.current?.closest<HTMLElement>('[data-list-scroll-frame]');
+              if (frame) frame.scrollTop = 0;
+              setKeyword(position.keyword);
+              setVisibleLimit(position.limit);
+            }} placeholder={searchPlaceholder} />
           </div>
           <span className="text-xs text-ws-dim">
-            {filtered.length} 个 · 每页 {rowsPerPage} 行
+            共 {items.length} 个项目{keyword.trim() ? ` · 匹配 ${matching.length} 个` : ""} · 已显示 {visibleItems.length + pinnedItems.length} 个
           </span>
           {extra}
         </div>
       ) : null}
 
-      {!items.length ? (
-        <p className="m-0 text-sm text-ws-dim">{empty}</p>
-      ) : !filtered.length ? (
-        <p className="m-0 text-sm text-ws-dim">{noMatch}</p>
-      ) : (
-        <>
-          <ul className="m-0 min-h-0 list-none divide-y divide-ws-border overflow-hidden border-y border-ws-border p-0">
-            {slice.map((item, index) => (
-              <li key={start + index} style={{ height: rowHeight }} className="flex items-center">
-                {renderRow(item)}
-              </li>
-            ))}
+      {pinnedItems.length ? (
+        <section aria-label="已置顶" className="shrink-0">
+          <h2 className="m-0 pb-1 text-sm font-medium">已置顶 · {pinnedItems.length}</h2>
+          <ul style={cardGrid} className="m-0 grid list-none gap-3 p-0">
+            {pinnedItems.map((item, index) => projectRow(item, index, true))}
           </ul>
-          {totalPages > 1 ? (
-            <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-ws-dim">
-              <Button disabled={safePage <= 1} onClick={() => setPage(safePage - 1)}>
-                上一页
-              </Button>
-              <span className="tabular-nums">
-                第 {safePage} / {totalPages} 页
-              </span>
-              <Button disabled={safePage >= totalPages} onClick={() => setPage(safePage + 1)}>
-                下一页
-              </Button>
-            </div>
-          ) : null}
-        </>
-      )}
+        </section>
+      ) : null}
+
+      {!items.length ? <p className="m-0 text-sm text-ws-dim">{empty}</p> : null}
+      {items.length > 0 && !matching.length ? <p className="m-0 text-sm text-ws-dim">{noMatch}</p> : null}
+      {visibleItems.length ? (
+        <ul style={cardGrid} className="m-0 grid list-none gap-3 p-0">
+          {visibleItems.map((item, index) => projectRow(item, index))}
+        </ul>
+      ) : null}
+      {remaining > 0 ? (
+        <div className="flex justify-center py-2">
+          <Button onClick={() => {
+            position.limit = visibleLimit + BATCH_SIZE;
+            setVisibleLimit(position.limit);
+          }}>
+            加载更多（{Math.min(BATCH_SIZE, remaining)} 个）
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

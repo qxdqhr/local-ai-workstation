@@ -128,13 +128,9 @@ return null;
 }
 
 export function validateCharacterLibPatch(patch: Partial<CharacterLibPlan>): string | null {
-  if (patch.weeklyDay != null) {
-    const day = Number(patch.weeklyDay);
-    if (!Number.isInteger(day) || day < 1 || day > 7) return 'weeklyDay 必须是 1~7（1=周一）';
-  }
-  if (patch.weeklyTime != null) {
-    const text = String(patch.weeklyTime).trim();
-    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(text)) return 'weeklyTime 必须是 HH:mm';
+  if (patch.dailyAt != null) {
+    const text = String(patch.dailyAt).trim();
+    if (!/^([01]\d|2[0-3]):([0-5]\d)$/.test(text)) return 'dailyAt 必须是 HH:mm';
   }
   return null;
 }

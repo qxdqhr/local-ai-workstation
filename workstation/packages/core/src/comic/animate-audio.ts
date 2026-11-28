@@ -341,6 +341,11 @@ export async function preparePanelAudios(options: {
         }
 
         if (wav) {
+          if (audio.speed && audio.speed !== 1) {
+            const adjusted = path.join(workDir, `${panelId}_tempo_${lineNo}.wav`);
+            await runFfmpeg(["-y", "-i", wav, "-filter:a", `atempo=${audio.speed}`, "-c:a", "pcm_s16le", adjusted]);
+            wav = adjusted;
+          }
           if (lineNo > 0 && audio.gapSeconds > 0) {
             const gap = path.join(workDir, `${panelId}_gap_${lineNo}.wav`);
             await makeSilence(gap, audio.gapSeconds);

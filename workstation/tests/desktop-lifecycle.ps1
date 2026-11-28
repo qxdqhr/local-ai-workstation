@@ -120,6 +120,7 @@ export function currentGpuLease() {
     } 'Desktop ownership title is missing.'
     $menu = [DesktopWindow]::GetSubMenu([DesktopWindow]::GetMenu($window), 0)
     if ([DesktopWindow]::GetMenuItemID($menu, 5) -eq [uint32]::MaxValue) { throw 'Administrator restart command is missing.' }
+    if ([DesktopWindow]::GetMenuItemID($menu, 6) -eq [uint32]::MaxValue) { throw 'Stop background workstation command is missing.' }
     Wait-Result {
         try { (Invoke-RestMethod "http://127.0.0.1:$debugPort/json/list" -TimeoutSec 2) | Where-Object url -like "$origin/*" } catch {}
     } 'WebView2 did not navigate to the workstation.' | Out-Null

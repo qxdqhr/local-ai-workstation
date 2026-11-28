@@ -49,6 +49,13 @@ DEFAULT_FONTS = [
     "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
     "/usr/share/fonts/truetype/arphic/uming.ttc",
 ]
+WINDOWS_BUBBLE_FONTS = {
+    "yahei": "msyh.ttc",
+    "heiti": "simhei.ttf",
+    "songti": "simsun.ttc",
+    "kaiti": "simkai.ttf",
+    "fangsong": "simfang.ttf",
+}
 
 
 # ==================================================================== 贴图
@@ -176,7 +183,7 @@ def _tail_points(bx, by, bw, bh, tail_to, r, tail_from=None, tail_width=None):
 
 
 def draw_bubble(layer, cell, text, font, line_gap, kind, tail_to=None, tail_from=None,
-                fill=True, show_tail=True, tail_width=None):
+                fill=True, show_tail=True, tail_width=None, style=None, border_width=None, border_scale=1):
     """把一条对白画进 cell=(x, y, w, h)。
 
     **cell 就是气泡本身**：成品里气泡的位置与大小严格等于这个矩形。
@@ -201,7 +208,7 @@ def draw_bubble(layer, cell, text, font, line_gap, kind, tail_to=None, tail_from
     x, y, w, h = (float(v) for v in cell)
     w, h = max(1.0, w), max(1.0, h)
     draw = ImageDraw.Draw(layer)
-    lines, lh, need_h, pad = text_fit(text, font, w, line_gap, draw)
+    lines, lh, need_h, pad = text_fit(text, font, bubble_text_width(w, style, fill), line_gap, draw)
     too_tall = need_h > h
     clipped = too_tall and fill          # 无白底时没有可见边界可越，不裁
     pad_y = min(pad, max(0.0, h / 4)) if too_tall else min(pad, (h - need_h) / 2)
@@ -224,13 +231,18 @@ def draw_bubble(layer, cell, text, font, line_gap, kind, tail_to=None, tail_from
         layer.alpha_composite(bare)
         return {"need_h": need_h, "clipped": clipped, "tail": None}
     # 圆角半径跟着框走：对话气泡偏圆（原来是胶囊感），旁白方框只倒一点点角
-    radius_ratio = 0.12 if kind == "narration" else 0.40
+    style = style or {"narration": "box", "thought": "cloud"}.get(kind, "rounded")
+    radius_ratio = 0.12 if style == "box" else 0.40
     r = int(min(max(4.0, min(w, h) * radius_ratio), w / 2, h / 2))
     # 描边宽度：心里话的云朵细一点，别的跟着框走
-    stroke_w = max(2, int(min(w, h) * (0.022 if kind == "thought" else 0.040)))
+    stroke_w = max(2, int(min(w, h) * (0.022 if style == "cloud" else 0.040)))
+    custom_border = (isinstance(border_width, (int, float)) and not isinstance(border_width, bool)
+                     and math.isfinite(border_width))
+    if custom_border:
+        stroke_w = max(1, round(max(1, min(32, border_width)) * border_scale))
     tail_pts = None
 
-    if kind == "thought":
+    if style == "cloud":
         # 云朵内切在框里：以框为横纵轴画带起伏的椭圆，避免宽高不等时变形。
         # 四个方向**各自**归一化 —— 起伏函数的峰值不在正南正北，只按整体极值缩放的话，
         # 云朵会有一侧缩进框内约 10%，「拖了多大就画多大」对心里话就不成立。
@@ -248,23 +260,33 @@ def draw_bubble(layer, cell, text, font, line_gap, kind, tail_to=None, tail_from
             pts.append((cx + w / 2 * dx / (lim[0] if dx > 0 else lim[1]),
                         cy + h / 2 * dy / (lim[2] if dy > 0 else lim[3])))
         shape = pts
-        if tail_to and show_tail:
+        if tail_to and show_tail and kind != "narration":
             tx, ty = tail_to
             for i, fr in enumerate((0.17, 0.10, 0.05)):
                 rr = max(4, int(min(w, h) * fr))
                 px = cx + (tx - cx) * (0.60 + 0.18 * i)
                 py = cy + (ty - cy) * (0.60 + 0.18 * i)
                 draw.ellipse([px - rr, py - rr, px + rr, py + rr], fill=(255, 255, 255, 248),
-                             outline=(20, 20, 20, 255), width=max(2, int(min(w, h) * 0.018)))
+                             outline=(20, 20, 20, 255),
+                             width=stroke_w if custom_border else max(2, int(min(w, h) * 0.018)))
             # 心里话的尾巴是一串小圆：中线就是「气泡中心 → 尖」那条
             tail_info = {"base": [cx, cy], "tip": [tx, ty], "half": min(w, h) * 0.05}
     else:
-        shape = rrect(x, y, w, h, r)
+        if style in ("ellipse", "burst"):
+            count = 72 if style == "ellipse" else 32
+            shape = []
+            for i in range(count):
+                angle = 2 * math.pi * i / count
+                scale = 0.80 if style == "burst" and i % 2 else 1.0
+                shape.append((cx + w / 2 * scale * math.cos(angle), cy + h / 2 * scale * math.sin(angle)))
+        else:
+            shape = rrect(x, y, w, h, r)
         # 对话气泡：先画尾巴（填白 + 描边），再把气泡本体压上去。
         if kind != "narration" and tail_to and show_tail:
             inside = x <= tail_to[0] <= x + w and y <= tail_to[1] <= y + h
             tail_pts = None if (inside and not tail_from) else _tail_points(
-                x, y, w, h, tail_to, r, tail_from, tail_width)
+                x, y, w, h, tail_to, r, tail_from or ((cx, cy) if style in ("ellipse", "burst") else None),
+                tail_width)
             if tail_pts:
                 b1, apex, b2 = tail_pts
                 # 只填白 + 描**两条侧边**：底边不描。
@@ -357,6 +379,12 @@ def text_fit(text, font, w, line_gap, draw):
     return lines, lh, lh * len(lines), pad
 
 
+def bubble_text_width(width, style, fill):
+    if fill and style in ("ellipse", "cloud", "burst"):
+        return width * (0.66 if style == "burst" else 0.72)
+    return width
+
+
 def needed_box_height(text, font, w, line_gap, draw):
     """这条台词要多高的框才刚好装下（含上下呼吸位）。"""
     _, _, need, pad = text_fit(text, font, w, line_gap, draw)
@@ -383,13 +411,17 @@ def cmd_fit(args):
 
     rows = []
 
+    panel_styles = {panel["id"]: panel.get("dialogueDefaults") or {} for panel in spec["panels"]}
+
     def fit_one(pid, idx, it):
+        it_styled = {**(spec.get("dialogueDefaults") or {}), **panel_styles.get(pid, {}), **it}
         kind = it.get("kind", "speech")
         at = list(it.get("at", [0.06, 0.06]))
         size = list(it.get("size", [0.56, 0.24]))
         w_px = max(1.0, size[0] * pw)
-        font = load_font(sizes.get(kind, 30))
-        need_h = needed_box_height(it.get("text") or "", font, w_px, line_gap, draw)
+        font, gap = bubble_font(it_styled, load_font, sizes.get(kind, 30), line_gap)
+        text_width = bubble_text_width(w_px, it_styled.get("bubble_style"), not it.get("no_fill"))
+        need_h = needed_box_height(it.get("text") or "", font, text_width, gap, draw)
         new_h = min(1.0, max(0.02, need_h / ph))
         if new_h <= size[1] + 1e-6:
             return
@@ -434,6 +466,11 @@ def cmd_fit(args):
 
 def _load(spec_path, layout_path=None, fonts=None):
     spec = json.load(open(spec_path, encoding="utf-8"))
+    runs_dir = os.path.dirname(os.path.dirname(spec_path))
+    base_file = os.path.join(os.path.dirname(runs_dir), "comic.json")
+    if os.path.basename(runs_dir) == "runs" and os.path.isfile(base_file):
+        with open(base_file, encoding="utf-8") as base:
+            spec["dialogueDefaults"] = json.load(base).get("dialogueDefaults")
     lay = None
     if layout_path:
         lay = json.load(open(layout_path, encoding="utf-8"))
@@ -443,20 +480,33 @@ def _load(spec_path, layout_path=None, fonts=None):
 def _font_loader(cands):
     cache = {}
 
-    def load(size):
-        if size in cache:
-            return cache[size]
-        for p in cands:
+    def load(size, family=None):
+        key = (size, family)
+        if key in cache:
+            return cache[key]
+        selected = WINDOWS_BUBBLE_FONTS.get(family) if isinstance(family, str) else None
+        preferred = [os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", selected)] if selected else []
+        for p in [*preferred, *cands]:
             if os.path.exists(p):
                 try:
-                    cache[size] = ImageFont.truetype(p, size)
-                    return cache[size]
+                    cache[key] = ImageFont.truetype(p, size)
+                    return cache[key]
                 except Exception:
                     continue
-        cache[size] = ImageFont.load_default()
-        return cache[size]
+        cache[key] = ImageFont.load_default()
+        return cache[key]
 
     return load
+
+
+def bubble_font(item, load_font, default_size, line_gap, scale=1.0):
+    size = item.get("font_size")
+    if isinstance(size, (int, float)) and not isinstance(size, bool) and math.isfinite(size):
+        px = max(1, round(max(6, min(160, size)) * scale))
+        line_gap = min(line_gap, max(1, round(px / 4)))
+    else:
+        px = default_size
+    return load_font(px, item.get("font_family")), line_gap
 
 
 def cmd_page(args):
@@ -539,19 +589,21 @@ def cmd_page(args):
             items = (by_id.get(pid, {}).get("dialogue") or []) + \
                     (page.get("dialogue") or {}).get(pid, [])
             for ii, it in enumerate(items):
+                it = {**(spec.get("dialogueDefaults") or {}), **(by_id.get(pid, {}).get("dialogueDefaults") or {}), **it}
                 boxes += 1
                 gx, gy = it.get("at", [0.06, 0.06])
                 gw, gh = it.get("size", [0.56, 0.24])
                 kind = it.get("kind", "speech")
                 base_size = sizes.get(kind, 30)
-                font = load_font(max(22, int(round(base_size * font_scale))))
+                font, bubble_gap = bubble_font(it, load_font, max(22, round(base_size * font_scale)), line_gap)
                 res = draw_bubble(
                     layer, (ox + gx * cw_px, oy + gy * ch_px, gw * cw_px, gh * ch_px),
-                    it.get("text") or "", font, line_gap, kind,
+                    it.get("text") or "", font, bubble_gap, kind,
                     abs_pt(it["tail"], ox, oy, cw_px, ch_px) if it.get("tail") else None,
                     abs_pt(it["tail_from"], ox, oy, cw_px, ch_px) if it.get("tail_from") else None,
                     fill=not it.get("no_fill"), show_tail=not it.get("no_tail"),
-                    tail_width=it.get("tail_width") * cw_px if it.get("tail_width") else None)
+                    tail_width=it.get("tail_width") * cw_px if it.get("tail_width") else None,
+                    style=it.get("bubble_style"), border_width=it.get("border_width"))
                 need_h, clipped = res["need_h"], res["clipped"]
                 if clipped:
                     clipped_here.append((pid, ii, kind, it.get("text") or "", gw * cw_px, gh * ch_px, need_h))
@@ -869,20 +921,24 @@ def cmd_frames(args):
                 gx, gy = it.get("at") or [0.06, 0.06]
                 gw, gh = it.get("size") or [0.56, 0.24]
                 kind = it.get("kind") or "speech"
-                font = load_font(max(16, int(round(float(sizes.get(kind, 30)) * scale))))
+                font, bubble_gap = bubble_font(it, load_font, max(16, round(float(sizes.get(kind, 30)) * scale)),
+                                               max(2, round(line_gap * scale / 2)), scale)
                 target = current if i == active else inactive
                 res = draw_bubble(
                     target,
                     (ox + gx * nw, oy + gy * nh, gw * nw, gh * nh),
                     it.get("text") or "",
                     font,
-                    max(2, int(round(line_gap * scale / 2))),
+                    bubble_gap,
                     kind,
                     abs_pt(it["tail"], ox, oy, nw, nh) if it.get("tail") else None,
                     abs_pt(it["tail_from"], ox, oy, nw, nh) if it.get("tail_from") else None,
                     fill=not it.get("no_fill"),
                     show_tail=not it.get("no_tail"),
                     tail_width=it.get("tail_width") * nw if it.get("tail_width") else None,
+                    style=it.get("bubble_style"),
+                    border_width=it.get("border_width"),
+                    border_scale=scale,
                 )
                 if res["clipped"]:
                     print("⚠ %s 第%d条气泡在这个尺寸的框里放不下（要 %.0f px 高），"
@@ -996,7 +1052,10 @@ def cmd_preview(args):
     spec, lay, fonts = _load(spec_path, lay_path, args.fonts)
     load_font = _font_loader(fonts)
     items = json.load(open(args.dialogue, encoding="utf-8")) if args.dialogue else []
-    if isinstance(items, dict):                       # 也允许传 {"dialogue": [...]}
+    panel = next((p for p in spec["panels"] if p["id"] == args.panel), {})
+    defaults = {**(spec.get("dialogueDefaults") or {}), **(panel.get("dialogueDefaults") or {})}
+    if isinstance(items, dict):
+        defaults = items.get("defaults", defaults)
         items = items.get("dialogue") or []
 
     pw, ph = lay["panel_size"]
@@ -1005,17 +1064,20 @@ def cmd_preview(args):
 
     shots = []
     for i, it in enumerate(items):
+        it = {**defaults, **it}
         kind = it.get("kind", "speech")
         at = it.get("at", [0.06, 0.06])
         size = it.get("size", [0.56, 0.24])
         layer = Image.new("RGBA", (pw, ph), (0, 0, 0, 0))
+        font, bubble_gap = bubble_font(it, load_font, sizes.get(kind, 30), line_gap)
         res = draw_bubble(
             layer, (at[0] * pw, at[1] * ph, size[0] * pw, size[1] * ph),
-            it.get("text") or "", load_font(sizes.get(kind, 30)), line_gap, kind,
+            it.get("text") or "", font, bubble_gap, kind,
             abs_pt(it["tail"], 0, 0, pw, ph) if it.get("tail") else None,
             abs_pt(it["tail_from"], 0, 0, pw, ph) if it.get("tail_from") else None,
             fill=not it.get("no_fill"), show_tail=not it.get("no_tail"),
-            tail_width=it.get("tail_width") * pw if it.get("tail_width") else None)
+            tail_width=it.get("tail_width") * pw if it.get("tail_width") else None,
+            style=it.get("bubble_style"), border_width=it.get("border_width"))
         buf = io.BytesIO()
         layer.save(buf, format="PNG", optimize=True)
         # 尾巴**实际画在哪**（归一化回 0~1）：界面拿它把虚线正好画成三角形的中线，

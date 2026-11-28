@@ -1,10 +1,11 @@
-import { planNextDueIso } from './clock.ts';
+import { dailySchedule, planNextDueIso } from './clock.ts';
 import { isSchedulePlanRunning, refreshPlanNextDue, runSchedulePlanNow } from './loop.ts';
 import { listScheduledJobs } from './runner.ts';
 import { listRuns } from './runs.ts';
 import { getPlan, loadPlans, updatePlan } from './store.ts';
 import {
   DEFAULT_IMAGE_PLAN,
+  isCharacterLibPlan,
   isComicResearchPlan,
   isHotComicPlan,
   isHotVideoPlan,
@@ -212,9 +213,23 @@ export function scheduleGet() {
     runs,
     jobs,
     running,
+    overview: scheduleOverview(plans),
     /** @deprecated 旧 UI 字段；保留兼容 */
     plan: image ? enrichPlan(image) : undefined,
   };
+}
+
+function scheduleOverview(plans: SchedulePlan[]) {
+  return {
+    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    slots: dailySchedule(plans),
+    plans: plans.map(({ id, kind, enabled }) => ({ id, kind, enabled })),
+  };
+}
+
+export function scheduleReload() {
+  refreshPlanNextDue();
+  return { ok: true, overview: scheduleOverview(loadPlans()) };
 }
 
 export function schedulePut(body: unknown) {
@@ -263,6 +278,14 @@ export function schedulePut(body: unknown) {
         videoSize: merged.videoSize,
         pages: merged.pages,
       });
+      if (issue) throw new Error(issue);
+    } else if (isCharacterLibPlan(current)) {
+      merged = {
+        ...current,
+        enabled: typeof patch.enabled === 'boolean' ? patch.enabled : current.enabled,
+        dailyAt: typeof patch.dailyAt === 'string' ? patch.dailyAt.trim() : current.dailyAt,
+      };
+      const issue = validatePlanPatch('character-lib', merged);
       if (issue) throw new Error(issue);
     } else {
       throw new Error(`未知计划类型：${id}`);

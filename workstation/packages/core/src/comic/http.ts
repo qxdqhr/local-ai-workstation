@@ -40,6 +40,7 @@ function fileResponse(file: string, headers: Record<string, string>): Response {
 import { loadPromptLib, loadSpec } from "./spec.ts";
 import { promoteTake, removeTake } from "./takes.ts";
 import type { ComicSpec, Dialogue, Layout } from "./types.ts";
+import { BUBBLE_FONTS, BUBBLE_STYLES } from "./types.ts";
 import { validate } from "./validate.ts";
 import { countSpecDir, createRuns, deleteRun, downstreamDefaultRun, listRuns, resolveView, setDownstreamDefaultRun } from "./views.ts";
 import { ensureThumbnail } from "./thumb.ts";
@@ -176,7 +177,7 @@ export async function comicPreviewPost(request: Request, name: string): Promise<
     const project = decodeURIComponent(name);
     const run = new URL(request.url).searchParams.get("run");
     const view = resolveView(project, run);
-    const body = (await request.json()) as { panelId?: unknown; dialogue?: unknown };
+    const body = (await request.json()) as { panelId?: unknown; dialogue?: unknown; defaults?: unknown };
     const panelId = String(body.panelId ?? "");
     const { spec } = loadSpec(view.specPath);
     if (!panelId || !spec.panels.some((panel) => panel.id === panelId)) {
@@ -187,6 +188,7 @@ export async function comicPreviewPost(request: Request, name: string): Promise<
       run: view.run,
       panelId,
       dialogue: sanitizeDialogue(body.dialogue),
+      defaults: body.defaults === undefined ? undefined : sanitizeDialogue([body.defaults])[0],
     });
     return Response.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
@@ -707,7 +709,7 @@ export async function comicReferenceDelete(request: Request, name: string): Prom
   }
 }
 
-const DIALOGUE_KEYS = ["kind", "at", "size", "tail", "tail_from", "tail_width", "no_tail", "no_fill", "text", "zh", "lead"] as const;
+const DIALOGUE_KEYS = ["kind", "at", "size", "tail", "tail_from", "tail_width", "no_tail", "no_fill", "text", "zh", "lead", "font_family", "font_size", "bubble_style", "border_width"] as const;
 const KINDS = new Set(["speech", "thought", "narration"]);
 
 /**
@@ -739,6 +741,12 @@ export async function comicAnimateGet(request: Request, name: string): Promise<R
         audio: panelAudioSummary(view.project, panel.id, videoSec, view.run),
       };
     });
+    const pages = [...spec.pages].sort((a, b) => a.page - b.page).map(page => {
+      const filename = `page_${String(page.page).padStart(2, "0")}.png`;
+      const imageRel = ["pages_video", "pages"].map(dir => `${dir}/${filename}`)
+        .find(file => fs.existsSync(path.join(view.dir, file))) ?? null;
+      return { number: page.page, panels: page.panels, imageRel };
+    });
     const animateDir = path.join(view.dir, "animate");
     const book = path.join(animateDir, "animate.mp4");
 
@@ -761,6 +769,7 @@ export async function comicAnimateGet(request: Request, name: string): Promise<R
       dir: view.dir,
       config,
       panels,
+      pages,
       base: { title: base.title, panelCount: base.panelCount, generated: base.generated },
       runs,
       video: fs.existsSync(book) ? { file: "animate/animate.mp4", mtimeMs: fs.statSync(book).mtimeMs } : null,
@@ -806,6 +815,13 @@ function sanitizeDialogue(input: unknown): Dialogue[] {
       else if (key === "tail_width") {
         const n = Number(value);
         if (Number.isFinite(n) && n > 0) out[key] = Math.min(0.5, Math.max(0.004, n));
+      } else if (key === "font_family" && BUBBLE_FONTS.some(font => font === value)) out[key] = value;
+      else if (key === "bubble_style" && BUBBLE_STYLES.some(style => style === value)) out[key] = value;
+      else if (key === "border_width" && typeof value === "number" && Number.isFinite(value)) {
+        out[key] = Math.min(32, Math.max(1, Math.round(value)));
+      }
+      else if (key === "font_size" && typeof value === "number" && Number.isFinite(value)) {
+        out[key] = Math.min(160, Math.max(6, Math.round(value)));
       } else if (key === "kind") out[key] = KINDS.has(String(value)) ? String(value) : "speech";
       else if (key === "lead") {
         const n = Number(value);

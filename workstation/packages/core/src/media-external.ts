@@ -7,10 +7,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { PATHS, managedComfyOutputDir } from "./paths.ts";
+import { createHash } from "node:crypto";
+import { localAiRoot, PATHS, managedComfyOutputDir } from "./paths.ts";
 
 const IMAGE_EXT = new Set([".png", ".jpg", ".jpeg", ".webp"]);
-const MAX_ITEMS = 200;
 const PNG_SIG = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -27,6 +27,7 @@ export interface ExternalLoraItem {
 }
 
 export interface ExternalMediaItem {
+  category: 'project' | 'single' | 'unknown';
   relPath: string;
   name: string;
   size: number;
@@ -69,7 +70,7 @@ export function resolveInsideOutput(relPath: string, root = comfyOutputRoot()): 
   return target;
 }
 
-function emptyMeta(): Omit<ExternalMediaItem, "relPath" | "name" | "size" | "mtime" | "url"> {
+function emptyMeta(): Omit<ExternalMediaItem, "relPath" | "name" | "size" | "mtime" | "url" | "category"> {
   return {
     positive: null,
     negative: null,
@@ -221,7 +222,7 @@ function longestClipText(graph: PromptGraph): string | null {
 /** 从 ComfyUI prompt JSON 图提取展示用字段；失败全部 null。 */
 export function parseComfyPromptMeta(promptJson: string): Omit<
   ExternalMediaItem,
-  "relPath" | "name" | "size" | "mtime" | "url"
+  "relPath" | "name" | "size" | "mtime" | "url" | "category"
 > {
   const blank = emptyMeta();
   try {
@@ -305,7 +306,7 @@ export function parseComfyPromptMeta(promptJson: string): Omit<
 
 export function extractImageMeta(absPath: string): Omit<
   ExternalMediaItem,
-  "relPath" | "name" | "size" | "mtime" | "url"
+  "relPath" | "name" | "size" | "mtime" | "url" | "category"
 > {
   try {
     const ext = path.extname(absPath).toLowerCase();
@@ -348,7 +349,38 @@ function walkImages(root: string, dir: string, out: { abs: string; rel: string; 
 }
 
 /** GET /media/external —— 最多 200 条，mtime 倒序。 */
-export function externalMediaListGet(_request: Request): Response {
+const imageHashes = new Map<string, { mtimeMs: number; size: number; hash: string }>();
+
+function imageHash(row: { abs: string; mtimeMs: number; size: number }): string | undefined {
+  const cached = imageHashes.get(row.abs);
+  if (cached?.mtimeMs === row.mtimeMs && cached.size === row.size) return cached.hash;
+  try {
+    const hash = createHash('sha256').update(fs.readFileSync(row.abs)).digest('hex');
+    if (imageHashes.size >= 12000) imageHashes.clear();
+    imageHashes.set(row.abs, { mtimeMs: row.mtimeMs, size: row.size, hash });
+    return hash;
+  } catch { return undefined; }
+}
+
+function legacySingleRuns() {
+  const times = new Map<string, number[]>();
+  if (!fs.existsSync(PATHS.workJobs)) return times;
+  for (const entry of fs.readdirSync(PATHS.workJobs, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const log = path.join(PATHS.workJobs, entry.name, 'log.txt');
+    try {
+      const run = /^(?:t2i|img2img|inpaint|edit) seed=(\d+) (\d+x\d+)/m.exec(fs.readFileSync(log, 'utf8'));
+      if (!run) continue;
+      const key = `${run[1]}:${run[2]}`;
+      const matches = times.get(key) ?? [];
+      matches.push(fs.statSync(log).mtimeMs);
+      times.set(key, matches);
+    } catch { /* A log can be missing or removed during a scan. */ }
+  }
+  return times;
+}
+
+export function externalMediaListGet(request: Request): Response {
   const root = comfyOutputRoot();
   const collected: { abs: string; rel: string; size: number; mtimeMs: number; managed?: boolean }[] = [];
   walkImages(root, root, collected);
@@ -356,11 +388,47 @@ export function externalMediaListGet(_request: Request): Response {
   const managedImages: typeof collected = [];
   walkImages(managed, managed, managedImages);
   for (const row of managedImages) collected.push({ ...row, managed: true });
-  collected.sort((a, b) => b.mtimeMs - a.mtimeMs);
-  const items: ExternalMediaItem[] = collected.slice(0, MAX_ITEMS).map((row) => {
-    const meta = extractImageMeta(row.abs);
+  const key = (row: typeof collected[number]) => `${row.managed ? 'managed' : 'default'}:${row.rel}`;
+  collected.sort((a, b) => b.mtimeMs - a.mtimeMs || key(a).localeCompare(key(b)));
+  const query = new URL(request.url).searchParams;
+  const categoryFilter = query.get('category');
+  const legacyRows = collected.filter(row => /^comic\/_tmp_\d+_\.png$/i.test(row.rel));
+  const legacySizes = new Set(legacyRows.map(row => row.size));
+  const projectsRoot = path.join(localAiRoot(), 'projects', 'comic');
+  const projectRows: typeof collected = [];
+  if (legacyRows.length) walkImages(projectsRoot, projectsRoot, projectRows);
+  const projectHashes = new Set(projectRows.filter(row =>
+    legacySizes.has(row.size) && row.rel.split('/').includes('panels')).map(imageHash).filter(Boolean));
+  const singleTimes = legacyRows.length ? legacySingleRuns() : new Map<string, number[]>();
+  const metaCache = new Map<string, ReturnType<typeof extractImageMeta>>();
+  const metaFor = (row: typeof collected[number]) => {
+    const meta = metaCache.get(row.abs) ?? extractImageMeta(row.abs);
+    metaCache.set(row.abs, meta);
+    return meta;
+  };
+  const legacyPaths = new Set(legacyRows.map(row => row.abs));
+  function categoryFor(row: typeof collected[number]): ExternalMediaItem['category'] {
+    if (row.rel.startsWith('comic/project/')) return 'project';
+    if (row.rel.startsWith('workstation/single/')) return 'single';
+    if (!legacyPaths.has(row.abs)) return 'unknown';
+    if (projectHashes.size && projectHashes.has(imageHash(row))) return 'project';
+    const { seed, width, height } = metaFor(row);
+    const times = singleTimes.get(`${seed}:${width}x${height}`) ?? [];
+    const matches = times.filter(time => row.mtimeMs >= time && row.mtimeMs - time <= 300000);
+    return matches.length === 1 ? 'single' : 'unknown';
+  }
+  const filtered = categoryFilter ? collected.filter(row => categoryFor(row) === categoryFilter) : collected;
+  const before = query.get('before');
+  const beforeKey = query.get('key');
+  const candidates = before && beforeKey ? filtered.filter(row => row.mtimeMs < Number(before) ||
+    (row.mtimeMs === Number(before) && key(row).localeCompare(beforeKey) > 0)) : filtered;
+  const batch = candidates.slice(0, 50);
+  const last = batch.at(-1);
+  const items: ExternalMediaItem[] = batch.map((row) => {
+    const meta = metaFor(row);
     return {
       relPath: row.managed ? `comfy-output/${row.rel}` : row.rel,
+      category: categoryFor(row),
       name: path.basename(row.rel),
       size: row.size,
       mtime: new Date(row.mtimeMs).toISOString(),
@@ -368,7 +436,42 @@ export function externalMediaListGet(_request: Request): Response {
       ...meta,
     };
   });
-  return json({ ok: true, root, items }, 200);
+  return json({ ok: true, root, items, total: filtered.length,
+    next: last && candidates.length > batch.length ? { before: String(last.mtimeMs), key: key(last) } : null }, 200);
+}
+
+function writableImage(rel: string, root: string): string | null {
+  const file = resolveInsideOutput(rel, root);
+  if (!file || !IMAGE_EXT.has(path.extname(file).toLowerCase()) || !fs.lstatSync(file, { throwIfNoEntry: false })?.isFile()) return null;
+  const relative = path.relative(fs.realpathSync(root), fs.realpathSync(file));
+  return relative && !relative.startsWith('..') && !path.isAbsolute(relative) ? file : null;
+}
+
+export function externalMediaFileDelete(request: Request): Response {
+  const query = new URL(request.url).searchParams;
+  const root = query.get('source') === 'managed' ? managedComfyOutputDir() : comfyOutputRoot();
+  const file = writableImage(query.get('path') ?? '', root);
+  if (!file) return json({ error: '找不到可删除的直出图片' }, 404);
+  fs.unlinkSync(file);
+  return json({ ok: true }, 200);
+}
+
+export function deleteLinkedComfyImages(refs: unknown): string[] {
+  if (!Array.isArray(refs) || !refs.length) return ['作业没有可核验的 ComfyUI 原图关联，已保留原图。'];
+  const warnings: string[] = [];
+  for (const ref of refs) {
+    try {
+      if (!ref || typeof ref.rel !== 'string' || typeof ref.sha256 !== 'string') throw new Error('原图关联无效');
+      const matches = [...new Set([comfyOutputRoot(), managedComfyOutputDir()])]
+        .map(root => writableImage(ref.rel, root))
+        .filter((file): file is string => file !== null && createHash('sha256').update(fs.readFileSync(file)).digest('hex') === ref.sha256);
+      if (matches.length !== 1) throw new Error('未找到唯一且内容一致的原图');
+      fs.unlinkSync(matches[0]);
+    } catch (error) {
+      warnings.push(`${ref?.rel ?? 'ComfyUI 原图'}：${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return warnings;
 }
 
 /** GET /media/external/file?path= —— 限定在 output 内。 */

@@ -1,5 +1,5 @@
 "use client";
-import { X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
 /**
  * 全屏看图（2026-11-19 重做）。
@@ -12,9 +12,10 @@ import { X } from 'lucide-react';
  * - 底部有缩放比例、缩小/放大/适应窗口三个按钮
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 export interface LightboxImage {
+  video?: boolean;
   src: string;
   alt: string;
   /** 可选副文案（如提示词 / 采样参数），显示在图片下方。 */
@@ -23,12 +24,20 @@ export interface LightboxImage {
 
 const MIN_ZOOM = 0.2;
 const MAX_ZOOM = 6;
+const GALLERY_ARROW = "absolute top-1/2 z-30 flex min-h-20 w-14 -translate-y-1/2 flex-col items-center justify-center gap-1 rounded-lg border border-white/30 bg-neutral-900/95 px-1 text-xs font-semibold text-white shadow-lg enabled:hover:bg-white enabled:hover:text-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:border-white/20 disabled:text-neutral-400 sm:w-[76px]";
 
 function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value));
 }
 
-export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClose: () => void }) {
+export function ImageLightbox({ image, onClose, previous, next, position, footer }: {
+  image: LightboxImage;
+  onClose: () => void;
+  previous?: () => void;
+  next?: () => void;
+  position?: string;
+  footer?: ReactNode;
+}) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -61,7 +70,7 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
   const stageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = stageRef.current;
-    if (!node) return;
+    if (!node || image.video) return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const factor = event.deltaY < 0 ? 1.12 : 1 / 1.12;
@@ -69,7 +78,7 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [image.video]);
 
   const reset = useCallback(() => {
     setZoom(1);
@@ -82,6 +91,13 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
       role="dialog"
       aria-modal="true"
       aria-label={`全屏查看：${image.alt}`}
+      onKeyDown={(event) => {
+        if (!position || event.target instanceof HTMLVideoElement) return;
+        const navigate = event.key === 'ArrowLeft' ? previous : event.key === 'ArrowRight' ? next : undefined;
+        if (!navigate) return;
+        event.preventDefault();
+        navigate();
+      }}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -96,6 +112,23 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
       >
         <X size={18} strokeWidth={1.5} aria-hidden="true" />
       </button>
+
+      {position ? (
+        <>
+          <button type="button" aria-label="上一张" title={previous ? "上一张（左方向键）" : "已是第一张"} disabled={!previous} onClick={previous}
+            style={{ top: '50%', left: 16, transform: 'translateY(-50%)', background: '#171717', color: previous ? '#fff' : '#aaa' }}
+            className={`${GALLERY_ARROW} left-2 sm:left-4`}>
+            <ChevronLeft size={36} strokeWidth={2.5} aria-hidden="true" />
+            <span>上一张</span>
+          </button>
+          <button type="button" aria-label="下一张" title={next ? "下一张（右方向键）" : "已是最后一张"} disabled={!next} onClick={next}
+            style={{ top: '50%', right: 16, transform: 'translateY(-50%)', background: '#171717', color: next ? '#fff' : '#aaa' }}
+            className={`${GALLERY_ARROW} right-2 sm:right-4`}>
+            <ChevronRight size={36} strokeWidth={2.5} aria-hidden="true" />
+            <span>下一张</span>
+          </button>
+        </>
+      ) : null}
 
       <div
         ref={stageRef}
@@ -115,10 +148,10 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
         onMouseLeave={() => {
           dragging.current = null;
         }}
-        onDoubleClick={() => (zoom === 1 ? setZoom(2) : reset())}
+        onDoubleClick={() => !image.video && (zoom === 1 ? setZoom(2) : reset())}
       >
         <div className="flex h-full w-full items-center justify-center">
-          <img
+          {image.video ? <video src={image.src} controls playsInline aria-label={image.alt} className="max-h-full max-w-full" /> : <img
             src={image.src}
             alt={image.alt}
             draggable={false}
@@ -129,7 +162,7 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
               cursor: zoom > 1 ? "grab" : "zoom-in",
               transition: dragging.current ? "none" : "transform 120ms ease-out",
             }}
-          />
+          />}
         </div>
       </div>
 
@@ -139,7 +172,9 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
             {image.caption}
           </pre>
         ) : null}
-        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-white/75">
+        {position ? <p className="m-0 text-center text-sm text-white">{position}</p> : null}
+        {footer}
+        {!image.video ? <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-white/75">
           <button type="button" className="text-white/85 hover:text-white" onClick={() => setZoom((z) => clampZoom(z / 1.2))}>
             缩小
           </button>
@@ -151,7 +186,7 @@ export function ImageLightbox({ image, onClose }: { image: LightboxImage; onClos
             适应窗口
           </button>
           <span className="text-white/45">滚轮缩放 · 拖动平移 · Esc 关闭</span>
-        </div>
+        </div> : null}
       </div>
     </div>
   );

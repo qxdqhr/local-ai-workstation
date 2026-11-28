@@ -4,7 +4,9 @@ import { modelsClient, type ModelItem } from '../shared/api/models-client';
 import { Button, Field, Input, Select, Tabs, Textarea } from '../primitives';
 import { ListPage } from '../shared/ui/page-layout';
 
-type PlanTab = 'image' | 'lora-pull' | 'comic-research' | 'hot-comic' | 'hot-video' | 'character-lib';
+import { ScheduleOverview, type DailyScheduleOverview } from './schedule-overview';
+
+type PlanTab = 'overview' | 'image' | 'lora-pull' | 'comic-research' | 'hot-comic' | 'hot-video' | 'character-lib';
 
 const RESEARCH_SOURCE_OPTIONS = [
   { id: 'official', label: '官方' },
@@ -286,7 +288,7 @@ function PlanStatus({
 }
 
 export default function SchedulePage() {
-  const [tab, setTab] = useState<PlanTab>('image');
+  const [tab, setTab] = useState<PlanTab>('overview');
   const [imagePlan, setImagePlan] = useState<ImagePlan | null>(null);
   const [loraPlan, setLoraPlan] = useState<LoraPullPlan | null>(null);
   const [researchPlan, setResearchPlan] = useState<ComicResearchPlan | null>(null);
@@ -298,8 +300,7 @@ export default function SchedulePage() {
     id: string;
     kind: 'character-lib';
     enabled: boolean;
-    weeklyDay: number;
-    weeklyTime: string;
+    dailyAt: string;
     lastRunAt?: string;
     nextDueAt?: string;
   } | null>(null);
@@ -309,6 +310,8 @@ export default function SchedulePage() {
   const [models, setModels] = useState<ModelItem[]>([]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+  const [reloading, setReloading] = useState(false);
+  const [overview, setOverview] = useState<DailyScheduleOverview | null>(null);
   const [runNote, setRunNote] = useState('');
 
   const load = useCallback(async () => {
@@ -322,6 +325,7 @@ export default function SchedulePage() {
       ]);
       const body = await scheduleRes.json();
       if (!scheduleRes.ok) throw new Error(body.error || '读取失败');
+      setOverview(body.overview ?? null);
       const plans = Array.isArray(body.plans) ? body.plans : body.plan ? [body.plan] : [];
       const image = plans.find((p: { kind?: string }) => p.kind === 'image');
       const lora = plans.find((p: { kind?: string }) => p.kind === 'lora-pull');
@@ -352,6 +356,22 @@ export default function SchedulePage() {
       setBusy(false);
     }
   }, []);
+
+  async function reloadSchedule() {
+    setReloading(true);
+    setNote('');
+    try {
+      const response = await fetch(api('/schedule/reload'), { method: 'POST' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '重新计算排程失败');
+      setOverview(result.overview);
+      await load();
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : String(error));
+    } finally {
+      setReloading(false);
+    }
+  }
 
   useEffect(() => {
     void load();
@@ -464,12 +484,12 @@ export default function SchedulePage() {
             刷新
           </Button>
         </header>
-
         <Tabs
           label="定时任务子页"
           value={tab}
           onChange={(key) => setTab(key as PlanTab)}
           items={[
+            { key: 'overview', label: '概览' },
             { key: 'image', label: '生图定时' },
             { key: 'lora-pull', label: '拉取模型' },
             { key: 'comic-research', label: '素材搜集' },
@@ -478,6 +498,10 @@ export default function SchedulePage() {
             { key: 'character-lib', label: '角色库' },
           ]}
         />
+
+        {tab === 'overview' && overview ? (
+          <ScheduleOverview overview={overview} busy={reloading} onReload={() => void reloadSchedule()} />
+        ) : null}
 
         {tab === 'image' ? (
           <div className="grid gap-6 lg:grid-cols-2">
@@ -1396,28 +1420,14 @@ export default function SchedulePage() {
                     checked={characterPlan.enabled}
                     onChange={(e) => setCharacterPlan({ ...characterPlan, enabled: e.target.checked })}
                   />
-                  启用角色库每周更新
+                  启用角色库每日更新
                 </label>
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                  <FieldSlot label="星期" width="w-[128px]">
-                    <Select
-                      value={String(characterPlan.weeklyDay)}
-                      onChange={(e) =>
-                        setCharacterPlan({ ...characterPlan, weeklyDay: Number(e.target.value) })
-                      }
-                    >
-                      {['周一', '周二', '周三', '周四', '周五', '周六', '周日'].map((label, index) => (
-                        <option key={label} value={String(index + 1)}>
-                          {label}
-                        </option>
-                      ))}
-                    </Select>
-                  </FieldSlot>
                   <FieldSlot label="时间" width="w-[112px]">
                     <Input
-                      value={characterPlan.weeklyTime}
+                      value={characterPlan.dailyAt}
                       onChange={(e) =>
-                        setCharacterPlan({ ...characterPlan, weeklyTime: e.target.value })
+                        setCharacterPlan({ ...characterPlan, dailyAt: e.target.value })
                       }
                       placeholder="04:00"
                     />

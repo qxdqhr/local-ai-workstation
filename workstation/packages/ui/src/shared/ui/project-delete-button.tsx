@@ -17,18 +17,24 @@ export function ProjectDeleteButton({ kind, name, label, domain, onDeleted }: Pr
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState<string[] | null>(null);
 
-  const run = async () => {
+  const run = async (cascade = false) => {
     if (busy) return;
-    if (!window.confirm(`确定删除「${label ?? name}」？此操作不可恢复。`)) return;
+    const scope = cascade ? '及下方列出的同项目依赖' : '';
+    if (!window.confirm(`确定删除「${label ?? name}」${scope}？此操作不可恢复。`)) return;
     setBusy(true);
     setBlocked(null);
     try {
-      const result = await deleteProjectClient(kind, name);
+      const result = await deleteProjectClient(kind, name, cascade);
       if (!result.ok) {
         setBlocked(result.blockedBy ?? ["未知依赖"]);
         return;
       }
       invalidate(domain, name);
+      if (cascade) {
+        for (const affected of ['script', 'comic', 'dub', 'animate'] as const) {
+          if (affected !== domain) invalidate(affected, name);
+        }
+      }
       onDeleted?.();
     } catch (err) {
       window.alert(err instanceof Error ? err.message : String(err));
@@ -51,8 +57,9 @@ export function ProjectDeleteButton({ kind, name, label, domain, onDeleted }: Pr
                 <li key={item}>{item}</li>
               ))}
             </ul>
-            <div className="mt-4 text-right">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button type="button" onClick={() => setBlocked(null)}>关闭</Button>
+              <Button type="button" tone="danger" disabled={busy} onClick={() => void run(true)}>删除项目及依赖</Button>
             </div>
           </div>
         </div>

@@ -8,8 +8,9 @@ export interface DeleteProjectResponse {
   error?: string;
 }
 
-export async function deleteProjectClient(kind: ProjectKind, name: string): Promise<DeleteProjectResponse> {
-  const response = await fetch(api(`/projects/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`), {
+export async function deleteProjectClient(kind: ProjectKind, name: string, cascade = false): Promise<DeleteProjectResponse> {
+  const query = cascade ? '?cascade=1' : '';
+  const response = await fetch(api(`/projects/${encodeURIComponent(kind)}/${encodeURIComponent(name)}${query}`), {
     method: 'DELETE',
     cache: 'no-store',
   });

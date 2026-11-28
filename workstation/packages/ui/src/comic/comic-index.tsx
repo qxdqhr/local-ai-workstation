@@ -31,13 +31,15 @@ export default function ComicIndex() {
       {projects == null && !error ? <PageLoading>读取项目…</PageLoading> : null}
       {projects ? (
         <PagedList
+          scrollKey="comic"
+          projectId={item => item.name}
           items={projects}
-          rowHeight={84}
+
           searchText={(project) => `${project.name} ${project.title}`}
           searchPlaceholder="搜索项目名或标题"
           empty="还没有漫画项目。"
           renderRow={(project) => (
-            <div className="grid w-full grid-cols-[minmax(240px,1.2fr)_minmax(260px,1fr)_210px_88px] items-center gap-6 px-3 text-ws-text hover:bg-ws-raised">
+            <div className="grid w-full min-w-0 content-start gap-2 text-ws-text">
               <Link className="min-w-0 hover:no-underline" href={`/comic/${encodeURIComponent(project.name)}`}>
                 <strong className="block truncate text-sm" title={project.title}>{project.title}</strong>
                 <code className="mt-1 block truncate bg-transparent text-xs text-ws-dim">{project.name}</code>
@@ -46,7 +48,7 @@ export default function ComicIndex() {
                 <p className="m-0 truncate text-xs text-ws-dim" title={`角色 ${project.characterTag} · 风格 ${project.styleTag}`}>角色 {project.characterTag} · 风格 {project.styleTag}</p>
                 <Progress done={project.generated} total={project.panelCount} label={`${project.title} 出图进度`} />
               </Link>
-              <div className="grid gap-1 text-right text-xs">
+              <div className="grid gap-1 text-xs">
                 <span className={project.generated === project.panelCount && project.panelCount > 0 ? 'text-ws-ok' : 'text-ws-dim'}>出图 {project.generated}/{project.panelCount} · 成品 {project.composed}/{project.pageCount} 页</span>
                 <time className="text-ws-dim" dateTime={project.updatedAt} title={new Date(project.updatedAt).toLocaleString()}>更新于 {new Date(project.updatedAt).toLocaleDateString()}</time>
               </div>

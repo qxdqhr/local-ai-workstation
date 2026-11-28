@@ -255,6 +255,16 @@ function normalizePlan(raw: unknown): SchedulePlan | null {
     const id = typeof row.id === 'string' ? row.id : DEFAULT_HOT_VIDEO_PLAN.id;
     return normalizeHotVideoPlan(row, { ...structuredClone(DEFAULT_HOT_VIDEO_PLAN), id, kind: 'hot-video' });
   }
+  if (kind === 'character-lib') {
+    const out = { ...DEFAULT_CHARACTER_LIB_PLAN };
+    if (typeof row.id === 'string') out.id = row.id;
+    if (typeof row.enabled === 'boolean') out.enabled = row.enabled;
+    const time = typeof row.dailyAt === 'string' ? row.dailyAt : row.weeklyTime;
+    if (typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim())) out.dailyAt = time.trim();
+    if (typeof row.lastRunAt === 'string') out.lastRunAt = row.lastRunAt;
+    if (typeof row.dailyAt === 'string' && typeof row.nextDueAt === 'string') out.nextDueAt = row.nextDueAt;
+    return out;
+  }
   return null;
 }
 
