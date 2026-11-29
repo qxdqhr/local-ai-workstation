@@ -5,18 +5,20 @@ import { Button } from '../primitives';
 
 export interface DailyScheduleOverview {
   timezone: string;
+  windowStart: string;
+  windowEnd: string;
   slots: { time: string; minute: number; planIds: string[] }[];
-  plans: { id: string; kind: string; enabled: boolean; reservedMinutes?: number; label?: string }[];
+  plans: {
+    id: string;
+    enabled: boolean;
+    reservedMinutes: number;
+    groupId: string;
+    groupLabel: string;
+    label: string;
+  }[];
 }
 
-const styles: Record<string, { label: string; color: string }> = {
-  image: { label: '生图定时', color: '#4269b0' },
-  'lora-pull': { label: '拉取模型', color: '#8750a1' },
-  'comic-research': { label: '素材搜集', color: '#417964' },
-  'hot-comic': { label: '热点出漫画', color: '#bc6c2f' },
-  'hot-video': { label: '有声成片', color: '#ad4863' },
-  'character-lib': { label: '角色库更新', color: '#687634' },
-};
+const trackColors = ['#4269b0', '#8750a1', '#417964', '#bc6c2f', '#687634', '#ad4863'];
 
 export function ScheduleOverview({ overview, busy, onReload }: {
   overview: DailyScheduleOverview;
@@ -24,14 +26,20 @@ export function ScheduleOverview({ overview, busy, onReload }: {
   onReload: () => void;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
-  const tracks = overview.plans.filter(plan => plan.enabled).map(plan => ({
-    ...plan,
-    ...(styles[plan.kind] ?? { label: plan.kind, color: '#667085' }),
-    label: plan.label || styles[plan.kind]?.label || plan.kind,
-    slots: overview.slots.filter(slot => slot.planIds.includes(plan.id)),
+  const byId = new Map(overview.plans.filter(plan => plan.enabled).map(plan => [plan.id, plan]));
+  const groups = new Map<string, { label: string; planIds: Set<string> }>();
+  for (const plan of byId.values()) {
+    const group = groups.get(plan.groupId) ?? { label: plan.groupLabel, planIds: new Set<string>() };
+    group.planIds.add(plan.id);
+    groups.set(plan.groupId, group);
+  }
+  const tracks = Array.from(groups, ([id, group], index) => ({
+    id,
+    ...group,
+    color: trackColors[index % trackColors.length],
+    slots: overview.slots.filter(slot => slot.planIds.some(planId => group.planIds.has(planId))),
   }));
-  const byId = new Map(tracks.map(track => [track.id, track]));
-  const active = selected ? byId.get(selected) : undefined;
+  const active = tracks.find(track => track.id === selected);
   const rows = active ? active.slots : overview.slots;
   const collisions = overview.slots.filter(slot => slot.planIds.length > 1).length;
 
@@ -89,9 +97,11 @@ export function ScheduleOverview({ overview, busy, onReload }: {
               {rows.map(slot => (
                 <li key={slot.minute} className="flex flex-wrap items-baseline gap-2 border-b border-ws-border py-1.5 text-xs">
                   <time className="font-ws-mono">{slot.time}</time>
-                  <span>{slot.planIds.map(id => {
+                  <span>{slot.planIds.filter(id => !active || active.planIds.has(id)).map(id => {
                     const plan = byId.get(id);
-                    return plan?.reservedMinutes ? `${plan.label}（预留 ${plan.reservedMinutes} 分钟）` : plan?.label ?? id;
+                    if (!plan) return id;
+                    const label = plan.groupLabel === plan.label ? plan.label : `${plan.groupLabel} · ${plan.label}`;
+                    return `${label}（预留 ${plan.reservedMinutes} 分钟）`;
                   }).join('、')}</span>
                   {slot.planIds.length > 1 ? <span className="text-ws-warn">同时触发</span> : null}
                 </li>

@@ -170,7 +170,7 @@ test('重算保留已到期任务，执行后按原预约推进', withTempRoot(a
 }));
 
 test('复制热点配置后独立保存，启用才进入排程', withTempRoot(async () => {
-  const { scheduleCreateProfile, schedulePut } = await import('../packages/core/src/schedule/http.ts');
+  const { scheduleCreateProfile, scheduleOverviewGet, schedulePut } = await import('../packages/core/src/schedule/http.ts');
   const { getPlan } = await import('../packages/core/src/schedule/store.ts');
   const { profile } = scheduleCreateProfile({ sourceId: 'hot-comic', profileName: '短篇漫画' });
   assert.equal(profile.kind, 'hot-comic');
@@ -185,6 +185,12 @@ test('复制热点配置后独立保存，启用才进入排程', withTempRoot(a
   const updated = getPlan(profile.id);
   assert.equal(updated?.kind === 'hot-comic' && updated.custom?.title, '固定选题');
   assert.equal(updated?.kind === 'hot-comic' && updated.shotStyle, 'wide');
+  const overview = scheduleOverviewGet();
+  const hot = overview.plans.filter(plan => plan.groupId === 'hot');
+  assert.deepEqual(hot.map(plan => plan.label), ['漫画', '有声视频', '短篇漫画']);
+  assert.ok(hot.every(plan => plan.groupLabel === '热点制作'));
+  schedulePut({ id: profile.id, enabled: false });
+  assert.ok(!scheduleOverviewGet().slots.some(slot => slot.planIds.includes(profile.id)));
 }));
 
 function isWithinWindow(now: Date, start: string, end: string): boolean {

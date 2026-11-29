@@ -327,6 +327,8 @@ export default function SchedulePage() {
   const [note, setNote] = useState('');
   const [reloading, setReloading] = useState(false);
   const [overview, setOverview] = useState<DailyScheduleOverview | null>(null);
+  const [windowDraft, setWindowDraft] = useState<{ windowStart: string; windowEnd: string } | null>(null);
+  const sharedWindow = windowDraft ?? overview;
   const [runNote, setRunNote] = useState('');
 
   const load = useCallback(async () => {
@@ -423,9 +425,39 @@ export default function SchedulePage() {
 
   useEffect(() => {
     void load();
-    const timer = window.setInterval(() => void load(), 15_000);
-    return () => window.clearInterval(timer);
   }, [load]);
+
+  useEffect(() => {
+    if (tab !== 'overview') {
+      const timer = window.setInterval(() => void load(), 15_000);
+      return () => window.clearInterval(timer);
+    }
+    let active = true;
+    let pending = false;
+    async function refreshOverview() {
+      if (pending || document.visibilityState === 'hidden') return;
+      pending = true;
+      try {
+        const response = await fetch(api('/schedule/overview'), { cache: 'no-store' });
+        if (response.ok) {
+          const latest: DailyScheduleOverview = await response.json();
+          if (active) setOverview(latest);
+        }
+      } catch {
+        // Keep the most recent schedule visible while the local server reconnects.
+      } finally {
+        pending = false;
+      }
+    }
+    void refreshOverview();
+    const timer = window.setInterval(() => void refreshOverview(), 5_000);
+    document.addEventListener('visibilitychange', refreshOverview);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshOverview);
+    };
+  }, [load, tab]);
 
   const imageRuns = useMemo(
     () => runs.filter((run) => run.planId === (imagePlan?.id ?? 'image-main')).slice(0, 20),
@@ -487,8 +519,10 @@ export default function SchedulePage() {
       if (character) setCharacterPlan(character);
       if (body.overview) setOverview(body.overview);
       setNote('已保存');
+      return true;
     } catch (error) {
       setNote(error instanceof Error ? error.message : String(error));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -549,19 +583,21 @@ export default function SchedulePage() {
           ]}
         />
 
-        {tab === 'overview' && overview ? (
+        {tab === 'overview' && overview && sharedWindow ? (
           <div className="grid gap-4">
             <div className="flex flex-wrap items-end gap-3">
               <FieldSlot label="窗口开始" width="w-[140px]">
-                <Input type="time" value={imagePlan.windowStart}
-                  onChange={(event) => setImagePlan({ ...imagePlan, windowStart: event.currentTarget.value })} />
+                <Input type="time" value={sharedWindow.windowStart}
+                  onChange={(event) => setWindowDraft({ windowStart: event.currentTarget.value, windowEnd: sharedWindow.windowEnd })} />
               </FieldSlot>
               <FieldSlot label="窗口结束" width="w-[140px]">
-                <Input type="time" value={imagePlan.windowEnd}
-                  onChange={(event) => setImagePlan({ ...imagePlan, windowEnd: event.currentTarget.value })} />
+                <Input type="time" value={sharedWindow.windowEnd}
+                  onChange={(event) => setWindowDraft({ windowStart: sharedWindow.windowStart, windowEnd: event.currentTarget.value })} />
               </FieldSlot>
-              <Button disabled={busy || !imagePlan.windowStart || !imagePlan.windowEnd}
-                onClick={() => void save(imagePlan.id, { windowStart: imagePlan.windowStart, windowEnd: imagePlan.windowEnd })}>
+              <Button disabled={busy || !windowDraft?.windowStart || !windowDraft.windowEnd}
+                onClick={async () => {
+                  if (windowDraft && await save(imagePlan.id, windowDraft)) setWindowDraft(null);
+                }}>
                 保存全部定时窗口
               </Button>
             </div>

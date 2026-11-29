@@ -202,15 +202,40 @@ export function scheduleGet() {
   };
 }
 
+const taskLabels = {
+  image: '生图定时',
+  'lora-pull': '拉取模型',
+  'comic-research': '素材搜集',
+  'hot-comic': '漫画',
+  'hot-video': '有声视频',
+  'character-lib': '角色库更新',
+} satisfies Record<SchedulePlan['kind'], string>;
+
 function scheduleOverview(plans: SchedulePlan[]) {
+  const { windowStart, windowEnd } = plans.find(isImagePlan) ?? DEFAULT_IMAGE_PLAN;
   return {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    windowStart,
+    windowEnd,
     slots: dailySchedule(plans),
-    plans: plans.map(plan => ({
-      id: plan.id, kind: plan.kind, enabled: plan.enabled, reservedMinutes: reservedMinutes[plan.kind],
-      label: isHotComicPlan(plan) || isHotVideoPlan(plan) ? plan.profileName : undefined,
-    })),
+    plans: plans.map(plan => {
+      const label = taskLabels[plan.kind];
+      const isHot = isHotComicPlan(plan) || isHotVideoPlan(plan);
+      return {
+        id: plan.id,
+        kind: plan.kind,
+        enabled: plan.enabled,
+        reservedMinutes: reservedMinutes[plan.kind],
+        groupId: isHot ? 'hot' : plan.kind,
+        groupLabel: isHot ? '热点制作' : label,
+        label: isHot ? plan.profileName || label : label,
+      };
+    }),
   };
+}
+
+export function scheduleOverviewGet() {
+  return scheduleOverview(loadPlans());
 }
 
 export function scheduleReload() {
