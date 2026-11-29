@@ -7,7 +7,7 @@ export function isHotPipelineBusy(): boolean {
 }
 
 export function tryAcquireHotPipeline(planId: 'hot-comic' | 'hot-video'): boolean {
-  if (holder != null && holder !== planId) return false;
+  if (holder != null) return false;
   holder = planId;
   return true;
 }

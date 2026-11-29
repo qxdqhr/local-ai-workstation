@@ -1,4 +1,4 @@
-import { scheduleGet, schedulePut, scheduleReload, scheduleRunNow } from '@ws/core/schedule/http';
+import { scheduleCreateProfile, scheduleGet, schedulePut, scheduleReload, scheduleRunNow } from '@ws/core/schedule/http';
 
 export async function handleSchedule(req: any, res: any, pathname: string): Promise<boolean> {
   if (pathname !== '/schedule' && !pathname.startsWith('/schedule/')) return false;
@@ -28,6 +28,10 @@ export async function handleSchedule(req: any, res: any, pathname: string): Prom
     }
     if (pathname === '/schedule' && req.method === 'PUT') {
       send(200, schedulePut(await readBody()));
+      return true;
+    }
+    if (pathname === '/schedule/profiles' && req.method === 'POST') {
+      send(200, scheduleCreateProfile(await readBody()));
       return true;
     }
     if (pathname === '/schedule/run-now' && req.method === 'POST') {

@@ -1,8 +1,9 @@
-import { dailySchedule, planNextDueIso } from './clock.ts';
+import { randomUUID } from 'node:crypto';
+import { dailySchedule, nextReservedTimes, planNextDueIso, reservedMinutes } from './clock.ts';
 import { isSchedulePlanRunning, refreshPlanNextDue, runSchedulePlanNow } from './loop.ts';
 import { listScheduledJobs } from './runner.ts';
 import { listRuns } from './runs.ts';
-import { getPlan, loadPlans, updatePlan } from './store.ts';
+import { getPlan, loadPlans, normalizeHotTopic, savePlans, updatePlan } from './store.ts';
 import {
   DEFAULT_IMAGE_PLAN,
   isCharacterLibPlan,
@@ -20,12 +21,12 @@ import {
 } from './types.ts';
 import { validatePlanPatch } from './validate.ts';
 
-function enrichPlan(plan: SchedulePlan): SchedulePlan {
-  return { ...plan, nextDueAt: planNextDueIso(plan) ?? plan.nextDueAt };
-}
-
 function enrichPlans(plans: SchedulePlan[]): SchedulePlan[] {
-  return plans.map(enrichPlan);
+  const reservations = nextReservedTimes(plans);
+  return plans.map(plan => ({
+    ...plan,
+    nextDueAt: plan.enabled ? plan.nextDueAt ?? reservations.get(plan.id) : undefined,
+  }));
 }
 
 function mergeImagePlan(current: ImageSchedulePlan, body: Record<string, unknown>): ImageSchedulePlan {
@@ -66,6 +67,7 @@ function mergeHotComicPlan(current: HotComicPlan, body: Record<string, unknown>)
   if (typeof body.enabled === 'boolean') next.enabled = body.enabled;
   if (body.intervalHours != null) next.intervalHours = Math.round(Number(body.intervalHours));
   if (body.pages != null) next.pages = Math.round(Number(body.pages));
+  if (body.shotStyle === 'wide' || body.shotStyle === 'balanced' || body.shotStyle === 'closeup') next.shotStyle = body.shotStyle;
   return next;
 }
 
@@ -150,25 +152,6 @@ function mergeHotVideoPlan(current: HotVideoPlan, body: Record<string, unknown>)
   if (dub && asNum(dub.gapSeconds, 0, 3) !== undefined) next.dub = { gapSeconds: asNum(dub.gapSeconds, 0, 3) };
   if (asNum(body.fps, 12, 60) !== undefined) next.fps = Math.round(asNum(body.fps, 12, 60)!);
 
-  if (body.custom === null) {
-    /*
-     * 用 undefined 而不是 delete：updatePlan 是 `{...current, ...patch}`，
-     * delete 掉的键会被 current 的值盖回来（所以「清除自定义」一直清不掉）。
-     * JSON.stringify 会丢掉 undefined，落盘效果一样。
-     */
-    next.custom = undefined;
-  } else if (body.custom && typeof body.custom === 'object' && !Array.isArray(body.custom)) {
-    const row = body.custom as Record<string, unknown>;
-    const title = typeof row.title === 'string' ? row.title.trim() : '';
-    if (title) {
-      next.custom = {
-        title,
-        ...(typeof row.note === 'string' ? { note: row.note } : {}),
-        ...(Array.isArray(row.cast) ? { cast: row.cast.map((item) => String(item).trim()).filter(Boolean) } : {}),
-        ...(typeof row.lora === 'string' && row.lora ? { lora: row.lora } : {}),
-      };
-    }
-  }
   return next;
 }
 
@@ -215,7 +198,7 @@ export function scheduleGet() {
     running,
     overview: scheduleOverview(plans),
     /** @deprecated 旧 UI 字段；保留兼容 */
-    plan: image ? enrichPlan(image) : undefined,
+    plan: image,
   };
 }
 
@@ -223,17 +206,45 @@ function scheduleOverview(plans: SchedulePlan[]) {
   return {
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     slots: dailySchedule(plans),
-    plans: plans.map(({ id, kind, enabled }) => ({ id, kind, enabled })),
+    plans: plans.map(plan => ({
+      id: plan.id, kind: plan.kind, enabled: plan.enabled, reservedMinutes: reservedMinutes[plan.kind],
+      label: isHotComicPlan(plan) || isHotVideoPlan(plan) ? plan.profileName : undefined,
+    })),
   };
 }
 
 export function scheduleReload() {
-  refreshPlanNextDue();
+  refreshPlanNextDue(true);
   return { ok: true, overview: scheduleOverview(loadPlans()) };
+}
+
+function requireProfileName(value: unknown): string {
+  const name = typeof value === 'string' ? value.trim() : '';
+  if (!name || name.length > 40) throw new Error('配置名称须为 1–40 个字符');
+  return name;
+}
+
+export function scheduleCreateProfile(body: unknown) {
+  const row = body as Record<string, unknown> | null;
+  const sourceId = typeof row?.sourceId === 'string' ? row.sourceId : '';
+  const plans = loadPlans();
+  const source = plans.find(plan => plan.id === sourceId);
+  if (!source || (!isHotComicPlan(source) && !isHotVideoPlan(source))) throw new Error('请选择要复制的热点制作配置');
+  const profile = {
+    ...source,
+    id: source.kind + '-' + randomUUID(),
+    profileName: requireProfileName(row?.profileName),
+    enabled: false,
+    nextDueAt: undefined,
+    lastRunAt: undefined,
+  };
+  savePlans([...plans, profile]);
+  return { ok: true, profile };
 }
 
 export function schedulePut(body: unknown) {
   const patches = normalizePutPatches(body);
+  let sharedWindowChanged = false;
   for (const patch of patches) {
     const id = patch.id;
     const current = getPlan(id);
@@ -241,6 +252,7 @@ export function schedulePut(body: unknown) {
     let merged: SchedulePlan;
     if (isImagePlan(current)) {
       merged = mergeImagePlan(current, patch);
+      sharedWindowChanged ||= merged.windowStart !== current.windowStart || merged.windowEnd !== current.windowEnd;
       const issue = validatePlanPatch('image', {
         intervalMinutes: merged.intervalMinutes,
         windowStart: merged.windowStart,
@@ -290,14 +302,41 @@ export function schedulePut(body: unknown) {
     } else {
       throw new Error(`未知计划类型：${id}`);
     }
-    updatePlan(id, { ...merged, nextDueAt: planNextDueIso(merged) ?? merged.nextDueAt });
+    if (isHotComicPlan(merged) || isHotVideoPlan(merged)) {
+      if (patch.profileName != null) merged.profileName = requireProfileName(patch.profileName);
+      if (patch.custom !== undefined) {
+        merged.custom = normalizeHotTopic(patch.custom);
+        if (patch.custom !== null && !merged.custom) throw new Error('自定义题目不能为空');
+        const issue = validatePlanPatch('hot-video', { custom: merged.custom });
+        if (issue) throw new Error(issue);
+      }
+    }
+    if (!isImagePlan(merged) && patch.intervalMinutes != null) {
+      const interval = Number(patch.intervalMinutes);
+      if (!Number.isInteger(interval) || interval < 5 || interval > 1440) {
+        throw new Error('间隔须为 5–1440 分钟的整数');
+      }
+      merged.intervalMinutes = interval;
+    }
+    if (!isImagePlan(merged) && patch.intervalMinutes == null && patch.intervalHours != null && 'intervalHours' in merged) {
+      merged.intervalMinutes = merged.intervalHours * 60;
+    }
+    if (!isImagePlan(merged) && patch.offsetMinutes != null) {
+      const offset = Number(patch.offsetMinutes);
+      if (!Number.isInteger(offset) || offset < 0 || offset >= 1440) {
+        throw new Error('起跑偏移须为 0–1439 分钟的整数');
+      }
+      merged.offsetMinutes = offset;
+    }
+    updatePlan(id, { ...merged, nextDueAt: planNextDueIso(merged) });
   }
-  refreshPlanNextDue();
+  refreshPlanNextDue(!sharedWindowChanged);
   const plans = enrichPlans(loadPlans());
   const image = plans.find(isImagePlan);
   return {
     ok: true,
     plans,
+    overview: scheduleOverview(plans),
     /** @deprecated */
     plan: image,
   };
@@ -315,6 +354,7 @@ export async function scheduleRunNow(body?: unknown) {
     }
   }
   const result = await runSchedulePlanNow(planId);
+  if (!result.skipped) refreshPlanNextDue(true, planId);
   return {
     ok: result.ok,
     planId,

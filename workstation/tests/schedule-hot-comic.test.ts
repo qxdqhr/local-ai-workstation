@@ -118,3 +118,32 @@ test('waitForComicJob 等到终态', async () => {
   assert.equal(result.status, 'succeeded');
   assert.ok(isTerminalJobStatus('succeeded'));
 });
+
+test('漫画配置走共用制作流程，拼页后直接结束', withTempRoot(async () => {
+  const { runHotProductionOnce } = await import('../packages/core/src/schedule/runner-hot-video.ts');
+  const actions: string[] = [];
+  const result = await runHotProductionOnce({
+    ...DEFAULT_HOT_COMIC_PLAN,
+    custom: { title: '测试选题' },
+  }, {
+    runningJob: () => null,
+    createHotComic: async (options) => {
+      actions.push('create');
+      assert.equal(options?.hot?.title, '测试选题');
+      return { dryRun: false, name: 'hot-test', specPath: 'comic.json' } as Awaited<ReturnType<typeof import('../packages/core/src/comic/hot-auto.ts').createHotComic>>;
+    },
+    readSpec: () => ({
+      specPath: 'comic.json',
+      spec: { title: '测试选题', character_tag: '', style_tag: '', negative_tag: '', pages: [], panels: [] },
+    }),
+    startJob: (options) => {
+      actions.push(options.action);
+      return { job: { id: options.action } } as ReturnType<typeof import('../packages/core/src/comic/jobs.ts').startJob>;
+    },
+    waitComicJob: async (id) => ({ id, status: 'succeeded' }) as Awaited<ReturnType<typeof waitForComicJob>>,
+    bindSpeakers: () => { throw new Error('漫画配置不应进入配音'); },
+  });
+  assert.equal(result.ok, true);
+  assert.deepEqual(actions, ['create', 'generate', 'compose']);
+  assert.equal(result.summary.composeJobId, 'compose');
+}));

@@ -6,7 +6,7 @@ import { Button } from '../primitives';
 export interface DailyScheduleOverview {
   timezone: string;
   slots: { time: string; minute: number; planIds: string[] }[];
-  plans: { id: string; kind: string; enabled: boolean }[];
+  plans: { id: string; kind: string; enabled: boolean; reservedMinutes?: number; label?: string }[];
 }
 
 const styles: Record<string, { label: string; color: string }> = {
@@ -27,6 +27,7 @@ export function ScheduleOverview({ overview, busy, onReload }: {
   const tracks = overview.plans.filter(plan => plan.enabled).map(plan => ({
     ...plan,
     ...(styles[plan.kind] ?? { label: plan.kind, color: '#667085' }),
+    label: plan.label || styles[plan.kind]?.label || plan.kind,
     slots: overview.slots.filter(slot => slot.planIds.includes(plan.id)),
   }));
   const byId = new Map(tracks.map(track => [track.id, track]));
@@ -88,7 +89,10 @@ export function ScheduleOverview({ overview, busy, onReload }: {
               {rows.map(slot => (
                 <li key={slot.minute} className="flex flex-wrap items-baseline gap-2 border-b border-ws-border py-1.5 text-xs">
                   <time className="font-ws-mono">{slot.time}</time>
-                  <span>{slot.planIds.map(id => byId.get(id)?.label ?? id).join('、')}</span>
+                  <span>{slot.planIds.map(id => {
+                    const plan = byId.get(id);
+                    return plan?.reservedMinutes ? `${plan.label}（预留 ${plan.reservedMinutes} 分钟）` : plan?.label ?? id;
+                  }).join('、')}</span>
                   {slot.planIds.length > 1 ? <span className="text-ws-warn">同时触发</span> : null}
                 </li>
               ))}
@@ -96,7 +100,7 @@ export function ScheduleOverview({ overview, busy, onReload }: {
           ) : <p className="text-ws-dim">当天没有启用的触发点。</p>}
         </div>
       </div>
-      <p className="m-0 text-xs text-ws-dim">圆盘和明细显示配置触发点。重算只更新下次执行时间，任务完成时间以运行记录为准。</p>
+      <p className="m-0 text-xs text-ws-dim">圆盘和明细显示预约开始时间。队列或 GPU 正忙时，已到期的定时任务会等资源空闲后依次执行。</p>
     </section>
   );
 }

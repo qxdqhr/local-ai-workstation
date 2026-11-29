@@ -1,3 +1,10 @@
+export interface SharedWindowTiming {
+  intervalMinutes?: number;
+  windowStart?: string;
+  windowEnd?: string;
+  offsetMinutes?: number;
+}
+
 /** 生图定时计划 */
 export interface ImageSchedulePlan {
   id: string;
@@ -17,7 +24,7 @@ export interface ImageSchedulePlan {
 }
 
 /** 拉取模型计划 */
-export interface LoraPullSchedulePlan {
+export interface LoraPullSchedulePlan extends SharedWindowTiming {
   id: string;
   kind: 'lora-pull';
   enabled: boolean;
@@ -32,7 +39,7 @@ export interface LoraPullSchedulePlan {
 }
 
 /** 素材搜集计划 */
-export interface ComicResearchPlan {
+export interface ComicResearchPlan extends SharedWindowTiming {
   id: string;
   kind: 'comic-research';
   enabled: boolean;
@@ -45,7 +52,9 @@ export interface ComicResearchPlan {
 export type ShotStyle = 'wide' | 'balanced' | 'closeup';
 
 /** 热点自动出漫画计划 */
-export interface HotComicPlan {
+export interface HotComicPlan extends SharedWindowTiming {
+  profileName?: string;
+  custom?: HotVideoPlan['custom'];
   id: string;
   kind: 'hot-comic';
   enabled: boolean;
@@ -61,7 +70,8 @@ export interface HotComicPlan {
 export type HotVideoSize = 'vertical' | 'horizontal';
 
 /** 热点漫画 → 有声成片 */
-export interface HotVideoPlan {
+export interface HotVideoPlan extends SharedWindowTiming {
+  profileName?: string;
   id: string;
   kind: 'hot-video';
   enabled: boolean;
@@ -140,7 +150,7 @@ export interface HotVideoPlan {
 }
 
 /** 角色库每日刷新（safebooru 词频 → promptlib.character） */
-export interface CharacterLibPlan {
+export interface CharacterLibPlan extends SharedWindowTiming {
   id: string;
   kind: 'character-lib';
   enabled: boolean;
@@ -149,6 +159,8 @@ export interface CharacterLibPlan {
   lastRunAt?: string;
   nextDueAt?: string;
 }
+
+export type HotProductionPlan = HotComicPlan | HotVideoPlan;
 
 export type SchedulePlan =
   | ImageSchedulePlan

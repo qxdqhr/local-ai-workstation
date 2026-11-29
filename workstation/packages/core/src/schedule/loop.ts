@@ -1,13 +1,14 @@
+import { runningJob as runningComicJob } from '../comic/jobs.ts';
+import { currentGpuLease } from '../services.ts';
 import { createLogger } from '../log.ts';
-import { planNextDueIso } from './clock.ts';
+import { isWithinWindow, nextReservedTimes, planNextDueIso } from './clock.ts';
 import { runScheduleCleanup } from './cleanup.ts';
 import { runLoraPullOnce } from './runner-lora.ts';
 import { runComicResearchOnce } from './runner-research.ts';
-import { runHotComicOnce } from './runner-hot-comic.ts';
 import { runCharacterLibPlan } from './runner-character.ts';
 import { isHotPipelineBusy } from './hot-pipeline.ts';
-import { runHotVideoOnce } from './runner-hot-video.ts';
-import { runScheduledOnce } from './runner.ts';
+import { runHotProductionOnce } from './runner-hot-video.ts';
+import { queueBusy, runScheduledOnce } from './runner.ts';
 import { appendRun, listRuns } from './runs.ts';
 import { loadPlans, savePlans, updatePlan } from './store.ts';
 import {
@@ -19,8 +20,7 @@ import {
   isLoraPullPlan,
   type CharacterLibPlan,
   type ComicResearchPlan,
-  type HotComicPlan,
-  type HotVideoPlan,
+  type HotProductionPlan,
   type ImageSchedulePlan,
   type LoraPullSchedulePlan,
 } from './types.ts';
@@ -75,7 +75,6 @@ export async function runSchedulePlanNow(planId: string): Promise<SchedulePlanRu
           error: result.ok ? undefined : result.reason,
         });
       }
-      refreshPlanNextDue();
       return {
         ok: result.ok,
         skipped: result.skipped,
@@ -89,50 +88,38 @@ export async function runSchedulePlanNow(planId: string): Promise<SchedulePlanRu
   }
   if (isLoraPullPlan(plan)) {
     await runLoraPullPlan(plan);
-    refreshPlanNextDue();
     const recent = listRuns(planId, 1);
     const last = recent[0];
     return { ok: last?.ok ?? true, reason: last?.error, skipped: false };
   }
   if (isComicResearchPlan(plan)) {
     await runComicResearchPlan(plan);
-    refreshPlanNextDue();
     const recent = listRuns(planId, 1);
     const last = recent[0];
     return { ok: last?.ok ?? true, reason: last?.error, skipped: false };
   }
-  if (isHotComicPlan(plan)) {
-    await runHotComicPlan(plan);
-    refreshPlanNextDue();
-    const recent = listRuns(planId, 1);
-    const last = recent[0];
-    return {
-      ok: last?.ok ?? true,
-      reason: last?.error,
-      skipped: last?.summary?.skipped === 'comic-busy' || last?.summary?.skipped === 'pipeline-busy',
-    };
-  }
-  if (isHotVideoPlan(plan)) {
-    await runHotVideoPlan(plan);
-    refreshPlanNextDue();
-    const recent = listRuns(planId, 1);
-    const last = recent[0];
-    return {
-      ok: last?.ok ?? true,
-      reason: last?.error,
-      skipped: last?.summary?.skipped === 'comic-busy' || last?.summary?.skipped === 'pipeline-busy',
-    };
+  if (isHotComicPlan(plan) || isHotVideoPlan(plan)) {
+    const completed = await runHotProductionProfile(plan, true);
+    if (!completed) return { ok: false, skipped: true, reason: '热点制作或 GPU 正忙' };
+    const last = listRuns(planId, 1)[0];
+    return { ok: last?.ok ?? true, reason: last?.error, skipped: false };
   }
   return { ok: false, reason: '未知计划类型' };
 }
 
 /** 把所有 enabled 计划的 nextDueAt 写回 plans.json，重启后可恢复。 */
-export function refreshPlanNextDue(): void {
+export function refreshPlanNextDue(preserveOverdue = false, completedId?: string, completedDueAt?: string): void {
   const plans = loadPlans();
+  const now = new Date();
+  const reservations = nextReservedTimes(plans, now);
+  const followingDue = completedId && completedDueAt
+    ? nextReservedTimes(plans, new Date(Date.parse(completedDueAt) + 1)).get(completedId)
+    : undefined;
   let changed = false;
   const next = plans.map((plan) => {
     if (!plan.enabled) return plan;
-    const nextDueAt = planNextDueIso(plan);
+    if (preserveOverdue && plan.id !== completedId && plan.nextDueAt && Date.parse(plan.nextDueAt) <= now.getTime()) return plan;
+    const nextDueAt = plan.id === completedId ? followingDue ?? reservations.get(plan.id) : reservations.get(plan.id);
     if (nextDueAt !== plan.nextDueAt) {
       changed = true;
       return { ...plan, nextDueAt };
@@ -142,15 +129,15 @@ export function refreshPlanNextDue(): void {
   if (changed) savePlans(next);
 }
 
-async function runImagePlan(plan: ImageSchedulePlan): Promise<void> {
-  if (running.has(plan.id)) return;
+async function runImagePlan(plan: ImageSchedulePlan): Promise<boolean> {
+  if (running.has(plan.id)) return false;
   running.add(plan.id);
   const startedAt = new Date();
   try {
     log.info(`到点执行生图（plan=${plan.id} due=${plan.nextDueAt}）`);
     const result = await runScheduledOnce({ plan });
     const finishedAt = new Date();
-    if (result.skipped && result.reason?.includes('队列忙')) return;
+    if (result.skipped) return false;
     appendRun({
       planId: plan.id,
       kind: 'image',
@@ -164,65 +151,43 @@ async function runImagePlan(plan: ImageSchedulePlan): Promise<void> {
       },
       error: result.ok ? undefined : result.reason,
     });
+    return true;
   } finally {
     running.delete(plan.id);
   }
 }
 
-async function runHotComicPlan(plan: HotComicPlan): Promise<void> {
-  if (running.has(plan.id)) return;
-  if (isHotPipelineBusy() && !running.has(plan.id)) return;
+function shouldDefer(result: { ok: boolean; summary?: { skipped?: string }; error?: string }): boolean {
+  return !result.ok && (result.summary?.skipped === 'comic-busy' || result.summary?.skipped === 'pipeline-busy'
+    || /^GPU 正由 /.test(result.error ?? ''));
+}
+
+async function runHotProductionProfile(plan: HotProductionPlan, deferOnBusy = false): Promise<boolean> {
+  if (running.has(plan.id) || isHotPipelineBusy() || queueBusy() || runningComicJob() || currentGpuLease()) return false;
   running.add(plan.id);
   const startedAt = new Date();
+  let deferred = false;
   try {
-    log.info(`到点执行热点出漫画（plan=${plan.id} due=${plan.nextDueAt}）`);
-    const result = await runHotComicOnce(plan);
+    log.info(`到点执行热点制作（plan=${plan.id} due=${plan.nextDueAt}）`);
+    const result = await runHotProductionOnce(plan);
+    deferred = deferOnBusy && shouldDefer(result);
+    if (deferred) return false;
     const finishedAt = new Date();
     appendRun({
       planId: plan.id,
-      kind: 'hot-comic',
+      kind: plan.kind,
       startedAt: startedAt.toISOString(),
       finishedAt: finishedAt.toISOString(),
       ok: result.ok,
       summary: { ...result.summary, logFile: result.logFile },
       error: result.error,
     });
+    return true;
   } finally {
     running.delete(plan.id);
     const fresh = loadPlans().find((row) => row.id === plan.id);
     const ranAt = new Date();
-    if (fresh && isHotComicPlan(fresh)) {
-      updatePlan(plan.id, {
-        lastRunAt: ranAt.toISOString(),
-        nextDueAt: planNextDueIso({ ...fresh, lastRunAt: ranAt.toISOString() }, ranAt),
-      });
-    }
-  }
-}
-
-async function runHotVideoPlan(plan: HotVideoPlan): Promise<void> {
-  if (running.has(plan.id)) return;
-  if (isHotPipelineBusy() && !running.has(plan.id)) return;
-  running.add(plan.id);
-  const startedAt = new Date();
-  try {
-    log.info(`到点执行热点有声成片（plan=${plan.id} due=${plan.nextDueAt}）`);
-    const result = await runHotVideoOnce(plan);
-    const finishedAt = new Date();
-    appendRun({
-      planId: plan.id,
-      kind: 'hot-video',
-      startedAt: startedAt.toISOString(),
-      finishedAt: finishedAt.toISOString(),
-      ok: result.ok,
-      summary: { ...result.summary, logFile: result.logFile },
-      error: result.error,
-    });
-  } finally {
-    running.delete(plan.id);
-    const fresh = loadPlans().find((row) => row.id === plan.id);
-    const ranAt = new Date();
-    if (fresh && isHotVideoPlan(fresh)) {
+    if (!deferred && fresh && fresh.kind === plan.kind) {
       updatePlan(plan.id, {
         lastRunAt: ranAt.toISOString(),
         nextDueAt: planNextDueIso({ ...fresh, lastRunAt: ranAt.toISOString() }, ranAt),
@@ -327,7 +292,7 @@ function duePlans(now = Date.now()) {
     if (!plan.enabled || !plan.nextDueAt) return false;
     const due = Date.parse(plan.nextDueAt);
     return Number.isFinite(due) && due <= now;
-  });
+  }).sort((a, b) => Date.parse(a.nextDueAt!) - Date.parse(b.nextDueAt!));
 }
 
 async function tick(): Promise<void> {
@@ -343,17 +308,21 @@ async function tick(): Promise<void> {
       if (removed) log.info(`清理 ${removed} 条过期定时作业记录`);
     }
 
-    const tasks = duePlans().map(async (plan) => {
-      if (isImagePlan(plan)) await runImagePlan(plan);
+    for (const plan of duePlans()) {
+      if (disposed || running.size || queueBusy() || runningComicJob()
+        || isHotPipelineBusy() || currentGpuLease()) break;
+      const start = plan.windowStart ?? imagePlan?.windowStart;
+      const end = plan.windowEnd ?? imagePlan?.windowEnd;
+      if (start && end && !isWithinWindow(new Date(), start, end)) break;
+      let completed = true;
+      if (isImagePlan(plan)) completed = await runImagePlan(plan);
       else if (isLoraPullPlan(plan)) await runLoraPullPlan(plan);
       else if (isComicResearchPlan(plan)) await runComicResearchPlan(plan);
-      else if (isHotComicPlan(plan)) await runHotComicPlan(plan);
-      else if (isHotVideoPlan(plan)) await runHotVideoPlan(plan);
+      else if (isHotComicPlan(plan) || isHotVideoPlan(plan)) completed = await runHotProductionProfile(plan, true);
       else if (isCharacterLibPlan(plan)) await runCharacterLibScheduled(plan);
-    });
-    if (tasks.length) await Promise.all(tasks);
-
-    refreshPlanNextDue();
+      if (!completed) break;
+      refreshPlanNextDue(true, plan.id, plan.nextDueAt);
+    }
   } finally {
     ticking = false;
   }

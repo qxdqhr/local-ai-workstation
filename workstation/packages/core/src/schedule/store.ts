@@ -109,10 +109,25 @@ function normalizeComicResearchPlan(raw: unknown, base: ComicResearchPlan): Comi
   return out;
 }
 
+export function normalizeHotTopic(value: unknown): HotVideoPlan['custom'] {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const row = value as Record<string, unknown>;
+  const title = typeof row.title === 'string' ? row.title.trim() : '';
+  if (!title) return undefined;
+  return {
+    title,
+    ...(typeof row.note === 'string' ? { note: row.note } : {}),
+    ...(Array.isArray(row.cast) ? { cast: row.cast.map(item => String(item).trim()).filter(Boolean) } : {}),
+    ...(typeof row.lora === 'string' && row.lora ? { lora: row.lora } : {}),
+  };
+}
+
 function normalizeHotComicPlan(raw: unknown, base: HotComicPlan): HotComicPlan {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
   const row = raw as Record<string, unknown>;
   const out = structuredClone(base);
+  if (typeof row.profileName === 'string' && row.profileName.trim()) out.profileName = row.profileName.trim().slice(0, 40);
+  out.custom = normalizeHotTopic(row.custom);
   if (typeof row.id === 'string') out.id = row.id;
   if (typeof row.enabled === 'boolean') out.enabled = row.enabled;
   if (Number.isFinite(row.intervalHours)) {
@@ -134,6 +149,8 @@ function normalizeHotVideoPlan(raw: unknown, base: HotVideoPlan): HotVideoPlan {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
   const row = raw as Record<string, unknown>;
   const out = structuredClone(base);
+  if (typeof row.profileName === 'string' && row.profileName.trim()) out.profileName = row.profileName.trim().slice(0, 40);
+  out.custom = normalizeHotTopic(row.custom);
   if (typeof row.id === 'string') out.id = row.id;
   if (typeof row.enabled === 'boolean') out.enabled = row.enabled;
   if (Number.isFinite(row.intervalHours)) {
@@ -205,20 +222,6 @@ function normalizeHotVideoPlan(raw: unknown, base: HotVideoPlan): HotVideoPlan {
     out.flipSeconds = Math.max(0, Math.min(2, Number(row.flipSeconds)));
   }
   if (row.pageMode === true || row.pageMode === false) out.pageMode = row.pageMode;
-  if (row.custom && typeof row.custom === 'object' && !Array.isArray(row.custom)) {
-    const custom = row.custom as Record<string, unknown>;
-    const title = typeof custom.title === 'string' ? custom.title.trim() : '';
-    if (title) {
-      out.custom = {
-        title,
-        ...(typeof custom.note === 'string' ? { note: custom.note } : {}),
-        ...(Array.isArray(custom.cast)
-          ? { cast: custom.cast.map((item) => String(item).trim()).filter(Boolean) }
-          : {}),
-        ...(typeof custom.lora === 'string' && custom.lora ? { lora: custom.lora } : {}),
-      };
-    }
-  }
   if (Number.isFinite(row.pages)) {
     const p = Math.round(Number(row.pages));
     if (p >= 2 && p <= 32 && p % 2 === 0) out.pages = p;
@@ -402,13 +405,41 @@ export function pruneScheduleBackups(keepDays = 14, now = Date.now(), perDay = 2
   return removed;
 }
 
+const windowOffset = {
+  'lora-pull': 604,
+  'comic-research': 8,
+  'hot-comic': 12,
+  'hot-video': 16,
+  'character-lib': 195,
+} as const;
+
+function applySharedWindow(plans: SchedulePlan[], rows: unknown[] = []): SchedulePlan[] {
+  const { windowStart, windowEnd } = plans.find(isImagePlan) ?? DEFAULT_IMAGE_PLAN;
+  return plans.map((plan) => {
+    if (isImagePlan(plan)) return plan;
+    const row = rows.find((entry): entry is Record<string, unknown> =>
+      !!entry && typeof entry === 'object' && (entry as Record<string, unknown>).id === plan.id);
+    const minutes = row?.intervalMinutes;
+    const offset = row?.offsetMinutes;
+    return {
+      ...plan,
+      windowStart,
+      windowEnd,
+      intervalMinutes: typeof minutes === 'number' && Number.isInteger(minutes) && minutes >= 5 && minutes <= 1440
+        ? minutes : 'intervalHours' in plan ? plan.intervalHours * 60 : 1440,
+      offsetMinutes: typeof offset === 'number' && Number.isInteger(offset) && offset >= 0 && offset < 1440
+        ? offset : windowOffset[plan.kind],
+    };
+  });
+}
+
 export function loadPlans(): SchedulePlan[] {
   const file = plansFile();
   if (!fs.existsSync(file)) {
     archiveLegacyPlan();
     const defaults = structuredClone(DEFAULT_PLANS);
     writePlansAtomic(defaults);
-    return defaults;
+    return applySharedWindow(defaults);
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { plans?: unknown };
@@ -417,13 +448,13 @@ export function loadPlans(): SchedulePlan[] {
     if (!plans.length) {
       const defaults = structuredClone(DEFAULT_PLANS);
       writePlansAtomic(defaults);
-      return defaults;
+      return applySharedWindow(defaults);
     }
-    return ensureDefaultPlans(plans);
+    return applySharedWindow(ensureDefaultPlans(plans), rawPlans);
   } catch {
     const defaults = structuredClone(DEFAULT_PLANS);
     writePlansAtomic(defaults);
-    return defaults;
+    return applySharedWindow(defaults);
   }
 }
 

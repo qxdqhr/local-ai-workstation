@@ -6,7 +6,7 @@ import { ListPage } from '../shared/ui/page-layout';
 
 import { ScheduleOverview, type DailyScheduleOverview } from './schedule-overview';
 
-type PlanTab = 'overview' | 'image' | 'lora-pull' | 'comic-research' | 'hot-comic' | 'hot-video' | 'character-lib';
+type PlanTab = 'overview' | 'image' | 'lora-pull' | 'comic-research' | 'hot' | 'character-lib';
 
 const RESEARCH_SOURCE_OPTIONS = [
   { id: 'official', label: '官方' },
@@ -30,11 +30,17 @@ interface ImagePlan {
   nextDueAt?: string;
 }
 
-interface LoraPullPlan {
+interface SharedWindowTiming {
+  intervalMinutes: number;
+  windowStart: string;
+  windowEnd: string;
+  offsetMinutes: number;
+}
+
+interface LoraPullPlan extends SharedWindowTiming {
   id: string;
   kind: 'lora-pull';
   enabled: boolean;
-  dailyAt: string;
   maxDownloads: number;
   minMB: number;
   maxMB: number;
@@ -44,11 +50,10 @@ interface LoraPullPlan {
   nextDueAt?: string;
 }
 
-interface ComicResearchPlan {
+interface ComicResearchPlan extends SharedWindowTiming {
   id: string;
   kind: 'comic-research';
   enabled: boolean;
-  intervalHours: number;
   sources: string[];
   lastRunAt?: string;
   nextDueAt?: string;
@@ -56,22 +61,23 @@ interface ComicResearchPlan {
 
 type ShotStyle = 'wide' | 'balanced' | 'closeup';
 
-interface HotComicPlan {
+interface HotComicPlan extends SharedWindowTiming {
   id: string;
   kind: 'hot-comic';
+  profileName?: string;
+  custom?: HotVideoPlan['custom'];
   enabled: boolean;
-  intervalHours: number;
   pages: number;
   shotStyle?: ShotStyle;
   lastRunAt?: string;
   nextDueAt?: string;
 }
 
-interface HotVideoPlan {
+interface HotVideoPlan extends SharedWindowTiming {
   id: string;
   kind: 'hot-video';
+  profileName?: string;
   enabled: boolean;
-  intervalHours: number;
   videoSize: 'vertical' | 'horizontal';
   pages: number;
   shotStyle?: ShotStyle;
@@ -193,23 +199,23 @@ function formatSummary(run: RunRecord): string {
 }
 
 function validateResearchPlan(plan: ComicResearchPlan): string | null {
-  if (!Number.isFinite(plan.intervalHours) || plan.intervalHours < 1 || plan.intervalHours > 24) {
-    return '间隔小时须在 1–24 之间';
+  if (!Number.isInteger(plan.intervalMinutes) || plan.intervalMinutes < 5 || plan.intervalMinutes > 1440) {
+    return '间隔须为 5–1440 分钟的整数';
   }
   if (!plan.sources.length) return '至少选择一个来源';
   return null;
 }
 
 function validateHotComicPlan(plan: HotComicPlan): string | null {
-  if (!Number.isFinite(plan.intervalHours) || plan.intervalHours < 1 || plan.intervalHours > 24) {
-    return '间隔小时须在 1–24 之间';
+  if (!Number.isInteger(plan.intervalMinutes) || plan.intervalMinutes < 5 || plan.intervalMinutes > 1440) {
+    return '间隔须为 5–1440 分钟的整数';
   }
   return validateHotPages(plan.pages);
 }
 
 function validateHotVideoPlan(plan: HotVideoPlan): string | null {
-  if (!Number.isFinite(plan.intervalHours) || plan.intervalHours < 1 || plan.intervalHours > 24) {
-    return '间隔小时须在 1–24 之间';
+  if (!Number.isInteger(plan.intervalMinutes) || plan.intervalMinutes < 5 || plan.intervalMinutes > 1440) {
+    return '间隔须为 5–1440 分钟的整数';
   }
   if (plan.videoSize !== 'vertical' && plan.videoSize !== 'horizontal') {
     return '画面比例须为竖版或横版';
@@ -287,6 +293,12 @@ function PlanStatus({
   );
 }
 
+type HotProfile = HotComicPlan | HotVideoPlan;
+
+function hotProfileLabel(profile: HotProfile) {
+  return profile.profileName || (profile.kind === 'hot-comic' ? '漫画' : '有声视频');
+}
+
 export default function SchedulePage() {
   const [tab, setTab] = useState<PlanTab>('overview');
   const [imagePlan, setImagePlan] = useState<ImagePlan | null>(null);
@@ -294,16 +306,19 @@ export default function SchedulePage() {
   const [researchPlan, setResearchPlan] = useState<ComicResearchPlan | null>(null);
   const [hotComicPlan, setHotComicPlan] = useState<HotComicPlan | null>(null);
   const [hotVideoPlan, setHotVideoPlan] = useState<HotVideoPlan | null>(null);
+  const [hotProfiles, setHotProfiles] = useState<HotProfile[]>([]);
+  const [hotOutput, setHotOutput] = useState<HotProfile['kind']>('hot-comic');
+  const [newProfileName, setNewProfileName] = useState('');
+  const selectedProfile = hotOutput === 'hot-comic' ? hotComicPlan : hotVideoPlan;
   /** 分步配置（2026-11-24）：1=选题排期 … 5=演出成片 */
   const [hotStep, setHotStep] = useState(1);
-  const [characterPlan, setCharacterPlan] = useState<{
+  const [characterPlan, setCharacterPlan] = useState<(SharedWindowTiming & {
     id: string;
     kind: 'character-lib';
     enabled: boolean;
-    dailyAt: string;
     lastRunAt?: string;
     nextDueAt?: string;
-  } | null>(null);
+  }) | null>(null);
   const [hotPool, setHotPool] = useState<HotPoolSnapshot | null>(null);
   const [runs, setRuns] = useState<RunRecord[]>([]);
   const [running, setRunning] = useState<Set<string>>(() => new Set());
@@ -330,14 +345,16 @@ export default function SchedulePage() {
       const image = plans.find((p: { kind?: string }) => p.kind === 'image');
       const lora = plans.find((p: { kind?: string }) => p.kind === 'lora-pull');
       const research = plans.find((p: { kind?: string }) => p.kind === 'comic-research');
-      const hotComic = plans.find((p: { kind?: string }) => p.kind === 'hot-comic');
-      const hotVideo = plans.find((p: { kind?: string }) => p.kind === 'hot-video');
+      const profiles = (plans as HotProfile[]).filter(p => p.kind === 'hot-comic' || p.kind === 'hot-video');
+      const comics = profiles.filter(p => p.kind === 'hot-comic');
+      const videos = profiles.filter(p => p.kind === 'hot-video');
+      setHotProfiles(profiles);
+      setHotComicPlan(current => comics.find(p => p.id === current?.id) ?? comics[0] ?? null);
+      setHotVideoPlan(current => videos.find(p => p.id === current?.id) ?? videos[0] ?? null);
       const character = plans.find((p: { kind?: string }) => p.kind === 'character-lib');
       if (image) setImagePlan(image);
       if (lora) setLoraPlan(lora);
       if (research) setResearchPlan(research);
-      if (hotComic) setHotComicPlan(hotComic);
-      if (hotVideo) setHotVideoPlan(hotVideo);
       if (character) setCharacterPlan(character);
       const hotBody = await hotPoolRes.json().catch(() => ({}));
       if (hotPoolRes.ok) {
@@ -356,6 +373,37 @@ export default function SchedulePage() {
       setBusy(false);
     }
   }, []);
+
+  function selectHotProfile(profile: HotProfile) {
+    setHotOutput(profile.kind);
+    setHotStep(1);
+    if (profile.kind === 'hot-comic') setHotComicPlan(profile);
+    else setHotVideoPlan(profile);
+  }
+
+  async function addHotProfile() {
+    if (!selectedProfile || !newProfileName.trim()) return;
+    setBusy(true);
+    setNote('');
+    try {
+      const response = await fetch(api('/schedule/profiles'), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ sourceId: selectedProfile.id, profileName: newProfileName }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '添加配置失败');
+      const profile: HotProfile = result.profile;
+      setHotProfiles(current => [...current, profile]);
+      selectHotProfile(profile);
+      setNewProfileName('');
+      setNote('已添加配置，启用并保存后加入排程');
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function reloadSchedule() {
     setReloading(true);
@@ -426,15 +474,18 @@ export default function SchedulePage() {
       const image = plans.find((p: { kind?: string }) => p.kind === 'image');
       const lora = plans.find((p: { kind?: string }) => p.kind === 'lora-pull');
       const research = plans.find((p: { kind?: string }) => p.kind === 'comic-research');
-      const hotComic = plans.find((p: { kind?: string }) => p.kind === 'hot-comic');
-      const hotVideo = plans.find((p: { kind?: string }) => p.kind === 'hot-video');
+      const profiles = (plans as HotProfile[]).filter(p => p.kind === 'hot-comic' || p.kind === 'hot-video');
+      const comics = profiles.filter(p => p.kind === 'hot-comic');
+      const videos = profiles.filter(p => p.kind === 'hot-video');
+      setHotProfiles(profiles);
+      setHotComicPlan(current => comics.find(p => p.id === current?.id) ?? comics[0] ?? null);
+      setHotVideoPlan(current => videos.find(p => p.id === current?.id) ?? videos[0] ?? null);
       const character = plans.find((p: { kind?: string }) => p.kind === 'character-lib');
       if (image) setImagePlan(image);
       if (lora) setLoraPlan(lora);
       if (research) setResearchPlan(research);
-      if (hotComic) setHotComicPlan(hotComic);
-      if (hotVideo) setHotVideoPlan(hotVideo);
       if (character) setCharacterPlan(character);
+      if (body.overview) setOverview(body.overview);
       setNote('已保存');
     } catch (error) {
       setNote(error instanceof Error ? error.message : String(error));
@@ -489,18 +540,33 @@ export default function SchedulePage() {
           value={tab}
           onChange={(key) => setTab(key as PlanTab)}
           items={[
-            { key: 'overview', label: '概览' },
+            { key: 'overview', label: '全部定时' },
             { key: 'image', label: '生图定时' },
             { key: 'lora-pull', label: '拉取模型' },
             { key: 'comic-research', label: '素材搜集' },
-            { key: 'hot-comic', label: '热点出漫画' },
-            { key: 'hot-video', label: '有声成片' },
+            { key: 'hot', label: '热点制作' },
             { key: 'character-lib', label: '角色库' },
           ]}
         />
 
         {tab === 'overview' && overview ? (
-          <ScheduleOverview overview={overview} busy={reloading} onReload={() => void reloadSchedule()} />
+          <div className="grid gap-4">
+            <div className="flex flex-wrap items-end gap-3">
+              <FieldSlot label="窗口开始" width="w-[140px]">
+                <Input type="time" value={imagePlan.windowStart}
+                  onChange={(event) => setImagePlan({ ...imagePlan, windowStart: event.currentTarget.value })} />
+              </FieldSlot>
+              <FieldSlot label="窗口结束" width="w-[140px]">
+                <Input type="time" value={imagePlan.windowEnd}
+                  onChange={(event) => setImagePlan({ ...imagePlan, windowEnd: event.currentTarget.value })} />
+              </FieldSlot>
+              <Button disabled={busy || !imagePlan.windowStart || !imagePlan.windowEnd}
+                onClick={() => void save(imagePlan.id, { windowStart: imagePlan.windowStart, windowEnd: imagePlan.windowEnd })}>
+                保存全部定时窗口
+              </Button>
+            </div>
+            <ScheduleOverview overview={overview} busy={reloading} onReload={() => void reloadSchedule()} />
+          </div>
         ) : null}
 
         {tab === 'image' ? (
@@ -527,13 +593,13 @@ export default function SchedulePage() {
                   <FieldSlot label="窗口开始" width="w-[104px]">
                     <Input
                       value={imagePlan.windowStart}
-                      onChange={(e) => setImagePlan({ ...imagePlan, windowStart: e.target.value })}
+                      readOnly
                     />
                   </FieldSlot>
                   <FieldSlot label="窗口结束" width="w-[104px]">
                     <Input
                       value={imagePlan.windowEnd}
-                      onChange={(e) => setImagePlan({ ...imagePlan, windowEnd: e.target.value })}
+                      readOnly
                     />
                   </FieldSlot>
                   <FieldSlot label="宽度" width="w-[80px]">
@@ -629,12 +695,7 @@ export default function SchedulePage() {
                   启用拉取模型
                 </label>
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                  <FieldSlot label="每天运行时刻" width="w-[112px]">
-                    <Input
-                      value={loraPlan.dailyAt}
-                      onChange={(e) => setLoraPlan({ ...loraPlan, dailyAt: e.target.value })}
-                    />
-                  </FieldSlot>
+                  <SharedScheduleFields timing={loraPlan} onChange={(patch) => setLoraPlan({ ...loraPlan, ...patch })} />
                   <FieldSlot label="每轮最多下载" width="w-[112px]">
                     <Input
                       type="number"
@@ -707,17 +768,7 @@ export default function SchedulePage() {
                   />
                   启用素材搜集
                 </label>
-                <FieldSlot label="间隔（小时）" width="w-[112px]">
-                  <Input
-                    type="number"
-                    min={1}
-                    max={24}
-                    value={researchPlan.intervalHours}
-                    onChange={(e) =>
-                      setResearchPlan({ ...researchPlan, intervalHours: Math.round(Number(e.target.value)) })
-                    }
-                  />
-                </FieldSlot>
+                <SharedScheduleFields timing={researchPlan} onChange={(patch) => setResearchPlan({ ...researchPlan, ...patch })} />
                 <div className="flex flex-col gap-2">
                   <span className="text-xs text-ws-dim">数据来源</span>
                   <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -768,7 +819,31 @@ export default function SchedulePage() {
           </div>
         ) : null}
 
-        {tab === 'hot-video' ? (
+        {tab === 'hot' && selectedProfile ? (
+          <section className="flex flex-wrap items-end gap-3 border-b border-ws-border pb-4" aria-label="热点制作配置">
+            <FieldSlot label="制作配置" width="w-[208px]">
+              <Select aria-label="制作配置" value={selectedProfile.id} onChange={(event) => {
+                const profile = hotProfiles.find(item => item.id === event.currentTarget.value);
+                if (profile) selectHotProfile(profile);
+              }}>
+                {hotProfiles.map(profile => (
+                  <option key={profile.id} value={profile.id}>
+                    {hotProfileLabel(profile)}{profile.enabled ? '' : '（未启用）'}
+                  </option>
+                ))}
+              </Select>
+            </FieldSlot>
+            <FieldSlot label="新配置名称" width="w-[176px]">
+              <Input aria-label="新配置名称" maxLength={40} value={newProfileName}
+                onChange={(event) => setNewProfileName(event.currentTarget.value)} />
+            </FieldSlot>
+            <Button type="button" disabled={busy || !newProfileName.trim()} onClick={() => void addHotProfile()}>
+              复制当前配置
+            </Button>
+          </section>
+        ) : null}
+
+        {tab === 'hot' && hotOutput === 'hot-video' ? (
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex flex-col gap-4">
               {/*
@@ -806,20 +881,10 @@ export default function SchedulePage() {
                         checked={hotVideoPlan.enabled}
                         onChange={(e) => setHotVideoPlan({ ...hotVideoPlan, enabled: e.target.checked })}
                       />
-                      启用热点有声成片
+                      启用有声视频配置
                     </label>
                     <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                      <FieldSlot label="间隔（小时）" width="w-[112px]">
-                        <Input
-                          type="number"
-                          min={1}
-                          max={24}
-                          value={hotVideoPlan.intervalHours}
-                          onChange={(e) =>
-                            setHotVideoPlan({ ...hotVideoPlan, intervalHours: Math.round(Number(e.target.value)) })
-                          }
-                        />
-                      </FieldSlot>
+                      <SharedScheduleFields timing={hotVideoPlan} onChange={(patch) => setHotVideoPlan({ ...hotVideoPlan, ...patch })} />
                       <FieldSlot label="画面比例" width="w-[140px]">
                         <Select
                           value={hotVideoPlan.videoSize}
@@ -1294,7 +1359,7 @@ export default function SchedulePage() {
                         return;
                       }
                       // 每步自动保存：字段太多，靠一次统一点保存必然有人漏存
-                      await save(hotVideoPlan.id, { ...hotVideoPlan });
+                      await save(hotVideoPlan.id, { ...hotVideoPlan, custom: hotVideoPlan.custom ?? null });
                       if (hotStep < 5) setHotStep(hotStep + 1);
                     }}
                   >
@@ -1315,7 +1380,7 @@ export default function SchedulePage() {
           </div>
         ) : null}
 
-        {tab === 'hot-comic' ? (
+        {tab === 'hot' && hotOutput === 'hot-comic' ? (
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="flex flex-col gap-4">
               <section className="flex flex-col gap-3 border-b border-ws-border pb-4">
@@ -1325,20 +1390,17 @@ export default function SchedulePage() {
                     checked={hotComicPlan.enabled}
                     onChange={(e) => setHotComicPlan({ ...hotComicPlan, enabled: e.target.checked })}
                   />
-                  启用热点出漫画
+                  启用漫画配置
                 </label>
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                  <FieldSlot label="间隔（小时）" width="w-[112px]">
-                    <Input
-                      type="number"
-                      min={1}
-                      max={24}
-                      value={hotComicPlan.intervalHours}
-                      onChange={(e) =>
-                        setHotComicPlan({ ...hotComicPlan, intervalHours: Math.round(Number(e.target.value)) })
-                      }
-                    />
+                  <FieldSlot label="自定义题目（可选）" width="w-[208px]">
+                    <Input aria-label="自定义漫画题目" maxLength={120} value={hotComicPlan.custom?.title ?? ''}
+                      onChange={(event) => setHotComicPlan({
+                        ...hotComicPlan,
+                        custom: { ...hotComicPlan.custom, title: event.currentTarget.value },
+                      })} />
                   </FieldSlot>
+                  <SharedScheduleFields timing={hotComicPlan} onChange={(patch) => setHotComicPlan({ ...hotComicPlan, ...patch })} />
                   <FieldSlot label="页数" width="w-[104px]">
                     <Input
                       type="number"
@@ -1387,7 +1449,7 @@ export default function SchedulePage() {
                         setNote(issue);
                         return;
                       }
-                      void save(hotComicPlan.id, { ...hotComicPlan });
+                      void save(hotComicPlan.id, { ...hotComicPlan, custom: hotComicPlan.custom?.title.trim() ? hotComicPlan.custom : null });
                     }}
                   >
                     {hotComicBusy ? '运行中…' : '保存'}
@@ -1420,18 +1482,10 @@ export default function SchedulePage() {
                     checked={characterPlan.enabled}
                     onChange={(e) => setCharacterPlan({ ...characterPlan, enabled: e.target.checked })}
                   />
-                  启用角色库每日更新
+                  启用角色库更新
                 </label>
                 <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-                  <FieldSlot label="时间" width="w-[112px]">
-                    <Input
-                      value={characterPlan.dailyAt}
-                      onChange={(e) =>
-                        setCharacterPlan({ ...characterPlan, dailyAt: e.target.value })
-                      }
-                      placeholder="04:00"
-                    />
-                  </FieldSlot>
+                  <SharedScheduleFields timing={characterPlan} onChange={(patch) => setCharacterPlan({ ...characterPlan, ...patch })} />
                 </div>
                 <div className="flex flex-col gap-1 text-xs text-ws-dim">
                   <span>更新方式：safebooru 词频推导外观串 → 写回 promptlib.character（写前备份）</span>
@@ -1467,6 +1521,30 @@ export default function SchedulePage() {
         {runNote ? <p className="m-0 text-xs text-ws-warn">{runNote}</p> : null}
       </div>
     </ListPage>
+  );
+}
+
+function SharedScheduleFields({ timing, onChange }: {
+  timing: SharedWindowTiming;
+  onChange: (patch: Partial<SharedWindowTiming>) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-end gap-3" role="group" aria-label="定时窗口跟随全部定时">
+      <FieldSlot label="间隔（分钟）" width="w-[112px]">
+        <Input type="number" min={5} max={1440} value={timing.intervalMinutes}
+          onChange={(event) => onChange({ intervalMinutes: event.currentTarget.valueAsNumber })} />
+      </FieldSlot>
+      <FieldSlot label="窗口开始" width="w-[104px]">
+        <Input aria-label="窗口开始，跟随全部定时" readOnly value={timing.windowStart} />
+      </FieldSlot>
+      <FieldSlot label="窗口结束" width="w-[104px]">
+        <Input aria-label="窗口结束，跟随全部定时" readOnly value={timing.windowEnd} />
+      </FieldSlot>
+      <FieldSlot label="起跑偏移（分钟）" width="w-[136px]">
+        <Input type="number" min={0} max={1439} value={timing.offsetMinutes}
+          onChange={(event) => onChange({ offsetMinutes: event.currentTarget.valueAsNumber })} />
+      </FieldSlot>
+    </div>
   );
 }
 

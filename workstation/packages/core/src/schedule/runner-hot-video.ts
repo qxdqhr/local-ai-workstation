@@ -19,7 +19,7 @@ import { composeHotVideo, HOT_CANVAS } from './hot-compose.ts';
 import { loadScript } from '../script/disk.ts';
 import type { ComicScript } from '../script/logic.ts';
 import { formatHotComicLogName, waitForComicJob } from './runner-hot-comic.ts';
-import type { HotVideoPlan } from './types.ts';
+import type { HotProductionPlan, HotVideoPlan } from './types.ts';
 import { readJob } from '../store.ts';
 import type { Job } from '../types.ts';
 
@@ -170,7 +170,7 @@ function resolveAnimateOutput(job: Job): string | null {
  * 没填标题就返回 null —— 调用方照旧走热点池。
  * 设定补充按 CLI 的做法拼在标题后面，模型读到的就是这一段摘要。
  */
-export function customTopicOf(plan: HotVideoPlan, now: Date = new Date()): HotTopic | null {
+export function customTopicOf(plan: Pick<HotProductionPlan, 'custom'>, now: Date = new Date()): HotTopic | null {
   const title = (plan.custom?.title ?? '').trim();
   if (!title) return null;
   const note = (plan.custom?.note ?? '').trim();
@@ -225,13 +225,14 @@ async function startDubWithWait(
   }
 }
 
-export async function runHotVideoOnce(
-  plan: HotVideoPlan,
+export async function runHotProductionOnce(
+  profile: HotProductionPlan,
   deps: {
     createHotComic?: typeof createHotComic;
     runningJob?: typeof runningJob;
     startJob?: typeof startJob;
     waitComicJob?: typeof waitForComicJob;
+    readSpec?: typeof loadSpec;
     bindSpeakers?: typeof bindHotComicSpeakers;
     startDubExport?: typeof startExport;
     waitDubJob?: typeof waitForDubJob;
@@ -239,10 +240,20 @@ export async function runHotVideoOnce(
     waitStoreJob?: typeof waitForStoreJob;
   } = {},
 ): Promise<HotVideoRunResult> {
+  const comicOnly = profile.kind === 'hot-comic';
+  const owner = profile.kind;
+  const plan: HotVideoPlan = profile.kind === 'hot-video' ? profile : {
+    ...profile,
+    kind: 'hot-video',
+    videoSize: 'vertical',
+    maxPanels: 2,
+    genChecks: { flat: false, drift: false, maxRetry: 0 },
+  };
   const create = deps.createHotComic ?? createHotComic;
   const busyCheck = deps.runningJob ?? runningJob;
   const launch = deps.startJob ?? startJob;
   const waitComic = deps.waitComicJob ?? waitForComicJob;
+  const readSpec = deps.readSpec ?? loadSpec;
   const bind = deps.bindSpeakers ?? bindHotComicSpeakers;
   const dubExport = deps.startDubExport ?? startExport;
   const waitDub = deps.waitDubJob ?? waitForDubJob;
@@ -274,19 +285,19 @@ export async function runHotVideoOnce(
   };
 
 
-  const logFile = path.join(logDir, formatHotVideoLogName(new Date()));
+  const logFile = path.join(logDir, comicOnly ? formatHotComicLogName() : formatHotVideoLogName());
   const started = Date.now();
   const dims = videoDimensions(plan.videoSize);
 
   const writeLog = (line: string) => {
-    const text = `${line}\n`;
+    const text = `${comicOnly ? line.replace(/^\[hot-video\]/, '[hot-comic]') : line}\n`;
     fs.appendFileSync(logFile, text, 'utf8');
-    process.stdout.write(line.endsWith('\n') ? line : `${line}\n`);
+    process.stdout.write(text);
   };
 
   writeLog(`[hot-video] start plan=${plan.id} videoSize=${plan.videoSize} at ${new Date().toISOString()}`);
 
-  if (!tryAcquireHotPipeline('hot-video')) {
+  if (!tryAcquireHotPipeline(owner)) {
     const message = '热点管线忙（另一档热点任务在跑）';
     writeLog(`SKIP: ${message}`);
     return { ok: false, summary: { skipped: 'pipeline-busy', logFile }, error: message, logFile };
@@ -328,13 +339,12 @@ export async function runHotVideoOnce(
     if (created.dryRun) throw new Error('createHotComic 未落盘');
     name = created.name;
     specPath = created.specPath;
-    const spec = loadSpec(name).spec;
-    hotScript = loadScript(name).script;
+    const spec = readSpec(name).spec;
+    if (!comicOnly) hotScript = loadScript(name).script;
     writeLog(`[hot-video] project=${name} title=${spec.title}`);
 
-    writeLog('[hot-video] step2 bind speakers');
-    const binding = bind(name, writeLog);
-    writeLog(`[hot-video] bound=${binding.bound} skipped=${binding.skipped}`);
+    const binding = comicOnly ? { bound: 0, skipped: 0 } : bind(name, writeLog);
+    if (!comicOnly) writeLog(`[hot-video] bound=${binding.bound} skipped=${binding.skipped}`);
 
     writeLog('[hot-video] step3 generate');
     /*
@@ -352,9 +362,7 @@ export async function runHotVideoOnce(
       project: name,
       specPath,
       action: 'generate',
-      flatRetry,
-      driftRetry,
-      genMaxRetry: maxRetry,
+      ...(!comicOnly ? { flatRetry, driftRetry, genMaxRetry: maxRetry } : {}),
     });
     genJobId = gen.job.id;
     const genJob = await waitComic(gen.job.id, { timeoutMs: GENERATE_TIMEOUT_MS }) as ComicJob;
@@ -400,6 +408,17 @@ export async function runHotVideoOnce(
           logFile,
         },
         error: message,
+        logFile,
+      };
+    }
+
+    if (comicOnly) {
+      const durationSec = Math.round((Date.now() - started) / 1000);
+      writeLog(`[hot-comic] done project=${name} duration=${durationSec}s`);
+      return {
+        ok: true,
+        summary: { name, title: spec.title, pages: spec.pages.length, panels: spec.panels.length,
+          jobId: genJobId, composeJobId: compJobId, durationSec, logFile },
         logFile,
       };
     }
@@ -747,6 +766,6 @@ export async function runHotVideoOnce(
       logFile,
     };
   } finally {
-    releaseHotPipeline('hot-video');
+    releaseHotPipeline(owner);
   }
 }
