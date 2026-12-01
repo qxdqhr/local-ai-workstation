@@ -17,8 +17,9 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { COMIC_PATHS, firstExistingFont, pagesDir, specDir } from "./paths.ts";
+import { workstationRoot } from "../config.ts";
 import { resolveView } from "./views.ts";
-import { resolvePython } from "./python.ts";
+import { resolvePython, resolveThumbnailPython } from "./python.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -88,24 +89,113 @@ function viewOf(project: string, run?: string | null) {
   return { specPath: view.specPath, dir: view.dir };
 }
 
+/** Render one page with the production renderer without touching the published page files. */
+export async function previewComicPage(specPath: string, page: number, video = false): Promise<Buffer> {
+  const dir = specDir(specPath);
+  const output = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'comic-page-preview-'));
+  try {
+    const python = await resolveThumbnailPython();
+    const args = [
+      COMIC_PATHS.renderer, 'page', specPath, '--layout', path.join(dir, 'layout.json'),
+      '--fonts', JSON.stringify(firstExistingFont()), '--out', output, '--only-page', String(page),
+    ];
+    if (video) args.push('--no-bubbles');
+    const { stderr } = await execFileAsync(python, args, {
+      cwd: dir, timeout: 30_000, windowsHide: true,
+      env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+    });
+    const warning = stderr.split(/\r?\n/).find(line => line.includes('出格前景未叠加'));
+    if (warning) throw new RenderError(warning);
+    return await fs.promises.readFile(path.join(output, 'page_' + String(page).padStart(2, '0') + '.png'));
+  } finally {
+    await fs.promises.rm(output, { recursive: true, force: true });
+  }
+}
+
 /** 拼页 + 叠中文对白。纯 CPU，秒级，不占 GPU。 */
+/**
+ * 斜切分格的「整页预合成」（2026-12-01）
+ *
+ * 为什么必须这么做：渲染器（scripts/comic/comic.py）只按矩形**不透明**贴图，
+ * 既不吃多边形遮罩也不吃 alpha；而斜切的两块是互相咬合的梯形、bbox 必然重叠，
+ * 谁后贴谁就把对方的斜边涂成页底色 —— 于是中间留一条越来越宽的白缝。
+ *
+ * 所以拼页前先把「页底色 + 每格按多边形 alpha 合成」做成一整张页底图，
+ * 影子 spec 里只留一个覆盖整页的格子，对白框换算成整页比例挂到它上面，
+ * 渲染器就只负责「贴图 + 画气泡」。
+ */
+interface PolygonBake {
+  specPath: string;
+  layoutPath: string;
+  cleanup: () => void;
+}
+
+function hasPolygonCells(specPath: string): boolean {
+  try {
+    const spec = JSON.parse(fs.readFileSync(specPath, "utf8")) as {
+      pages?: Array<{ cells?: Array<{ poly?: unknown }> }>;
+    };
+    return (spec.pages ?? []).some((page) => (page.cells ?? []).some((cell) => Array.isArray(cell.poly)));
+  } catch {
+    return false;
+  }
+}
+
+function bakePolygonPages(specPath: string, layoutPath: string): PolygonBake | null {
+  if (!hasPolygonCells(specPath)) return null;
+  const tool = path.join(workstationRoot(), "tools", "comic", "mask-panels.py");
+  if (!fs.existsSync(tool)) {
+    throw new RenderError(`斜切分格需要预合成工具，但找不到: ${tool}`);
+  }
+  const outDir = fs.mkdtempSync(path.join(os.tmpdir(), "comic-poly-"));
+  const res = spawnSync(resolvePython(), [tool, "--spec", specPath, "--out", outDir], {
+    cwd: path.dirname(specPath),
+    encoding: "utf8",
+    maxBuffer: 16 * 1024 * 1024,
+    windowsHide: true,
+    env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
+  });
+  if (res.status !== 0) {
+    fs.rmSync(outDir, { recursive: true, force: true });
+    throw new RenderError(`斜切分格预合成失败（退出码 ${res.status}）: ${(res.stderr || "").trim()}`);
+  }
+  return {
+    specPath: path.join(outDir, "comic.json"),
+    layoutPath: path.join(outDir, "layout.json"),
+    cleanup: () => fs.rmSync(outDir, { recursive: true, force: true }),
+  };
+}
+
 export function composePages(options: ComposeOptions): RenderResult {
   const { specPath, dir } = viewOf(options.project, options.run);
+  const layoutPath = options.layout ?? path.join(dir, "layout.json");
+  // 斜切页：先整页预合成，再让渲染器贴图 + 画气泡
+  const bake = bakePolygonPages(specPath, layoutPath);
+  const renderSpec = bake?.specPath ?? specPath;
+  const renderLayout = bake?.layoutPath ?? layoutPath;
+  try {
+  /*
+   * 出图目录必须显式传：斜切预合成用的是临时目录里的影子 spec，
+   * 不传 --out 的话渲染器会把页写进影子目录（第一个版本就是这么丢的）。
+   */
+  const outDir = options.out ?? path.join(dir, "pages");
   const args = [
     "page",
-    specPath,
+    renderSpec,
     "--layout",
-    options.layout ?? path.join(dir, "layout.json"),
+    renderLayout,
     "--fonts",
     JSON.stringify(firstExistingFont()),
+    "--out",
+    outDir,
   ];
-  if (options.out) args.push("--out", options.out);
 
   const { status, stdout, stderr } = runRenderer(args, dir);
   const lines = stdout.split(/\r?\n/).filter(Boolean);
   if (status !== 0) {
     throw new RenderError(`拼页失败（退出码 ${status}）: ${stderr.trim() || lines.join(" / ")}`);
   }
+  lines.push(...stderr.split(/\r?\n/).filter(line => line.includes("保留普通分格")));
 
   /*
    * 2026-11-23：再拼一份「只有画面、没有台词气泡」的页，专门给视频用。
@@ -116,9 +206,9 @@ export function composePages(options: ComposeOptions): RenderResult {
     runRenderer(
       [
         "page",
-        specPath,
+        renderSpec,
         "--layout",
-        options.layout ?? path.join(dir, "layout.json"),
+        renderLayout,
         "--fonts",
         JSON.stringify(firstExistingFont()),
         "--out",
@@ -131,6 +221,9 @@ export function composePages(options: ComposeOptions): RenderResult {
     /* 视频版拼页失败就用带气泡那版兜底，不阻塞流程 */
   }
   return { ok: true, lines, pages: collectPages(specPath), stderr };
+  } finally {
+    bake?.cleanup();
+  }
 }
 
 /** 把所有 panel 拼成一张联络表，用来挑要重跑的格。 */
@@ -221,6 +314,10 @@ export function pagesStale(project: string, run?: string | null): StaleInfo {
   }
   if (specAt !== null && specAt > pagesAt + 1000) {
     return { stale: true, reason: "comic.json 比重拼之后改过（对白框/标题/分页）", pagesAt, panelsAt, specAt };
+  }
+  const breakoutAt = fs.statSync(path.join(dir, 'breakouts.json'), { throwIfNoEntry: false })?.mtimeMs;
+  if (breakoutAt !== undefined && breakoutAt > pagesAt) {
+    return { stale: true, reason: "出格前景已变更，请重新拼页", pagesAt, panelsAt, specAt };
   }
   return { stale: false, reason: null, pagesAt, panelsAt, specAt };
 }
