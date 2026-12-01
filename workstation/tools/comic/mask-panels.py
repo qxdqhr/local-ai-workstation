@@ -22,7 +22,7 @@ import os
 import shutil
 import sys
 
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 DEFAULT_BG = (252, 250, 246)
 
@@ -36,13 +36,15 @@ def panel_fit(size_source, size_box):
     return nw, nh, (tw - nw) // 2, (th - nh) // 2
 
 
-def paste_breakout(page_size, overlay, placement, cover, rect):
+def paste_breakout(page_size, overlay, placement, cover, rect, poly=None):
     """
-    出格贴图（2026-12-01）
+    出格贴图（2026-12-01，第二版）
 
-    和面板**用同一套 cover 变换**：面板是 cover 铺满格子（多出来的裁掉），
-    所以人物层也得按同一个缩放/偏移走，否则层和底图对不上（第一版就是直接套 contain 的数学，
-    人物层缩成中间一小块）。
+    与渲染器的差别：渲染器用**轴对齐矩形**当允许区域，斜切格上会把人物沿一条直线切掉
+    （用户看到的「人物细节被破坏」就是这条硬边）。这里改成：
+      允许区 = 格子多边形 ∪ 指定边外侧的条带（宽度 = reach × 边长）
+    这样越界部分是顺着格子实际边界走的，不会横切人物。
+
     cover = (ratio, offset_x, offset_y, dest_x, dest_y, dest_w, dest_h)
     """
     page_w, page_h = page_size
@@ -58,21 +60,37 @@ def paste_breakout(page_size, overlay, placement, cover, rect):
     dy = int(round(dest_y + off_y + (dest_h - oh) / 2 + offset_y * height))
 
     resized = overlay.resize((ow, oh), Image.LANCZOS)
-    allowed = [x, y, x + width - 1, y + height - 1]
-    edge = placement.get("edge", "bottom")
-    side = ("left", "top", "right", "bottom").index(edge) if edge in ("left", "top", "right", "bottom") else 3
-    extension = round((width if side % 2 == 0 else height) * reach)
-    allowed[side] += -extension if side < 2 else extension
 
-    mask = Image.new("L", resized.size, 0)
-    draw = ImageDraw.Draw(mask)
-    draw.rectangle((allowed[0] - dx, allowed[1] - dy, allowed[2] - dx, allowed[3] - dy), fill=255)
-    resized.putalpha(ImageChops.multiply(resized.getchannel("A"), mask))
+    # 允许区：格子多边形 + 指定边外侧条带
+    allowed = Image.new("L", resized.size, 0)
+    draw = ImageDraw.Draw(allowed)
+    if isinstance(poly, list) and len(poly) >= 3:
+        rel = [(px - dx, py - dy) for px, py in poly]
+        draw.polygon(rel, fill=255)
+        xs = [p[0] for p in poly]
+        ys = [p[1] for p in poly]
+    else:
+        draw.rectangle((x - dx, y - dy, x + width - 1 - dx, y + height - 1 - dy), fill=255)
+        xs, ys = [x, x + width], [y, y + height]
+
+    edge = placement.get("edge", "bottom")
+    if reach > 0:
+        if edge == "right":
+            draw.rectangle((max(xs) - dx, min(ys) - dy, max(xs) + reach * width - dx, max(ys) - dy), fill=255)
+        elif edge == "left":
+            draw.rectangle((min(xs) - reach * width - dx, min(ys) - dy, min(xs) - dx, max(ys) - dy), fill=255)
+        elif edge == "bottom":
+            draw.rectangle((min(xs) - dx, max(ys) - dy, max(xs) - dx, max(ys) + reach * height - dy), fill=255)
+        else:
+            draw.rectangle((min(xs) - dx, min(ys) - reach * height - dy, max(xs) - dx, min(ys) - dy), fill=255)
+
+    # alpha 收 1px：抠像边缘会带一圈背景亮色，放大后特别显眼
+    alpha = resized.getchannel("A").filter(ImageFilter.MinFilter(3))
+    resized.putalpha(ImageChops.multiply(alpha, allowed))
 
     layer = Image.new("RGBA", (page_w, page_h), (0, 0, 0, 0))
     layer.paste(resized, (dx, dy), resized)
     return layer
-
 
 def bbox_of(poly):
     xs = [p[0] for p in poly]
@@ -211,7 +229,9 @@ def main() -> int:
                 continue
             with Image.open(os.path.join(src_dir, "breakouts", asset)) as layer:
                 overlay = layer.convert("RGBA")
-                canvas.alpha_composite(paste_breakout(canvas.size, overlay, placement, cover[index], rect))
+                canvas.alpha_composite(
+                    paste_breakout(canvas.size, overlay, placement, cover[index], rect, cell.get("poly"))
+                )
 
         baked_name = f"__page_{page['page']}.png"
         canvas.convert("RGB").save(os.path.join(out_dir, "panels", baked_name))
