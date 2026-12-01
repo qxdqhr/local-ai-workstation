@@ -1,0 +1,125 @@
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { comfyDownload, comfySubmit, comfySubmitGraph, comfyUploadImage, comfyWait } from './comfy.ts';
+import { COMIC_PATHS } from './paths.ts';
+import { localAiRoot } from '../config.ts';
+import { resolveThumbnailPython } from './python.ts';
+import { ComfyExecutionUnknown } from '../comfy-cancellation.ts';
+import type { LoraSpec, PromptLibrary } from './types.ts';
+
+const execFileAsync = promisify(execFile);
+type Options = { baseUrl?: string; signal?: AbortSignal; pollMs?: number; timeoutMs?: number };
+
+const people = /\b(?:[1-9]\s*(?:girls?|boys?)|persons?|people|fans|crowds?|girls?|boys?|wom[ae]n|m[ae]n|characters?|silhouettes?|students?|performers?)\b|人群|人物|角色|观众|男孩|女孩/i;
+const crowds = /\b(?:queue of fans|crowds?|groups? of people|background figures|extra characters)\b|人群|观众/i;
+
+function without(input: string, pattern: RegExp) {
+  return input.split(/[,;，；\n]/).map(part => part.trim()).filter(part => part && !pattern.test(part)).join(', ');
+}
+
+export async function generateBreakoutLayers(input: {
+  library: PromptLibrary;
+  setting: string;
+  style: string;
+  characterPrompt: string;
+  negative: string;
+  loras?: LoraSpec[];
+  seed: number;
+  onSubmit: (phase: string, id: string) => void;
+}, options: Options) {
+  const temporary = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'comic-breakout-'));
+  const background = path.join(temporary, 'background.png');
+  const rawCharacter = path.join(temporary, 'character.png');
+  const foreground = path.join(temporary, 'foreground.png');
+  const composite = path.join(temporary, 'composite.png');
+  const draw = async (prompt: string, negative: string, file: string, phase: string, loras?: LoraSpec[]) => {
+    const id = await comfySubmit(input.library, prompt, negative, input.seed, options, {
+      mode: 't2i',
+      outputPrefix: 'comic/breakout/' + phase,
+      loras,
+    });
+    input.onSubmit(phase, id);
+    const output = await comfyWait(id, options);
+    await comfyDownload(output.files[0], file, options);
+    return output.seconds;
+  };
+  try {
+    const matteModel = path.join(localAiRoot(), 'models', 'triposg', 'RMBG-1.4');
+    const hasLocalMatte = fs.existsSync(path.join(matteModel, 'config.json'));
+    const backgroundTime = await draw(
+      'no_humans, nobody, unpopulated, scenery only, indoors, architecture, empty room, '
+        + 'empty background plate, eye-level camera, soft diffuse light. '
+        + input.style + '. Setting and framing: ' + without(input.setting, people) + '. Vacant interior, clear open space in the center.',
+      /*
+       * 2026-12-01：背景板老是画出一个穿红运动服的咲季（模型无视 no_humans）。
+       * 这里把人物类负向词堆足并显式点名这套角色要素，否则出格页的背景板上会多出一个小人。
+       */
+      'person, human, character, solo, 1girl, girl, woman, boy, man, face, skin, eyes, hair, silhouette, '
+        + 'tracksuit, red clothes, sports wear, running shoes, anime character, standing figure, '
+        + 'text, watermark, signature',
+      background, 'background', [],
+    );
+    const characterBackground = input.library.model.base === 'qwen-image-2.1'
+      ? 'A truly transparent background in PNG with alpha; no scenery.'
+      : hasLocalMatte
+        ? 'Plain neutral light gray studio background, clean outline, natural skin color, no scenery.'
+        : 'A flat vivid pure green chroma key background fills every corner; no scenery and no green cast on the figure.';
+    const characterTime = await draw(
+      'solo, 1girl, cowboy shot, zoomed out, centered anime illustration of a living person, detailed expressive face, visible eyes, naturally colored skin. '
+        + without(input.characterPrompt, crowds)
+        + '. The camera shows the whole head and hair with visible empty space above, and the torso through the hips. Eye-level camera, soft diffuse light.'
+        + ' ' + characterBackground,
+      input.negative + ', scenery, gradient background, text, duplicate character, cropped hair, offscreen head, extreme close-up',
+      rawCharacter, 'character', input.loras,
+    );
+    const python = await resolveThumbnailPython();
+    const prepare = async (source: string, requireAlpha = false) => {
+      await execFileAsync(python, [
+        COMIC_PATHS.renderer, 'breakout-layers', background, source, foreground, composite,
+        ...(requireAlpha ? ['--require-alpha'] : []),
+        ...(!requireAlpha && hasLocalMatte ? ['--matte-model', matteModel] : []),
+      ], {
+        timeout: 90_000,
+        windowsHide: true,
+        signal: options.signal,
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+      });
+    };
+    let fallbackTime = 0;
+    try {
+      await prepare(rawCharacter);
+    } catch (error) {
+      options.signal?.throwIfAborted();
+      if (error instanceof ComfyExecutionUnknown) throw error;
+      const workflow = process.env.LOCAL_AI_QWEN_BREAKOUT_WORKFLOW?.trim();
+      if (!workflow) throw new Error('未能得到可靠的透明角色。请重出该格，或配置千问 2.1 透明提取工作流。', { cause: error });
+      const graph = JSON.parse(await fs.promises.readFile(workflow, 'utf8')) as Record<string, {
+        class_type: string; inputs: Record<string, unknown>;
+      }>;
+      const inputs = Object.values(graph).filter(node => node.class_type === 'LoadImage'
+        && node.inputs.image === '__BREAKOUT_INPUT__');
+      if (inputs.length !== 1 || Object.values(graph).filter(node => node.class_type === 'SaveImage').length !== 1) {
+        throw new Error('千问透明提取工作流须有一个角色输入和一个 PNG 输出');
+      }
+      inputs[0].inputs.image = await comfyUploadImage(rawCharacter, options);
+      const id = await comfySubmitGraph(graph, options);
+      input.onSubmit('qwen-alpha', id);
+      const result = await comfyWait(id, options);
+      const extracted = path.join(temporary, 'qwen-foreground.png');
+      await comfyDownload(result.files[0], extracted, options);
+      await prepare(extracted, true);
+      fallbackTime = result.seconds;
+    }
+    return {
+      foreground: await fs.promises.readFile(foreground),
+      background: await fs.promises.readFile(background),
+      composite: await fs.promises.readFile(composite),
+      seconds: backgroundTime + characterTime + fallbackTime,
+    };
+  } finally {
+    await fs.promises.rm(temporary, { recursive: true, force: true });
+  }
+}
