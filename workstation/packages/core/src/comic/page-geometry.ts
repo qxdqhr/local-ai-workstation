@@ -230,6 +230,21 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
    *   - 每格 cells 仍给完整矩形，梯形由 seam + seamClampCells/seamStartCells 裁出来；
    *   - seamGap 缺省 = 页面 gap（斜缝留白与横缝一致），可单独配。
    */
+  'skew-hero-split-2': {
+    id: 'skew-hero-split-2',
+    label: '不规则 · 左格 + 右主格（两格斜分）',
+    cols: 2,
+    rows: 1,
+    colWeights: [0.46, 0.54],
+    rowWeights: [1],
+    seam: { top: 0.46, bottom: 0.56 },
+    seamClampCells: [0],
+    seamStartCells: [1],
+    cells: [
+      [0, 0, 1, 1],
+      [1, 0, 1, 1],
+    ],
+  },
   'skew-hero-right-2': {
     id: 'skew-hero-right-2',
     label: '不规则 · 右主格 + 左上下两格',
@@ -331,7 +346,7 @@ export function layoutsForCount(count: number): string[] {
   // 默认优先：2 格上下（竖屏视频里横图更好看），3 格竖排，4 格田字
   const preferred: Record<number, string[]> = {
     1: ['1', 'splash'],
-    2: ['2-v', '2-h', '2-hero', '2-hero-down'],
+    2: ['2-v', '2-h', '2-hero', '2-hero-down', 'skew-hero-split-2'],
     3: ['3-v', '3-h', '3-hero-top', '3-hero-left', '3-hero-right', '3-big-middle'],
     4: ['4', '4-top-flat', '4-hero-top', 'hero4', 'hero-right-strip', 'skew-hero-right-3', 'skew-hero-left-3', 'skew-hero-right-2'],
     5: ['5', 'hero-right-strip', 'skew-hero-strip', 'skew-hero-right-steep', 'skew-hero-right-strip-thin'],

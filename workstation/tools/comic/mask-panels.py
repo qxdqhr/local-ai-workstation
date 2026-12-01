@@ -16,14 +16,62 @@
   python mask_panels.py --spec <comic.json> --out <影子目录>
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import sys
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 DEFAULT_BG = (252, 250, 246)
+
+
+def panel_fit(size_source, size_box):
+    """等比缩放居中：返回 (nw, nh, x, y)，与渲染器 panel_fit_geometry 一致。"""
+    tw, th = size_box
+    sw, sh = size_source
+    scale = min(tw / sw, th / sh)
+    nw, nh = max(1, int(round(sw * scale))), max(1, int(round(sh * scale)))
+    return nw, nh, (tw - nw) // 2, (th - nh) // 2
+
+
+def paste_breakout(page_size, overlay, placement, cover, rect):
+    """
+    出格贴图（2026-12-01）
+
+    和面板**用同一套 cover 变换**：面板是 cover 铺满格子（多出来的裁掉），
+    所以人物层也得按同一个缩放/偏移走，否则层和底图对不上（第一版就是直接套 contain 的数学，
+    人物层缩成中间一小块）。
+    cover = (ratio, offset_x, offset_y, dest_x, dest_y, dest_w, dest_h)
+    """
+    page_w, page_h = page_size
+    x, y, width, height = (int(round(v)) for v in rect)
+    ratio, off_x, off_y, dest_x, dest_y, dest_w, dest_h = cover
+    scale = float(placement.get("scale", 1))
+    reach = float(placement.get("reach", 0))
+    offset_x = float(placement.get("x", 0))
+    offset_y = float(placement.get("y", 0))
+    ow = max(1, round(overlay.width * ratio * scale))
+    oh = max(1, round(overlay.height * ratio * scale))
+    dx = int(round(dest_x + off_x + (dest_w - ow) / 2 + offset_x * width))
+    dy = int(round(dest_y + off_y + (dest_h - oh) / 2 + offset_y * height))
+
+    resized = overlay.resize((ow, oh), Image.LANCZOS)
+    allowed = [x, y, x + width - 1, y + height - 1]
+    edge = placement.get("edge", "bottom")
+    side = ("left", "top", "right", "bottom").index(edge) if edge in ("left", "top", "right", "bottom") else 3
+    extension = round((width if side % 2 == 0 else height) * reach)
+    allowed[side] += -extension if side < 2 else extension
+
+    mask = Image.new("L", resized.size, 0)
+    draw = ImageDraw.Draw(mask)
+    draw.rectangle((allowed[0] - dx, allowed[1] - dy, allowed[2] - dx, allowed[3] - dy), fill=255)
+    resized.putalpha(ImageChops.multiply(resized.getchannel("A"), mask))
+
+    layer = Image.new("RGBA", (page_w, page_h), (0, 0, 0, 0))
+    layer.paste(resized, (dx, dy), resized)
+    return layer
 
 
 def bbox_of(poly):
@@ -62,6 +110,8 @@ def main() -> int:
     bg = tuple(layout.get("background") or DEFAULT_BG)
     page_cfg = layout.get("page") or {}
     panels_by_id = {p["id"]: p for p in spec.get("panels") or []}
+    breakout_path = os.path.join(src_dir, "breakouts.json")
+    breakouts = json.load(open(breakout_path, encoding="utf-8")) if os.path.exists(breakout_path) else {}
 
     if os.path.exists(out_dir):
         shutil.rmtree(out_dir)
@@ -85,6 +135,7 @@ def main() -> int:
 
         canvas = Image.new("RGBA", (page_w, page_h), bg + (255,))
         relocated = {}
+        cover = {}
 
         for index, pid in enumerate(page.get("panels") or []):
             cell = cells[index] if index < len(cells) else None
@@ -111,6 +162,8 @@ def main() -> int:
                 ox = int((nw - bw) / 2)
                 oy = int((nh - bh) / 2)
                 fitted = resized.crop((ox, oy, ox + bw, oy + bh))
+                # 出格层要用同一套变换才对得上底图
+                cover[index] = (ratio, ox, oy, float(bx), float(by), bw, bh)
 
             layer = Image.new("RGBA", (page_w, page_h), (0, 0, 0, 0))
             layer.paste(fitted.convert("RGBA"), (int(round(bx)), int(round(by))))
@@ -125,6 +178,31 @@ def main() -> int:
             if items:
                 shadow_id = f"__page_{page['page']}"
                 relocated.setdefault(shadow_id, []).extend(to_page(item, rect, cell_w, cell_h) for item in items)
+
+        # 出格（2026-12-01）：整页合成之后再把人物层叠上去，
+        # 这样它就能越过斜缝／横缝，盖到邻格和留白上 —— 帧内贴图做不到这件事。
+        for index, pid in enumerate(page.get("panels") or []):
+            placement = breakouts.get(pid) if breakouts else None
+            if not placement or not placement.get("enabled") or placement.get("mode") != "auto":
+                continue
+            cell = cells[index] if index < len(cells) else None
+            if not cell:
+                continue
+            src_panel = os.path.join(src_dir, "panels", f"{pid}.png")
+            asset = placement.get("asset")
+            if not (isinstance(asset, str) and os.path.exists(os.path.join(src_dir, "breakouts", asset))):
+                continue
+            if os.path.exists(src_panel):
+                with open(src_panel, "rb") as source:
+                    if hashlib.sha256(source.read()).hexdigest() != placement.get("sourceDigest"):
+                        print(f"⚠ {pid} 出格两层已过期，跳过", file=sys.stderr)
+                        continue
+            rect = (float(cell["x"]), float(cell["y"]), float(cell["w"]), float(cell["h"]))
+            if index not in cover:
+                continue
+            with Image.open(os.path.join(src_dir, "breakouts", asset)) as layer:
+                overlay = layer.convert("RGBA")
+                canvas.alpha_composite(paste_breakout(canvas.size, overlay, placement, cover[index], rect))
 
         baked_name = f"__page_{page['page']}.png"
         canvas.convert("RGB").save(os.path.join(out_dir, "panels", baked_name))
