@@ -26,6 +26,12 @@ export interface PageCell {
    * 矩形信息仍然保留 —— 气泡坐标、出图分辨率、裁剪判断都还按矩形算。
    */
   poly?: Array<[number, number]>;
+  /**
+   * 多边形内能放下的**最大轴对齐矩形**（页面像素，2026-12-01）。
+   * 出图分辨率按它算 —— 斜切格如果按外接矩形出图，真正可见的区域只有其中一部分，
+   * 生成出来的构图就会被裁得莫名其妙；按内接矩形出图，画面主体正好落在可见区里。
+   */
+  inset?: { x: number; y: number; w: number; h: number };
 }
 
 export interface PageLayoutDef {
@@ -48,6 +54,14 @@ export interface PageLayoutDef {
    * 允许稍微越界（<0 或 >1），这样相邻斜边能互相盖住、不留白缝。
    */
   polys?: Array<Array<[number, number]> | null>;
+  /**
+   * 贯穿内容区的斜缝（2026-12-01）：给 x 在内容区顶 / 底两端的比例。
+   * 有了它，左侧格子的多边形会被裁到这条线以内 —— 这样「最大内接矩形」算的是
+   * 真正可见的区域，而不是被右主格盖住的那部分。
+   */
+  seam?: { top: number; bottom: number };
+  /** 哪些格子要被 seam 裁（默认全不裁；主格本身就在缝右边，不能裁） */
+  seamCells?: number[];
 }
 
 export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
@@ -183,6 +197,8 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
     rows: 4,
     colWeights: [1, 1.1],
     rowWeights: [0.35, 0.15, 0.27, 0.14],
+    seam: { top: 0.485, bottom: 0.593 },
+    seamCells: [0, 1, 2, 3],
     cells: [
       [0, 0, 1, 1],
       [0, 1, 1, 1],
@@ -250,6 +266,61 @@ function even(value: number): number {
 }
 
 /** 网格坐标 → 页面像素矩形（页内可用区域 = 页面减去 margin 与顶部标题带）。 */
+/**
+ * 多边形内最大的轴对齐矩形（页面上用来定出图分辨率）。
+ *
+ * 为什么不用简单「内缩一圈」：斜切边的格子，内缩量在四角差异很大，
+ * 固定内缩要么浪费大量画面、要么仍有角被切。这里直接搜索：
+ * 枚举左右边界，算出该 x 区间内多边形覆盖的 y 区间，取面积最大的一组。
+ */
+export function maxInscribedRect(poly: Array<[number, number]>): { x: number; y: number; w: number; h: number } {
+  const xs = poly.map((point) => point[0]);
+  const ys = poly.map((point) => point[1]);
+  const minX = Math.min(...xs);
+  const maxX = Math.max(...xs);
+  const minY = Math.min(...ys);
+  const maxY = Math.max(...ys);
+  if (maxX - minX < 2 || maxY - minY < 2) return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
+
+  // 某条竖线 x 与多边形的交段（可能有多个，取并集后的总跨度）
+  const spanAt = (x: number): { top: number; bottom: number } | null => {
+    const hits: number[] = [];
+    for (let i = 0; i < poly.length; i += 1) {
+      const [x1, y1] = poly[i];
+      const [x2, y2] = poly[(i + 1) % poly.length];
+      if ((x1 <= x && x2 >= x) || (x2 <= x && x1 >= x)) {
+        if (Math.abs(x2 - x1) < 1e-9) {
+          hits.push(y1, y2);
+        } else {
+          const t = (x - x1) / (x2 - x1);
+          hits.push(y1 + t * (y2 - y1));
+        }
+      }
+    }
+    if (hits.length < 2) return null;
+    return { top: Math.min(...hits), bottom: Math.max(...hits) };
+  };
+
+  const STEPS = 160;
+  let best = { x: minX, y: minY, w: 0, h: 0, area: 0 };
+  for (let i = 0; i <= STEPS; i += 1) {
+    const left = minX + ((maxX - minX) * i) / STEPS;
+    for (let j = i + 1; j <= STEPS; j += 1) {
+      const right = minX + ((maxX - minX) * j) / STEPS;
+      if ((right - left) * (maxY - minY) <= best.area) continue;
+      const spanLeft = spanAt(left);
+      const spanRight = spanAt(right);
+      if (!spanLeft || !spanRight) continue;
+      const top = Math.max(spanLeft.top, spanRight.top);
+      const bottom = Math.min(spanLeft.bottom, spanRight.bottom);
+      if (bottom <= top) continue;
+      const area = (right - left) * (bottom - top);
+      if (area > best.area) best = { x: left, y: top, w: right - left, h: bottom - top, area };
+    }
+  }
+  return { x: Math.round(best.x), y: Math.round(best.y), w: Math.round(best.w), h: Math.round(best.h) };
+}
+
 export function computePageCells(config: PageGeometryConfig, layoutId: string): PageCell[] {
   const layout = PAGE_LAYOUTS[layoutId];
   if (!layout) throw new Error(`未知版式 ${layoutId}`);
@@ -280,10 +351,28 @@ export function computePageCells(config: PageGeometryConfig, layoutId: string): 
     const cellH = Math.round(h);
     // 不规则格子：顶点是「格子内 0~1」，转成页面绝对像素
     const polyRaw = layout.polys?.[index];
-    const poly = Array.isArray(polyRaw)
+    let poly = Array.isArray(polyRaw)
       ? polyRaw.map(([u, v]) => [Math.round(x + u * cellW), Math.round(y + v * cellH)] as [number, number])
       : undefined;
-    return { x, y, w: cellW, h: cellH, ...(poly ? { poly } : {}) };
+
+    /*
+     * 斜缝裁剪（2026-12-01）：左侧格子故意画到缝外，靠右主格盖住斜缝。
+     * 但算「内接矩形」时不能把被盖住的部分算进去，否则出图分辨率会按整条矩形算，
+     * 画面主体被裁掉一角。这里把缝外的点按 y 夹回缝上。
+     */
+    const seamClip = layout.seamCells?.includes(index) ?? false;
+    if (poly && layout.seam && seamClip) {
+      const contentTop = config.band + margin;
+      const contentBottom = config.band + config.pageH - config.band - margin;
+      const spanPx = Math.max(1, contentBottom - contentTop);
+      const atSeam = (yy: number) => {
+        const t = Math.min(1, Math.max(0, (yy - contentTop) / spanPx));
+        return config.pageW * (layout.seam!.top + (layout.seam!.bottom - layout.seam!.top) * t);
+      };
+      poly = poly.map(([px, py]) => [Math.min(px, Math.round(atSeam(py))), py] as [number, number]);
+    }
+    const inset = poly ? maxInscribedRect(poly) : undefined;
+    return { x, y, w: cellW, h: cellH, ...(poly ? { poly } : {}), ...(inset ? { inset } : {}) };
   });
 }
 
@@ -299,8 +388,14 @@ export function computePageCells(config: PageGeometryConfig, layoutId: string): 
 export function panelCanvasFor(cell: PageCell, scale = 2): [number, number] {
   const MAX_LONG = 1536;
   const MIN_SHORT = 640;
-  let w = even(cell.w * scale);
-  let h = even(cell.h * scale);
+  /*
+   * 斜切格（2026-12-01）：按**多边形内最大矩形**算出图分辨率。
+   * 按外接矩形算的话，画面会按整块画布构图，但可见区只占其中一部分，
+   * 打出来的图在页面上就被裁掉一角（左列的格子尤其明显）。
+   */
+  const basis = cell.inset && cell.inset.w > 8 && cell.inset.h > 8 ? cell.inset : cell;
+  let w = even(basis.w * scale);
+  let h = even(basis.h * scale);
   const long = Math.max(w, h);
   if (long > MAX_LONG) {
     const k = MAX_LONG / long;
