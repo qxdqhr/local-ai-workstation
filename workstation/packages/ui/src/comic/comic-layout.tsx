@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button, Input } from '../primitives';
 import { comicClient } from '../shared/api/domain-clients';
+import { ComicBreakoutEditor } from './comic-breakout';
 
 interface LayoutDef {
   id: string;
@@ -546,6 +547,8 @@ export function ComicLayout({
         {notice ? <span className="text-sm text-ws-dim">{notice}</span> : null}
         {error && loaded ? <span className="text-sm text-ws-bad">{error}</span> : null}
       </div>
+
+      <ComicBreakoutEditor project={project} run={run} panels={page} onChange={onApplied} />
 
       {needRegen.length ? (
         <div className="flex flex-wrap items-center gap-2 rounded border border-ws-warn p-2 text-sm">

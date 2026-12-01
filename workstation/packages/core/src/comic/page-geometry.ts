@@ -135,6 +135,27 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
       [2, 1, 1, 1],
     ],
   },
+  /**
+   * 漫画单页「主格 + 三小格 + 底部空镜条」（2026-12-01）。
+   * 参考 苍月草汉化组 / X:@zen45013760 那页《记得锁好门窗》：
+   *   右侧一个竖长大格贯穿上半到中下部，左列三格切节奏，最底一条横幅做留白/拟声。
+   * 4 行 2 列：右列跨前 3 行 = 主格；左列 1/1/1；底行跨两列 = 空镜条。
+   */
+  'hero-right-strip': {
+    id: 'hero-right-strip',
+    label: '右大格 + 左三格 + 底条',
+    cols: 2,
+    rows: 4,
+    colWeights: [1.25, 1],
+    rowWeights: [1.35, 0.75, 1.35, 0.5],
+    cells: [
+      [0, 0, 1, 1],
+      [0, 1, 1, 1],
+      [0, 2, 1, 1],
+      [1, 0, 1, 3],
+      [0, 3, 2, 1],
+    ],
+  },
   '5': {
     id: '5',
     label: '五格（上三 + 下跨二）',
@@ -153,7 +174,7 @@ export function layoutsForCount(count: number): string[] {
     2: ['2-v', '2-h', '2-hero', '2-hero-down'],
     3: ['3-v', '3-h', '3-hero-top', '3-hero-left', '3-hero-right', '3-big-middle'],
     4: ['4', '4-top-flat', '4-hero-top', 'hero4'],
-    5: ['5'],
+    5: ['5', 'hero-right-strip'],
     6: ['6'],
   };
   const order = preferred[count] ?? [];

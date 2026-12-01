@@ -42,7 +42,7 @@ export function applyPagePlanCounts(specPath: string, input: PagePlanInput): Pag
   const { spec } = loadSpec(specPath);
   const layout = loadLayout(specPath);
   const flat: string[] = spec.pages.flatMap((page) => page.panels);
-  const counts = input.counts.map((n) => Math.max(1, Math.min(4, Math.round(Number(n) || 1))));
+  const counts = input.counts.map((n) => Math.max(1, Math.min(5, Math.round(Number(n) || 1))));
   const total = counts.reduce((sum, n) => sum + n, 0);
   const notes: string[] = [];
 
