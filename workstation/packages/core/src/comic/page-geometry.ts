@@ -212,7 +212,7 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
       [[0, 0], [1.35, 0], [1.35, 1], [0, 1]],
       [[0, 0], [1.35, 0], [1.35, 1], [0, 1]],
       // 主格：左缘整页斜线，右/上/下贴页面边缘
-      [[0, 0], [1, 0], [1, 1], [0.22, 1]],
+      [[0.017, 0], [1, 0], [1, 1], [0.236, 1]],
     ],
   },
   '5': {
@@ -369,7 +369,15 @@ export function computePageCells(config: PageGeometryConfig, layoutId: string): 
         const t = Math.min(1, Math.max(0, (yy - contentTop) / spanPx));
         return config.pageW * (layout.seam!.top + (layout.seam!.bottom - layout.seam!.top) * t);
       };
-      poly = poly.map(([px, py]) => [Math.min(px, Math.round(atSeam(py))), py] as [number, number]);
+      /*
+       * 2026-12-01 第二版：斜缝两侧各退让半个格间距，保留和横缝一样的留白。
+       * 之前为了让斜缝不露白线而做了 6px 重叠，结果左右贴死、看着像一整块；
+       * 现在统一用 config.gap 的一半退让，视觉上和横缝的 gutter 一致。
+       */
+      const halfGap = config.gap / 2;
+      poly = poly.map(
+        ([px, py]) => [Math.min(px, Math.round(atSeam(py) - halfGap)), py] as [number, number],
+      );
     }
     const inset = poly ? maxInscribedRect(poly) : undefined;
     return { x, y, w: cellW, h: cellH, ...(poly ? { poly } : {}), ...(inset ? { inset } : {}) };
