@@ -30,6 +30,8 @@ interface LayoutDef {
   colWeights?: number[];
   rowWeights?: number[];
   marginScale?: number;
+  /** 每格多边形顶点（0~100 相对坐标）；斜切版式才有 */
+  poly?: Array<Array<[number, number]>> | null;
 }
 
 function layoutsOf(defs: LayoutDef[], count: number): LayoutDef[] {
@@ -64,15 +66,20 @@ function LayoutThumb({ def, active, onClick }: { def: LayoutDef; active: boolean
         active ? 'border-ws-brand bg-ws-raised' : 'border-ws-border hover:border-ws-dim'
       }`}
     >
-      <div className="relative h-full w-full">
-        {cellBoxes(def).map((box, index) => (
-          <div
-            key={index}
-            className="absolute rounded-[2px] bg-ws-dim/70 ring-1 ring-ws-surface"
-            style={{ left: `${box.left}%`, top: `${box.top}%`, width: `${box.width}%`, height: `${box.height}%` }}
-          />
-        ))}
-      </div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full">
+        {cellBoxes(def).map((box, index) => {
+          // 有 poly 的格子按多边形画（斜切一眼能看出来），没有就画矩形
+          const poly = def.poly?.[index];
+          const points = poly
+            ? poly
+                .map(([px, py]) => `${box.left + (px / 100) * box.width},${box.top + (py / 100) * box.height}`)
+                .join(' ')
+            : `${box.left},${box.top} ${box.left + box.width},${box.top} ${box.left + box.width},${
+                box.top + box.height
+              } ${box.left},${box.top + box.height}`;
+          return <polygon key={index} points={points} className="fill-ws-dim/70 stroke-ws-surface" strokeWidth={0.7} />;
+        })}
+      </svg>
     </button>
   );
 }

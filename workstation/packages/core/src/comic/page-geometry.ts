@@ -60,8 +60,15 @@ export interface PageLayoutDef {
    * 真正可见的区域，而不是被右主格盖住的那部分。
    */
   seam?: { top: number; bottom: number };
-  /** 哪些格子要被 seam 裁（默认全不裁；主格本身就在缝右边，不能裁） */
-  seamCells?: number[];
+  /**
+   * 斜缝留白（像素）。不给就用页面的 gap —— 用户要求「斜缝留白和横缝留白统一成格间距」。
+   * 实际做法是缝两侧各退让 seamGap/2，合起来正好一个格间距。
+   */
+  seamGap?: number;
+  /** 在这条缝左侧的格子（右缘被裁到 seam − seamGap/2） */
+  seamClampCells?: number[];
+  /** 在这条缝右侧的格子（左缘被推到 seam + seamGap/2） */
+  seamStartCells?: number[];
 }
 
 export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
@@ -198,7 +205,8 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
     colWeights: [1, 1.1],
     rowWeights: [0.35, 0.15, 0.27, 0.14],
     seam: { top: 0.485, bottom: 0.593 },
-    seamCells: [0, 1, 2, 3],
+    seamClampCells: [0, 1, 2, 3],
+    seamStartCells: [4],
     cells: [
       [0, 0, 1, 1],
       [0, 1, 1, 1],
@@ -213,6 +221,99 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
       [[0, 0], [1.35, 0], [1.35, 1], [0, 1]],
       // 主格：左缘整页斜线，右/上/下贴页面边缘
       [[0.017, 0], [1, 0], [1, 1], [0.236, 1]],
+    ],
+  },
+  /*
+   * 不规则分格系列（2026-12-01，用户要求至少 5 套）。
+   * 统一约定：
+   *   - 2 列、列权重 0.42 : 0.58 —— 保证主格左缘落在斜缝起点左侧，裁剪才有意义；
+   *   - 每格 cells 仍给完整矩形，梯形由 seam + seamClampCells/seamStartCells 裁出来；
+   *   - seamGap 缺省 = 页面 gap（斜缝留白与横缝一致），可单独配。
+   */
+  'skew-hero-right-2': {
+    id: 'skew-hero-right-2',
+    label: '不规则 · 右主格 + 左上下两格',
+    cols: 2,
+    rows: 2,
+    colWeights: [0.42, 0.58],
+    rowWeights: [0.62, 0.38],
+    seam: { top: 0.44, bottom: 0.60 },
+    seamClampCells: [0, 1],
+    seamStartCells: [2],
+    cells: [
+      [0, 0, 1, 1],
+      [0, 1, 1, 1],
+      [1, 0, 1, 2],
+    ],
+  },
+  'skew-hero-right-3': {
+    id: 'skew-hero-right-3',
+    label: '不规则 · 右主格 + 左三格',
+    cols: 2,
+    rows: 3,
+    colWeights: [0.42, 0.58],
+    rowWeights: [0.40, 0.26, 0.34],
+    seam: { top: 0.44, bottom: 0.60 },
+    seamClampCells: [0, 1, 2],
+    seamStartCells: [3],
+    cells: [
+      [0, 0, 1, 1],
+      [0, 1, 1, 1],
+      [0, 2, 1, 1],
+      [1, 0, 1, 3],
+    ],
+  },
+  'skew-hero-left-3': {
+    id: 'skew-hero-left-3',
+    label: '不规则 · 左主格 + 右三格（镜像）',
+    cols: 2,
+    rows: 3,
+    colWeights: [0.58, 0.42],
+    rowWeights: [0.40, 0.26, 0.34],
+    seam: { top: 0.56, bottom: 0.40 },
+    seamClampCells: [0],
+    seamStartCells: [1, 2, 3],
+    cells: [
+      [0, 0, 1, 3],
+      [1, 0, 1, 1],
+      [1, 1, 1, 1],
+      [1, 2, 1, 1],
+    ],
+  },
+  'skew-hero-right-steep': {
+    id: 'skew-hero-right-steep',
+    label: '不规则 · 右主格 + 左四格（陡斜缝）',
+    cols: 2,
+    rows: 4,
+    colWeights: [0.42, 0.58],
+    rowWeights: [0.35, 0.15, 0.27, 0.14],
+    seam: { top: 0.40, bottom: 0.62 },
+    seamClampCells: [0, 1, 2, 3],
+    seamStartCells: [4],
+    cells: [
+      [0, 0, 1, 1],
+      [0, 1, 1, 1],
+      [0, 2, 1, 1],
+      [0, 3, 1, 1],
+      [1, 0, 1, 4],
+    ],
+  },
+  'skew-hero-right-strip-thin': {
+    id: 'skew-hero-right-strip-thin',
+    label: '不规则 · 右主格 + 左三格 + 细底条',
+    cols: 2,
+    rows: 4,
+    colWeights: [0.42, 0.58],
+    rowWeights: [0.40, 0.18, 0.32, 0.10],
+    seam: { top: 0.45, bottom: 0.58 },
+    seamClampCells: [0, 1, 2, 3],
+    seamStartCells: [4],
+    cells: [
+      [0, 0, 1, 1],
+      [0, 1, 1, 1],
+      [0, 2, 1, 1],
+      [0, 3, 1, 1],
+      [1, 0, 1, 4],
     ],
   },
   '5': {
@@ -232,8 +333,8 @@ export function layoutsForCount(count: number): string[] {
     1: ['1', 'splash'],
     2: ['2-v', '2-h', '2-hero', '2-hero-down'],
     3: ['3-v', '3-h', '3-hero-top', '3-hero-left', '3-hero-right', '3-big-middle'],
-    4: ['4', '4-top-flat', '4-hero-top', 'hero4'],
-    5: ['5', 'hero-right-strip', 'skew-hero-strip'],
+    4: ['4', '4-top-flat', '4-hero-top', 'hero4', 'hero-right-strip', 'skew-hero-right-3', 'skew-hero-left-3', 'skew-hero-right-2'],
+    5: ['5', 'hero-right-strip', 'skew-hero-strip', 'skew-hero-right-steep', 'skew-hero-right-strip-thin'],
     6: ['6'],
   };
   const order = preferred[count] ?? [];
@@ -349,19 +450,19 @@ export function computePageCells(config: PageGeometryConfig, layoutId: string): 
     const y = Math.round(config.band + margin + rowOffsets[gy]);
     const cellW = Math.round(w);
     const cellH = Math.round(h);
-    // 不规则格子：顶点是「格子内 0~1」，转成页面绝对像素
-    const polyRaw = layout.polys?.[index];
+    const seamClip = layout.seamClampCells?.includes(index) ?? false;
+    const seamStart = layout.seamStartCells?.includes(index) ?? false;
+
+    /*
+     * 不规则格子：顶点是「格子内 0~1」，转成页面绝对像素。
+     * 只写了 seam（没写 polys）的版式，默认用整块矩形当底 —— 斜边由下面的 seam 裁剪推出来，
+     * 这样新增斜切模板时不用手抄一堆顶点。
+     */
+    const polyRaw = layout.polys?.[index] ?? (layout.seam && (seamClip || seamStart) ? [[0, 0], [1, 0], [1, 1], [0, 1]] : null);
     let poly = Array.isArray(polyRaw)
       ? polyRaw.map(([u, v]) => [Math.round(x + u * cellW), Math.round(y + v * cellH)] as [number, number])
       : undefined;
-
-    /*
-     * 斜缝裁剪（2026-12-01）：左侧格子故意画到缝外，靠右主格盖住斜缝。
-     * 但算「内接矩形」时不能把被盖住的部分算进去，否则出图分辨率会按整条矩形算，
-     * 画面主体被裁掉一角。这里把缝外的点按 y 夹回缝上。
-     */
-    const seamClip = layout.seamCells?.includes(index) ?? false;
-    if (poly && layout.seam && seamClip) {
+    if (poly && layout.seam && (seamClip || seamStart)) {
       const contentTop = config.band + margin;
       const contentBottom = config.band + config.pageH - config.band - margin;
       const spanPx = Math.max(1, contentBottom - contentTop);
@@ -370,14 +471,16 @@ export function computePageCells(config: PageGeometryConfig, layoutId: string): 
         return config.pageW * (layout.seam!.top + (layout.seam!.bottom - layout.seam!.top) * t);
       };
       /*
-       * 2026-12-01 第二版：斜缝两侧各退让半个格间距，保留和横缝一样的留白。
-       * 之前为了让斜缝不露白线而做了 6px 重叠，结果左右贴死、看着像一整块；
-       * 现在统一用 config.gap 的一半退让，视觉上和横缝的 gutter 一致。
+       * 斜缝留白 = 格间距（可配）：两侧各退让 seamGap/2，合起来就是一个 gutter。
+       * seamClampCells（缝左侧）用 min 裁右缘；seamStartCells（缝右侧）用 max 推左缘。
        */
-      const halfGap = config.gap / 2;
-      poly = poly.map(
-        ([px, py]) => [Math.min(px, Math.round(atSeam(py) - halfGap)), py] as [number, number],
-      );
+      const seamGap = layout.seamGap ?? config.gap;
+      const half = seamGap / 2;
+      poly = poly.map(([px, py]) => {
+        const edge = atSeam(py);
+        const x = seamClip ? Math.min(px, Math.round(edge - half)) : Math.max(px, Math.round(edge + half));
+        return [x, py] as [number, number];
+      });
     }
     const inset = poly ? maxInscribedRect(poly) : undefined;
     return { x, y, w: cellW, h: cellH, ...(poly ? { poly } : {}), ...(inset ? { inset } : {}) };

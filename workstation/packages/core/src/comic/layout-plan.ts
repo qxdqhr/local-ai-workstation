@@ -158,16 +158,41 @@ export function describePages(specPath: string): {
       canvases: page.panels.map((id) => canvasById.get(id) ?? null),
     })),
     layoutOptions: Object.keys(PAGE_LAYOUTS),
-    layoutDefs: Object.values(PAGE_LAYOUTS).map((item) => ({
-      id: item.id,
-      label: item.label,
-      cols: item.cols,
-      rows: item.rows,
-      cells: item.cells,
-      ...(item.colWeights ? { colWeights: item.colWeights } : {}),
-      ...(item.rowWeights ? { rowWeights: item.rowWeights } : {}),
-      ...(item.marginScale != null ? { marginScale: item.marginScale } : {}),
-    })),
+    layoutDefs: Object.values(PAGE_LAYOUTS).map((item) => {
+      /*
+       * 斜切版式要给界面一份「每格的多边形」，否则排版画廊里只能画出矩形，
+       * 一眼看不出哪套是斜的（用户 2026-12-01 追问过这件事）。
+       * 这里按默认页面几何算一遍，再把顶点换算成「格子内 0~100」的相对坐标。
+       */
+      let polys: Array<Array<[number, number]>> | null = null;
+      try {
+        const cells = computePageCells(geometryFromLayout(null), item.id);
+        if (cells.some((cell) => cell.poly)) {
+          polys = cells.map((cell) => {
+            if (!cell.poly) return [[0, 0], [100, 0], [100, 100], [0, 100]] as Array<[number, number]>;
+            return cell.poly.map(
+              ([px, py]) => [
+                Math.round(((px - cell.x) / cell.w) * 100),
+                Math.round(((py - cell.y) / cell.h) * 100),
+              ] as [number, number],
+            );
+          });
+        }
+      } catch {
+        polys = null;
+      }
+      return {
+        id: item.id,
+        label: item.label,
+        cols: item.cols,
+        rows: item.rows,
+        cells: item.cells,
+        ...(item.colWeights ? { colWeights: item.colWeights } : {}),
+        ...(item.rowWeights ? { rowWeights: item.rowWeights } : {}),
+        ...(item.marginScale != null ? { marginScale: item.marginScale } : {}),
+        ...(polys ? { poly: polys } : {}),
+      };
+    }),
   };
 }
 
