@@ -74,6 +74,46 @@ def paste_breakout(page_size, overlay, placement, cover, rect):
     return layer
 
 
+def trim_bars(image, limit=0.2, tolerance=26):
+    """
+    去掉背景板自带的黑边（2026-12-01）：模型有时会在上下留纯黑条，
+    cover 贴进高格子后黑条被放大，看起来像画框。
+    只裁「整行/整列都近乎纯黑」的边，且最多裁掉 limit 比例。
+    """
+    w, h = image.size
+    px = image.convert("RGB").load()
+
+    def row_dark(y):
+        for x in range(0, w, max(1, w // 80)):
+            r, g, b = px[x, y]
+            if r > tolerance or g > tolerance or b > tolerance:
+                return False
+        return True
+
+    def col_dark(x):
+        for y in range(0, h, max(1, h // 80)):
+            r, g, b = px[x, y]
+            if r > tolerance or g > tolerance or b > tolerance:
+                return False
+        return True
+
+    top = 0
+    while top < h * limit and row_dark(top):
+        top += 1
+    bottom = h
+    while bottom > h * (1 - limit) and row_dark(bottom - 1):
+        bottom -= 1
+    left = 0
+    while left < w * limit and col_dark(left):
+        left += 1
+    right = w
+    while right > w * (1 - limit) and col_dark(right - 1):
+        right -= 1
+    if (top, bottom, left, right) == (0, h, 0, w):
+        return image
+    return image.crop((left, top, right, bottom))
+
+
 def bbox_of(poly):
     xs = [p[0] for p in poly]
     ys = [p[1] for p in poly]
@@ -158,6 +198,8 @@ def main() -> int:
 
             with Image.open(cell_source) as im:
                 im = im.convert("RGB")
+                if cell_source != src:
+                    im = trim_bars(im)
                 # 贴到多边形 bbox（有 poly）或格子矩形上，cover 之后多出来的裁掉
                 if isinstance(poly, list) and len(poly) >= 3:
                     box = bbox_of(poly)

@@ -104,7 +104,8 @@ export async function generateBreakoutLayers(input: {
         + without(input.characterPrompt, crowds)
         + '. The camera shows the whole head and hair with visible empty space above, and the torso through the hips. Eye-level camera, soft diffuse light.'
         + ' ' + characterBackground,
-      input.negative + ', scenery, gradient background, text, duplicate character, cropped hair, offscreen head, extreme close-up',
+      input.negative + ', scenery, gradient background, frame, picture frame, border, white border, polaroid, '
+        + 'text, duplicate character, cropped hair, offscreen head, extreme close-up',
       rawCharacter, 'character', input.loras,
     );
     const python = await resolveThumbnailPython();
@@ -136,7 +137,27 @@ export async function generateBreakoutLayers(input: {
     };
     let fallbackTime = 0;
     try {
-      await prepare(rawCharacter);
+      try {
+        await prepare(rawCharacter);
+      } catch (error) {
+        options.signal?.throwIfAborted();
+        if (error instanceof ComfyExecutionUnknown) throw error;
+        /*
+         * 绿幕没铺满（模型偶尔只围一圈绿、四角灰白）时，抠出来是一块带框的矩形。
+         * 换 seed 重画一次，并再次强调纯绿底；仍失败就往上抛，让人看到明确原因。
+         */
+        const retrySeed = (input.seed + 1013904223) % 2 ** 31;
+        await draw(
+          'solo, 1girl, cowboy shot, zoomed out, centered anime illustration, detailed expressive face, visible eyes, naturally colored skin, '
+            + without(input.characterPrompt, crowds)
+            + '. Flat pure green (#00d828) backdrop covering the ENTIRE canvas edge to edge, corners included, '
+            + 'no scenery, no gradient, no vignette, no green cast on the figure. comic_panel',
+          input.negative + ', scenery, gradient background, gray background, white background, vignette, '
+            + 'text, duplicate character, cropped hair, offscreen head',
+          rawCharacter, 'character-retry', input.loras,
+        );
+        await prepare(rawCharacter);
+      }
     } catch (error) {
       options.signal?.throwIfAborted();
       if (error instanceof ComfyExecutionUnknown) throw error;

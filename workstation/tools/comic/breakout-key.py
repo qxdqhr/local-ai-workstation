@@ -48,10 +48,36 @@ def main() -> int:
         background = background.resize(foreground.size, Image.LANCZOS)
 
     mask = foreground.getchannel("A").point(lambda n: 255 if n >= 128 else 0)
+    alpha = foreground.getchannel("A")
     coverage = mask.histogram()[255] / (foreground.width * foreground.height)
     if not (0.02 <= coverage <= 0.85):
         print(f"⚠ 抠像覆盖率异常（{coverage * 100:.1f}%），拒绝写出", file=sys.stderr)
         return 2
+
+    # 四角必须基本透明：模型有时只把人物周围画成绿幕、四角却是灰白，
+    # 那样抠出来会是一块带边框的矩形（用户看到过「小相框」就是这个）。
+    # 只查四角、不查整圈 —— 特写格子的人物本来就贴着上下边，查整圈会误杀。
+    clear_corners = 0
+    for cx, cy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+        w, h = foreground.width // 8, foreground.height // 8
+        x0 = 0 if cx == 0 else foreground.width - w
+        y0 = 0 if cy == 0 else foreground.height - h
+        patch = alpha.crop((x0, y0, x0 + w, y0 + h))
+        if sum(1 for value in patch.getdata() if value < 16) / (w * h) >= 0.7:
+            clear_corners += 1
+    if clear_corners < 3:
+        print(f"⚠ 绿幕没铺满（仅 {clear_corners}/4 个角是透明的），需重出角色", file=sys.stderr)
+        return 4
+
+    # 不许是「方框」：模型偶尔会把人物画进一个矩形画面里（绿幕只围在框外），
+    # 抠出来就是一块带边的相框。判据：实心区面积 / 外接框面积 ≈ 1 且外接框够大。
+    bbox = mask.getbbox()
+    if bbox:
+        solid = mask.histogram()[255]
+        box_area = (bbox[2] - bbox[0]) * (bbox[3] - bbox[1])
+        if box_area > 0 and solid / box_area > 0.97 and box_area > 0.05 * foreground.width * foreground.height:
+            print("⚠ 抠出来是方框（绿幕只围在人物框外），需重出角色", file=sys.stderr)
+            return 5
 
     # 头部中心不能大面积透明（说明画面里根本没画人）
     left, top, right, bottom = mask.getbbox() or (0, 0, foreground.width, foreground.height)
