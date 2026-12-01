@@ -20,6 +20,12 @@ export interface PageCell {
   y: number;
   w: number;
   h: number;
+  /**
+   * 不规则分格（2026-12-01）：格子实际可见区域的多边形，页面绝对像素坐标。
+   * 给了它，拼页就按多边形遮罩贴图（而不是整块矩形），斜切/梯形分格都靠这个。
+   * 矩形信息仍然保留 —— 气泡坐标、出图分辨率、裁剪判断都还按矩形算。
+   */
+  poly?: Array<[number, number]>;
 }
 
 export interface PageLayoutDef {
@@ -37,6 +43,11 @@ export interface PageLayoutDef {
   rowWeights?: number[];
   /** 页边距缩放：0.35 约等于「准出血」，默认 1 */
   marginScale?: number;
+  /**
+   * 不规则分格（2026-12-01）：与 cells 同序，每格给一组多边形顶点（格子内 0~1）。
+   * 允许稍微越界（<0 或 >1），这样相邻斜边能互相盖住、不留白缝。
+   */
+  polys?: Array<Array<[number, number]> | null>;
 }
 
 export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
@@ -156,6 +167,40 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
       [0, 3, 2, 1],
     ],
   },
+  /**
+   * 不规则版：右大格 + 左三格 + 底条（2026-12-01）。
+   *
+   * 参考页里分格不是矩形 —— 左列与右侧主格之间的分隔线是斜的，底部横条也是斜顶。
+   * 这里用 polys 给每格一组多边形顶点（格子内 0~1，允许越界），拼页时按多边形遮罩贴图。
+   * 相邻斜边故意互相越界 2%~6%，保证不留白缝。
+   */
+  'skew-hero-strip': {
+    id: 'skew-hero-strip',
+    label: '不规则 · 右大格 + 左三格 + 斜底条',
+    cols: 2,
+    rows: 4,
+    colWeights: [1.25, 1],
+    rowWeights: [1.35, 0.75, 1.35, 0.5],
+    cells: [
+      [0, 0, 1, 1],
+      [0, 1, 1, 1],
+      [0, 2, 1, 1],
+      [1, 0, 1, 3],
+      [0, 3, 2, 1],
+    ],
+    polys: [
+      // 左上一格：右缘大幅向下外斜（与主格左缘互为同一条斜线）
+      [[0, 0], [1.18, 0], [1.04, 1], [0, 1]],
+      // 左中一条：右缘斜度略缓，避免三条斜线完全平行显得呆板
+      [[0, 0], [1.12, 0], [1.00, 1], [0, 1]],
+      // 左下一格：右下角再削一刀，做出不规则缺口
+      [[0, 0], [1.14, 0], [1.04, 0.86], [0.62, 1], [0, 1]],
+      // 右侧主格：左缘顶部外扩、底部内收，形成一条从左上到右下的大斜线
+      [[-0.16, 0], [1, 0], [1, 1], [0.02, 1]],
+      // 底部空镜条：顶边左高右低（斜顶），底边贴页脚
+      [[0, 0.38], [1, 0], [1, 1], [0, 1]],
+    ],
+  },
   '5': {
     id: '5',
     label: '五格（上三 + 下跨二）',
@@ -174,7 +219,7 @@ export function layoutsForCount(count: number): string[] {
     2: ['2-v', '2-h', '2-hero', '2-hero-down'],
     3: ['3-v', '3-h', '3-hero-top', '3-hero-left', '3-hero-right', '3-big-middle'],
     4: ['4', '4-top-flat', '4-hero-top', 'hero4'],
-    5: ['5', 'hero-right-strip'],
+    5: ['5', 'hero-right-strip', 'skew-hero-strip'],
     6: ['6'],
   };
   const order = preferred[count] ?? [];
@@ -228,15 +273,19 @@ export function computePageCells(config: PageGeometryConfig, layoutId: string): 
   const colOffsets = cols.map((_, index) => cols.slice(0, index).reduce((acc, w) => acc + w, 0) + config.gap * index);
   const rowOffsets = rows.map((_, index) => rows.slice(0, index).reduce((acc, h) => acc + h, 0) + config.gap * index);
 
-  return layout.cells.map(([gx, gy, gw, gh]) => {
+  return layout.cells.map(([gx, gy, gw, gh], index) => {
     const w = cols.slice(gx, gx + gw).reduce((acc, value) => acc + value, 0) + config.gap * (gw - 1);
     const h = rows.slice(gy, gy + gh).reduce((acc, value) => acc + value, 0) + config.gap * (gh - 1);
-    return {
-      x: Math.round(margin + colOffsets[gx]),
-      y: Math.round(config.band + margin + rowOffsets[gy]),
-      w: Math.round(w),
-      h: Math.round(h),
-    };
+    const x = Math.round(margin + colOffsets[gx]);
+    const y = Math.round(config.band + margin + rowOffsets[gy]);
+    const cellW = Math.round(w);
+    const cellH = Math.round(h);
+    // 不规则格子：顶点是「格子内 0~1」，转成页面绝对像素
+    const polyRaw = layout.polys?.[index];
+    const poly = Array.isArray(polyRaw)
+      ? polyRaw.map(([u, v]) => [Math.round(x + u * cellW), Math.round(y + v * cellH)] as [number, number])
+      : undefined;
+    return { x, y, w: cellW, h: cellH, ...(poly ? { poly } : {}) };
   });
 }
 
