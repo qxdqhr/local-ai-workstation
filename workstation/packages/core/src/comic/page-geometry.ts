@@ -458,7 +458,24 @@ export function computePageCells(config: PageGeometryConfig, layoutId: string): 
      * 只写了 seam（没写 polys）的版式，默认用整块矩形当底 —— 斜边由下面的 seam 裁剪推出来，
      * 这样新增斜切模板时不用手抄一堆顶点。
      */
-    const polyRaw = layout.polys?.[index] ?? (layout.seam && (seamClip || seamStart) ? [[0, 0], [1, 0], [1, 1], [0, 1]] : null);
+    /*
+     * 斜缝版式的底多边形（2026-12-01 修正）：
+     * 左侧格必须**一直画到斜缝右边**才裁得出斜边 —— 早前用「格子自己的矩形」当底，
+     * 矩形右缘本来就落在缝左边（28+491=519 < 缝≈545），clamp 永不生效，
+     * 于是非主格看着还是方角、缝里留一条越来越宽的空白。
+     * 所以这里把缝左侧格的右缘拉到页面右边、缝右侧格的左缘拉到页面左边，再交给 seam 裁。
+     */
+    let polyRaw = layout.polys?.[index] ?? null;
+    if (!polyRaw && layout.seam && (seamClip || seamStart)) {
+      // 注意：这里要写「格子内 0~1」的相对坐标（下面统一乘 cellW/cellH），不是页面像素
+      if (seamClip) {
+        const farRight = (config.pageW - margin - x) / cellW;
+        polyRaw = [[0, 0], [farRight, 0], [farRight, 1], [0, 1]];
+      } else {
+        const farLeft = (margin - x) / cellW;
+        polyRaw = [[farLeft, 0], [1, 0], [1, 1], [farLeft, 1]];
+      }
+    }
     let poly = Array.isArray(polyRaw)
       ? polyRaw.map(([u, v]) => [Math.round(x + u * cellW), Math.round(y + v * cellH)] as [number, number])
       : undefined;
