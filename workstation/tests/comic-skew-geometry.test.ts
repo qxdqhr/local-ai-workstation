@@ -31,8 +31,8 @@ function edgeAt(cell: Cell, y: number, pick: 'min' | 'max'): number {
   return startX + (endX - startX) * t;
 }
 
-const skewLayouts = Object.values(PAGE_LAYOUTS).filter((layout) => layout.seam);
-assert.ok(skewLayouts.length >= 6, `斜切版式至少要 6 套，现在 ${skewLayouts.length}`);
+const skewLayouts = Object.values(PAGE_LAYOUTS).filter((layout) => layout.seam || layout.polys);
+assert.ok(skewLayouts.length >= 10, `不规则/斜切版式至少要 10 套，现在 ${skewLayouts.length}`);
 
 for (const layout of skewLayouts) {
   const cells = computePageCells(CONFIG, layout.id);
@@ -49,7 +49,7 @@ for (const layout of skewLayouts) {
     const bottomXs = cell.poly.filter(([, py]) => py === bottom).map(([px]) => px);
 
     // 斜向由缝的走向决定：缝向下右移 → 侧格越往下越宽；镜像版式则相反
-    const widening = layout.seam!.bottom > layout.seam!.top;
+    const widening = layout.seam ? layout.seam.bottom > layout.seam.top : true;
     if (clampSet.has(index)) {
       const topRight = Math.max(...topXs);
       const bottomRight = Math.max(...bottomXs);
@@ -74,7 +74,8 @@ for (const layout of skewLayouts) {
     }
   });
 
-  // 留白检查：同一高度上，左格右缘到右格左缘 ≈ seamGap
+  // 留白检查：有 seam 的版式才谈「斜缝留白」；纯 poly 的版式跳过这段
+  if (!layout.seam) continue;
   let checked = 0;
   for (let step = 0; step <= 10; step += 1) {
     const targetY = Math.round(96 + ((1722 - 96) * step) / 10);

@@ -331,6 +331,202 @@ export const PAGE_LAYOUTS: Record<string, PageLayoutDef> = {
       [1, 0, 1, 4],
     ],
   },
+  /*
+   * 第二批版式（2026-12-01，按漫画分格常见类型补）：
+   *   网格型 / 横带型 / 竖栏型 / 楔形 / 交叉 / 蛇行 / 环状 / 塔型 / 侧栏
+   * 约定：cells 一律给矩形；要斜切的写 polys（格子内 0~1，可越界盖住相邻格）。
+   */
+
+  // ── 网格型 ──────────────────────────────────────────────
+  'grid-3x2': {
+    id: 'grid-3x2',
+    label: '网格 · 2 列 3 行',
+    cols: 2,
+    rows: 3,
+    cells: [
+      [0, 0, 1, 1], [1, 0, 1, 1],
+      [0, 1, 1, 1], [1, 1, 1, 1],
+      [0, 2, 1, 1], [1, 2, 1, 1],
+    ],
+  },
+  'grid-3x3': {
+    id: 'grid-3x3',
+    label: '网格 · 3 列 3 行',
+    cols: 3,
+    rows: 3,
+    cells: [
+      [0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1],
+      [0, 1, 1, 1], [1, 1, 1, 1], [2, 1, 1, 1],
+      [0, 2, 1, 1], [1, 2, 1, 1], [2, 2, 1, 1],
+    ],
+  },
+  'tower-4x2': {
+    id: 'tower-4x2',
+    label: '塔型 · 2 列 4 行（竖排节奏）',
+    cols: 2,
+    rows: 4,
+    rowWeights: [1, 0.9, 1, 0.9],
+    cells: [
+      [0, 0, 1, 1], [1, 0, 1, 1],
+      [0, 1, 1, 1], [1, 1, 1, 1],
+      [0, 2, 1, 1], [1, 2, 1, 1],
+      [0, 3, 1, 1], [1, 3, 1, 1],
+    ],
+  },
+
+  // ── 横带型 ──────────────────────────────────────────────
+  'bands-4': {
+    id: 'bands-4',
+    label: '横带 · 4 条（等宽）',
+    cols: 1,
+    rows: 4,
+    cells: [[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1], [0, 3, 1, 1]],
+  },
+  'bands-5-tight': {
+    id: 'bands-5-tight',
+    label: '横带 · 5 条（中段收紧）',
+    cols: 1,
+    rows: 5,
+    rowWeights: [1.2, 0.8, 1.1, 0.8, 1.2],
+    cells: [[0, 0, 1, 1], [0, 1, 1, 1], [0, 2, 1, 1], [0, 3, 1, 1], [0, 4, 1, 1]],
+  },
+
+  // ── 侧栏型 ──────────────────────────────────────────────
+  'sidebar-5': {
+    id: 'sidebar-5',
+    label: '侧栏 · 左侧长条 + 右侧 2×2',
+    cols: 3,
+    rows: 2,
+    colWeights: [0.34, 0.33, 0.33],
+    cells: [
+      [0, 0, 1, 2],
+      [1, 0, 1, 1], [2, 0, 1, 1],
+      [1, 1, 1, 1], [2, 1, 1, 1],
+    ],
+  },
+
+  // ── 不规则：楔形 / 交叉 / 蛇行 / 环状 ────────────────────
+  'skew-wedge-top': {
+    id: 'skew-wedge-top',
+    label: '不规则 · 顶部楔形 + 下方两格',
+    cols: 2,
+    rows: 2,
+    rowWeights: [0.42, 0.58],
+    cells: [
+      [0, 0, 2, 1],
+      [0, 1, 1, 1], [1, 1, 1, 1],
+    ],
+    polys: [
+      [[0, 0], [1, 0], [0.86, 1], [0.14, 1]],   // 上宽下窄的梯形
+      [[0, 0], [1.04, 0], [1.0, 1], [0, 1]],
+      [[0.96, 0], [1, 0], [1, 1], [0, 1]],
+    ],
+  },
+  'skew-cross-4': {
+    id: 'skew-cross-4',
+    label: '不规则 · 交叉分割（X 形四块）',
+    cols: 2,
+    rows: 2,
+    cells: [
+      [0, 0, 1, 1], [1, 0, 1, 1],
+      [0, 1, 1, 1], [1, 1, 1, 1],
+    ],
+    polys: [
+      [[0, 0], [1, 0], [0.62, 1], [0, 1]],
+      [[0.04, 0], [1, 0], [1, 1], [0.38, 1]],
+      [[0, 0], [0.62, 0], [1, 1], [0, 1]],
+      [[0.38, 0], [1, 0], [1, 1], [0, 1]],
+    ],
+  },
+  'skew-zflow-4': {
+    id: 'skew-zflow-4',
+    label: '不规则 · 蛇行 Z 字（两条斜缝）',
+    cols: 2,
+    rows: 2,
+    colWeights: [0.46, 0.54],
+    rowWeights: [0.5, 0.5],
+    cells: [
+      [0, 0, 1, 1], [1, 0, 1, 1],
+      [0, 1, 1, 1], [1, 1, 1, 1],
+    ],
+    polys: [
+      [[0, 0], [1.06, 0], [0.96, 1], [0, 1]],
+      [[0, 0], [1, 0], [1, 1], [0.02, 1]],
+      [[0, 0], [1.02, 0], [1.0, 1], [0, 1]],
+      [[0, 0], [1, 0], [1, 1], [-0.02, 1]],
+    ],
+  },
+  'skew-ring-5': {
+    id: 'skew-ring-5',
+    label: '不规则 · 环状（中间主格 + 四周）',
+    cols: 3,
+    rows: 3,
+    cells: [
+      [0, 0, 3, 1],       // 上横条
+      [0, 1, 1, 1],       // 左
+      [1, 1, 1, 1],       // 中（主）
+      [2, 1, 1, 1],       // 右
+      [0, 2, 3, 1],       // 下横条
+    ],
+    polys: [
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+      [[0.06, 0], [0.94, 0], [0.94, 1], [0.06, 1]],
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+    ],
+  },
+  'skew-strips-3': {
+    id: 'skew-strips-3',
+    label: '不规则 · 三条平行斜带',
+    cols: 3,
+    rows: 1,
+    cells: [[0, 0, 1, 1], [1, 0, 1, 1], [2, 0, 1, 1]],
+    polys: [
+      [[0, 0], [1, 0], [0.82, 1], [0, 1]],
+      [[0.10, 0], [1.02, 0], [0.92, 1], [0, 1]],
+      [[0.14, 0], [1, 0], [1, 1], [0.06, 1]],
+    ],
+  },
+  'skew-hero-left-strip-thin': {
+    id: 'skew-hero-left-strip-thin',
+    label: '不规则 · 左主格 + 右三格 + 细底条',
+    cols: 2,
+    rows: 4,
+    colWeights: [0.58, 0.42],
+    rowWeights: [0.40, 0.18, 0.32, 0.10],
+    seam: { top: 0.55, bottom: 0.42 },
+    seamClampCells: [0],
+    seamStartCells: [1, 2, 3, 4],
+    cells: [
+      [0, 0, 1, 4],
+      [1, 0, 1, 1],
+      [1, 1, 1, 1],
+      [1, 2, 1, 1],
+      [1, 3, 1, 1],
+    ],
+  },
+  'skew-hero-bottom': {
+    id: 'skew-hero-bottom',
+    label: '不规则 · 上两格 + 主格 + 底条（横斜）',
+    cols: 2,
+    rows: 4,
+    rowWeights: [0.30, 0.40, 0.22, 0.08],
+    cells: [
+      [0, 0, 1, 1], [1, 0, 1, 1],
+      [0, 1, 2, 1],
+      [0, 2, 1, 1], [1, 2, 1, 1],
+      [0, 3, 2, 1],
+    ],
+    polys: [
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+      [[0, 0.10], [1, 0], [1, 1], [0, 0.92]],
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+      [[0, 0], [1, 0], [1, 1], [0, 1]],
+    ],
+  },
   '5': {
     id: '5',
     label: '五格（上三 + 下跨二）',
@@ -347,10 +543,10 @@ export function layoutsForCount(count: number): string[] {
   const preferred: Record<number, string[]> = {
     1: ['1', 'splash'],
     2: ['2-v', '2-h', '2-hero', '2-hero-down', 'skew-hero-split-2'],
-    3: ['3-v', '3-h', '3-hero-top', '3-hero-left', '3-hero-right', '3-big-middle'],
-    4: ['4', '4-top-flat', '4-hero-top', 'hero4', 'hero-right-strip', 'skew-hero-right-3', 'skew-hero-left-3', 'skew-hero-right-2'],
-    5: ['5', 'hero-right-strip', 'skew-hero-strip', 'skew-hero-right-steep', 'skew-hero-right-strip-thin'],
-    6: ['6'],
+    3: ['skew-wedge-top', 'skew-strips-3', '3-v', '3-h', '3-hero-top', '3-hero-left', '3-hero-right', '3-big-middle'],
+    4: ['bands-4', 'skew-cross-4', 'skew-zflow-4', '4', '4-top-flat', '4-hero-top', 'hero4', 'hero-right-strip', 'skew-hero-right-3', 'skew-hero-left-3', 'skew-hero-right-2'],
+    5: ['bands-5-tight', 'sidebar-5', 'skew-ring-5', 'skew-hero-left-strip-thin', '5', 'hero-right-strip', 'skew-hero-strip', 'skew-hero-right-steep', 'skew-hero-right-strip-thin'],
+    6: ['grid-3x2', 'skew-hero-bottom', '6'],
   };
   const order = preferred[count] ?? [];
   return [...order.filter((id) => ids.includes(id)), ...ids.filter((id) => !order.includes(id))];
