@@ -14,6 +14,34 @@ const execFileAsync = promisify(execFile);
 type Options = { baseUrl?: string; signal?: AbortSignal; pollMs?: number; timeoutMs?: number };
 
 const people = /\b(?:[1-9]\s*(?:girls?|boys?)|persons?|people|fans|crowds?|girls?|boys?|wom[ae]n|m[ae]n|characters?|silhouettes?|students?|performers?)\b|人群|人物|角色|观众|男孩|女孩/i;
+
+/**
+ * 背景板不能带「人的属性」（2026-12-01）。
+ *
+ * 只过滤 1girl/person 是不够的：场景段里写着「red tracksuit, bright grin」这类
+ * 人体/衣着描述，模型照样会照着画出一个穿红运动服的人 —— 用户连着两版都看到
+ * 背景板上多出一个咲季。这里把衣着、身体部位、表情、姿态类词一并剔掉，
+ * 背景板只留「地点 + 光线 + 氛围」。
+ */
+const bodyish = new RegExp(
+  [
+    'hair', 'eyes?', 'skin', 'face', 'head', 'grin', 'smile', 'smirk', 'blush', 'expression',
+    'arm(s)?', 'hand(s)?', 'leg(s)?', 'knee(s)?', 'shoulder(s)?', 'body', 'pose', 'posing',
+    'crouch(ing)?', 'stretch(ing)?', 'sitting', 'standing', 'kneel(ing)?', 'leaning?', 'holding',
+    'tracksuit', 'jacket', 'jersey', 'uniform', 'clothes', 'clothing', 'outfit', 'sleeve',
+    'shoe(s)?', 'sneaker(s)?', 'sock(s)?', 'watch', 'ribbon', 'bun(s)?', 'sidelocks', 'ponytail',
+    'auburn', 'red', 'blue eyes?', 'cat', 'pet', 'key', 'bottle', 'towel', 'phone',
+  ].join('|'),
+  'i',
+);
+
+function withoutBody(input: string) {
+  return input
+    .split(/[,;，；\n]/)
+    .map((part) => part.trim())
+    .filter((part) => part && !bodyish.test(part))
+    .join(', ');
+}
 const crowds = /\b(?:queue of fans|crowds?|groups? of people|background figures|extra characters)\b|人群|观众/i;
 
 function without(input: string, pattern: RegExp) {
@@ -52,7 +80,7 @@ export async function generateBreakoutLayers(input: {
     const backgroundTime = await draw(
       'no_humans, nobody, unpopulated, scenery only, indoors, architecture, empty room, '
         + 'empty background plate, eye-level camera, soft diffuse light. '
-        + input.style + '. Setting and framing: ' + without(input.setting, people) + '. Vacant interior, clear open space in the center.',
+        + input.style + '. Setting and framing: ' + withoutBody(without(input.setting, people)) + '. Vacant interior, clear open space in the center.',
       /*
        * 2026-12-01：背景板老是画出一个穿红运动服的咲季（模型无视 no_humans）。
        * 这里把人物类负向词堆足并显式点名这套角色要素，否则出格页的背景板上会多出一个小人。
