@@ -5,7 +5,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { comfyDownload, comfySubmit, comfySubmitGraph, comfyUploadImage, comfyWait } from './comfy.ts';
 import { COMIC_PATHS } from './paths.ts';
-import { localAiRoot } from '../config.ts';
+import { localAiRoot, workstationRoot } from '../config.ts';
 import { resolveThumbnailPython } from './python.ts';
 import { ComfyExecutionUnknown } from '../comfy-cancellation.ts';
 import type { LoraSpec, PromptLibrary } from './types.ts';
@@ -90,11 +90,15 @@ export async function generateBreakoutLayers(input: {
         + 'text, watermark, signature',
       background, 'background', [],
     );
+    /*
+     * 2026-12-01：一律画绿幕。
+     * 之前「有本地抠像模型就画灰底、交给 RMBG」，但 RMBG 在「头发压头发 / 手臂压头发」的
+     * 动漫图上会挖洞（发丝和袖子变成红块、交界出现白洞），用户连着两版都看到人物细节被破坏。
+     * 绿幕是纯色底，颜色键不会动人物内部，细节能保住 —— 抠像改用 tools/comic/breakout-key.py。
+     */
     const characterBackground = input.library.model.base === 'qwen-image-2.1'
       ? 'A truly transparent background in PNG with alpha; no scenery.'
-      : hasLocalMatte
-        ? 'Plain neutral light gray studio background, clean outline, natural skin color, no scenery.'
-        : 'A flat vivid pure green chroma key background fills every corner; no scenery and no green cast on the figure.';
+      : 'A flat vivid pure green chroma key background fills every corner; no scenery and no green cast on the figure.';
     const characterTime = await draw(
       'solo, 1girl, cowboy shot, zoomed out, centered anime illustration of a living person, detailed expressive face, visible eyes, naturally colored skin. '
         + without(input.characterPrompt, crowds)
@@ -104,7 +108,21 @@ export async function generateBreakoutLayers(input: {
       rawCharacter, 'character', input.loras,
     );
     const python = await resolveThumbnailPython();
+    const keyer = path.join(workstationRoot(), 'tools', 'comic', 'breakout-key.py');
     const prepare = async (source: string, requireAlpha = false) => {
+      if (!requireAlpha && fs.existsSync(keyer)) {
+        // 绿幕颜色键（2026-12-01）：默认路径，不再用 RMBG 抠像
+        await execFileAsync(python, [
+          keyer, '--character', source, '--background', background,
+          '--foreground', foreground, '--composite', composite,
+        ], {
+          timeout: 90_000,
+          windowsHide: true,
+          signal: options.signal,
+          env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        });
+        return;
+      }
       await execFileAsync(python, [
         COMIC_PATHS.renderer, 'breakout-layers', background, source, foreground, composite,
         ...(requireAlpha ? ['--require-alpha'] : []),
