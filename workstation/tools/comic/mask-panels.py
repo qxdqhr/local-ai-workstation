@@ -144,10 +144,19 @@ def main() -> int:
             src = os.path.join(src_dir, "panels", f"{pid}.png")
             if not os.path.exists(src):
                 continue
+            # 出格格：格子里要先贴「背景板」，人物由下面的出格层负责；
+            # 直接贴合成图会把人物画两遍（第一版就是这个重影）
+            cell_source = src
+            placement_cell = breakouts.get(pid) if breakouts else None
+            if placement_cell and placement_cell.get("enabled") and placement_cell.get("mode") == "auto":
+                plate = placement_cell.get("background")
+                plate_path = os.path.join(src_dir, "breakouts", plate) if isinstance(plate, str) else ""
+                if plate_path and os.path.exists(plate_path):
+                    cell_source = plate_path
             rect = (float(cell["x"]), float(cell["y"]), float(cell["w"]), float(cell["h"]))
             poly = cell.get("poly")
 
-            with Image.open(src) as im:
+            with Image.open(cell_source) as im:
                 im = im.convert("RGB")
                 # 贴到多边形 bbox（有 poly）或格子矩形上，cover 之后多出来的裁掉
                 if isinstance(poly, list) and len(poly) >= 3:
