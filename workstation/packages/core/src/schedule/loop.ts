@@ -113,7 +113,7 @@ export function refreshPlanNextDue(preserveOverdue = false, completedId?: string
   const now = new Date();
   const reservations = nextReservedTimes(plans, now);
   const followingDue = completedId && completedDueAt
-    ? nextReservedTimes(plans, new Date(Date.parse(completedDueAt) + 1)).get(completedId)
+    ? nextReservedTimes(plans, new Date(Math.max(now.getTime(), Date.parse(completedDueAt)) + 1)).get(completedId)
     : undefined;
   let changed = false;
   const next = plans.map((plan) => {
@@ -313,7 +313,7 @@ async function tick(): Promise<void> {
         || isHotPipelineBusy() || currentGpuLease()) break;
       const start = plan.windowStart ?? imagePlan?.windowStart;
       const end = plan.windowEnd ?? imagePlan?.windowEnd;
-      if (start && end && !isWithinWindow(new Date(), start, end)) break;
+      if (start && end && !isWithinWindow(new Date(), start, end)) continue;
       let completed = true;
       if (isImagePlan(plan)) completed = await runImagePlan(plan);
       else if (isLoraPullPlan(plan)) await runLoraPullPlan(plan);
@@ -334,7 +334,8 @@ async function tick(): Promise<void> {
  */
 export function bootSchedule(): void {
   if (disposed || timer) return;
-  refreshPlanNextDue();
+  // 每个启用计划保留一次离线期间错过的执行。
+  refreshPlanNextDue(true);
   timer = setInterval(() => {
     void tick().catch((error) => log.error('tick 失败', { error: String(error) }));
   }, TICK_MS);

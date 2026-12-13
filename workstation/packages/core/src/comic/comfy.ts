@@ -443,10 +443,14 @@ export async function comfySubmit(
   opts?: ComfyOptions,
   graph?: GraphOptions,
 ): Promise<string> {
+  return comfySubmitGraph(apiGraph(lib, positive, negative, seed, graph), opts);
+}
+
+export async function comfySubmitGraph(prompt: Record<string, unknown>, opts?: ComfyOptions): Promise<string> {
   opts?.signal?.throwIfAborted();
   const baseUrl = opts?.baseUrl ?? serviceUrl("comfyui");
   const res = await submitRequest(baseUrl, JSON.stringify({
-      prompt: apiGraph(lib, positive, negative, seed, graph),
+      prompt,
       client_id: "local-ai-comic",
     }));
   const body = (await res.json()) as { prompt_id?: string; error?: unknown; node_errors?: unknown };

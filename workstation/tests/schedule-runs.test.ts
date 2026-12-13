@@ -53,6 +53,8 @@ test('appendRun 失败记录带 error', async () => {
       summary: { scoutSuccess: 0 },
       error: 'scout 退出码 1',
     });
+    appendRun({ ...makeRun('character-lib', '2026-11-18T04:16:00.000Z'), kind: 'character-lib' });
+    assert.equal(listRuns('character-lib')[0]?.kind, 'character-lib');
     const runs = listRuns('lora-pull');
     assert.equal(runs.length, 1);
     assert.equal(runs[0]!.ok, false);

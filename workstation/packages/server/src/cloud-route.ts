@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { localAiRoot } from '@ws/core';
 import { cloudHealth, getJob, listJobs, startJob, type WanRequest } from '@ws/core/cloud';
+import { isVideoProviderId, queryVideoTask, submitVideoTask, videoProviderViews } from '@ws/core/cloud/video-providers.ts';
 
 function sendJson(res: ServerResponse, status: number, body: unknown) {
   const text = JSON.stringify(body);
@@ -16,9 +17,19 @@ function sendJson(res: ServerResponse, status: number, body: unknown) {
   res.end(text);
 }
 
-async function readJsonSafe(req: IncomingMessage): Promise<unknown> {
+async function readJsonSafe(req: IncomingMessage, limit = Infinity): Promise<unknown> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
+  let bytes = 0;
+  const stream = Number.isFinite(limit) ? req.iterator({ destroyOnReturn: false }) : req;
+  for await (const chunk of stream) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    bytes += buffer.length;
+    if (bytes > limit) {
+      req.resume();
+      throw new Error('请求超过允许大小');
+    }
+    chunks.push(buffer);
+  }
   const text = Buffer.concat(chunks).toString('utf-8');
   if (!text.trim()) return {};
   return JSON.parse(text);
@@ -40,6 +51,32 @@ export function cloudView(job: ReturnType<typeof getJob>) {
 }
 
 export async function handleCloud(req: IncomingMessage, res: ServerResponse, path: string): Promise<boolean> {
+  if (path === '/cloud/video-providers' && req.method === 'GET') {
+    try {
+      sendJson(res, 200, { providers: videoProviderViews() });
+    } catch (error) {
+      sendJson(res, 400, { error: (error as Error).message });
+    }
+    return true;
+  }
+  const providerTask = /^\/cloud\/video-providers\/([a-z]+)\/tasks(?:\/([a-z\d_-]+))?$/i.exec(path);
+  if (providerTask && isVideoProviderId(providerTask[1])) {
+    const [, provider, taskId] = providerTask;
+    try {
+      if (req.method === 'POST' && !taskId) {
+        sendJson(res, 200, { task: await submitVideoTask(provider, await readJsonSafe(req, 6 * 1024 * 1024)) });
+        return true;
+      }
+      if (req.method === 'GET' && taskId) {
+        sendJson(res, 200, { task: await queryVideoTask(provider, taskId) });
+        return true;
+      }
+    } catch (error) {
+      sendJson(res, 400, { error: (error as Error).message });
+      return true;
+    }
+  }
+
   if (path === '/cloud/health' && req.method === 'GET') {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1').searchParams.get('url') ?? '';
     if (!url) {

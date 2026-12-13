@@ -114,7 +114,8 @@ export function PromptsPage() {
     try {
       const next = await promptsClient.change(view, command); setView(next); setConflict(false);
       const nextId = command.action === 'create' ? next.library.entries[next.library.entries.length - 1]?.id : selected;
-      select(next.library.entries.find(e => e.id === nextId)); setNotice('已保存');
+      select(command.action === 'delete' ? next.library.entries.find(e => e.archived === archived) : next.library.entries.find(e => e.id === nextId));
+      setNotice(command.action === 'delete' ? '已删除词条，可从备份恢复' : '已保存');
       setRollback(null); setBackupName(''); setBackups(null); setImportPreview(null);
       return next;
     } catch (e) { fail(e); } finally { setBusy(false); }
@@ -388,7 +389,11 @@ export function PromptsPage() {
             <div className="flex flex-wrap gap-2"><Button tone="primary" busy={busy} disabled={locked} onClick={() => void save()}>保存草稿</Button>
               {entry ? <><Button disabled={busy || locked || dirty} onClick={() => void change({ action: entry.state === 'published' ? 'draft' : 'publish', id: entry.id })}>{entry.state === 'published' ? '转为草稿' : '发布当前草稿'}</Button>
               <Button disabled={busy || dirty || entry.archived} onClick={() => void change({ action: 'lock', id: entry.id, locked: !entry.locked })}>{entry.locked ? '解锁' : '锁定'}</Button>
-              <Button tone="danger" disabled={busy || entry.locked || dirty} onClick={() => { if (entry.archived || window.confirm(`归档「${entry.name}」？已复制的副本不受影响，登记去向可能已过期。`)) void change({ action: entry.archived ? 'restore' : 'archive', id: entry.id }); }}>{entry.archived ? '恢复词条' : '归档词条'}</Button></> : null}
+              <Button tone="danger" disabled={busy || entry.locked || dirty} onClick={() => { if (entry.archived || window.confirm(`归档「${entry.name}」？已复制的副本不受影响，登记去向可能已过期。`)) void change({ action: entry.archived ? 'restore' : 'archive', id: entry.id }); }}>{entry.archived ? '恢复词条' : '归档词条'}</Button>
+              <Button tone="danger" disabled={busy || entry.locked || dirty} onClick={() => {
+                if (window.confirm(`删除「${entry.name}」及其 ${copies.length} 条复制登记？已复制到项目中的内容会保留。删除前将自动备份词库。`))
+                  void change({ action: 'delete', id: entry.id });
+              }}>删除词条</Button></> : null}
             </div>
             {warnings.length ? <div role="status" className="grid gap-1 text-ws-warn">{warnings.map(w => <p key={w} className="m-0">{w}</p>)}</div> : null}
             {duplicateIds.length ? <p role="status" className="m-0 text-ws-warn">完全重复：{duplicateIds.map(id => view?.library.entries.find(e => e.id === id)?.name ?? id).join('、')}。已保留独立词条，可自行整理分类；不会自动合并。</p> : null}

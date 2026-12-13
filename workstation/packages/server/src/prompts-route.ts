@@ -28,7 +28,7 @@ export async function handlePrompts(req: any, res: any, pathname: string, store 
           current: body.current,
         });
       } else if (pathname === '/prompts') {
-        if (!body.command || !['create', 'save', 'publish', 'draft', 'archive', 'restore', 'lock', 'import', 'rollback', 'copy'].includes(body.command.action)) throw new PromptError('未知提示词操作');
+        if (!body.command || !['create', 'save', 'publish', 'draft', 'archive', 'restore', 'delete', 'lock', 'import', 'rollback', 'copy'].includes(body.command.action)) throw new PromptError('未知提示词操作');
         const view = store.mutate(body.expected, body.command as PromptCommand);
         result = { ...view, warnings: view.library.entries.flatMap(e => promptWarnings(e).map(message => ({ id: e.id, message }))) };
       } else throw new PromptError('未找到提示词接口', 404);

@@ -26,6 +26,8 @@ import { panelsDir, panelFile, promptDumpFile } from "./paths.ts";
 import { ensureService } from "../services.ts";
 import { ComfyExecutionUnknown } from "../comfy-cancellation.ts";
 import { archiveCurrent, sameBytes } from "./archive.ts";
+import { generateBreakoutLayers } from "./breakout-generate.ts";
+import { publishBreakout, readBreakout } from "./breakout-state.ts";
 import { loadFixes, loadPromptLib, loadSpec, saveFixes, stamp } from "./spec.ts";
 import type { ComicSpec, PanelProgress, ProgressFn, PromptLibrary } from "./types.ts";
 
@@ -243,6 +245,7 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
     }
 
     const dest = panelFile(specPath, panel.id);
+    const breakout = readBreakout(path.dirname(specPath), panel.id, dest);
     const compiled = compilePrompt(lib, effective, panel, fixes[panel.id], randomSeed);
     for (const item of compiled.dropped ?? []) droppedLoras.set(item.name, item.reason);
     const seed = compiled.seed;
@@ -262,7 +265,7 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
     }
 
     // 断点续跑：已出过的格默认跳过
-    if (fs.existsSync(dest) && !options.force) {
+    if (fs.existsSync(dest) && !options.force && (!breakout.enabled || breakout.ready)) {
       emit({ phase: "skipped", dest, seed });
       results.push({ panel: panel.id, seed, file: dest, skipped: true });
       continue;
@@ -324,37 +327,42 @@ export async function runComic(options: RunnerOptions): Promise<RunResult> {
         // 于是逐格缩放静默失效
         loras: compiled.loras,
       };
-      const promptId = await comfySubmit(
-        lib,
-        compiled.positive,
-        compiled.negative,
-        Number(seed),
-        { baseUrl: options.baseUrl, signal: options.signal },
-        graphOpts,
-      );
-      emit({ phase: "submitted", seed, message: promptId });
-      const { files, seconds } = await comfyWait(promptId, {
-        baseUrl: options.baseUrl,
-        signal: options.signal,
-        pollMs: options.pollMs,
-        timeoutMs: options.timeoutMs,
-      });
-      /*
-       * 下载到**临时文件**，再决定要不要归档旧版。
-       *
-       * 早先是「先归档旧版，再下载覆盖」。那样有个被 e2e 验证抓到的真问题：
-       * 重跑时如果种子和提示词都没变，生成是**确定性的**，新图与旧图逐字节相同 ——
-       * 于是归档下来一份和当前版一模一样的文件。反复重跑（或反复「强制重跑」
-       * 而不换种子）就会堆一串毫无信息量的重复版本，白占磁盘、也让历史条里
-       * 全是看不出差别的缩略图。
-       *
-       * 实测依据：同种子重跑，p01.png 前后 sha256 完全相同（fetch 出来的字节一致）。
-       *
-       * 所以顺序改成：先下到 .new，比一下，**不同**才把旧版归档并保留新图；
-       * 相同就直接用新图覆盖，不留归档（没有信息就没必要留痕）。
-       */
       const tmp = `${dest}.new`;
-      await comfyDownload(files[0], tmp, { baseUrl: options.baseUrl, signal: options.signal });
+      let seconds: number;
+      const layers = breakout.enabled ? await generateBreakoutLayers({
+        library: lib,
+        setting: (panel.scene_tag && lib.scene?.[panel.scene_tag]) || panel.scene,
+        style: lib.style[effective.style_tag] || effective.style_tag,
+        characterPrompt: compiled.positive,
+        negative: compiled.negative,
+        loras: compiled.loras,
+        seed: Number(seed),
+        onSubmit: (phase, id) => emit({ phase: "submitted", seed, message: `${phase}: ${id}` }),
+      }, options) : undefined;
+      if (layers) {
+        options.signal?.throwIfAborted();
+        fs.writeFileSync(tmp, layers.composite);
+        publishBreakout(path.dirname(specPath), panel.id, layers.foreground, layers.background, layers.composite);
+        seconds = layers.seconds;
+      } else {
+        const promptId = await comfySubmit(
+          lib,
+          compiled.positive,
+          compiled.negative,
+          Number(seed),
+          { baseUrl: options.baseUrl, signal: options.signal },
+          graphOpts,
+        );
+        emit({ phase: "submitted", seed, message: promptId });
+        const output = await comfyWait(promptId, {
+          baseUrl: options.baseUrl,
+          signal: options.signal,
+          pollMs: options.pollMs,
+          timeoutMs: options.timeoutMs,
+        });
+        await comfyDownload(output.files[0], tmp, { baseUrl: options.baseUrl, signal: options.signal });
+        seconds = output.seconds;
+      }
 
       let archived = false;
       if (fs.existsSync(dest)) {

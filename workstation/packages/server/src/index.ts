@@ -69,7 +69,7 @@ import { handleMeishi } from './meishi-route';
 import { requestGate } from './request-gate';
 import { healthPayload } from '@ws/core/health';
 import { runMaintenance } from '@ws/core/maintenance';
-import { bootSchedule, disposeSchedule, refreshPlanNextDue } from '@ws/core/schedule/loop';
+import { bootSchedule, disposeSchedule } from '@ws/core/schedule/loop';
 import { bootPublishPoll, disposePublishPoll } from '@ws/core/publish/status-poll';
 
 
@@ -907,7 +907,6 @@ export async function startupReconcile(): Promise<void> {
     } catch (error) {
       console.error('[local-ai-workstation] 启动清理失败', error);
     }
-    refreshPlanNextDue();
     bootSchedule();
     bootPublishPoll();
   } catch (error) {

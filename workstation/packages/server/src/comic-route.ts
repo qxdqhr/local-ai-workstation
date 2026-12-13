@@ -34,10 +34,13 @@ import {
   comicHotPoolGet,
   comicResearchPoolGet,
 } from '@ws/core/comic/http';
+import { comicBreakoutGet, comicBreakoutPost, comicBreakoutPreviewGet } from '@ws/core/comic/breakout-http.ts';
 
 const ASSET_BASE = '/dsh-local/ws/comic';
 
-export async function nodeToRequest(req: any): Promise<Request> {
+class RequestBodyTooLarge extends Error {}
+
+export async function nodeToRequest(req: any, maxBytes = Infinity): Promise<Request> {
   const method = String(req.method ?? 'GET');
   const headers = new Headers();
   for (const [key, value] of Object.entries(req.headers ?? {})) {
@@ -46,6 +49,10 @@ export async function nodeToRequest(req: any): Promise<Request> {
   }
   const href = new URL(req.url ?? '/', 'http://127.0.0.1').href;
   if (method === 'GET' || method === 'HEAD') return new Request(href, { method, headers });
+  if (Number(headers.get('content-length')) > maxBytes) {
+    req.resume?.();
+    throw new RequestBodyTooLarge();
+  }
   let body: Uint8Array;
   if (typeof req.body === 'string') body = Buffer.from(req.body);
   else if (Buffer.isBuffer(req.body)) body = req.body;
@@ -54,11 +61,22 @@ export async function nodeToRequest(req: any): Promise<Request> {
     body = Buffer.from(JSON.stringify(req.body));
   } else if (typeof req[Symbol.asyncIterator] === 'function') {
     const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    let size = 0;
+    const stream = Number.isFinite(maxBytes) ? req.iterator?.({ destroyOnReturn: false }) ?? req : req;
+    for await (const chunk of stream) {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += buffer.length;
+      if (size > maxBytes) {
+        req.resume?.();
+        throw new RequestBodyTooLarge();
+      }
+      chunks.push(buffer);
+    }
     body = Buffer.concat(chunks);
   } else {
     body = Buffer.alloc(0);
   }
+  if (body.length > maxBytes) throw new RequestBodyTooLarge();
   // Uint8Array 在运行时就是合法的 BodyInit；TS 5.7 的 DOM 类型把 ArrayBufferLike 卡掉了。
   return new Request(href, { method, headers, body: body as unknown as BodyInit });
 }
@@ -102,8 +120,15 @@ export async function writeWebResponse(req: any, res: any, response: Response): 
 /** 路径属于漫画时处理并返回 true。 */
 export async function handleComic(req: any, res: any, path: string, assetBase = ASSET_BASE): Promise<boolean> {
   if (path !== '/comic' && !path.startsWith('/comic/')) return false;
-  const request = await nodeToRequest(req);
   const method = String(req.method ?? 'GET');
+  let request: Request;
+  try {
+    request = await nodeToRequest(req, path === '/comic/breakout' && method === 'POST' ? 12 * 1024 * 1024 : Infinity);
+  } catch (error) {
+    if (!(error instanceof RequestBodyTooLarge)) throw error;
+    await writeWebResponse(req, res, Response.json({ error: '前景请求体过大' }, { status: 413 }));
+    return true;
+  }
   let response: Response;
 
   if (path === '/comic' && method === 'GET') response = await comicCollectionGet();
@@ -112,6 +137,9 @@ export async function handleComic(req: any, res: any, path: string, assetBase = 
   else if (path === '/comic/jobs' && method === 'POST') response = await comicJobsPost(request);
   else if (path === '/comic/layout' && method === 'GET') response = comicLayoutGet(request);
   else if (path === '/comic/layout' && method === 'POST') response = await comicLayoutPost(request);
+  else if (path === '/comic/breakout' && method === 'GET') response = comicBreakoutGet(request);
+  else if (path === '/comic/breakout' && method === 'POST') response = await comicBreakoutPost(request);
+  else if (path === '/comic/breakout/preview' && method === 'GET') response = await comicBreakoutPreviewGet(request);
   else if (path === '/comic/bubbles' && method === 'POST') response = await comicBubblesPost(request);
   else if (path === '/comic/research-pool' && method === 'GET') response = await comicResearchPoolGet();
   else if (path === '/comic/hot-pool' && method === 'GET') response = await comicHotPoolGet();

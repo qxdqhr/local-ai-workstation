@@ -53,7 +53,7 @@ export const loraZh: Record<string,string> = {
   "loras.refresh": "刷新",
   "loras.edit": "编辑",
   "loras.remove": "删除登记",
-  "loras.purge": "删除登记并删除文件",
+  "loras.purge": "删除文件及登记",
   "loras.save": "保存",
   "loras.close": "关闭",
   "loras.details": "详情",

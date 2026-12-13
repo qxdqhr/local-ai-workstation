@@ -5,7 +5,9 @@ import { bindHotComicSpeakers } from '../comic/hot-dub.ts';
 import { getJob, runningJob, startJob, type ComicJob } from '../comic/jobs.ts';
 import { loadSpec } from '../comic/spec.ts';
 import { resolveView } from '../comic/views.ts';
-import { workstationRoot } from '../config.ts';
+import { spawnLoraPullSegment } from './runner-lora.ts';
+import { resolveComicResearchPython } from './runner-research.ts';
+import { localAiRoot, workstationRoot } from '../config.ts';
 import { startAnimateJob } from '../create-job.ts';
 import { getDubJob, startExport } from '../dub/jobs.ts';
 import { tryAcquireHotPipeline, releaseHotPipeline } from './hot-pipeline.ts';
@@ -323,6 +325,20 @@ export async function runHotProductionOnce(
     }
 
     const custom = customTopicOf(plan);
+    // 素材搜集写入 research-topics，通用热点需要独立更新。
+    if (!custom && create === createHotComic) {
+      const root = localAiRoot();
+      try {
+        const sync = await spawnLoraPullSegment(resolveComicResearchPython(),
+          path.join(root, 'work', 'scripts', 'hot-topic-sync.py'), [], {
+            cwd: root, env: { ...process.env, PYTHONIOENCODING: 'utf-8' },
+            timeoutMs: 90000, onOutput: writeLog,
+          });
+        if (sync.timedOut || sync.code !== 0) writeLog('热点同步失败，尝试使用现有热点池');
+      } catch (error) {
+        writeLog('热点同步异常，尝试使用现有热点池 ' + String(error));
+      }
+    }
     writeLog(
       `[hot-video] step1 createHotComic pages=${plan.pages}${custom ? ` 自定义题目「${plan.custom?.title ?? ''}」` : ' 热点选题'}`,
     );

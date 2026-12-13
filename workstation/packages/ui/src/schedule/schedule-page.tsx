@@ -683,6 +683,7 @@ export default function SchedulePage() {
                     </Select>
                   </FieldSlot>
                 </div>
+                <p className="text-xs text-ws-dim">正向词来自 Dynamic Prompts · Jumbo 本地快照，随机组合职业、发色、情绪、场景、季节和时间，不读取个人提示词库。</p>
                 <Field label="负向提示词">
                   <Textarea
                     rows={2}

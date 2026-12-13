@@ -12,7 +12,8 @@ import { useFormDraft } from '../shared/drafts/use-form-draft';
 import { useDomainResource } from '../shared/api/use-domain-resource';
 import { ListPage } from '../shared/ui/page-layout';
 import { PageError, PageLoading } from '../shared/ui/page-feedback';
-import { Button, Field, Input, Textarea, cx } from '../primitives.tsx';
+import { Button, Field, Input, TabPanel, Tabs, TabsScope, Textarea, cx } from '../primitives.tsx';
+import { VideoProviderPanel, type VideoProvider } from './video-provider-panel';
 
 
 const URL_KEY = 'ws.cloud.baseUrl';
@@ -26,6 +27,48 @@ const DEFAULT_NEGATIVE =
 
 
 export function CloudIndex() {
+  const [selected, setSelected] = useState('comfy');
+  const [providers, setProviders] = useState<VideoProvider[]>([]);
+  const [error, setError] = useState('');
+  const refreshProviders = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const response = await fetch(api('/cloud/video-providers'), { signal, cache: 'no-store' });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || '无法读取平台配置');
+      if (!signal?.aborted) {
+        setProviders(result.providers);
+        setError('');
+      }
+    } catch (reason) {
+      if (!signal?.aborted) setError(reason instanceof Error ? reason.message : String(reason));
+    }
+  }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    void refreshProviders(controller.signal);
+    return () => controller.abort();
+  }, [refreshProviders]);
+
+  return (
+    <ListPage className="grid gap-5 text-ws-text">
+      <TabsScope value={selected}>
+        <Tabs label="云端生成平台" value={selected} onChange={setSelected} items={[
+          { key: 'comfy', label: '远端 ComfyUI' },
+          ...providers.map(provider => ({ key: provider.id, label: provider.label })),
+        ]} />
+        {error ? <PageError task="无法加载云平台" onRetry={() => void refreshProviders()}>{error}</PageError> : null}
+        <TabPanel tab="comfy"><RemoteComfyPanel /></TabPanel>
+        {providers.map(provider => (
+          <TabPanel key={provider.id} tab={provider.id}>
+            <VideoProviderPanel provider={provider} active={selected === provider.id} onCheck={() => void refreshProviders()} />
+          </TabPanel>
+        ))}
+      </TabsScope>
+    </ListPage>
+  );
+}
+
+function RemoteComfyPanel() {
   const [fieldErrors, setFieldErrors] = useState<{baseUrl?: string; positive?: string}>({});
   const draft = useFormDraft('cloud', 'wan', { baseUrl: '', positive: DEFAULT_PROMPT, negative: DEFAULT_NEGATIVE, showAdvanced: false as boolean, width: 832, height: 480, length: 33, steps: 4, cfg: 1, shift: 5 });
   const baseUrl = draft.value.baseUrl;
@@ -159,7 +202,7 @@ export function CloudIndex() {
   const running = job?.status === 'running';
 
   return (
-    <ListPage className="text-ws-text">
+    <div className="text-ws-text">
       {draft.recovered ? <PageLoading>已恢复云端表单草稿。</PageLoading> : null}
       {draft.conflict ? <PageError>另一窗口修改了草稿，已暂停自动写入。请先保留当前内容。</PageError> : null}
       {healthResource.error || jobResource.error ? <PageError task="无法读取云端状态" recovery="核对远端地址与服务状态后重试；已有任务不会重新提交。" onRetry={() => { healthResource.refresh(); jobResource.refresh(); }}>{healthResource.error || jobResource.error}</PageError> : null}
@@ -290,7 +333,7 @@ export function CloudIndex() {
           </section>
         </section>
       </div>
-    </ListPage>
+    </div>
   );
 }
 

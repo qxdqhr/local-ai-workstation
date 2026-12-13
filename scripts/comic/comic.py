@@ -20,9 +20,11 @@
 """
 
 import argparse
+import hashlib
 import json
 import math
 import os
+import re
 import sys
 
 try:
@@ -60,15 +62,155 @@ WINDOWS_BUBBLE_FONTS = {
 
 # ==================================================================== 贴图
 
-def fit_panel(im, size):
-    """等比缩放居中贴到 size，不留裁切。"""
+def panel_fit_geometry(source, size):
     tw, th = size
-    sw, sh = im.size
+    sw, sh = source
     sc = min(tw / sw, th / sh)
     nw, nh = max(1, int(round(sw * sc))), max(1, int(round(sh * sc)))
-    out = Image.new("RGB", (tw, th), (255, 255, 255))
-    out.paste(im.resize((nw, nh), Image.LANCZOS), ((tw - nw) // 2, (th - nh) // 2))
+    return nw, nh, (tw - nw) // 2, (th - nh) // 2
+
+
+def fit_panel(im, size):
+    """等比缩放居中贴到 size，不留裁切。"""
+    nw, nh, x, y = panel_fit_geometry(im.size, size)
+    out = Image.new("RGB", size, (255, 255, 255))
+    out.paste(im.resize((nw, nh), Image.LANCZOS), (x, y))
     return out
+
+
+def paste_breakout(canvas, overlay, placement, source_size, rect, neighbors):
+    """叠加独立前景，越界部分仅可沿选定格边伸进留白。"""
+    if overlay.getchannel("A").getextrema() in ((0, 0), (255, 255)):
+        raise ValueError("出格前景需要同时包含可见内容和透明区域")
+    x, y, width, height = map(int, rect)
+    fit_w, fit_h, fit_x, fit_y = panel_fit_geometry(source_size, (width, height))
+    w, h, _, _ = panel_fit_geometry(overlay.size, (fit_w, fit_h))
+    scale = placement["scale"]
+    if not (0.25 <= scale <= 2 and 0 <= placement["reach"] <= 0.5
+            and -1 <= placement["x"] <= 1 and -1 <= placement["y"] <= 1):
+        raise ValueError("位置或比例超出范围")
+    ow, oh = max(1, round(w * scale)), max(1, round(h * scale))
+    dx = x + fit_x + round((fit_w - ow) / 2 + placement["x"] * width)
+    dy = y + fit_y + round((fit_h - oh) / 2 + placement["y"] * height)
+    overlay = overlay.resize((ow, oh), Image.LANCZOS)
+    allowed = [x, y, x + width - 1, y + height - 1]
+    edge = placement["edge"]
+    side = ("left", "top", "right", "bottom").index(edge)
+    extension = round((width if side % 2 == 0 else height) * placement["reach"])
+    allowed[side] += -extension if side < 2 else extension
+    mask = Image.new("L", overlay.size)
+    draw = ImageDraw.Draw(mask)
+    draw.rectangle((allowed[0] - dx, allowed[1] - dy, allowed[2] - dx, allowed[3] - dy), fill=255)
+    for nx, ny, nw, nh in neighbors:
+        nx, ny, nw, nh = map(int, (nx, ny, nw, nh))
+        draw.rectangle((nx - dx, ny - dy, nx + nw - 1 - dx, ny + nh - 1 - dy), fill=0)
+    alpha = overlay.getchannel("A")
+    overlay.putalpha(ImageChops.multiply(alpha, mask))
+    canvas.paste(overlay, (dx, dy), overlay)
+
+
+def cmd_breakout_layers(args):
+    """把两张独立生成的图整理成同尺寸的角色层、背景层和普通分格预览。"""
+    with Image.open(args.background) as raw, Image.open(args.character) as character:
+        background = raw.convert("RGB")
+        foreground = character.convert("RGBA")
+    if background.size != foreground.size:
+        raise ValueError("角色图和背景图尺寸不一致")
+    alpha = foreground.getchannel("A")
+    if alpha.getextrema() == (255, 255) and not args.require_alpha:
+        r, g, b = foreground.convert("RGB").split()
+        excess = ImageChops.subtract(g, ImageChops.lighter(r, b))
+        candidate = ImageChops.multiply(
+            excess.point(lambda n: 255 if n >= 35 else 0),
+            g.point(lambda n: 255 if n >= 85 else 0),
+        )
+        w, h = candidate.size
+        border = [(x, y) for x in range(w) for y in (0, h - 1)]
+        border += [(x, y) for y in range(1, h - 1) for x in (0, w - 1)]
+        for point in border:
+            if candidate.getpixel(point) == 255:
+                ImageDraw.floodfill(candidate, point, 128)
+        alpha = candidate.point(lambda n: 0 if n == 128 else 255)
+        if sum(alpha.getpixel(point) == 0 for point in border) < len(border) * 0.6:
+            if not args.matte_model:
+                raise ValueError("角色图没有可可靠移除的纯色底")
+            alpha = local_matte(foreground.convert("RGB"), args.matte_model)
+        foreground.putalpha(alpha)
+    mask = alpha.point(lambda n: 255 if n >= 128 else 0)
+    coverage = mask.histogram()[255] / (foreground.width * foreground.height)
+    if alpha.getextrema()[0] > 32 or not (0.035 <= coverage <= 0.85):
+        raise ValueError("角色透明层无效或未完整分离")
+    left, top, right, bottom = mask.getbbox()
+    width, height = right - left, bottom - top
+    center = mask.crop((left + round(width * 0.36), top + round(height * 0.12),
+                        left + round(width * 0.64), top + round(height * 0.36)))
+    if center.histogram()[255] < center.width * center.height * 0.35:
+        raise ValueError("角色头部中心大面积透明，需重出角色")
+    foreground.save(args.foreground_out)
+    Image.alpha_composite(background.convert("RGBA"), foreground).convert("RGB").save(args.composite_out)
+    return 0
+
+
+def local_matte(image, model_path):
+    import numpy as np
+    import torch
+    from transformers import AutoModelForImageSegmentation
+    torch.set_num_threads(min(4, os.cpu_count() or 1))
+    model = AutoModelForImageSegmentation.from_pretrained(
+        model_path, trust_remote_code=True, local_files_only=True
+    ).to("cpu").eval()
+    pixels = np.array(image.resize((640, 640), Image.LANCZOS), dtype=np.float32)
+    sample = torch.from_numpy(pixels / 255.0 - 0.5).permute(2, 0, 1).unsqueeze(0)
+    with torch.inference_mode():
+        prediction = model(sample)[0][0][0, 0]
+    # 保留原图 RGB，仅替换透明度。限制外缘的小噪点。
+    prediction = ((prediction - 0.1) / 0.85).clamp(0, 1)
+    return Image.fromarray((prediction.numpy() * 255).astype(np.uint8)).resize(image.size, Image.LANCZOS)
+
+
+def inset_foreground(canvas, foreground, background, rect, fill, dialogue):
+    """相同坐标贴两层，仅对背景收框；人物和分格的页面占位不动。"""
+    x, y, width, height = map(int, rect)
+    if foreground.size != background.size:
+        return False
+    nw, nh, dx, dy = panel_fit_geometry(foreground.size, (width, height))
+    overlay = Image.new("RGBA", (width, height))
+    overlay.paste(foreground.resize((nw, nh), Image.LANCZOS), (dx, dy))
+    silhouette = overlay.getchannel("A").point(lambda n: 255 if n >= 128 else 0)
+    box = silhouette.getbbox()
+    if not box:
+        return False
+    distances = (box[0], box[1], width - box[2], height - box[3])
+    raw_mask = foreground.getchannel("A").point(lambda n: 255 if n >= 128 else 0)
+    fw, fh = raw_mask.size
+    edges = ((0, 0, 1, fh), (0, 0, fw, 1), (fw - 1, 0, fw, fh), (0, fh - 1, fw, fh))
+    span = min(width, height)
+    candidates = sorted(range(4), key=lambda side: distances[side])
+    for side in candidates:
+        raw_edge = raw_mask.crop(edges[side])
+        if distances[side] < max(1, round(span * 0.004)) or raw_edge.histogram()[255] > max(raw_edge.size) * 0.02:
+            continue
+        inset = max(round(span * 0.035), distances[side] + max(4, round(span * 0.025)))
+        if inset > round(span * 0.16):
+            break
+        cut = [0, 0, width, height]
+        cut[side] += inset if side < 2 else -inset
+        strip = (0, 0, inset, height) if side == 0 else (0, 0, width, inset) if side == 1 else (
+            width - inset, 0, width, height) if side == 2 else (0, height - inset, width, height)
+        if silhouette.crop(strip).histogram()[255] < max(6, width * height * 0.0006):
+            continue
+        if any(
+            g[0] * width < strip[2] and (g[0] + s[0]) * width > strip[0]
+            and g[1] * height < strip[3] and (g[1] + s[1]) * height > strip[1]
+            for g, s in ((item.get("at", [0.06, 0.06]), item.get("size", [0.56, 0.24])) for item in dialogue)
+        ):
+            continue
+        fitted = fit_panel(background.convert("RGB"), (width, height))
+        canvas.paste(fill, (x, y, x + width, y + height))
+        canvas.paste(fitted.crop(cut), (x + cut[0], y + cut[1]))
+        canvas.paste(overlay, (x, y), overlay)
+        return True
+    return False
 
 
 # ==================================================================== 版面模板
@@ -517,6 +659,11 @@ def cmd_page(args):
     load_font = _font_loader(fonts)
 
     panels_dir = os.path.join(spec_dir, "panels")
+    breakout_file = os.path.join(spec_dir, "breakouts.json")
+    breakouts = {}
+    if os.path.isfile(breakout_file):
+        with open(breakout_file, encoding="utf-8") as source:
+            breakouts = json.load(source)
     out_dir = args.out or os.path.join(spec_dir, "pages")
     os.makedirs(out_dir, exist_ok=True)
 
@@ -572,6 +719,7 @@ def cmd_page(args):
                 fill=(40, 40, 40, 255), anchor="mm")
 
         clipped_here = []
+        foregrounds = []
         boxes = 0
         for ci, pid in enumerate(cells):
             if ci >= len(rects):
@@ -581,13 +729,30 @@ def cmd_page(args):
                 print("!! 缺 %s，跳过第%d页" % (src, no), file=sys.stderr)
                 continue
             ox, oy, cw_px, ch_px = rects[ci]
-            page_img.paste(fit_panel(Image.open(src).convert("RGB"), (int(cw_px), int(ch_px))), (int(ox), int(oy)))
+            with Image.open(src) as source:
+                page_img.paste(fit_panel(source.convert("RGB"), (int(cw_px), int(ch_px))), (int(ox), int(oy)))
+                if pid in breakouts and breakouts[pid].get("mode") != "auto":
+                    foregrounds.append((ci, pid, source.size))
+            items = (by_id.get(pid, {}).get("dialogue") or []) + (page.get("dialogue") or {}).get(pid, [])
+            placement = breakouts.get(pid)
+            if placement and placement.get("mode") == "auto" and placement.get("enabled"):
+                try:
+                    assets = [placement.get("asset"), placement.get("background")]
+                    if not all(isinstance(asset, str) and re.fullmatch(r"[0-9a-f-]{36}\.png", asset) for asset in assets):
+                        raise ValueError("尚未生成背景和角色层")
+                    with open(src, "rb") as content:
+                        if hashlib.sha256(content.read()).hexdigest() != placement.get("sourceDigest"):
+                            raise ValueError("两层已过期，需重出此格")
+                    with Image.open(os.path.join(spec_dir, "breakouts", assets[0])) as character, \
+                            Image.open(os.path.join(spec_dir, "breakouts", assets[1])) as backing:
+                        if not inset_foreground(page_img, character.convert("RGBA"), backing, rects[ci], bg, items):
+                            raise ValueError("角色未靠近可安全内收的格边")
+                except (OSError, KeyError, TypeError, ValueError) as error:
+                    print("⚠ 格 %s 保留普通分格：%s" % (pid, error), file=sys.stderr)
 
             # 视频用页：只要画面，不画台词气泡（台词交给底部字幕，避免一页两处文字）
             if getattr(args, "no_bubbles", False):
                 continue
-            items = (by_id.get(pid, {}).get("dialogue") or []) + \
-                    (page.get("dialogue") or {}).get(pid, [])
             for ii, it in enumerate(items):
                 it = {**(spec.get("dialogueDefaults") or {}), **(by_id.get(pid, {}).get("dialogueDefaults") or {}), **it}
                 boxes += 1
@@ -607,10 +772,23 @@ def cmd_page(args):
                 need_h, clipped = res["need_h"], res["clipped"]
                 if clipped:
                     clipped_here.append((pid, ii, kind, it.get("text") or "", gw * cw_px, gh * ch_px, need_h))
+        for ci, pid, source_size in foregrounds:
+            placement = breakouts[pid]
+            try:
+                asset = placement["asset"]
+                if not re.fullmatch(r"[0-9a-f-]{36}\.png", asset):
+                    raise ValueError("素材名称无效")
+                with Image.open(os.path.join(spec_dir, "breakouts", asset)) as foreground:
+                    paste_breakout(page_img, foreground.convert("RGBA"), placement, source_size, rects[ci],
+                                   [r for index, r in enumerate(rects[:len(cells)]) if index != ci])
+            except (OSError, KeyError, TypeError, ValueError) as error:
+                print("⚠ 格 %s 的出格前景未叠加: %s" % (pid, error), file=sys.stderr)
         return page_img, layer, boxes, clipped_here
 
     for page in spec["pages"]:
         no, cells = page["page"], page["panels"]
+        if getattr(args, "only_page", None) is not None and no != args.only_page:
+            continue
         tpl = page_template(lay, len(cells))
         # 三格以上先把字号压到 85%（小格里字更容易溢出），压了还放不下就回退 2 列版面
         font_scale = 0.85 if len(cells) >= 3 else 1.0
@@ -1107,6 +1285,14 @@ def cmd_preview(args):
 def main():
     ap = argparse.ArgumentParser(description="漫画渲染器（供 Node 调用）")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    layers = sub.add_parser("breakout-layers", help="生成出格双层素材及普通分格预览")
+    layers.add_argument("background")
+    layers.add_argument("character")
+    layers.add_argument("foreground_out")
+    layers.add_argument("composite_out")
+    layers.add_argument("--require-alpha", action="store_true")
+    layers.add_argument("--matte-model")
+    layers.set_defaults(func=cmd_breakout_layers)
 
     for name, fn, helptext in (("page", cmd_page, "拼页 + 叠中文对白"),
                                ("contact", cmd_contact, "出联络表")):
@@ -1115,6 +1301,7 @@ def main():
         sp.add_argument("--layout", default="", help="落版参数 JSON，默认 <spec 目录>/layout.json")
         sp.add_argument("--out", default="", help="输出目录，默认 <spec 目录>/pages")
         sp.add_argument("--fonts", default="", help="字体候选，JSON 数组；默认用内置清单")
+        sp.add_argument("--only-page", type=int, help="只拼指定页面")
         sp.add_argument(
             "--no-bubbles", action="store_true",
             help="只拼画面、不画台词气泡（给视频用：视频里的台词靠字幕，不该再压在图上）")

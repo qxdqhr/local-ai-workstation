@@ -176,6 +176,10 @@ export class PromptStore {
           if (!['text', 'snapshot'].includes(command.format) || typeof command.destination !== 'string' || typeof command.warningAcknowledged !== 'boolean') fail('复制登记格式无效');
           if (promptWarnings(selected).length && !command.warningAcknowledged) fail('请先确认触发词警告或未验证提示');
           lib.copies.push({ id: randomUUID(), entryId: entry.id, revision: selected.revision, at: now, destination: command.destination, format: command.format, version: command.version, snapshot: structuredClone(selected), warningAcknowledged: command.warningAcknowledged });
+        } else if (command.action === 'delete') {
+          if (entry.locked) fail('词条已锁定，请先解锁');
+          lib.entries = lib.entries.filter(row => row.id !== entry.id);
+          lib.copies = lib.copies.filter(row => row.entryId !== entry.id);
         } else if (command.action === 'lock') {
           if (typeof command.locked !== 'boolean') fail('锁定值必须是布尔值');
           entry.locked = command.locked;

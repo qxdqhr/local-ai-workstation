@@ -29,7 +29,7 @@ function normalizeRecord(raw: unknown): ScheduleRunRecord | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const row = raw as Record<string, unknown>;
   if (typeof row.id !== 'string' || typeof row.planId !== 'string') return null;
-  if (row.kind !== 'image' && row.kind !== 'lora-pull' && row.kind !== 'comic-research' && row.kind !== 'hot-comic' && row.kind !== 'hot-video') return null;
+  if (row.kind !== 'image' && row.kind !== 'lora-pull' && row.kind !== 'comic-research' && row.kind !== 'hot-comic' && row.kind !== 'hot-video' && row.kind !== 'character-lib') return null;
   if (typeof row.startedAt !== 'string' || typeof row.finishedAt !== 'string') return null;
   if (typeof row.ok !== 'boolean') return null;
   const summary = row.summary && typeof row.summary === 'object' && !Array.isArray(row.summary)

@@ -70,7 +70,7 @@ export function resolveCategories(categories: RawCategories): PromptContent['cat
 export type PromptCommand =
   | { action: 'create'; content: PromptContent; importKey?: string }
   | { action: 'save'; id: string; content: PromptContent }
-  | { action: 'publish' | 'draft' | 'archive' | 'restore'; id: string }
+  | { action: 'publish' | 'draft' | 'archive' | 'restore' | 'delete'; id: string }
   | { action: 'lock'; id: string; locked: boolean }
   | { action: 'import'; includePersona: boolean; sourceEtag: string }
   | { action: 'rollback'; backup: string }
