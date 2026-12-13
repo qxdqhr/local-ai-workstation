@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import { comicTestUrl } from './comic-test-url.mjs';
 
 const BASE = 'http://127.0.0.1:3000';
 const OUT = 'tests/review-evidence/lyric-1120';
@@ -93,7 +94,7 @@ if (await pickBtn.count()) {
 }
 
 // 5. 漫画构建：从角色库附加 + ComfyUI 浮窗折叠
-await page.goto(`${BASE}/#/ws/comic/hot-1119-063245`);
+await page.goto(await comicTestUrl(page.request));
 // 人设区在左栏「角色」分区（id = lefttab-persona；「设定」是另一块）
 await page.locator('#lefttab-persona').first().click({ timeout: 20000 }).catch(async () => {
   const head = await page.evaluate(() => (document.querySelector('section[id^="ws-section-panel-comic"]')?.textContent ?? '').replace(/\s+/g, ' ').slice(0, 120));

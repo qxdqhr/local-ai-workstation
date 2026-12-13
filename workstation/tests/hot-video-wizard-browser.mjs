@@ -18,9 +18,8 @@ const report = {};
 try {
   await page.setViewportSize({ width: 1440, height: 1080 });
   await page.goto('http://127.0.0.1:3000/#/ws/schedule');
-  const subTab = page.getByRole('tablist', { name: '定时任务子页' }).getByRole('tab', { name: '有声成片' });
-  await subTab.waitFor({ timeout: 60_000 });
-  await subTab.click();
+  await page.getByRole('tab', { name: '热点制作', exact: true }).click();
+  await page.getByRole('combobox', { name: '制作配置', exact: true }).selectOption('hot-video');
   await page.waitForTimeout(600);
 
   // 步骤条
@@ -29,7 +28,8 @@ try {
   }
 
   // 第 1 步：展开「自定义一条」后能看到题目输入
-  await page.getByText('自定义一条（填了就不从热点池抽题）').first().click();
+  const summary = page.locator('details > summary').filter({ hasText: /自定义一条|自定义题目/ }).first();
+  if (!(await summary.evaluate(el => el.parentElement.open))) await summary.click();
   await page.waitForTimeout(300);
   assert.ok(await page.getByPlaceholder('例：一年二班 · UNO 大逃杀').isVisible(), '第 1 步缺自定义题目');
 

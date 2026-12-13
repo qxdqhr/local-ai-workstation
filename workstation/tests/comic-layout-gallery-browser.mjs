@@ -22,20 +22,20 @@ try {
   const tab = page.getByRole('tab', { name: /排版/ }).first();
   await tab.waitFor({ state: 'visible', timeout: 120_000 });
   await tab.click();
-  await page.getByLabel('第 1 页格数').waitFor({ timeout: 60_000 });
+  await page.getByLabel('总页数').waitFor({ timeout: 60_000 });
 
   // 第 1 页是 2 格 → 应有 4 个版式缩略图
-  const thumbs = page.getByRole('button', { name: /^版式/ });
+  const thumbs = page.getByRole('button', { name: /^分格 / });
   const count = await thumbs.count();
   assert.ok(count >= 4, `版式缩略图太少：${count}`);
 
   // 认得出「大格」类版式
   for (const label of ['上大下小', '上小下大', '左右两格']) {
-    assert.ok(await page.getByRole('button', { name: `版式 ${label}` }).first().isVisible(), `缺版式：${label}`);
+    assert.ok(await page.getByRole('button', { name: `分格 ${label}` }).first().isVisible(), `缺版式：${label}`);
   }
 
   // 点一个不同版式，aria-pressed 应切换
-  const hero = page.getByRole('button', { name: '版式 上大下小' }).first();
+  const hero = page.getByRole('button', { name: '分格 上大下小' }).first();
   await hero.click();
   await page.waitForTimeout(300);
   assert.equal(await hero.getAttribute('aria-pressed'), 'true', '点击后版式未选中');

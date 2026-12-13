@@ -119,7 +119,12 @@ test('waitForComicJob 等到终态', async () => {
   assert.ok(isTerminalJobStatus('succeeded'));
 });
 
-test('漫画配置走共用制作流程，拼页后直接结束', withTempRoot(async () => {
+test('漫画配置走共用制作流程，拼页后直接结束', withTempRoot(async (root) => {
+  const specPath = path.join(root, 'comic.json');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  for (const dir of ['panels', 'pages']) fs.mkdirSync(path.join(root, dir));
+  fs.writeFileSync(path.join(root, 'panels/p01.png'), png);
+  fs.writeFileSync(path.join(root, 'pages/page_01.png'), png);
   const { runHotProductionOnce } = await import('../packages/core/src/schedule/runner-hot-video.ts');
   const actions: string[] = [];
   const result = await runHotProductionOnce({
@@ -130,13 +135,17 @@ test('漫画配置走共用制作流程，拼页后直接结束', withTempRoot(a
     createHotComic: async (options) => {
       actions.push('create');
       assert.equal(options?.hot?.title, '测试选题');
-      return { dryRun: false, name: 'hot-test', specPath: 'comic.json' } as Awaited<ReturnType<typeof import('../packages/core/src/comic/hot-auto.ts').createHotComic>>;
+      return { dryRun: false, name: 'hot-test', specPath } as Awaited<ReturnType<typeof import('../packages/core/src/comic/hot-auto.ts').createHotComic>>;
     },
     readSpec: () => ({
       specPath: 'comic.json',
-      spec: { title: '测试选题', character_tag: '', style_tag: '', negative_tag: '', pages: [], panels: [] },
+      spec: { title: '测试选题', character_tag: '', style_tag: '', negative_tag: '', pages: [{page: 1, panels: ['p01']}], panels: [{id:'p01', scene:'test'}] },
     }),
     startJob: (options) => {
+      if (options.action === 'generate') {
+        assert.equal(options.flatRetry, true);
+        assert.equal(options.genMaxRetry, 3);
+      }
       actions.push(options.action);
       return { job: { id: options.action } } as ReturnType<typeof import('../packages/core/src/comic/jobs.ts').startJob>;
     },
@@ -146,4 +155,15 @@ test('漫画配置走共用制作流程，拼页后直接结束', withTempRoot(a
   assert.equal(result.ok, true);
   assert.deepEqual(actions, ['create', 'generate', 'compose']);
   assert.equal(result.summary.composeJobId, 'compose');
+}));
+
+test('缺失、截断和空输出不能进入下一阶段', withTempRoot(async root => {
+  const { requireImages, videoInfo } = await import('../packages/core/src/schedule/output-check.ts');
+  const broken = path.join(root, 'page_02.png');
+  const absent = path.join(root, 'page_03.png');
+  fs.writeFileSync(broken, Buffer.from('89504e470d0a1a0a', 'hex'));
+  assert.throws(() => requireImages('拼页', [broken, absent]), /page_02.png、page_03.png/);
+  assert.throws(() => requireImages('分格', []), /清单为空/);
+  fs.writeFileSync(broken, '');
+  await assert.rejects(videoInfo(broken), /为空/);
 }));

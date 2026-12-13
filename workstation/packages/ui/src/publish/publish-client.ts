@@ -3,6 +3,7 @@ import { request } from '../shared/api/request';
 export type PublishVisibility = 'public' | 'private';
 
 export interface PublishRecord {
+  coverAvailable?: boolean;
   id: string;
   provider: 'bilibili';
   videoPath: string;

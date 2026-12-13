@@ -66,7 +66,7 @@ function biliRows(list: unknown): Array<Record<string, unknown>> {
 }
 
 function coverUrl(record: PublishRecord): string | null {
-  if (!record.coverPath || !record.projectName) return null;
+  if (record.coverAvailable === false || !record.coverPath || !record.projectName) return null;
   // 2026-11-20：原来用 includes('pages/') 判断，Windows 反斜杠路径永远匹配不上，
   // 于是把 pages/page_01.png 拼成了 page_01.png，接口 404（控制台一直报加载失败）。
   const normalized = record.coverPath.replace(/\\/g, '/');
@@ -300,7 +300,11 @@ export default function PublishPage() {
 
   if (loading) return <PageLoading>加载投稿…</PageLoading>;
 
-  const thumbSrc = selected && form ? coverUrl({ ...selected, coverPath: form.coverPath, projectName: form.projectName }) : null;
+  const thumbSrc = selected && form ? coverUrl({
+    ...selected, coverPath: form.coverPath, projectName: form.projectName,
+    coverAvailable: selected.coverPath === form.coverPath && selected.projectName === form.projectName
+      ? selected.coverAvailable : undefined,
+  }) : null;
 
   return (
     <ListPage className="flex h-full min-h-0 flex-col gap-4 pb-6">

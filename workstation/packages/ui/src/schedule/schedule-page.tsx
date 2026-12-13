@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../api';
+import { Link } from '../shell';
 import { modelsClient, type ModelItem } from '../shared/api/models-client';
 import { Button, Field, Input, Select, Tabs, Textarea } from '../primitives';
 import { ListPage } from '../shared/ui/page-layout';
@@ -142,7 +143,7 @@ interface HotPoolSnapshot {
 interface RunRecord {
   id: string;
   planId: string;
-  kind: 'image' | 'lora-pull' | 'comic-research' | 'hot-comic' | 'hot-video';
+  kind: 'image' | 'lora-pull' | 'comic-research' | 'hot-comic' | 'hot-video' | 'character-lib';
   startedAt: string;
   finishedAt: string;
   ok: boolean;
@@ -162,6 +163,9 @@ function formatSummary(run: RunRecord): string {
     const jobId = typeof summary.jobId === 'string' ? summary.jobId : '';
     if (jobId) return `作业 ${jobId}`;
     return run.ok ? '成功' : '失败';
+  }
+  if (run.kind === 'character-lib' && typeof summary.emitted === 'number') {
+    return `提取 ${summary.emitted} 条 · 更新 ${summary.updated ?? 0} 条 · 新增 ${summary.created ?? 0} 条`;
   }
   if (run.kind === 'comic-research') {
     const parts: string[] = [];
@@ -185,7 +189,10 @@ function formatSummary(run: RunRecord): string {
     if (summary.skipped === 'pipeline-busy') return '跳过：热点管线忙';
     const parts: string[] = [];
     if (typeof summary.name === 'string') parts.push(summary.name);
-    if (typeof summary.videoPath === 'string') parts.push('有 mp4');
+    if (typeof summary.title === 'string') parts.push(summary.title);
+    if (typeof summary.resolution === 'string') parts.push(summary.resolution);
+    if (typeof summary.mediaSeconds === 'number') parts.push(`片长 ${summary.mediaSeconds.toFixed(1)} 秒`);
+    if (typeof summary.videoPath === 'string' && !summary.resolution) parts.push('有 mp4');
     if (summary.videoFailed === true) parts.push('视频失败');
     if (typeof summary.bound === 'number') parts.push(`绑定 ${summary.bound}`);
     if (typeof summary.durationSec === 'number') parts.push(`${summary.durationSec}s`);
@@ -243,15 +250,26 @@ function RunHistory({ runs }: { runs: RunRecord[] }) {
   if (!runs.length) return <p className="m-0 text-xs text-ws-dim">还没有运行记录</p>;
   return (
     <ul className="m-0 grid list-none gap-2 p-0">
-      {runs.map((run) => (
+      {runs.map((run) => {
+        const notes = Array.isArray(run.summary.review) ? run.summary.review.filter(note => typeof note === 'string')
+          : run.summary.dubFailed ? ['配音失败，请检查字幕并重新配音'] : [];
+        const project = (run.kind === 'hot-video' || run.kind === 'hot-comic') && typeof run.summary.name === 'string'
+          ? encodeURIComponent(run.summary.name) : '';
+        return (
         <li key={run.id} className="border-b border-ws-border pb-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
             <span className="tabular-nums">{formatWhen(run.finishedAt)}</span>
-            <span className={run.ok ? 'text-xs text-ws-ok' : 'text-xs text-ws-bad'}>
-              {run.ok ? '成功' : '失败'}
+            <span className={!run.ok ? 'text-xs text-ws-bad' : notes.length ? 'text-xs text-amber-600' : 'text-xs text-ws-ok'}>
+              {!run.ok ? '失败' : notes.length ? '待复核' : '成功'}
             </span>
           </div>
           <p className="m-0 mt-0.5 text-xs text-ws-dim">{formatSummary(run)}</p>
+          {notes.map(note => <p key={note} className="m-0 mt-1 break-words text-xs text-amber-600">{note}</p>)}
+          {project && <div className="mt-1 flex flex-wrap gap-3 text-xs">
+            <Link href={`/comic/${project}`}>查看分格与拼页</Link>
+            <Link href={`/dub/${project}`}>检查配音</Link>
+            <Link href={`/animate/${project}`}>预览与导出</Link>
+          </div>}
           {run.error ? <p className="m-0 mt-0.5 text-xs text-ws-bad">{run.error}</p> : null}
           {run.kind === 'hot-video' && typeof run.summary.videoPath === 'string' ? (
             <p className="m-0 mt-0.5 break-all font-ws-mono text-xs text-ws-dim">
@@ -259,7 +277,8 @@ function RunHistory({ runs }: { runs: RunRecord[] }) {
             </p>
           ) : null}
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

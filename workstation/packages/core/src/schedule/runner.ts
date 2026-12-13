@@ -1,6 +1,6 @@
 import { listLoras } from '../comic/loras.ts';
 import { currentDefaultModelVersion } from '../comic/models.ts';
-import { pickRandomLoras } from '../comic/random-lora-pick.ts';
+import { appendLoraTriggers, pickRandomLoras } from '../comic/random-lora-pick.ts';
 import { enqueueImageJob } from '../create-job.ts';
 import { pickCommunityPrompt } from './community/pick.ts';
 import { isBlockedPrompt, readJobPromptLists } from '../prompts/job-prompt-lists.ts';
@@ -19,19 +19,6 @@ export interface ScheduleRunResult {
   reason?: string;
   jobId?: string;
   jobIds?: string[];
-}
-
-function mergeTriggers(positive: string, triggers: string[]): string {
-  let out = positive || '';
-  for (const raw of triggers) {
-    const token = String(raw).trim();
-    if (!token) continue;
-    const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (!new RegExp(`(?:^|[\\s,])${escaped}(?:$|[\\s,])`, 'i').test(out)) {
-      out = out ? `${out}, ${token}` : token;
-    }
-  }
-  return out;
 }
 
 export function queueBusy(): boolean {
@@ -71,10 +58,14 @@ function buildJobBody(plan: ImageSchedulePlan) {
 
 function drawJobBody(plan: ImageSchedulePlan) {
   const modelVersion = resolveModelVersion(plan);
-  const promptRes = pickCommunityPrompt();
+
   const loraRes = pickRandomLoras(listLoras(), { count: plan.loraCount, modelVersion });
   if (loraRes.empty || !loraRes.loras.length) throw new Error('随机 LoRA 池为空');
-  const positive = mergeTriggers(promptRes.positive, loraRes.triggers);
+  const promptRes = pickCommunityPrompt(Math.random, {
+    character: Boolean(loraRes.picks.character?.trigger.trim()),
+    scene: Boolean(loraRes.picks.scene?.trigger.trim()),
+  });
+  const positive = appendLoraTriggers(promptRes.positive, loraRes.triggers);
   const loras = loraRes.loras.map((l) => ({
     name: l.name,
     strength_model: l.strength_model,
@@ -143,7 +134,7 @@ export async function runScheduledOnce(options: { ignoreWindow?: boolean; plan?:
  * 和自动定时的区别说明白：自动那次仍然是一次一个，并且队列忙就跳过；
  * 手动这里是用户明确要求排队，所以**不看队列忙**（否则第一个入队后
  * 后面全被「队列忙」挡掉，数量永远只能是 1）。
- * 每个作业各自独立抽角色/场景/作品与 LoRA，不是同一组复制 N 份。
+ * 每个作业独立抽取 LoRA，再补充社区词库中的人物与环境描述。
  */
 export async function runScheduledBatch(options: {
   count?: number;

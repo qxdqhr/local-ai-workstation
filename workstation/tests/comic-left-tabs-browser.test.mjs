@@ -1,4 +1,5 @@
 import { chromium } from 'playwright';
+import { comicTestUrl } from './comic-test-url.mjs';
 import fs from 'node:fs';
 
 /**
@@ -14,7 +15,7 @@ const errors = [];
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 120)); });
 page.on('pageerror', (e) => errors.push(String(e).slice(0, 160)));
 
-await page.goto('http://127.0.0.1:3000/#/ws/comic/hot-1119-063245');
+await page.goto(await comicTestUrl(page.request));
 await page.locator('#lefttab-group').first().waitFor({ timeout: 45000 });
 
 const ids = ['group', 'settings', 'lora', 'persona', 'actions'];

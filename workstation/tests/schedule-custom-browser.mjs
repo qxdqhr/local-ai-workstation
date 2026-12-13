@@ -23,20 +23,18 @@ try {
   const tabs = page.getByRole('tablist').first();
   await tabs.waitFor({ timeout: 60_000 });
 
-  // 子页里它叫「有声成片」；卡片上的字样是「立即生成一条」
-  const videoTab = page.getByRole('tablist', { name: '定时任务子页' }).getByRole('tab', { name: '有声成片' });
-  await videoTab.click();
+  await page.getByRole('tab', { name: '热点制作', exact: true }).click();
+  await page.getByRole('combobox', { name: '制作配置', exact: true }).selectOption('hot-video');
   await page.waitForTimeout(600);
 
-  const summary = page.getByText(/自定义一条/).first();
-  await summary.waitFor({ timeout: 30_000 });
-  await summary.click();
+  const summary = page.locator('details > summary').filter({ hasText: /自定义一条|自定义题目/ }).first();
+  if (!(await summary.evaluate(el => el.parentElement.open))) await summary.click();
   await page.waitForTimeout(300);
 
   const titleInput = page.getByPlaceholder('例：一年二班 · UNO 大逃杀');
   assert.ok(await titleInput.isVisible(), '缺自定义题目输入框');
 
-  const noteInput = page.locator('textarea').first();
+  const noteInput = page.getByPlaceholder(/人物、场景、笑点/);
   assert.ok(await noteInput.isVisible(), '缺设定补充输入框');
 
   const castInput = page.getByPlaceholder('shinosawa_hiro,kuramoto_china,hanami_ume');

@@ -359,7 +359,7 @@ function writePlansAtomic(plans: SchedulePlan[]): void {
  * 2. **同一天最多留 `perDay` 份**（最新的几份）—— 2026-11-19 之前每写一次就复制一份备份，
  *    留下 11,673 个文件全在同一天里，光靠「保留 14 天」一个都删不掉。
  */
-export function pruneScheduleBackups(keepDays = 14, now = Date.now(), perDay = 2): number {
+export function pruneScheduleBackups(keepDays = 14, now = Date.now(), perDay = 2, dryRun = false): number {
   const dir = backupDir();
   if (!fs.existsSync(dir)) return 0;
   const cutoff = now - Math.max(1, keepDays) * 24 * 60 * 60 * 1000;
@@ -377,7 +377,7 @@ export function pruneScheduleBackups(keepDays = 14, now = Date.now(), perDay = 2
     }
     if (mtime < cutoff) {
       try {
-        fs.unlinkSync(full);
+        if (!dryRun) fs.unlinkSync(full);
         removed += 1;
       } catch {
         /* 删不掉就下次再说 */
@@ -394,7 +394,7 @@ export function pruneScheduleBackups(keepDays = 14, now = Date.now(), perDay = 2
     bucket.sort((a, b) => b.mtime - a.mtime);
     for (const extra of bucket.slice(Math.max(1, perDay))) {
       try {
-        fs.unlinkSync(extra.file);
+        if (!dryRun) fs.unlinkSync(extra.file);
         removed += 1;
       } catch {
         /* 同上 */
@@ -437,24 +437,24 @@ export function loadPlans(): SchedulePlan[] {
   const file = plansFile();
   if (!fs.existsSync(file)) {
     archiveLegacyPlan();
-    const defaults = structuredClone(DEFAULT_PLANS);
+    const defaults = applySharedWindow(structuredClone(DEFAULT_PLANS));
     writePlansAtomic(defaults);
-    return applySharedWindow(defaults);
+    return defaults;
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(file, 'utf8')) as { plans?: unknown };
     const rawPlans = Array.isArray(parsed.plans) ? parsed.plans : [];
     const plans = rawPlans.map((row) => normalizePlan(row)).filter((p): p is SchedulePlan => p != null);
     if (!plans.length) {
-      const defaults = structuredClone(DEFAULT_PLANS);
+      const defaults = applySharedWindow(structuredClone(DEFAULT_PLANS));
       writePlansAtomic(defaults);
-      return applySharedWindow(defaults);
+      return defaults;
     }
     return applySharedWindow(ensureDefaultPlans(plans), rawPlans);
   } catch {
-    const defaults = structuredClone(DEFAULT_PLANS);
+    const defaults = applySharedWindow(structuredClone(DEFAULT_PLANS));
     writePlansAtomic(defaults);
-    return applySharedWindow(defaults);
+    return defaults;
   }
 }
 

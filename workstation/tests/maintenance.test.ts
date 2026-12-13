@@ -83,6 +83,8 @@ test('维护：超过保留期的备份与日志被清理，产物目录不动',
     const { runMaintenance } = await import('../packages/core/src/maintenance.ts');
 
     const dry = runMaintenance({ dryRun: true });
+    assert.equal(dry.backups, 1);
+    assert.ok(fs.existsSync(oldBackup), '预览不能删除计划备份');
     assert.equal(dry.logs, 1, 'dryRun 应统计到 1 个超期日志');
     assert.ok(fs.existsSync(oldLog), 'dryRun 不删文件');
 

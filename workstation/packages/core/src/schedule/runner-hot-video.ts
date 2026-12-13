@@ -1,3 +1,6 @@
+import { requireImages, videoInfo } from './output-check.ts';
+import { pagesDir, panelFile } from '../comic/paths.ts';
+import { ffmpegPath } from '../env.ts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createHotComic } from '../comic/hot-auto.ts';
@@ -46,6 +49,9 @@ export interface HotVideoSummary {
   videoSize?: string;
   dubFailed?: boolean;
   videoFailed?: boolean;
+  review?: string[];
+  mediaSeconds?: number;
+  resolution?: string;
   bgm?: string;
   durationSec?: number;
   skipped?: string;
@@ -131,6 +137,11 @@ async function fitVideoSize(
   log: (line: string) => void,
 ): Promise<string | null> {
   try {
+    const info = await videoInfo(input);
+    if (info.width === width && info.height === height) {
+      log('[hot-video] 已符合目标尺寸，跳过重复编码');
+      return input;
+    }
     const { execFile } = await import('node:child_process');
     const { promisify } = await import('node:util');
     const run = promisify(execFile);
@@ -138,7 +149,7 @@ async function fitVideoSize(
     if (out === input) return null;
     const filter = `scale=${width}:${height}:force_original_aspect_ratio=increase,crop=${width}:${height}`;
     await run(
-      'ffmpeg',
+      ffmpegPath(localAiRoot()),
       ['-y', '-v', 'error', '-i', input, '-vf', filter, '-c:v', 'libx264', '-preset', 'medium',
         '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'copy', '-movflags', '+faststart', out],
       { timeout: 15 * 60 * 1000, windowsHide: true },
@@ -249,7 +260,7 @@ export async function runHotProductionOnce(
     kind: 'hot-video',
     videoSize: 'vertical',
     maxPanels: 2,
-    genChecks: { flat: false, drift: false, maxRetry: 0 },
+    genChecks: { flat: true, drift: false, maxRetry: 3 },
   };
   const create = deps.createHotComic ?? createHotComic;
   const busyCheck = deps.runningJob ?? runningJob;
@@ -267,23 +278,10 @@ export async function runHotProductionOnce(
 
   /** 配音前停掉 ComfyUI（GPT-SoVITS 要独占显存）。返回是否真的停了。 */
   const stopComfyForDub = async (): Promise<boolean> => {
-    try {
-      const [{ stopService, serviceViews }, { listeningPid, killPid }] = await Promise.all([
-        import('../services.ts'),
-        import('../proc.ts'),
-      ]);
-      const comfy = (await serviceViews()).find((svc) => svc.id === 'comfyui');
-      if (!comfy?.listening) return false;
-      const pid = await listeningPid(comfy.port);
-      // 先走正常停止；如果这个 ComfyUI 是外部起的（工作站重启后丢 ownership），
-      // 正常停止会拒绝，那就按端口找到 PID 直接杀——不然 TTS 永远拿不到显存。
-      await stopService('comfyui').catch(() => undefined);
-      const still = (await serviceViews()).find((svc) => svc.id === 'comfyui');
-      if (still?.listening && pid) await killPid(pid).catch(() => undefined);
-      return true;
-    } catch {
-      return false;
-    }
+    const { stopService, serviceViews } = await import('../services.ts');
+    if (!(await serviceViews()).some(s => s.id === 'comfyui' && s.listening)) return false;
+    await stopService('comfyui');
+    return !(await serviceViews()).some(s => s.id === 'comfyui' && s.listening);
   };
 
 
@@ -308,6 +306,7 @@ export async function runHotProductionOnce(
   let name = '';
   let specPath = '';
   let dubOk = true;
+  const review: string[] = [];
   let videoPath: string | undefined;
   let bgmFile: string | undefined;
   let genJobId = '';
@@ -378,7 +377,7 @@ export async function runHotProductionOnce(
       project: name,
       specPath,
       action: 'generate',
-      ...(!comicOnly ? { flatRetry, driftRetry, genMaxRetry: maxRetry } : {}),
+      flatRetry, driftRetry, genMaxRetry: maxRetry,
     });
     genJobId = gen.job.id;
     const genJob = await waitComic(gen.job.id, { timeoutMs: GENERATE_TIMEOUT_MS }) as ComicJob;
@@ -402,6 +401,10 @@ export async function runHotProductionOnce(
       };
     }
 
+    const checks = genJob.result as { flat?: { remaining: string[] }; drift?: { verdict: string } } | undefined;
+    if (checks?.flat?.remaining.length) review.push('检查大面积纯色分格 ' + checks.flat.remaining.join('、'));
+    if (checks?.drift?.verdict === '有漂移') review.push('检查角色发色一致性');
+    requireImages('分格', spec.panels.map(panel => panelFile(specPath, panel.id)));
     writeLog('[hot-video] step4 compose');
     const comp = launch({ project: name, specPath, action: 'compose' });
     compJobId = comp.job.id;
@@ -428,13 +431,15 @@ export async function runHotProductionOnce(
       };
     }
 
+    requireImages('拼页', spec.pages.map(page =>
+      path.join(pagesDir(specPath), 'page_' + String(page.page).padStart(2, '0') + '.png')));
     if (comicOnly) {
       const durationSec = Math.round((Date.now() - started) / 1000);
       writeLog(`[hot-comic] done project=${name} duration=${durationSec}s`);
       return {
         ok: true,
         summary: { name, title: spec.title, pages: spec.pages.length, panels: spec.panels.length,
-          jobId: genJobId, composeJobId: compJobId, durationSec, logFile },
+          jobId: genJobId, composeJobId: compJobId, durationSec, review, logFile },
         logFile,
       };
     }
@@ -448,7 +453,7 @@ export async function runHotProductionOnce(
     } catch (err) {
       writeLog(`WARN: 停止 ComfyUI 失败（继续尝试配音）：${err instanceof Error ? err.message : String(err)}`);
     }
-  try {
+    try {
       /*
        * 2026-11-23：定时生图抢到 GPU 时，dub 会立刻失败并降级成无声片（然后片头片尾拼接也崩）。
        * 配音是整条流程的关键一步，先等显存空出来（最多 10 分钟），别一撞就让片变哑。
@@ -462,9 +467,15 @@ export async function runHotProductionOnce(
       } else {
         writeLog(`[hot-video] dub done job=${dubJob.id}`);
       }
+    } catch (error) {
+      dubOk = false;
+      writeLog('WARN: 配音异常，保留原镜头和字幕设置 ' + String(error));
+    }
+    {
       writeLog('[hot-video] step6 animate');
       const view = resolveView(name, null);
       const audioMode = dubOk ? 'reuse' : 'none';
+      if (!dubOk) review.push('配音失败，请检查字幕并重新配音');
       if (!dubOk) writeLog('DEGRADE: TTS/Dub 失败，animate audio=none');
 
       const themeHint = `${hotScript?.theme ?? ''} ${spec.title}`;
@@ -646,7 +657,7 @@ export async function runHotProductionOnce(
             bound: binding.bound,
             jobId: gen.job.id,
             composeJobId: comp.job.id,
-            dubJobId: dubJob.id,
+            dubJobId: dubJobId || undefined,
             animateJobId: animJob.id,
             dubFailed: !dubOk,
             videoFailed: true,
@@ -681,68 +692,19 @@ export async function runHotProductionOnce(
             sfx: plan.sfx?.on !== false,
             log: writeLog,
           });
+          await videoInfo(composeOut);
           videoPath = composeOut;
           writeLog(`[hot-video] 成片 mp4=${videoPath}`);
         } catch (composeErr) {
+          review.push('后处理失败，已保留基础视频');
           writeLog(`WARN: 片头片尾/音效后处理失败，保留 animate 成片：${composeErr instanceof Error ? composeErr.message : String(composeErr)}`);
         }
       }
-    } catch (dubErr) {
-      dubOk = false;
-      const message = dubErr instanceof Error ? dubErr.message : String(dubErr);
-      writeLog(`WARN: Dub 链路失败，降级无声+字幕：${message}`);
-
-      writeLog('[hot-video] step6 animate (degraded)');
-      const view = resolveView(name, null);
-      const degradedSpec = loadSpec(name).spec;
-      const bgmPick = pickGlobalBgm(`${hotScript?.theme ?? ''} ${degradedSpec.title}`);
-      if (bgmPick && stageBgmForProject(view.dir, bgmPick)) bgmFile = bgmPick;
-
-      const animJob = startAnim({
-        type: 'animate',
-        project: name,
-        audio: 'none',
-        subtitle: 'dub',
-        motion: 'push',
-        width: dims.width,
-        height: dims.height,
-        bgm: bgmFile
-          ? {
-              mode: 'file',
-              file: bgmFile,
-              volume: plan.bgm?.volume ?? 0.25,
-              loop: plan.bgm?.loop !== false,
-              duck: plan.bgm?.duck !== false,
-            }
-          : 'none',
-      });
-      animJobId = animJob.id;
-      const animFinished = await waitStore(animJob.id, { timeoutMs: ANIMATE_TIMEOUT_MS });
-      if (animFinished.status !== 'succeeded') {
-        writeLog(`ERROR: 视频合成失败：${animFinished.error ?? animFinished.status}`);
-        return {
-          ok: false,
-          summary: {
-            name,
-            title: spec.title,
-            bound: binding.bound,
-            dubFailed: true,
-            videoFailed: true,
-            animateJobId: animJob.id,
-            videoSize: plan.videoSize,
-            durationSec: Math.round((Date.now() - started) / 1000),
-            logFile,
-          },
-          error: animFinished.error ?? '视频合成失败',
-          logFile,
-        };
-      }
-      videoPath = resolveAnimateOutput(animFinished) ?? undefined;
-      if (videoPath) {
-        const resized = await fitVideoSize(videoPath, dims.width, dims.height, writeLog);
-        if (resized) videoPath = resized;
-      }
     }
+    if (!videoPath) throw new Error('动画任务结束但没有找到成片，请检查动画输出目录');
+    const info = await videoInfo(videoPath);
+    if (info.width !== dims.width || info.height !== dims.height) review.push('成片尺寸与计划不符');
+    writeLog(`[hot-video] 成片检查 ${info.width}×${info.height} · ${info.seconds.toFixed(1)} 秒`);
 
     const durationSec = Math.round((Date.now() - started) / 1000);
     writeLog(`[hot-video] done project=${name} duration=${durationSec}s`);
@@ -751,14 +713,17 @@ export async function runHotProductionOnce(
       summary: {
         name,
         title: spec.title,
-        pages: loadSpec(name).spec.pages.length,
-        panels: loadSpec(name).spec.panels.length,
+        pages: spec.pages.length,
+        panels: spec.panels.length,
         bound: binding.bound,
         jobId: genJobId,
         composeJobId: compJobId,
         dubJobId: dubJobId || undefined,
         animateJobId: animJobId || undefined,
         videoPath,
+        review,
+        mediaSeconds: info.seconds,
+        resolution: info.width + '×' + info.height,
         videoSize: plan.videoSize,
         dubFailed: !dubOk,
         bgm: bgmFile,
@@ -774,6 +739,11 @@ export async function runHotProductionOnce(
       ok: false,
       summary: {
         name: name || undefined,
+        jobId: genJobId || undefined,
+        composeJobId: compJobId || undefined,
+        dubJobId: dubJobId || undefined,
+        animateJobId: animJobId || undefined,
+        videoFailed: animJobId ? true : undefined,
         videoSize: plan.videoSize,
         durationSec: Math.round((Date.now() - started) / 1000),
         logFile,

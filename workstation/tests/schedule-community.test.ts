@@ -47,3 +47,12 @@ test('锁定时禁止删除，删除已归档条目同时清除复制登记，�
     fs.rmSync(root, {recursive:true, force:true});
   }
 });
+
+test('角色和场景触发词优先，社区词不覆盖发色职业和地点', () => {
+  const draw = () => 0;
+  const full = pickCommunityPrompt(draw).positive.split(', ');
+  const both = pickCommunityPrompt(draw, {character:true, scene:true}).positive.split(', ');
+  assert.deepEqual(both, [full[2], full[4], full[5]]);
+  assert.equal(pickCommunityPrompt(draw, {scene:true}).positive.split(', ').length, 5);
+  assert.equal(pickCommunityPrompt(draw, {character:true}).positive.split(', ').length, 4);
+});

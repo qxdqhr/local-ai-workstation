@@ -148,7 +148,7 @@ export function runMaintenance(options: PruneOptions = {}): PruneResult {
   const dryRun = options.dryRun === true;
   const day = 86_400_000;
 
-  const backups = pruneScheduleBackups(options.backupDays ?? 14, now);
+  const backups = pruneScheduleBackups(options.backupDays ?? 14, now, 2, dryRun);
   const logs = pruneLogs(options.logDays ?? 7, now - (options.logDays ?? 7) * day, dryRun);
   const jobs = pruneJobs(options.jobDays ?? 30, now - (options.jobDays ?? 30) * day, dryRun);
   const exports = pruneExports(options.exportDays ?? 30, now - (options.exportDays ?? 30) * day, dryRun);

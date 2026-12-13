@@ -1,4 +1,6 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { comicProjectDir } from '../comic/paths.ts';
 import { buildMeta } from './meta.ts';
 import { describeError, retryPublish, startPublish } from './jobs.ts';
 import { listUploads } from './providers/bilibili.ts';
@@ -11,6 +13,27 @@ function asString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+// Historical drafts outlive their source projects. Keep records intact and only
+// request a thumbnail for a file that the comic assets route can still serve.
+export function hasProjectCover(project: string, cover: string) {
+  if (!project || !cover) return false;
+  try {
+    const dir = comicProjectDir(project);
+    const normalized = cover.replaceAll('\\', '/');
+    const file = path.posix.basename(normalized);
+    if (!/\.(png|jpe?g|webp)$/i.test(file)) return false;
+    const pages = /(^|\/)pages\//.test(normalized) || /^page_\d+\./i.test(file);
+    return fs.existsSync(path.join(dir, 'comic.json')) &&
+      fs.existsSync(path.join(dir, pages ? 'pages' : '', file));
+  } catch { return false; }
+}
+
+function recordViews() {
+  return listRecords().map(record => ({
+    ...record, coverAvailable: hasProjectCover(record.projectName, record.coverPath),
+  }));
+}
+
 export async function publishGet() {
   let biliList: unknown = null;
   let biliError = '';
@@ -20,7 +43,7 @@ export async function publishGet() {
     biliError = describeError(error);
   }
   const settings = loadPublishSettings();
-  const records = listRecords();
+  const records = recordViews();
   const listCount = Array.isArray(biliList)
     ? biliList.length
     : biliList && typeof biliList === 'object' && Array.isArray((biliList as { items?: unknown }).items)
@@ -117,7 +140,7 @@ export function publishSettingsPut(body: unknown) {
 
 export async function publishPoll() {
   const result = await pollOnce();
-  return { ok: true, ...result, records: listRecords() };
+  return { ok: true, ...result, records: recordViews() };
 }
 
 export function publishPatchRecord(id: string, body: unknown) {

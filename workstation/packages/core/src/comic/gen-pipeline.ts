@@ -61,13 +61,17 @@ export async function runGenWithChecks(options: GenChecksOptions): Promise<GenCh
       panel: id,
       file: panelFile(specPath, id),
     }));
-    const allHits = findFlatPanels(targets);
+    const reports = targets.flatMap(({ panel, file }) => {
+      const report = flatRatioOf(file);
+      return report ? [{ ...report, panel }] : [];
+    });
+    const allHits = reports.filter(r => r.flat).sort((a, b) => b.ratio - a.ratio);
     const cap = options.maxRetryPanels ?? Number.POSITIVE_INFINITY;
     const hits = allHits.slice(0, cap);
     if (allHits.length > hits.length) {
       log(`[flat] 超出自检重出上限，只重跑 ${hits.length}/${allHits.length} 格（其余留到下次）`);
     }
-    const worst = Math.max(...targets.map((item) => flatRatioOf(item.file)?.ratio ?? 0));
+    const worst = Math.max(0, ...reports.map(item => item.ratio));
     if (hits.length) {
       log(`[flat] 纯色背景超阈值 ${hits.length} 格：${hits.map((hit) => `${hit.panel} ${(hit.ratio * 100).toFixed(0)}%`).join('、')}`);
       const retry = await runComic({
@@ -81,21 +85,23 @@ export async function runGenWithChecks(options: GenChecksOptions): Promise<GenCh
       const after = findFlatPanels(targets);
       log(`[flat] 重跑 ${retry.generated} 格，剩余超标 ${after.length} 格`);
       flat = {
-        hits: hits.map((hit) => hit.panel),
+        hits: allHits.map((hit) => hit.panel),
         retried: retry.generated,
         remaining: after.map((hit) => hit.panel),
         worst,
       };
     } else {
-      log(`[flat] 全部通过（最高单色占比 ${(worst * 100).toFixed(0)}%）`);
-      flat = { hits: [], retried: 0, remaining: [], worst };
+      const remaining = allHits.map(hit => hit.panel);
+      if (!remaining.length) log(`[flat] 已检查 ${reports.length}/${targets.length} 格，最高单色占比 ${(worst * 100).toFixed(0)}%`);
+      flat = { hits: remaining, retried: 0, remaining, worst };
     }
   }
 
   // ---- 发色漂移自检 ----
   if (options.driftRetry && !only && !result.failed) {
     const before = drift(specPath);
-    const plan = planDriftRetries(before, { max: options.driftMax ?? 3 });
+    const remaining = Math.max(0, (options.maxRetryPanels ?? Infinity) - (flat?.hits.length ?? 0));
+    const plan = planDriftRetries(before, { max: Math.min(options.driftMax ?? 3, remaining) });
     log(`[drift] ${plan.reason}`);
     if (plan.panels.length) {
       log(`[drift] 重跑 ${plan.panels.join(', ')}（换种子）`);
